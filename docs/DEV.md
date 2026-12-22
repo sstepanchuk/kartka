@@ -345,6 +345,44 @@ stay as the procedure for a new deployment.
    shell host (`hosts.shell`) there once, in the Claude or Duet settings. Without it `curl` fails with a proxy 403
    or "connection refused", and the guide tells the agent to ask the person for exactly this.
 
+
+**Moving a deployment to new Worker names, a new bucket or new hosts** (ARCHITECTURE 16 item 44). The owner's
+deployment did this on 2026-12-22. It moved to the example names and to a new subdomain. Change
+`kartka.config.json` first, then:
+
+1. **Back up first.** Read every artifact over MCP, the trashed ones too: the text files, the link list, the
+   uploads list, and the docs from a socket `welcome`. Grep the backup for the old hosts: pages and data must not
+   hold absolute URLs to them.
+2. **Access.** Add the new MCP host to the same Access app as a second destination, so the AUD stays the same.
+   Read the AUD back. Remove the old host after the cutover. A `cloudflared` app token from the old host still
+   works on the new one, because the AUD is the same.
+3. **Make the new bucket in the same location, with the `up/` lifecycle rule.** Copy every object with a
+   throwaway Worker that binds both buckets. It must keep `httpMetadata` and `customMetadata`: `sha256` and
+   `cleaned` steer republishing. Compare the key count, the sizes, the etags, the content types and the custom
+   metadata. After the cutover, copy the objects that are still missing.
+4. **Move the Durable Objects with a transfer migration** in a one-off config that is never committed. It is a
+   copy of the generated `apps/core/wrangler.jsonc` whose `migrations` entry is
+   `{ "tag": "v1", "transferred_classes": [{ "from": "ArtifactDO", "from_script": "<old core>", "to":
+   "ArtifactDO" }, { "from": "SpaceDO", "from_script": "<old core>", "to": "SpaceDO" }] }`. Deploy it with
+   `wrangler deploy -c <file> --secrets-file <file>`.
+
+   Check through the API (`/workers/durable_objects/namespaces`) that the same namespace ids now belong to the
+   new core. Later deploys use the normal generated config: its tag `v1` is already applied, so nothing runs
+   again. A rehearsal on two scratch Workers showed that the SQL rows, the alarm and the object id survive the
+   transfer, and also the deletion of the old Worker.
+5. **Deploy the new shell.** Run the smoke test, open the old pages, and back up again. Compare the new backup
+   with the first one.
+6. **Delete the old Workers**, but only after the namespace check in step 4. Keep the old bucket until the owner
+   says to delete it: deleting it cannot be undone.
+7. **Tell the people.**
+   - In Claude and Duet, add the MCP connector again with the new URL and grant the tools again.
+   - In Duet, replace the shell host in the allowed domains.
+   - In links that were given out, change only the host.
+   - Chat cards in older conversations stop working.
+   - The opens log in Analytics Engine cannot be moved, so `link_log` shows only opens after the move.
+8. **Note:** a Mac that looked up a new host before it existed keeps "no such host" in its DNS cache for a while.
+   `curl --resolve` or a resolver such as 1.1.1.1 gets around it.
+
 Later changes:
 
 - **Changing a DO class or adding a migration.** Deploy kartka-core first.

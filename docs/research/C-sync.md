@@ -38,14 +38,14 @@ Source: tool output from `describe_capabilities(db, types:true)` and the `db_wri
 
 ### 2.2 `window.storage` (legacy)
 - **Official facts.** It is called "legacy" storage: 20 MB per artifact, text only, and unpublishing deletes it. New artifacts get 100 MB and 25,000 documents [1].
-- **Exact shape (unofficial).** These details come only from community write-ups [3]. Treat them as unofficial.
+- **Exact shape (unofficial).** The methods, key and value limits and last-write-wins come from community write-ups [3]. Treat them as unofficial.
   - `get(key, shared?)` → `{key, value, shared}`
   - `set(key, value, shared?)` → `{key, value, shared}`
   - `delete(key, shared?)` → `{key, deleted, shared}`
   - `list(prefix?, shared?)` → `{keys, prefix?, shared}`
   - Keys: under 200 characters, with no whitespace, `/`, `\` or quotes. Values: under 5 MB.
-  - Requests are rate-limited, concurrent updates are last-write-wins, and getting a missing key *throws* [3].
-  - There is **no subscription or live update**, and the prompt tells authors to batch related data into a single key [3]. That pattern turns into "whole blob, last write wins" as soon as two people edit.
+  - Concurrent updates are last-write-wins [3]. Rate limits, and a `get` of a missing key that *throws*, appear only in unofficial sources that this document does not cite.
+  - No source documents a **subscription or live update**. Unofficial sources that this document does not cite advise batching related data into a single key. That pattern turns into "whole blob, last write wins" as soon as two people edit.
 
 ---
 

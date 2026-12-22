@@ -1,5 +1,18 @@
 # kartka
 
+> [!WARNING]
+> **This project was written by an AI agent.** Claude Code (Anthropic) wrote nearly all of the code, the tests and
+> the docs. The maintainer set the requirements, made the design decisions and approved each production step, but
+> did not review every line. Treat it as unaudited software:
+>
+> - Read the code before you deploy it, above all the security parts: tokens, Access checks, the upload path, the
+>   media cleaner and the image proxy.
+> - Rehearse migrations and deploys on a scratch Cloudflare account first, and keep your own backups.
+> - Do not trust the docs and comments just because they sound sure: check what matters against the code and the
+>   Cloudflare documentation.
+>
+> It comes with no warranty (see LICENSE). Bug reports and fixes are welcome.
+
 kartka is a self-hosted analog of Claude artifacts on Cloudflare. AI agents publish live, shared HTML pages over
 MCP. People open a page by a link, enter data and upload photos, and every open copy of the page updates live. The
 agent reads the data back over MCP or as JSON.

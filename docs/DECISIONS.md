@@ -146,10 +146,20 @@ decision.
     conversation, older ones too, and data changes show at once, both ways. Web, Desktop and iOS are checked on the
     live system. `ARCHITECTURE.md`, 9.7 and 14.
 
-## Public release (Q70–Q75, Q81, Q82)
+## Public release (Q70–Q75, Q81, Q82, Q84–Q87)
 Q81 and Q82 (2026-12-22) approved two release steps and left no decision. Q81: push the public repository to
 GitHub. Q82: remove a citation of an unofficial copy of the claude.ai system prompt from `docs/research/C-sync.md`
 before publication.
+
+Q84 and Q85 (2026-12-22) changed only the owner's deployment, so they live in `kartka.config.json`, not in the
+code:
+- **Q84.** The hosts moved to a new subdomain at once, with no redirect from the old ones. Links that were given
+  out keep their path, so only the host in them changes.
+- **Q85.** The Workers, the R2 bucket and the opens dataset took the example names (`kartka-core`,
+  `kartka-shell`, `kartka`, `kartka_opens`). The Durable Objects moved with a transfer migration, and the bucket
+  was copied. How, and what stayed behind: `ARCHITECTURE.md` 16 item 44 and `docs/DEV.md` 5.
+- **Q86.** Public repository updates wait and go out together with later changes.
+- **Q87.** The old bucket was deleted after the copy was verified.
 
 47. The project is called kartka (Q70). It is published on GitHub under this name.
 48. The public repository starts with a clean, fresh history (Q71). The earlier history is not published.

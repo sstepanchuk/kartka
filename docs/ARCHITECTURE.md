@@ -3,7 +3,7 @@
 Version 1.8, 2026-12-22. Basis: `docs/DECISIONS.md` (57 decisions) and the reports in `docs/research/`.
 Language: plain English, simple sentences. The marker **[to verify]** means that this is not yet verified in
 practice; the prototype verifies it (section 13).
-Sections 0–15 describe the current design. What changed after version 1 and why: section 16, items 9–43. We write new
+Sections 0–15 describe the current design. What changed after version 1 and why: section 16, items 9–44. We write new
 changes directly into the text and add an item to 16; we put no markers in the text. How to run and deploy:
 `docs/DEV.md`.
 
@@ -2526,3 +2526,26 @@ After owner decisions Q70–Q75 (2026-12-21). The decisions are recorded in DECI
       nothing. Headless Chrome 158.0.8127.108 shows each cleaned PNG turned (40×64), like the original. It ignores
       the orientation of a WebP, before cleaning and after (64×40). `sips -g orientation` prints nothing even for
       the originals, so ImageIO was read with a small Swift program (`CGImageSourceCopyPropertiesAtIndex`).
+
+44. **The owner's deployment moved to new names and a new subdomain (Q84, Q85; DEV 5).** 2026-12-22. Only
+    `kartka.config.json` changed; the code and the tracked templates did not. The hosts moved from one subdomain
+    to another at once, with no redirect. The Workers, the bucket and the opens dataset took the example names.
+
+    **Order of the move.**
+    1. A backup of all 21 artifacts over MCP.
+    2. The new MCP host added to the same Access app, so the AUD stayed the same.
+    3. The new bucket, and a copy of 198 objects (25.8 MB) by a throwaway Worker. Size, etag, content type and
+       custom metadata matched on every object.
+    4. The new core deployed with a one-off `transferred_classes` migration from the old core.
+    5. The new shell deployed, then the smoke test (35/35).
+    6. A second backup through the new hosts, identical to the first.
+    7. The old Workers deleted. A delta copy found nothing new.
+    8. The old host removed from Access, then the smoke test again (35/35).
+
+    **Results.**
+    - The namespace ids of `ArtifactDO` and `SpaceDO` did not change; only their owner did.
+    - A rehearsal on two scratch Workers came first. It showed that SQLite rows, an alarm and the object id survive
+      the transfer, the old Worker's deletion, and a later deploy with the normal `new_sqlite_classes` config.
+    - Link tokens do not depend on the host, so a link that was given out works after its host is changed.
+    - The old bucket was deleted the same day, on the owner's decision (Q87). All 198 objects were removed first.
+    - Not moved: the opens history in Analytics Engine. It stays in the old dataset, which nothing reads now.
