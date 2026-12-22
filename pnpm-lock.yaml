@@ -232,9 +232,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/proto
     devDependencies:
-      '@cloudflare/vitest-plugin':
-        specifier: 1.13.0
-        version: 1.13.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)))
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -253,9 +250,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2))
-      wrangler:
-        specifier: 4.176.0
-        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)))
 
   packages/proto:
     devDependencies:

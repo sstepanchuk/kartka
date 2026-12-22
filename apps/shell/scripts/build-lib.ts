@@ -23,7 +23,7 @@ export function kartkaDts(pageApiSource: string): string {
   );
 }
 
-/** Largest viewer document kartka-core may embed (MODULES 10.3): it is sent whole on every `resources/read`. */
+/** Largest viewer document the Worker may embed (MODULES 10.3): it is sent whole on every `resources/read`. */
 export const VIEWER_MAX_BYTES = 120 * 1024;
 
 /**

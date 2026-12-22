@@ -1,8 +1,9 @@
 # kartka — decision tree
 
-Date: 2026-12-20; decisions 32–52: 2026-12-21; decisions 53–57: 2026-12-22. Source: the interview with the owner
-(Q1–Q47, Q52–Q83), five reports in `docs/research/` (A-mcp, B-cloudflare, C-sync, D-security-analogs, E-mcp-apps)
-and the P6 probe logs (kept privately, not published).
+Date: 2026-12-20; decisions 32–52: 2026-12-21; decisions 53–65: 2026-12-22. Source: the interview with the owner
+(Q1–Q47, Q52–Q87, Q90–Q98), five reports in `docs/research/` (A-mcp, B-cloudflare, C-sync, D-security-analogs,
+E-mcp-apps), the P6 probe logs (kept privately, not published) and the probe of 2026-12-22 (`ARCHITECTURE.md`, 16
+item 45).
 Status: confirmed by the owner. Clarifications that came up during design are in `ARCHITECTURE.md`, section 16.
 
 ## People and clients
@@ -12,11 +13,13 @@ Status: confirmed by the owner. Clarifications that came up during design are in
 
 ## Platform and hosts
 3. Cloudflare Workers (Paid). We optimize costs as if the plan were Free.
-4. `mcp.kartka.example.com`: MCP behind Access Managed OAuth (DCR). OAuth only, no secret URLs.
+4. MCP behind Access Managed OAuth (DCR). OAuth only, no secret URLs. Since decisions 61 and 62 the address is
+   `kartka.example.com/mcp` (was the host `mcp.kartka.example.com`). Since decision 59 Access guards only the paths
+   `/mcp` and `/open/*`.
    v1 has no Access service tokens (their JWT has no email). Scripts without a browser read
    `…/data.json` through a link. Later: a `client_id → email` map (Q45).
-5. `kartka.example.com`: the public shell (static assets, a separate Worker `kartka-shell`), WebSocket, files,
-   `data.json`.
+5. `kartka.example.com`: the public shell (static assets), WebSocket, files, `data.json`. ~~A separate Worker
+   `kartka-shell`.~~ Changed by decision 61: one Worker serves the shell too.
 6. `u.kartka.example.com`: the agent's HTML and files. Every response has `Content-Security-Policy: sandbox …` and
    `nosniff` (profiles in `ARCHITECTURE.md`, 10.1).
 7. Language: TypeScript 7.1 in all our code (server, shell, page runtime, shared types). `tsc` from TS 7.1
@@ -31,7 +34,8 @@ Status: confirmed by the owner. Clarifications that came up during design are in
 11. Libraries: only cdnjs, jsDelivr, unpkg, Google Fonts and own files. Outbound fetch is blocked.
 12. The shell holds the link token. The agent's HTML runs in a sandbox iframe, which loads from `u.kartka` with a
     short-lived content token (it can only read HTML and files). The page API (`db`, `files`) goes through a
-    postMessage bridge. Opening a page: shell (free) + 1 HTML request (cache) + 1 WebSocket to the DO.
+    postMessage bridge. Opening a page: shell (1–3 Worker requests since decision 61) + 1 HTML request (cache) + 1
+    WebSocket to the DO.
 13. Chat mode (MCP Apps), option A (Q47, report `research/E-mcp-apps.md`): one viewer window for all
     artifacts; the HTML in a closed child frame with the same bridge as through a link; live changes go directly
     over WebSocket. If Claude blocks our domain: a card with an "Open" button. No workarounds.
@@ -163,9 +167,10 @@ code:
 
 47. The project is called kartka (Q70). It is published on GitHub under this name.
 48. The public repository starts with a clean, fresh history (Q71). The earlier history is not published.
-49. One public repository (Q72). Every value of one deployment lives in the git-ignored `kartka.config.json`:
-    Worker names, the three hosts and their zone, the Access team domain and AUD, the R2 bucket and the opens
-    dataset. `kartka.config.example.json` is tracked with fake values. `ARCHITECTURE.md`, 12; `docs/DEV.md`, 4.
+49. One public repository (Q72). Every value of one deployment lives in git-ignored files, never in the code.
+    `kartka.example.com` and the other fake values are tracked in the example files. Since decision 58 the owner
+    writes `kartka.config.json` (the domain, the owners, optional overrides), and `pnpm provision` writes
+    `kartka.state.json` (the account, the zone, the Access application). `ARCHITECTURE.md`, 12; `docs/DEV.md`, 4.
 50. Everything is renamed to kartka, with no synonyms (Q73). Packages are `@kartka/*`. The MCP tools are
     `kartka_publish`, `kartka_edit`, `kartka_read`, `kartka_list`, `kartka_delete`, `kartka_restore` and
     `kartka_show`; tools without the old name in them (`guide`, `link_*`, `member_*`, `data_*`, `files_list`,
@@ -180,33 +185,38 @@ code:
 51. The licence is the GNU Affero General Public License, version 3 (AGPL-3.0) (Q74). A changed copy that people
     use over a network must offer its source to them.
 52. All docs are published, cleaned of personal and deployment data (Q75). The docs use the example config values
-    (`kartka.example.com`, `kartka-core`, `kartka-shell`, the bucket `kartka`, the dataset `kartka_opens`). The raw
+    (`kartka.example.com`, the Worker `kartka`, the bucket `kartka`, the dataset `kartka_opens`; before decision 61
+    the Workers `kartka-core` and `kartka-shell`). The raw
     P6 probe logs are not published; they are kept privately.
 
 ## Outside images and agent uploads (Q76–Q80, Q83)
 Q76 was an earlier answer on images from other sites. Q77 replaced it before anything was built, so it left no
 decision.
 
-53. Images from other sites load through a signed image proxy on its own host, like GitHub Camo (Q77).
+53. Images from other sites load through a signed image proxy, like GitHub Camo (Q77). It had its own host until
+    decision 60 moved it to `u.kartka.example.com/img/`.
     - Only URLs that appear in the published code of a version work: its text files, at publish time. Page code
       cannot get a new URL signed. No per-artifact switch: the proxy is always on and always this strict.
     - The proxy keeps images only in the Cloudflare edge cache, never in R2. If the original goes away, the image
       breaks; that is accepted.
-    - A new host `hosts.images` (`img.kartka.example.com`) on kartka-core, and a new secret `K_IMAGE` there. A proxy
-      URL is `https://<images host>/<mac>/<base64url(url)>`, `mac` = HMAC(`K_IMAGE`, `i|<url>`) over the exact URL.
-      It is not bound to an artifact and does not expire; rotating `K_IMAGE` revokes all of them.
+    - ~~A new host `hosts.images` (`img.kartka.example.com`) on kartka-core.~~ A new secret `K_IMAGE`. A proxy URL
+      is `https://u.kartka.example.com/img/<mac>/<base64url(url)>` since decision 60 (was
+      `https://<images host>/<mac>/<base64url(url)>`), `mac` = HMAC(`K_IMAGE`, `i|<url>`) over the exact URL. It is
+      not bound to an artifact or a host and does not expire; rotating `K_IMAGE` revokes all of them.
     - The proxy fetches https on the default port only. It refuses IP literals, `localhost`, `.local`, `.internal`,
       single-label hosts and the deployment's own zone. Redirects are manual, at most 3, each one checked again. 10 s
       timeout, no cookies, no `Referer`, a generic `User-Agent`, `Accept: image/*`. Only raster images (JPEG, PNG,
       WebP, GIF, AVIF, BMP, ICO; never SVG), told by their first bytes. At most 25 MB, checked against
       `Content-Length` and again while streaming. Replies carry `nosniff`, `default-src 'none'; sandbox`, CORP
       `cross-origin` and `ACAO *`, and are cached long.
-    - The agent HTML CSP gets the images origin in `img-src`, by link and in chat, and the viewer resource gets it in
-      `resourceDomains`. No wildcard anywhere. Links (`<a href>`) and CDN scripts, styles and fonts stay direct.
+    - ~~The agent HTML CSP gets the images origin in `img-src`, by link and in chat, and the viewer resource gets it
+      in `resourceDomains`.~~ Since decision 60 the proxy is on the content origin, which both already list. No
+      wildcard anywhere. Links (`<a href>`) and CDN scripts, styles and fonts stay direct.
     - Why at publish and per version: the list is fixed with the code that the owner's agent wrote, so a page cannot
       widen it at run time. Why one MAC per URL and not per artifact: the same image in two pages shares one cache
-      entry, and a key rotation is the one revocation needed. Why a separate host: the proxied bytes never share an
-      origin with agent HTML, people's files or the shell.
+      entry, and a key rotation is the one revocation needed. ~~Why a separate host: the proxied bytes never share
+      an origin with agent HTML, people's files or the shell.~~ Decision 60 put them on the content origin: the
+      replies are sniffed raster images with `nosniff` and a sandbox CSP, so they cannot act as a script there.
     - Known residual risks, documented and accepted (`ARCHITECTURE.md`, 15): a page can carry many signed URLs and
       choose which to load to leak data one choice at a time (the CamoLeak trick); the edge cache blunts it only
       partly. WebRTC is not blocked by CSP in browsers today. Neither is a reason for a switch.
@@ -256,9 +266,9 @@ decision.
     - HEIC and HEIF are refused with a hint to convert to JPEG at full size: Chrome cannot show them. TIFF, JPEG XL
       and any image or video whose structure the cleaner cannot parse safely are refused with a reason, never stored
       raw. Other files (PDF, text, audio, fonts, archives) are stored as they are.
-    - The cleaner is one pure module over `Uint8Array` (`apps/core/src/media/`), used by both Workers. It buffers up
-      to 25 MB, which fits in a Worker's 128 MB. The sha256 an agent declares is of the original bytes; the server
-      checks it before cleaning. The manifest's size and sha256 are of the stored, cleaned bytes.
+    - The cleaner is one pure module over `Uint8Array` (`apps/core/src/media/`), used on every path that stores
+      media. It buffers up to 25 MB, which fits in a Worker's 128 MB. The sha256 an agent declares is of the original
+      bytes; the server checks it before cleaning. The manifest's size and sha256 are of the stored, cleaned bytes.
     - Built 2026-12-22, within this decision: provenance manifests (PNG `caBX`, WebP `C2PA`, JPEG APP11) and the
       camera values `com.apple.quicktime.camera.*`, `com.android.manufacturer` and `com.android.model` go too. At
       first only JPEG kept the orientation, because the PNG and WebP rules above drop `eXIf` and `EXIF` whole. Q83
@@ -278,3 +288,39 @@ decision.
 57. Agent uploads keep the original (Q80): no compression by the server or by the agent. Only the metadata goes
     (decision 56). People's uploads from a page keep the browser's compression (decision 29). An uploaded file may
     be up to 25 MB, a version up to 250 MB in total. `ARCHITECTURE.md`, 7 and 9.8.
+
+## One Worker, two hosts, two setup scripts (Q90–Q98)
+The owner decided Q90–Q98 on 2026-12-22.
+Later that day the owner also chose to retire the old shell Worker and both alias hosts at once, with no waiting
+period. ARCHITECTURE 16 item 45 records the cost.
+
+58. One `domain` key in the config (Q90). Everything else is derived or has a default. The content host is
+    `u.<domain>`. The Worker is `kartka`, the bucket `kartka`, the dataset `kartka_opens`. The secrets file is
+    `~/.config/kartka/<domain>.secrets.json`. There are no aliases. The config also lists the `owners`. Two root
+    scripts set a deployment up: `pnpm provision` makes or checks the Cloudflare resources and the keys, and
+    `pnpm release` deploys and checks. The names are not `setup` and `deploy`, because pnpm has built-in commands
+    with those names. `docs/DEV.md`, 4 and 5.
+59. `pnpm provision` creates and updates the Cloudflare Access application through the API (Q91). The application
+    covers the paths `<domain>/mcp` and `<domain>/open/*`, not a host. Provision finds it by the id in
+    `kartka.state.json` and never adopts one by its domain, so the AUD stays. Without an id it lists the account's
+    applications only to refuse a second one for the same hosts. `ARCHITECTURE.md`, 4.10.
+60. The image proxy moves onto the content host, under `/img/` (Q92). Artifact ids are 12 characters, so `/img`
+    never names an artifact. The MAC does not cover the host, so URLs signed before the move stay valid.
+    `ARCHITECTURE.md`, 4.9 and 9.9.
+61. One Worker (Q93). It serves both hosts and holds both Durable Object classes. Its static files run the Worker
+    first, and a host gate keeps them off the content host. A deployment from before keeps its old core Worker
+    name, so its Durable Object namespaces stay. Replaces the separate `kartka-shell` Worker of decision 5.
+    `ARCHITECTURE.md`, 3.
+62. Two hosts: the domain and `u.<domain>` (Q94, Q97). The owner wanted the fewest hosts. One host was rejected.
+    Agent HTML must stay off the origin that holds link tokens, the shell's local data and the owner's Access
+    cookie. It is the same wall as between claude.ai and claudeusercontent.com. Temporary alias hosts with the role `mcp` or
+    `images` keep old URLs working while a live deployment moves; URLs the server builds always name the two hosts.
+    `ARCHITECTURE.md`, 2.
+63. The four keys live in one file outside the repository, mode 0600 (Q95). Provision writes it once and never
+    overwrites it, and reminds the owner to copy it into a password manager. `docs/DEV.md`, 4.
+64. When `owners` in the config differs from the Access policy, provision shows the difference and changes the
+    policy only after an explicit yes on a terminal (Q96). Without a terminal it refuses and prints the difference.
+    There is no flag that skips the question. The same yes is needed before a destination is removed from the
+    application, and a reusable `owners` policy is changed the same way. Rules that admit more than the listed
+    emails are kept and shown as warnings on every run. `docs/DEV.md`, 5.
+65. The rework above is done as one full change, not in stages (Q98). `ARCHITECTURE.md`, 16 item 45.

@@ -3,7 +3,7 @@ import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { ArtifactId } from "@kartka/proto/ids";
 import { verifyAccess } from "../src/access.ts";
-import { HOST, ORIGIN } from "../src/hosts.ts";
+import { HOST, ORIGIN, setAliasesForTests } from "../src/hosts.ts";
 import { handleMcpRequest } from "../src/mcp.ts";
 import { GUIDE_TOPICS, guideText } from "../src/mcp/guide.ts";
 import { TOOL_NAMES } from "../src/mcp/tools.ts";
@@ -39,9 +39,9 @@ function get(url: string, jwt: string | null): Request {
 describe("Access JWT", () => {
   const paths = [
     MCP_URL,
-    `${ORIGIN.mcp}/open/abc123def456`,
-    `${ORIGIN.mcp}/invite/abc123def456/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA`,
-    `${ORIGIN.mcp}/nowhere`,
+    `${ORIGIN.shell}/open/abc123def456`,
+    `${ORIGIN.shell}/invite/abc123def456/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA`,
+    `${ORIGIN.shell}/nowhere`,
   ];
 
   it("is required on every path, before routing", async () => {
@@ -89,11 +89,11 @@ describe("Access JWT", () => {
     expect(typeof id?.authInfo.expiresAt).toBe("number");
   });
 
-  it("the deployed Worker answers 401 without an assertion on mcp.kartka", async () => {
+  it("the deployed Worker answers 401 without an assertion on /mcp", async () => {
     const res = await exports.default.fetch(rpcRequest(null, "tools/list", {}));
     expect(res.status).toBe(401);
     await res.body?.cancel();
-    expect(new URL(MCP_URL).hostname).toBe(HOST.mcp);
+    expect(new URL(MCP_URL).hostname).toBe(HOST.shell);
   });
 });
 
@@ -213,6 +213,55 @@ describe("transport", () => {
     await claude.body?.cancel();
   });
 
+  it("refuses the shell's own origin, the content origin and the opaque origin null, also through the Worker", async () => {
+    // No shell code calls /mcp, and the shell host now serves people's pages beside it (Q97): a page there, a frame
+    // on u.<domain> or a sandboxed document must never ride the owner's Access cookie into MCP.
+    for (const origin of [ORIGIN.shell, ORIGIN.content, "null", `https://${HOST.shell}:443`, "https://claude.ai.evil.example"]) {
+      const direct = await handleMcpRequest(rpcRequest(jwt, "tools/list", {}, { Origin: origin }), ACCESS_ENV, realDeps());
+      expect(direct.status, origin).toBe(403);
+      await direct.body?.cancel();
+      const viaWorker = await exports.default.fetch(
+        rpcRequest(await accessJwt(keys.privateKey, { email: "transport@example.com" }, { aud: env.ACCESS_AUD }), "tools/list", {}, {
+          Origin: origin,
+        }),
+      );
+      expect(viaWorker.status, origin).toBe(403);
+      await viaWorker.body?.cancel();
+    }
+    const claude = await handleMcpRequest(rpcRequest(jwt, "tools/list", {}, { Origin: "https://claude.com" }), ACCESS_ENV, realDeps());
+    expect(claude.status).toBe(200);
+    await claude.body?.cancel();
+  });
+
+  it("serves /mcp on the domain and an mcp alias only, each under its own Host", async () => {
+    setAliasesForTests({ "mcp.old.example.net": "mcp", "img.old.example.net": "images" });
+    try {
+      const at = (url: string, host?: string): Request => {
+        const r = rpcRequest(jwt, "tools/list", {});
+        const headers = new Headers(r.headers);
+        if (host !== undefined) headers.set("Host", host);
+        return new Request(url, { method: "POST", headers, body: r.body });
+      };
+      for (const [url, want] of [
+        [`${ORIGIN.shell}/mcp`, 200],
+        ["https://mcp.old.example.net/mcp", 200],
+        ["https://img.old.example.net/mcp", 404],
+        [`${ORIGIN.content}/mcp`, 404],
+        ["https://evil.example/mcp", 404],
+      ] as const) {
+        const res = await handleMcpRequest(at(url), ACCESS_ENV, realDeps());
+        expect(res.status, url).toBe(want);
+        await res.body?.cancel();
+      }
+      // A Host header that disagrees with the routed host is refused.
+      const mixed = await handleMcpRequest(at(`${ORIGIN.shell}/mcp`, "mcp.old.example.net"), ACCESS_ENV, realDeps());
+      expect(mixed.status).toBe(404);
+      await mixed.body?.cancel();
+    } finally {
+      setAliasesForTests(null);
+    }
+  });
+
   it("answers only POST (SDK 405 for GET/DELETE, ours for the rest) and 404 elsewhere", async () => {
     const h = { "Cf-Access-Jwt-Assertion": jwt };
     const getRes = await handleMcpRequest(new Request(MCP_URL, { headers: h }), ACCESS_ENV, realDeps());
@@ -220,13 +269,13 @@ describe("transport", () => {
     const put = await handleMcpRequest(new Request(MCP_URL, { method: "PUT", headers: h }), ACCESS_ENV, realDeps());
     expect(put.status).toBe(405);
     const other = await handleMcpRequest(
-      new Request(`${ORIGIN.mcp}/mcp/x`, { method: "POST", headers: h }),
+      new Request(`${ORIGIN.shell}/mcp/x`, { method: "POST", headers: h }),
       ACCESS_ENV,
       realDeps(),
     );
     expect(other.status).toBe(404);
     const postOpen = await handleMcpRequest(
-      new Request(`${ORIGIN.mcp}/open/abc123def456`, { method: "POST", headers: h }),
+      new Request(`${ORIGIN.shell}/open/abc123def456`, { method: "POST", headers: h }),
       ACCESS_ENV,
       realDeps(),
     );
@@ -259,11 +308,11 @@ describe("owner routes", () => {
     owner = new Client(ownerJwt, realDeps());
     const pub = await owner.ok("kartka_publish", { title: "Open me", files: [{ path: "index.html", text: PAGE }] });
     id = pub["id"] as ArtifactId;
-    expect(pub["open_url"]).toBe(`${ORIGIN.mcp}/open/${id}`);
+    expect(pub["open_url"]).toBe(`${ORIGIN.shell}/open/${id}`);
   });
 
   it("/open redirects a member to the shell with a 12 h owner token", async () => {
-    const res = await handleMcpRequest(get(`${ORIGIN.mcp}/open/${id}`, ownerJwt), ACCESS_ENV, realDeps());
+    const res = await handleMcpRequest(get(`${ORIGIN.shell}/open/${id}`, ownerJwt), ACCESS_ENV, realDeps());
     expect(res.status).toBe(302);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
@@ -281,11 +330,28 @@ describe("owner routes", () => {
     expect(ttl).toBeLessThanOrEqual(12 * 3600);
   });
 
+  it("/open on an mcp alias (an old open_url) signs in through the Worker and lands on the domain's shell", async () => {
+    setAliasesForTests({ "mcp.kartka-old.example.net": "mcp" });
+    try {
+      const jwt = await accessJwt(keys.privateKey, { email: "open-owner@example.com" }, { aud: env.ACCESS_AUD });
+      const res = await exports.default.fetch(
+        new Request(`https://mcp.kartka-old.example.net/open/${id}`, { headers: { "Cf-Access-Jwt-Assertion": jwt }, redirect: "manual" }),
+      );
+      expect(res.status).toBe(302);
+      const location = new URL(res.headers.get("Location") ?? "");
+      expect(location.origin).toBe(ORIGIN.shell);
+      expect(location.pathname.split("/")[1]).toBe(id);
+      expect((await verifyOwnerToken(env.K_LINK, id, location.pathname.split("/")[2] ?? ""))?.kind).toBe("owner");
+    } finally {
+      setAliasesForTests(null);
+    }
+  });
+
   it("/open answers 404 to a non-member, an unknown artifact and a bad id", async () => {
     for (const url of [
-      `${ORIGIN.mcp}/open/${id}`,
-      `${ORIGIN.mcp}/open/zzzzzzzzzzzz`,
-      `${ORIGIN.mcp}/open/NOT-AN-ID`,
+      `${ORIGIN.shell}/open/${id}`,
+      `${ORIGIN.shell}/open/zzzzzzzzzzzz`,
+      `${ORIGIN.shell}/open/NOT-AN-ID`,
     ]) {
       const res = await handleMcpRequest(get(url, strangerJwt), ACCESS_ENV, realDeps());
       expect(res.status, url).toBe(404);
@@ -301,7 +367,7 @@ describe("owner routes", () => {
       },
     });
     for (const t of [token, "Inv1te00.AAAAAAAAAAAAAAAAAAAAAA"]) {
-      const res = await handleMcpRequest(get(`${ORIGIN.mcp}/invite/${id}/${t}`, strangerJwt), ACCESS_ENV, throwing);
+      const res = await handleMcpRequest(get(`${ORIGIN.shell}/invite/${id}/${t}`, strangerJwt), ACCESS_ENV, throwing);
       expect(res.status).toBe(404);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
       await res.body?.cancel();

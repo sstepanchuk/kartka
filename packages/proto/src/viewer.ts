@@ -1,5 +1,5 @@
-// The chat viewer contract (ARCHITECTURE 4.7, 9.7): what kartka-core's MCP tools give the viewer, and the numbers the
-// viewer works by. kartka-core writes these JSON texts; the viewer (apps/shell/src/viewer.ts) parses them. Every tool
+// The chat viewer contract (ARCHITECTURE 4.7, 9.7): what the Worker's MCP tools give the viewer, and the numbers the
+// viewer works by. The Worker writes these JSON texts; the viewer (apps/shell/src/viewer.ts) parses them. Every tool
 // still answers with ONE text block and no structuredContent (7): the viewer reads the same JSON text the model reads.
 
 import { isPlainObject } from "./guards.ts";

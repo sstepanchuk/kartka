@@ -25,7 +25,7 @@ import {
   verifySocketToken,
   verifyViewToken,
 } from "../src/tokens.ts";
-import { HOST, ORIGIN } from "../src/hosts.ts";
+import { HOST, ORIGIN, setAliasesForTests } from "../src/hosts.ts";
 
 const K = "k".repeat(32) + "-primary";
 const K2 = "k".repeat(32) + "-other";
@@ -333,8 +333,27 @@ describe("parseRef", () => {
     expect(parseRef(`${ORIGIN.shell}/${A}/${link}/data.json?since=4`)).toMatchObject({ kind: "link" });
     expect(parseRef(`${ORIGIN.shell}/${A}/${link}/#x`)).toMatchObject({ kind: "link" });
     expect(parseRef(`https://${HOST.shell.toUpperCase()}/${A}/${owner}/`)).toMatchObject({ kind: "link", tokenKind: "owner" });
-    expect(parseRef(`${ORIGIN.mcp}/open/${A}`)).toEqual({ kind: "open", id: A });
-    expect(parseRef(`${ORIGIN.mcp}/open/${A}/`)).toEqual({ kind: "open", id: A });
+    expect(parseRef(`${ORIGIN.shell}/open/${A}`)).toEqual({ kind: "open", id: A });
+    expect(parseRef(`${ORIGIN.shell}/open/${A}/`)).toEqual({ kind: "open", id: A });
+  });
+
+  it("takes /open/<id> on an mcp alias host (old open_url values), and nothing else there or on an images alias", () => {
+    expect(parseRef(`https://mcp.kartka-old.example.net/open/${A}`)).toBeNull();
+    setAliasesForTests({ "mcp.kartka-old.example.net": "mcp", "img.kartka-old.example.net": "images" });
+    try {
+      expect(parseRef(`https://mcp.kartka-old.example.net/open/${A}`)).toEqual({ kind: "open", id: A });
+      expect(parseRef(`https://MCP.kartka-old.example.net/open/${A}/`)).toEqual({ kind: "open", id: A });
+      for (const bad of [
+        `https://mcp.kartka-old.example.net/${A}/${"Ab3_x-Z9"}.${"A".repeat(22)}/`,
+        `https://mcp.kartka-old.example.net/open/NOTANID`,
+        `https://mcp.kartka-old.example.net/mcp`,
+        `https://img.kartka-old.example.net/open/${A}`,
+      ]) {
+        expect(parseRef(bad), bad).toBeNull();
+      }
+    } finally {
+      setAliasesForTests(null);
+    }
   });
 
   it("rejects everything else", async () => {
@@ -358,11 +377,11 @@ describe("parseRef", () => {
       `${ORIGIN.shell}/${A}/${view}/`,
       `${ORIGIN.shell}//${A}/${link}/`,
       `${ORIGIN.shell}/ws/${A}`,
-      `${ORIGIN.mcp}/open/NOTANID`,
-      `${ORIGIN.mcp}/mcp`,
-      `${ORIGIN.mcp}/invite/${A}/garbage`,
+      `${ORIGIN.shell}/open/NOTANID`,
+      `${ORIGIN.shell}/mcp`,
+      `${ORIGIN.shell}/invite/${A}/garbage`,
       // Invites are gone (members are added by email); such a URL is no ref.
-      `${ORIGIN.mcp}/invite/${A}/${link}`,
+      `${ORIGIN.shell}/invite/${A}/${link}`,
       "javascript:alert(1)",
     ]) {
       expect(parseRef(bad), bad).toBeNull();

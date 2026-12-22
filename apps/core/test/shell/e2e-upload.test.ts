@@ -1,17 +1,17 @@
-// End to end for agent uploads (ARCHITECTURE 9.8): MCP kartka_upload on kartka-core -> PUT /up/<token> on
-// kartka-shell (handleUp with a cleaner double) -> kartka_publish {path, upload} -> the stored bytes on u.kartka ->
+// End to end for agent uploads (ARCHITECTURE 9.8): MCP kartka_upload -> PUT /up/<token>
+// (handleUp with a cleaner double) -> kartka_publish {path, upload} -> the stored bytes on u.kartka ->
 // kartka_edit adds a second upload and deletes a file. Then the real media cleaner on all three ways a photo or a
 // video comes in (decision 56): `/up` and `/api/<id>/files` through the Worker's router, and inline base64 in
-// kartka_publish through kartka-core's defaultDeps.
-// The Access assertion is signed with the per-run key whose JWKS kartka-core fetches, as in e2e.test.ts.
+// kartka_publish through the MCP defaultDeps.
+// The Access assertion is signed with the per-run key whose JWKS the Worker fetches, as in e2e.test.ts.
 
-import type { MediaCleaner } from "@kartka/core/media";
-import { mintContentToken } from "@kartka/core/tokens";
-import { ORIGIN } from "@kartka/core/hosts";
+import type { MediaCleaner } from "../../src/media/index.ts";
+import { mintContentToken } from "../../src/tokens.ts";
+import { ORIGIN } from "../../src/hosts.ts";
 import { env as baseEnv, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { handleUp } from "../../src/worker/up.ts";
-import { FILE_NAME_HEADER, encodeFileName } from "../../src/paths.ts";
+import { handleUp } from "../../src/shell/up.ts";
+import { FILE_NAME_HEADER, encodeFileName } from "@kartka/proto/files";
 import {
   APP0,
   EOI,
@@ -30,10 +30,16 @@ import {
   minimalExif,
   movie,
   same,
-} from "../../../core/test/media/fixtures.ts";
+} from "../media/fixtures.ts";
 
-type E2EEnv = { CORE: Fetcher; E2E_ACCESS_KEY: string; E2E_ACCESS_TEAM: string; E2E_ACCESS_AUD: string };
+type E2EEnv = { E2E_ACCESS_KEY: string };
 const env = baseEnv as Env & E2EEnv;
+
+/** The Worker's fetch handler as the edge calls it: every host, routed by Host (src/index.ts). */
+const worker = {
+  fetch: (input: string | URL | Request, init?: RequestInit): Promise<Response> =>
+    exports.default.fetch(new Request(input, init)),
+};
 type Json = Record<string, unknown>;
 
 const enc = new TextEncoder();
@@ -52,7 +58,7 @@ async function accessJwt(email: string): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(enc.encode(JSON.stringify({ alg: "RS256", kid: "e2e", typ: "JWT" })));
   const payload = b64url(
-    enc.encode(JSON.stringify({ iss: `https://${env.E2E_ACCESS_TEAM}`, aud: [env.E2E_ACCESS_AUD], email, iat: now, exp: now + 600, sub: "e2e-up" })),
+    enc.encode(JSON.stringify({ iss: `https://${env.ACCESS_TEAM_DOMAIN}`, aud: [env.ACCESS_AUD], email, iat: now, exp: now + 600, sub: "e2e-up" })),
   );
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(`${header}.${payload}`));
   return `${header}.${payload}.${b64url(new Uint8Array(sig))}`;
@@ -60,9 +66,9 @@ async function accessJwt(email: string): Promise<string> {
 
 let rpcId = 1;
 
-/** One tools/call on mcp.kartka; the parsed text of its one block. */
+/** One tools/call on /mcp; the parsed text of its one block. */
 async function tool(jwt: string, name: string, args: Json): Promise<{ isError: boolean; body: Json }> {
-  const res = await env.CORE.fetch(`${ORIGIN.mcp}/mcp`, {
+  const res = await worker.fetch(`${ORIGIN.shell}/mcp`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -122,7 +128,7 @@ async function declare(jwt: string, files: Record<string, Uint8Array>, ref?: str
 /** A file of the live version on u.kartka, with a content token minted for that rev (the shell's own key). */
 async function content(id: string, rev: string, path: string): Promise<Response> {
   const { token } = await mintContentToken(env.K_CONTENT, id as never, rev as never);
-  return env.CORE.fetch(`${ORIGIN.content}/${id}/${token}/${rev}/${path}`);
+  return worker.fetch(`${ORIGIN.content}/${id}/${token}/${rev}/${path}`);
 }
 
 describe("end to end: kartka_upload -> PUT /up -> kartka_publish {upload} -> u.kartka -> kartka_edit", () => {
@@ -266,7 +272,7 @@ describe("end to end: location and camera metadata never reach storage (decision
     expect(putHeic.status).toBe(422);
     expect(await putHeic.json()).toMatchObject({ error: "unsupported_media", code: "heif" });
 
-    // 2. Inline base64: the same cleaner in kartka-core; a HEIC is refused with the hint.
+    // 2. Inline base64: the same cleaner in the MCP publish; a HEIC is refused with the hint.
     const page = '<!doctype html><html><body><img src="photos/gps.jpg"><video src="clips/gps.mp4"></video></body></html>';
     const refused = await tool(jwt, "kartka_publish", {
       title: "Refused",
@@ -310,7 +316,7 @@ describe("end to end: location and camera metadata never reach storage (decision
       const res = await personUpload(id, token, dirty, name);
       expect(res.status, name).toBe(200);
       const { url } = (await res.json()) as { url: string };
-      const file = await env.CORE.fetch(url);
+      const file = await worker.fetch(url);
       expect(file.headers.get("content-type"), name).toBe(type);
       const got = await bodyOf(file);
       expect(got, name).toEqual(want);

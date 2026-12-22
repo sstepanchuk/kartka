@@ -1,8 +1,8 @@
-// `pnpm dev:content` and `pnpm dev:images` (docs/DEV.md 3): another local kartka-core that answers as the content
-// host, or with the argument `images` as the image proxy's host. wrangler dev presents every request under the
-// Worker's first route (the mcp host), so this copy names its host as the upstream. Its own Worker name keeps it
-// from taking kartka-core's place in the dev registry. The host comes from kartka.config.json, which a package.json
-// script cannot read. Run from apps/core.
+// `pnpm dev:content` (docs/DEV.md 3): a second local copy of the Worker that answers as the content host
+// (u.<domain>: agent content and the image proxy under /img/). wrangler dev presents every request under the Worker's
+// first route (the domain), so this copy names the content host as the upstream; `pnpm dev` serves the domain. Its
+// own Worker name keeps it from taking the main copy's place in the dev registry. The host comes from
+// kartka.config.json, which a package.json script cannot read. Run from apps/core.
 
 import { spawn } from "node:child_process";
 import { configure } from "./configure.ts";
@@ -11,23 +11,20 @@ await configure();
 // Imported after configure: the module is generated from the config.
 const { HOST, WORKER } = await import("../apps/core/src/generated/deploy.gen.ts");
 
-const images = process.argv[2] === "images";
-const host = images ? HOST.images : HOST.content;
-
 const args = [
   "dev",
   "--local",
   "--name",
-  `${WORKER.core}-${images ? "images" : "content"}`,
+  `${WORKER}-content`,
   "--local-upstream",
-  host,
+  HOST.content,
   "--port",
-  images ? "8790" : "8789",
+  "8789",
   "--inspector-port",
-  images ? "9233" : "9232",
+  "9232",
   "--persist-to",
   "../../.wrangler/state",
-  ...process.argv.slice(images ? 3 : 2),
+  ...process.argv.slice(2),
 ];
 // pnpm puts the package's node_modules/.bin on PATH, so plain `wrangler` is the pinned one.
 // Local dev may run on the example config; the build hook refuses it unless told (scripts/configure.ts).

@@ -1,9 +1,10 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    // Node: build scripts (with the repo's scripts/configure.ts), their tests and the Vitest config.
+    // Node: build scripts, the repo's scripts/*.ts (configure, provision, release, dev-content), their tests and the
+    // Vitest config.
     "lib": ["es2026"],
     "types": ["node"]
   },
-  "include": ["*.ts", "../vitest.config.ts", "../test/scripts/**/*.ts", "../../../scripts/configure.ts", "../../../scripts/dev-content.ts"]
+  "include": ["*.ts", "../vitest.config.ts", "../test/scripts/**/*.ts", "../../../scripts/*.ts"]
 }

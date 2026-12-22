@@ -1,29 +1,37 @@
-// kartka-core: MCP on the mcp host, agent content on the content host, the image proxy on the images host, and
-// both Durable Object classes.
-// Template: `pnpm configure` fills the double-brace placeholders from kartka.config.json and writes
-// wrangler.jsonc next to it (git-ignored).
+// kartka: the one Worker (decision Q93). Two hosts (Q97): the domain serves the shell, /ws, /api, /up, data.json, MCP
+// and owner sign-in (/mcp and /open/* behind Cloudflare Access); u.<domain> serves agent content and the image proxy
+// (/img/). Alias hosts of a moving deployment only add routes (src/index.ts). Both Durable Object classes live here.
+// Template: `pnpm configure` fills the double-brace placeholders from kartka.config.json and kartka.state.json and
+// writes wrangler.jsonc next to it (git-ignored).
 // Secrets (not in this file): K_LINK, K_CONTENT, K_VIEW, K_IMAGE (signs outside image URLs, ARCHITECTURE 4.9).
-// Local values go in .dev.vars (see .dev.vars.example); production values via `wrangler secret put`.
+// Local values go in .dev.vars (see .dev.vars.example); production values come from `pnpm provision`.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "{{workers.core}}",
+  "name": "{{worker}}",
   "main": "src/index.ts",
   // Newest date the bundled workerd (1.20261216.1) supports.
   "compatibility_date": "2026-12-16",
   // tsconfig lists "node" types (the MCP SDK's .d.mts needs Buffer). Without this flag, Buffer and node:*
   // would typecheck and then throw at runtime; with it, types and runtime agree.
   "compatibility_flags": ["nodejs_compat"],
-  // wrangler dev/deploy rebuild src/generated/*.gen.ts first, so a stale or missing runtime never ships. The flag
-  // makes the build refuse a wrangler.jsonc older than kartka.config.json: wrangler has already read this file.
-  // (Vitest does not run this hook; the package scripts run the same build before tests.)
+  // wrangler dev/deploy build static/shell.js, static/_headers and src/generated/*.gen.ts first, so a stale or
+  // missing file never ships. The flag makes the build refuse a wrangler.jsonc older than the config: wrangler has
+  // already read this file. (Vitest does not run this hook; the package scripts run the same build before tests.)
   "build": { "command": "node ../shell/scripts/build.ts --from-wrangler", "watch_dir": "../shell/src" },
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [
-    { "pattern": "{{hosts.mcp}}", "custom_domain": true },
-    { "pattern": "{{hosts.content}}", "custom_domain": true },
-    { "pattern": "{{hosts.images}}", "custom_domain": true }
-  ],
+  // Every host is a custom domain. A deploy detaches any custom domain of this Worker missing here.
+  "routes": {{routes}},
+  // The shell's static files. The Worker runs first on every request: src/index.ts gates by Host, so the content
+  // host never gets a shell file, and only the shell host asks ASSETS (src/shell/page.ts). Nothing falls back to
+  // index.html by itself.
+  "assets": {
+    "directory": "../shell/static",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none",
+    "html_handling": "auto-trailing-slash"
+  },
   // Class names, tags and storage stay fixed whatever the config says: renaming them would lose stored data.
   "durable_objects": {
     "bindings": [
@@ -34,19 +42,20 @@
   // Legacy migrations, not `exports`: the Vitest plugin is only documented to give SQLite storage this way,
   // and `exports` blocks `wrangler versions upload`. The two are mutually exclusive.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArtifactDO", "SpaceDO"] }],
+  // People's uploads (f/<id>/<fileId>), agent uploads (up/<space id>/<upload id>) and published versions.
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "{{r2Bucket}}" }],
   // Opens log (decision 21). Only ArtifactDO writes it; layout in src/contracts.ts (OPENS_LAYOUT).
   "analytics_engine_datasets": [{ "binding": "OPENS", "dataset": "{{opensDataset}}" }],
   // Reads the opens log for link_log without an API token. Remote-only (no local implementation): tests run
   // with remoteBindings: false and inject a fake OpensReader instead.
   "analytics": { "binding": "ANALYTICS_SQL", "remote": true },
-  // Typed by `wrangler types`; values come from .dev.vars locally and `wrangler secret put` in production.
+  // Typed by `wrangler types`; values come from .dev.vars locally and `pnpm provision` in production.
   "secrets": { "required": ["K_LINK", "K_CONTENT", "K_VIEW", "K_IMAGE"] },
   "vars": {
     "ACCESS_TEAM_DOMAIN": "{{access.teamDomain}}",
     "ACCESS_AUD": "{{access.aud}}"
   },
-  // Invocation logs record full request URLs, and content-host paths carry content tokens. console.* output is
-  // still kept.
+  // Invocation logs record full request URLs, and paths carry link, owner, content and upload tokens. console.*
+  // output is still kept; never log a token or a full URL from code.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

@@ -74,7 +74,7 @@ function manifest(...extra: string[]): Manifest {
 const member = (email: string): MemberCaller => ({ kind: "member", email });
 const ownerClaims = (m: MemberRow, exp = unixNow() + 3600): SocketClaims => ({ kind: "owner", mid: m.mid, exp });
 const linkClaims = (l: LinkRow): SocketClaims => ({ kind: "link", linkId: l.id });
-/** A chat card's view session as kartka-shell forwards it (4.7): ten minutes by default. */
+/** A chat card's view session as the shell host's routes forward it (4.7): ten minutes by default. */
 const viewLink = (l: LinkRow, exp = unixNow() + 600): SocketClaims => ({ kind: "view", subject: "link", linkId: l.id, exp });
 const viewMember = (m: MemberRow, exp = unixNow() + 600): SocketClaims => ({ kind: "view", subject: "member", mid: m.mid, exp });
 

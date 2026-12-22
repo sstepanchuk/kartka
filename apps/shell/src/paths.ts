@@ -1,8 +1,8 @@
-// Pure helpers shared by the browser shell, the kartka-shell Worker and their tests (no DOM, no Workers APIs).
+// Pure helpers of the browser shell and its tests (no DOM, no Workers APIs).
 
 import { isArtifactId, WS_SUBPROTOCOL, type ArtifactId } from "@kartka/proto";
 
-/** `/<id>/<token>/` from the address bar; null for any other path (the SPA fallback serves the shell for all). */
+/** `/<id>/<token>/` from the address bar; null for any other path. */
 export function parseLocation(pathname: string): { id: ArtifactId; token: string } | null {
   const segs = pathname.split("/").slice(1);
   if (segs.at(-1) === "") segs.pop();
@@ -36,35 +36,5 @@ export function uploadPath(id: ArtifactId): string {
   return `/api/${id}/files`;
 }
 
-/**
- * The upload body is the raw file; its name rides in this header, percent-encoded (headers are bytes, names are
- * Unicode). The client's Content-Type is ignored: the Worker decides the type from the bytes.
- */
-export const FILE_NAME_HEADER = "X-File-Name";
-
-/** Longest stored file name, in UTF-16 code units after cleaning. */
-export const FILE_NAME_MAX = 200;
-
-/** Header value for a file name. */
-export function encodeFileName(name: string): string {
-  return encodeURIComponent(cleanFileName(name));
-}
-
-/** A safe display name from an untrusted header value: no controls or slashes, bounded, never empty. */
-export function decodeFileName(header: string | null): string {
-  if (header === null || header.length > FILE_NAME_MAX * 12) return "file";
-  let text: string;
-  try {
-    text = decodeURIComponent(header);
-  } catch {
-    return "file";
-  }
-  return cleanFileName(text);
-}
-
-function cleanFileName(name: string): string {
-  // Control and bidi-override characters can disguise an extension in a listing; slashes look like paths.
-  let out = name.normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069/\\]/g, "").trim();
-  if (out.length > FILE_NAME_MAX) out = out.slice(0, FILE_NAME_MAX).replace(/[\ud800-\udbff]$/, "");
-  return out === "" ? "file" : out;
-}
+// The upload's file name header lives in proto (files.ts), shared with the Worker that cleans it again.
+export { decodeFileName, encodeFileName, FILE_NAME_HEADER, FILE_NAME_MAX } from "@kartka/proto/files";

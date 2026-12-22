@@ -1,7 +1,9 @@
-// Bytes the media routes hold at once in one isolate (ARCHITECTURE 9.5, 9.8). A photo or video is read whole and
-// cleaned into a second copy, so one 25 MB upload holds up to 50 MB, and an isolate has 128 MB for every request it
-// serves. Each upload first takes twice its size from this budget; when it is spent, the next one waits (its body
-// stays unread, so the client is slowed down, not refused) and gives up with 503 after HOLD_WAIT_MS.
+// Bytes the large-body routes hold at once in one isolate (ARCHITECTURE 9.3, 9.5, 9.8). A photo or video is read
+// whole and cleaned into a second copy, so one 25 MB upload holds up to 50 MB, and an isolate has 128 MB for every
+// request it serves. Since the shell and MCP share one Worker (decision Q93), a large MCP request (a 16 MB publish
+// with inline media, mcp.ts) takes from the same budget. Each request first takes its cost; when the budget is spent,
+// the next one waits (its body stays unread, so the client is slowed down, not refused) and gives up with 503 after
+// HOLD_WAIT_MS.
 //
 // A request whose client goes away may be cancelled without running its `finally`, so every hold also ends by
 // itself after HOLD_TTL_MS: a lost release can only shrink the budget for that long. Waiters poll on their own
@@ -39,8 +41,13 @@ export function heldBytes(now = Date.now()): number {
  * Takes `holdCost(size)` from the budget, waiting up to `waitMs` for room; returns the release function, or null
  * when the wait ran out. The release is safe to call twice.
  */
-export async function hold(size: number, waitMs = HOLD_WAIT_MS): Promise<(() => void) | null> {
-  const cost = holdCost(size);
+export function hold(size: number, waitMs = HOLD_WAIT_MS): Promise<(() => void) | null> {
+  return holdBytes(holdCost(size), waitMs);
+}
+
+/** `hold` for a cost the caller worked out itself (at most HOLD_MAX_BYTES, so it can always get through alone). */
+export async function holdBytes(bytes: number, waitMs = HOLD_WAIT_MS): Promise<(() => void) | null> {
+  const cost = Math.min(Math.max(0, bytes), HOLD_MAX_BYTES);
   const deadline = Date.now() + waitMs;
   while (heldBytes() + cost > HOLD_MAX_BYTES) {
     const left = deadline - Date.now();

@@ -17,7 +17,7 @@ import { ORIGIN } from "../src/hosts.ts";
 export const TEAM = ACCESS.teamDomain;
 export const AUD = "a".repeat(64);
 export const ACCESS_ENV = { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
-export const MCP_URL = `${ORIGIN.mcp}/mcp`;
+export const MCP_URL = `${ORIGIN.shell}/mcp`;
 
 export type Keys = { privateKey: CryptoKey; otherKey: CryptoKey };
 

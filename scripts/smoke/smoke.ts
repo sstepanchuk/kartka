@@ -1,56 +1,58 @@
-// Post-deploy smoke test for kartka (docs/ARCHITECTURE.md 4, 5.4, 7, 8, 9, 10.1; docs/DEV.md 5 step 7).
+// Post-deploy smoke test for kartka (docs/ARCHITECTURE.md 4, 5.4, 7, 8, 9, 10.1; docs/DEV.md 5).
 //
-// Usage (Node 24+ strips the types itself: no dependencies). The production hosts come from kartka.config.json
-// through apps/core/src/generated/deploy.gen.ts, so run `pnpm configure` (or `pnpm build`) first:
+// Usage (Node 24+ strips the types itself: no dependencies). The hosts come from kartka.config.json through
+// apps/core/src/generated/deploy.gen.ts, so run `pnpm configure` (or `pnpm build`) first:
 //
-//   cloudflared access login https://<mcp host>
-//   KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<mcp host>)" node scripts/smoke/smoke.ts
+//   cloudflared access login https://<domain>/mcp
+//   KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<domain>/mcp)" node scripts/smoke/smoke.ts
 //
-// The Access app token goes to mcp.kartka in the `cf-access-token` header, which Cloudflare Access accepts in place
-// of its cookie. Without --token or KARTKA_ACCESS_TOKEN the script runs `cloudflared access token -app=...` itself.
+// The Access app token goes to /mcp in the `cf-access-token` header, which Cloudflare Access accepts in place of its
+// cookie. Without --token or KARTKA_ACCESS_TOKEN the script runs `cloudflared access token -app=...` itself.
 //
 // Options (flag, or env var):
-//   --token=<jwt>       KARTKA_ACCESS_TOKEN     Access token for mcp.kartka. Prefer the env var: argv shows in `ps`.
-//   --mcp=<origin>      KARTKA_MCP_ORIGIN       default https://<mcp host>
-//   --shell=<origin>    KARTKA_SHELL_ORIGIN     default https://<shell host>
-//   --content=<origin>  KARTKA_CONTENT_ORIGIN   default https://<content host>
-//   --images=<origin>   KARTKA_IMAGES_ORIGIN    default https://<images host>
+//   --token=<jwt>       KARTKA_ACCESS_TOKEN     Access token for /mcp. Prefer the env var: argv shows in `ps`.
+//   --shell=<origin>    KARTKA_SHELL_ORIGIN     default https://<domain>
+//   --content=<origin>  KARTKA_CONTENT_ORIGIN   default https://u.<domain>
+//   --mcp=<origin>      KARTKA_MCP_ORIGIN       where /mcp is asked, default the shell origin
 //   --timeout=<ms>      KARTKA_SMOKE_TIMEOUT    deadline per request or socket wait, default 15000
 //
-// Local wrangler dev (docs/DEV.md 3):
-//   node scripts/smoke/smoke.ts --mcp=http://localhost:8787 --shell=http://localhost:8788 --content=http://localhost:8789
-// With --mcp overridden no Access edge sits in front, so the token is also sent as Cf-Access-Jwt-Assertion (its
-// audience must match ACCESS_AUD). Server replies name the production hosts; with an override only their origin
-// is swapped, the path (ids, tokens, revs) is kept as the server sent it. For the img.kartka checks, run
-// `pnpm dev:images` too and add --images=http://localhost:8790.
+// Local wrangler dev (docs/DEV.md 3: `pnpm dev` and `pnpm dev:content`):
+//   node scripts/smoke/smoke.ts --shell=http://localhost:8787 --content=http://localhost:8789
+// With the shell origin overridden no Access edge sits in front, so the token is also sent as Cf-Access-Jwt-Assertion
+// (its audience must match ACCESS_AUD). Server replies name the production hosts; with an override only their origin
+// is swapped, the path (ids, tokens, revs) is kept as the server sent it. Alias hosts are checked only against
+// production: one local process answers as one host.
 //
-// What it does: declares an agent upload and PUTs a small JPEG with fake GPS to the shell host as curl would, then
-// publishes one test artifact with a unique title (the JPEG as {path, upload}), then checks MCP, the shell page,
-// two sockets, u.kartka (the stored JPEG has no GPS and keeps its orientation), the image proxy on img.kartka, a
-// republish by kartka_edit and one by kartka_publish with {keep}, data.json, a person's upload and link revocation.
-// Then it moves the artifact to the trash with kartka_delete (purged after 30 days). The cleanup runs after failures
-// and on Ctrl-C too.
+// What it does: declares an agent upload and PUTs a small JPEG with fake GPS to the domain as curl would, then
+// publishes one test artifact with a unique title (the JPEG as {path, upload}), then checks MCP and its discovery
+// document, the shell page, two sockets, the content host (the stored JPEG has no GPS and keeps its orientation; no
+// shell file is served there), the image proxy under /img/, a republish by kartka_edit and one by kartka_publish
+// with {keep}, data.json, a person's upload and link revocation. With alias hosts in the config (a deployment that
+// moved, Q97) it also checks that an old MCP host still answers /mcp through Access and that an old image host still
+// serves the old proxy URL shape. Then it moves the artifact to the trash with kartka_delete (purged after 30 days).
+// The cleanup runs after failures and on Ctrl-C too.
 // It prints one PASS/FAIL line per check, with its time. A SOFT line is a check that depends on another site (the
 // outside image): it is reported but does not fail the run. Exit code: 0 if nothing FAILs, 1 on any FAIL, 2 on a
 // usage error. Tokens and token-bearing URLs (upload URLs included) are never printed.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { HOST } from "../../apps/core/src/generated/deploy.gen.ts";
+import { ACCESS, ALIASES, HOST } from "../../apps/core/src/generated/deploy.gen.ts";
 
+/** The two hosts (Q97): the domain (shell, /mcp, /open) and u.<domain> (agent content, the image proxy under /img/). */
 const PROD = {
-  mcp: `https://${HOST.mcp}`,
   shell: `https://${HOST.shell}`,
   content: `https://${HOST.content}`,
-  images: `https://${HOST.images}`,
 } as const;
+/** The MCP endpoint, as a connector names it, and the Access application the token is for. */
+const MCP_URL = `${PROD.shell}/mcp`;
 
 type HostKey = keyof typeof PROD;
 type Json = Record<string, unknown>;
 
 // ---------------------------------------------------------------------------------------------------------
-// Expected headers, typed out from ARCHITECTURE 10.1 and apps/shell/_headers.template (not imported, so a drift in
-// the code shows up here). Only the hosts come from the config. They name the production origins even in local
+// Expected headers, typed out from ARCHITECTURE 10.1 and scripts/configure.ts shellHeaders (not imported, so a drift
+// in the code shows up here). Only the hosts come from the config. They name the production origins even in local
 // dev: the code has them built in.
 
 const SHELL_HEADERS = {
@@ -72,7 +74,7 @@ const AGENT_HTML_HEADERS = {
     `script-src 'unsafe-inline' ${CDNS} ${PROD.content}; ` +
     `style-src 'unsafe-inline' https://fonts.googleapis.com ${CDNS} ${PROD.content}; ` +
     `font-src https://fonts.gstatic.com ${CDNS} ${PROD.content} data:; ` +
-    `img-src ${PROD.content} ${PROD.images} data: blob:; ` +
+    `img-src ${PROD.content} data: blob:; ` +
     `media-src ${PROD.content} data: blob:; ` +
     `connect-src ${PROD.content}; ` +
     "frame-src 'none'; " +
@@ -86,7 +88,7 @@ const AGENT_HTML_HEADERS = {
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
 };
 
-/** The image proxy's replies (ARCHITECTURE 10.1, 9.9 step 5). */
+/** The image proxy's replies, on the content host under /img/ and on an images alias (ARCHITECTURE 10.1, 9.9 step 5). */
 const IMAGE_HEADERS = {
   "content-security-policy": "default-src 'none'; sandbox",
   "x-content-type-options": "nosniff",
@@ -103,7 +105,7 @@ const FILES_HEADERS = {
   "access-control-allow-origin": "*",
 };
 
-/** Headers kartka-shell's Worker sets on data.json (ARCHITECTURE 3.2). */
+/** Headers the Worker sets on data.json (ARCHITECTURE 3.2). */
 const DATA_JSON_HEADERS = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
@@ -132,10 +134,10 @@ const TOOLS_USED = [
 // ---------------------------------------------------------------------------------------------------------
 // Configuration
 
-const USAGE = `usage: node scripts/smoke/smoke.ts [--token=<jwt>] [--mcp=<origin>] [--shell=<origin>] [--content=<origin>] [--images=<origin>] [--timeout=<ms>]
-  token:   --token, or KARTKA_ACCESS_TOKEN, or \`cloudflared access token -app=${PROD.mcp}\`
-           (sign in first with \`cloudflared access login ${PROD.mcp}\`)
-  origins: KARTKA_MCP_ORIGIN, KARTKA_SHELL_ORIGIN, KARTKA_CONTENT_ORIGIN, KARTKA_IMAGES_ORIGIN (defaults: the production hosts)
+const USAGE = `usage: node scripts/smoke/smoke.ts [--token=<jwt>] [--shell=<origin>] [--content=<origin>] [--mcp=<origin>] [--timeout=<ms>]
+  token:   --token, or KARTKA_ACCESS_TOKEN, or \`cloudflared access token -app=${MCP_URL}\`
+           (sign in first with \`cloudflared access login ${MCP_URL}\`)
+  origins: KARTKA_SHELL_ORIGIN, KARTKA_CONTENT_ORIGIN (defaults: the production hosts), KARTKA_MCP_ORIGIN (default: the shell origin)
   timeout: KARTKA_SMOKE_TIMEOUT, ms per request or socket wait (default 15000)`;
 
 function usageError(message: string): never {
@@ -144,7 +146,7 @@ function usageError(message: string): never {
 }
 
 function parseArgs(argv: readonly string[]): Map<string, string> {
-  const flags = new Set(["token", "mcp", "shell", "content", "images", "timeout"]);
+  const flags = new Set(["token", "mcp", "shell", "content", "timeout"]);
   const out = new Map<string, string>();
   for (const a of argv) {
     if (a === "--help" || a === "-h") {
@@ -173,7 +175,7 @@ function originOf(value: string, what: string): string {
 
 function tokenFromCloudflared(): string | null {
   try {
-    const out = execFileSync("cloudflared", ["access", "token", `-app=${PROD.mcp}`], {
+    const out = execFileSync("cloudflared", ["access", "token", `-app=${MCP_URL}`], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
       timeout: 20_000,
@@ -187,24 +189,27 @@ function tokenFromCloudflared(): string | null {
 
 const args = parseArgs(process.argv.slice(2));
 const env = process.env;
+const shellOrigin = originOf(args.get("shell") ?? env["KARTKA_SHELL_ORIGIN"] ?? PROD.shell, "shell");
 const cfg = {
-  mcp: originOf(args.get("mcp") ?? env["KARTKA_MCP_ORIGIN"] ?? PROD.mcp, "mcp"),
-  shell: originOf(args.get("shell") ?? env["KARTKA_SHELL_ORIGIN"] ?? PROD.shell, "shell"),
+  shell: shellOrigin,
   content: originOf(args.get("content") ?? env["KARTKA_CONTENT_ORIGIN"] ?? PROD.content, "content"),
-  images: originOf(args.get("images") ?? env["KARTKA_IMAGES_ORIGIN"] ?? PROD.images, "images"),
+  // MCP lives on the domain; its own flag only for a setup that answers it elsewhere.
+  mcp: originOf(args.get("mcp") ?? env["KARTKA_MCP_ORIGIN"] ?? shellOrigin, "mcp"),
 };
+/** Production: alias hosts (Q97) can be checked. Local dev answers one host per process, so they are skipped. */
+const LIVE = cfg.shell === PROD.shell && cfg.content === PROD.content && cfg.mcp === PROD.shell;
 const timeoutText = args.get("timeout") ?? env["KARTKA_SMOKE_TIMEOUT"] ?? "15000";
 if (!/^[1-9][0-9]{2,6}$/.test(timeoutText)) usageError("timeout must be 100 to 9999999 ms");
 const TIMEOUT = Number(timeoutText);
 
 const accessToken = (args.get("token") ?? env["KARTKA_ACCESS_TOKEN"] ?? tokenFromCloudflared() ?? "").trim();
 if (accessToken === "" || /\s/.test(accessToken)) {
-  usageError(`no Access token: set KARTKA_ACCESS_TOKEN, or sign in with \`cloudflared access login ${PROD.mcp}\``);
+  usageError(`no Access token: set KARTKA_ACCESS_TOKEN, or sign in with \`cloudflared access login ${MCP_URL}\``);
 }
 
 const authHeaders: Record<string, string> = { "cf-access-token": accessToken };
-// No Access edge in local dev: kartka-core reads the assertion header that Access would otherwise add.
-if (cfg.mcp !== PROD.mcp) authHeaders["Cf-Access-Jwt-Assertion"] = accessToken;
+// No Access edge in local dev: the Worker reads the assertion header that Access would otherwise add.
+if (cfg.mcp !== PROD.shell) authHeaders["Cf-Access-Jwt-Assertion"] = accessToken;
 
 // ---------------------------------------------------------------------------------------------------------
 // Output: one line per check, secrets redacted
@@ -442,7 +447,7 @@ function parseRpc(text: string, contentType: string, id: number): Json {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Sockets through kartka-shell's /ws, every message queued from the start so none is missed between awaits
+// Sockets through the domain's /ws, every message queued from the start so none is missed between awaits
 
 class Sock {
   readonly messages: Json[] = [];
@@ -603,13 +608,16 @@ const mcp = new McpClient();
 const started = performance.now();
 
 console.log(`kartka smoke test, run ${RUN}`);
-console.log(`  mcp     ${cfg.mcp}`);
 console.log(`  shell   ${cfg.shell}`);
 console.log(`  content ${cfg.content}`);
-console.log(`  images  ${cfg.images}`);
+console.log(`  mcp     ${cfg.mcp}/mcp`);
+const aliasList = Object.entries(ALIASES);
+if (aliasList.length > 0) {
+  console.log(`  aliases ${aliasList.map(([h, r]) => `${h} (${r})`).join(", ")}${LIVE ? "" : ": skipped, local origins"}`);
+}
 
 async function runChecks(): Promise<void> {
-  // 2. Without credentials mcp.kartka must refuse: Access redirects or answers 401 before the Worker.
+  // 2. Without credentials /mcp must refuse: Access redirects or answers 401 before the Worker.
   await check("mcp: refused without a token", async () => {
     const res = await mcp.unauthenticated();
     await res.body?.cancel();
@@ -621,6 +629,19 @@ async function runChecks(): Promise<void> {
     expect(res.status === 401 || res.status === 403, `HTTP ${res.status}, want 401, 403 or a redirect to sign-in`);
     const challenge = res.headers.get("www-authenticate");
     return `HTTP ${res.status}${challenge ? `, WWW-Authenticate: ${snippet(challenge, 80)}` : ""}`;
+  });
+
+  // 2a. The discovery document a client may guess instead of reading the challenge (src/wellknown.ts). Access does
+  // not cover this path (the application is scoped to /mcp and /open/*), so the Worker answers it.
+  await check("mcp: protected resource metadata", async () => {
+    const res = await http(`${cfg.mcp}/.well-known/oauth-protected-resource/mcp`);
+    const text = await res.text();
+    expect(res.status === 200, `HTTP ${res.status}: ${snippet(text)}`);
+    const body: unknown = JSON.parse(text);
+    expect(isObj(body) && body["resource"] === MCP_URL, `resource ${snippet(text)}, want ${MCP_URL}`);
+    const servers = JSON.stringify(body["authorization_servers"]);
+    expect(servers === JSON.stringify([`https://${ACCESS.teamDomain}`]), `authorization_servers ${servers}`);
+    return `resource ${MCP_URL}, authorization server ${ACCESS.teamDomain}`;
   });
 
   // 3. MCP with the token.
@@ -813,8 +834,7 @@ async function runChecks(): Promise<void> {
     const url = need(state.linkUrl, "link");
     const res = await http(url);
     const text = await res.text();
-    const why = res.status === 404 ? " (non-navigation fetch reached the Worker: check the SPA fallback)" : "";
-    expect(res.status === 200, `HTTP ${res.status}${res.headers.get("location") ? " (redirect)" : ""}${why}`);
+    expect(res.status === 200, `HTTP ${res.status}${res.headers.get("location") ? " (redirect)" : ""}`);
     expect((res.headers.get("content-type") ?? "").startsWith("text/html"), `content-type ${res.headers.get("content-type")}`);
     expectHeaders(res, SHELL_HEADERS);
     expect(res.headers.get("set-cookie") === null, "sets a cookie");
@@ -941,23 +961,36 @@ async function runChecks(): Promise<void> {
     return "404";
   });
 
-  // 6a. Images from other sites (9.9): the server points the listed URL at img.kartka, and the proxy fetches it.
-  await check("img.kartka: unknown path -> 404", async () => {
-    const res = await http(`${cfg.images}/x`);
+  // 6a. Images from other sites (9.9): the server points the listed URL at the proxy under /img/ on the content
+  // host, and the proxy fetches it.
+  // The one Worker serves the shell's static files only on the domain (src/index.ts gates by host).
+  await check("u.kartka: no shell file, sandbox CSP on every 404", async () => {
+    for (const path of ["/", "/shell.js", "/index.html"]) {
+      const res = await http(`${cfg.content}${path}`);
+      const text = await res.text();
+      expect(res.status === 404, `${path}: HTTP ${res.status}, want 404`);
+      expect(!text.includes("/shell.js"), `${path}: the shell page was served on the content host`);
+      expectHeaders(res, { "x-content-type-options": "nosniff", "content-security-policy": FILES_HEADERS["content-security-policy"] });
+    }
+    return "/, /shell.js and /index.html: 404 with the files CSP";
+  });
+
+  await check("u.kartka/img: unknown path -> 404", async () => {
+    const res = await http(`${cfg.content}/img/x`);
     await res.body?.cancel();
     expect(res.status === 404, `HTTP ${res.status}, want 404`);
     expectHeaders(res, IMAGE_HEADERS);
     return "404, image proxy headers";
   });
 
-  await check("u.kartka: an outside image points at img.kartka", async () => {
+  await check("u.kartka: an outside image points at the proxy under /img/", async () => {
     const id = need(state.id, "artifact id");
     const ct = need(state.ct, "content token");
     const rev = need(state.rev, "rev");
     const res = await http(`${cfg.content}/${id}/${ct}/${rev}/${PICS}`);
     const text = await res.text();
     expect(res.status === 200, `HTTP ${res.status}`);
-    const m = new RegExp(`<img src="(${RegExp.escape(PROD.images)}/[A-Za-z0-9_-]{22}/[A-Za-z0-9_-]+)"`).exec(text);
+    const m = new RegExp(`<img src="(${RegExp.escape(PROD.content)}/img/[A-Za-z0-9_-]{22}/[A-Za-z0-9_-]+)"`).exec(text);
     expect(m !== null, `no proxy URL in ${PICS}: the image list was not written or not signed`);
     expect(text.includes(`<a href="${OUTSIDE_IMAGE}">`), "the link to the image was rewritten too");
     expect(text.includes('<script data-kartka-img="'), "no image map on rt's tag");
@@ -967,7 +1000,7 @@ async function runChecks(): Promise<void> {
 
   // Soft: the image lives on another site. Only its failure (502, 504, or our deadline) is soft; any other answer,
   // and the headers, must be right.
-  await check("img.kartka: the proxy serves the outside image (soft)", async () => {
+  await check("u.kartka/img: the proxy serves the outside image (soft)", async () => {
     const url = need(state.imageUrl, "proxy URL");
     let res: Response;
     try {
@@ -988,6 +1021,46 @@ async function runChecks(): Promise<void> {
     expect(res.headers.get("set-cookie") === null, "sets a cookie");
     return `200, ${type}, ${body.byteLength} bytes, ${res.headers.get("cache-control")}`;
   });
+
+  // 6aa. Alias hosts of a moved deployment (Q97): old connector URLs and old cached pages keep working.
+  for (const [host, role] of LIVE ? aliasList : []) {
+    if (role === "mcp") {
+      await check(`alias ${host}: /mcp refused without a token`, async () => {
+        const res = await http(`https://${host}/mcp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 0, method: "tools/list" }),
+        });
+        await res.body?.cancel();
+        const challenge = res.headers.get("www-authenticate") ?? "";
+        expect(res.status === 401, `HTTP ${res.status}, want 401 from Access`);
+        expect(challenge.includes("resource_metadata="), "the 401 names no resource_metadata");
+        return `401, WWW-Authenticate: ${snippet(challenge, 80)}`;
+      });
+    } else {
+      // The same MAC: it covers the image URL only, never the host (apps/core/src/images/sign.ts).
+      await check(`alias ${host}: the old proxy URL shape serves the image (soft)`, async () => {
+        const url = need(state.imageUrl, "proxy URL");
+        const old = `https://${host}${new URL(url).pathname.replace(/^\/img\//, "/")}`;
+        let res: Response;
+        try {
+          res = await http(old);
+        } catch (e) {
+          if (e instanceof Error && e.name === "TimeoutError") throw new SoftMiss(`timed out after ${TIMEOUT} ms`);
+          throw e;
+        }
+        const body = new Uint8Array(await res.arrayBuffer());
+        if (res.status === 502 || res.status === 504) {
+          expectHeaders(res, IMAGE_HEADERS);
+          throw new SoftMiss(`HTTP ${res.status} from ${new URL(OUTSIDE_IMAGE).host} through the proxy: the site may be down`);
+        }
+        expect(res.status === 200, `HTTP ${res.status}: ${snippet(new TextDecoder().decode(body), 120)}`);
+        expect(/^image\//.test(res.headers.get("content-type") ?? ""), `content-type ${res.headers.get("content-type")}`);
+        expectHeaders(res, IMAGE_HEADERS);
+        return `200, ${res.headers.get("content-type")}, ${body.byteLength} bytes`;
+      });
+    }
+  }
 
   // 6b. Republish: sockets get reload with a token for the new rev; the old token cannot open it (4.3).
   await check("mcp: kartka_edit -> reload on both sockets", async () => {
@@ -1082,7 +1155,7 @@ async function runChecks(): Promise<void> {
     return `${docs.length} docs, seq ${String(body["seq"])}`;
   });
 
-  // 8. Upload through kartka-shell, then read it back from the URL in the reply.
+  // 8. A person's upload through the domain's /api, then read it back from the URL in the reply.
   await check("upload: POST /api/<id>/files", async () => {
     const id = need(state.id, "artifact id");
     const token = need(state.linkToken, "link token");

@@ -258,7 +258,7 @@ describe("links", () => {
     expect((await c.err("link_create", { ref: "abc123def456", person: "A", level: "view", expires_in: 5 }))["error"]).toBe(
       "invalid",
     );
-    expect((await c.err("kartka_read", { ref: `${ORIGIN.mcp}/invite/abc123def456/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA` }))["error"]).toBe(
+    expect((await c.err("kartka_read", { ref: `${ORIGIN.shell}/invite/abc123def456/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA` }))["error"]).toBe(
       "invalid",
     );
   });
@@ -465,7 +465,7 @@ describe("members, list and trash", () => {
   it("kartka_delete and kartka_restore", async () => {
     const c = await client("trash@example.com");
     const { id } = await publish(c, "Trash me");
-    const del = await c.ok("kartka_delete", { ref: `${ORIGIN.mcp}/open/${id}` });
+    const del = await c.ok("kartka_delete", { ref: `${ORIGIN.shell}/open/${id}` });
     expect(Date.parse(del["purge_at"] as string) - Date.parse(del["trashed_at"] as string)).toBe(30 * 24 * 3600 * 1000);
     expect((await c.err("data_get", { ref: id, path: "a/b" }))["error"]).toBe("trashed");
     const trashed = (await c.ok("kartka_list", { trashed: true }))["artifacts"] as Record<string, unknown>[];

@@ -25,6 +25,8 @@ export type McpDeps = {
   clean: MediaCleaner;
   /** The extra objects of a version, made from its text files: the image list (9.9). */
   versionExtras: VersionExtras;
+  /** How long a large request waits for room in the hold budget (mcp.ts); HOLD_WAIT_MS when absent. */
+  holdWaitMs?: number;
 };
 
 export function defaultDeps(env: Env, ctx: ExecutionContext): McpDeps {

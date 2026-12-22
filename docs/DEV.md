@@ -1,8 +1,8 @@
 # kartka: development, tests and deploy
 
-Version 1, 2026-12-20. Every command below was run on this repo unless it is marked **[not run]** (deploy
-steps) or **[to verify]** (needs the live prototype). Architecture: `docs/ARCHITECTURE.md`; module ownership
-and contracts: `docs/MODULES.md`.
+Version 2, 2026-12-22 (one Worker, two hosts, `pnpm provision` and `pnpm release`; ARCHITECTURE 16 item 45).
+Commands marked **[not run]** need a Cloudflare account; **[to verify]** needs the live system. Architecture:
+`docs/ARCHITECTURE.md`; module ownership and contracts: `docs/MODULES.md`.
 
 ## 1. Requirements
 
@@ -10,6 +10,11 @@ and contracts: `docs/MODULES.md`.
 - TypeScript 7.1.2 (`tsc`, the native compiler) is a dev dependency; nothing else needs installing.
 - No Cloudflare login is needed for tests or local dev: tests run with `remoteBindings: false`, and the dev
   scripts pass `--local`.
+- For a deployment:
+  - a Cloudflare account with Workers Paid, R2, Workers Analytics Engine and Zero Trust (Access);
+  - a zone that holds the domain;
+  - an API token (section 4);
+  - `cloudflared`, for the smoke test.
 
 ## 2. Tests
 
@@ -17,7 +22,7 @@ From the repo root:
 
 ```sh
 pnpm install
-pnpm -r typecheck   # proto, core (src + test), shell (worker, client, scripts, test projects)
+pnpm -r typecheck   # proto, core (src + test), shell (browser code, scripts, test projects)
 pnpm -r test        # core, then shell
 pnpm build          # pnpm configure (section 4), then static/shell.js and core's src/generated/*.gen.ts
 node_modules/.bin/tsc --noEmit -p scripts/smoke/tsconfig.json   # the smoke script (section 5)
@@ -26,28 +31,27 @@ node_modules/.bin/tsc --noEmit -p scripts/smoke/tsconfig.json   # the smoke scri
 `typecheck` and `test` build the generated files first, and the build runs `pnpm configure` first. So tests use
 `kartka.config.json` when it exists, and `kartka.config.example.json` when it does not. Tests take every host and
 name from the generated `deploy.gen.ts`, so they pass with either; a fresh clone tests with the example.
-To test with the example while a local config exists: `KARTKA_CONFIG=kartka.config.example.json pnpm -r test`
-(the path is relative to the repo root), then `pnpm configure` to go back to the local config. `typecheck` also runs
-`wrangler types` (`pnpm types` in each Worker), which writes `apps/*/worker-configuration.d.ts`; that file is
-generated and not committed. Tests do not need it. Run `pnpm types` after `pnpm install` and after any change to a
-template or the config so the editor has the `Env` types; it needs no login or network (it runs `pnpm configure`
-first). One package: `pnpm --filter @kartka/core test`, `pnpm --filter @kartka/shell test`. One file:
-`cd apps/core && npx vitest run test/store.test.ts`.
+To test with the example while a local config exists, set `KARTKA_CONFIG=kartka.config.example.json` on every
+command (the path is relative to the repo root), then run `pnpm configure` to go back to the local config.
+`typecheck` also runs `wrangler types` (`pnpm types` in apps/core), which writes
+`apps/core/worker-configuration.d.ts`; that file is generated and not committed. Tests do not need it. Run
+`pnpm types` after `pnpm install` and after any change to the template or the config, so the editor has the `Env`
+types; it needs no login or network (it runs `pnpm configure` first). One package: `pnpm --filter @kartka/core
+test`, `pnpm --filter @kartka/shell test`. One file: `cd apps/core && npx vitest run test/store.test.ts`.
 
 | Package | Runner | What it covers |
 |---|---|---|
-| `@kartka/core` | vitest in workerd (`@cloudflare/vitest-plugin`), loads `apps/core/wrangler.jsonc` | tokens, store, Artifact/Space DOs, sockets, alarm, u.kartka, MCP and Access, host routing, query parity |
-| `@kartka/shell`, project `workerd` | kartka-shell Worker in workerd with **kartka-core as an auxiliary Worker** (bundled from `apps/core/src` by `vitest.config.ts`) | `/ws`, `data.json`, uploads against the real DOs, and the end-to-end test |
+| `@kartka/core` | vitest in workerd (`@cloudflare/vitest-plugin`), loads `apps/core/wrangler.jsonc` | tokens and the compatibility fixtures, store, Artifact/Space DOs, sockets, alarm, the content host, the image proxy, MCP and Access, the discovery documents, the host gate, the hold budget, the shell's code routes (`test/shell/`), query parity, and the end-to-end test |
 | `@kartka/shell`, project `dom` | happy-dom | browser shell, rt, and rt with the real shell over one bridge |
-| `@kartka/shell`, project `node` | node | the build script and `scripts/configure.ts` |
+| `@kartka/shell`, project `node` | node | the build script, `scripts/configure.ts`, and `scripts/provision.ts` and `scripts/release.ts` with the Cloudflare API and wrangler faked (`test/scripts/cf-fake.ts`) |
 
-**End-to-end test** (`apps/shell/test/worker/e2e.test.ts`). One flow across both Workers, with every token and
-URL taken from server responses:
+**End-to-end test** (`apps/core/test/shell/e2e.test.ts`). One flow through the Worker's fetch handler, routed by
+`Host` as the edge does, with every token and URL taken from server responses:
 
 1. MCP `kartka_publish` with a signed Access assertion. The key pair is made per run in
-   `apps/shell/vitest.config.ts`, and kartka-core fetches the JWKS through a test `outboundService`, so
-   production code has no test hook.
-2. `link_create` (level `data`), then two sockets through kartka-shell's `/ws` get `welcome`.
+   `apps/core/vitest.config.ts`, and the Worker fetches the JWKS through a test `outboundService`, so production
+   code has no test hook.
+2. `link_create` (level `data`), then two sockets through `/ws` get `welcome`.
 3. A write gives `ack` to the writer and `changes` to the other socket.
 4. MCP `data_query` and `data.json` see the write, and an MCP `data_write` reaches both sockets.
 5. u.kartka serves `index.html` with rt inlined first in `<head>` and the ARCHITECTURE 10.1 headers.
@@ -75,63 +79,44 @@ Other integration tests: `apps/shell/test/dom/bridge-integration.test.ts` (real 
 `apps/shell/test/dom/viewer-bridge.test.ts` (real rt in the real chat viewer, only the host, socket and fetch faked)
 and `apps/core/test/query-parity.test.ts` (proto `query.ts` against the real `DocStore`).
 
-Test keys are fixed in the two `vitest.config.ts` files; they are not secrets.
+Test keys are fixed in `apps/core/vitest.config.ts`; they are not secrets.
 
-## 3. Local dev (both Workers)
+## 3. Local dev
 
-### Secrets for local dev
+### Keys for local dev
 
-Copy `apps/core/.dev.vars.example` to `apps/core/.dev.vars` and `apps/shell/.dev.vars.example` to
-`apps/shell/.dev.vars`. Use the **same three values in both**: kartka-shell checks the MACs that kartka-core mints.
-kartka-core also needs `K_IMAGE` (the image proxy's key); kartka-shell does not.
+Copy `apps/core/.dev.vars.example` to `apps/core/.dev.vars` and put in four keys: `K_LINK`, `K_CONTENT`, `K_VIEW`
+and `K_IMAGE`, each at least 32 characters.
 
 ```sh
-openssl rand -base64 32   # once per key: K_LINK, K_CONTENT, K_VIEW, K_IMAGE (at least 32 characters)
+openssl rand -base64 32   # once per key
 ```
 
-`.dev.vars` is git-ignored. Never commit it.
+`.dev.vars` is git-ignored. Never commit it. Never use production keys here.
 
-### Start the Workers
+### Start the Worker
 
-Use three terminals, or four for the image proxy. Start kartka-core first, because kartka-shell finds its Durable
-Objects through the local dev registry. Each script runs `pnpm configure` before wrangler, so the hosts are the
-configured ones (section 4).
+`wrangler dev` answers as one host per process: it presents every request to the Worker under one route
+(`--infer-origin-from-routes`). So the two hosts need two processes. Use two terminals. Each script runs
+`pnpm configure` before wrangler, so the hosts are the configured ones (section 4).
 
 ```sh
-pnpm dev:core      # kartka-core as mcp.kartka on http://localhost:8787 (Durable Objects live here)
-pnpm dev:content   # kartka-core as u.kartka on http://localhost:8789 (Worker name <workers.core>-content)
-pnpm dev:images    # kartka-core as img.kartka on http://localhost:8790 (Worker name <workers.core>-images)
-pnpm dev:shell     # kartka-shell on http://localhost:8788 (static shell, /ws, /api, data.json)
+pnpm dev           # the shell host on http://localhost:8787: shell, /ws, /api, /up, data.json, /mcp, /open
+pnpm dev:content   # the content host on http://localhost:8789: agent content and /img/ (Worker name <worker>-content)
 ```
 
 How the setup works:
 
-- **Shared state.** All three use `--persist-to <repo>/.wrangler/state`. kartka-shell's uploads and MCP's
-  published files land in the same local R2 that u.kartka reads.
-- **One host per process.** Locally, `wrangler dev` presents every request to the Worker under its first route
-  (`--infer-origin-from-routes`), so one kartka-core process answers only as mcp.kartka. `dev:content`
-  (`scripts/dev-content.ts`) runs a second copy with `--local-upstream <hosts.content>` from the config, and
-  `dev:images` the same script with `--local-upstream <hosts.images>`. Each uses its own Worker name so it does not
-  take kartka-core's place in the dev registry, and only the first process's Durable Objects are used. Pages served
-  locally still name the configured images host in their proxy URLs; the smoke test's `--images` flag moves them.
+- **Shared state.** Both use `--persist-to <repo>/.wrangler/state`. Uploads and published files land in the same
+  local R2 that the content host reads.
+- **The second process.** `dev:content` (`scripts/dev-content.ts`) runs a second copy of the Worker with
+  `--local-upstream <content host>` from the config. It has its own Worker name, so it does not take the first
+  process's place in the dev registry. The two processes do not share Durable Objects, but the content host needs
+  none.
 - **Rebuilds.** Each process runs the generated-file build through the `build` hook in `wrangler.jsonc`. The hook
-  passes `--from-wrangler`: if `kartka.config.json` changed after wrangler read `wrangler.jsonc`, the build stops
-  and asks for a restart.
-
-What was checked locally with these three scripts and throwaway `.dev.vars` files, using Node's global
-`fetch` and `WebSocket`:
-
-- **Shell (8788).** `GET /<id>/<token>/` gives 200 with the shell CSP.
-- **Socket.** `/ws/<id>` with a valid link MAC upgrades with `kartka.v1`. kartka-core's DO answers across processes:
-  `bye deleted` and close 4000 for an artifact that does not exist. A forged token never upgrades (close 1006).
-- **`data.json`.** A valid MAC gives the DO's `{"error":"not_found"}` 404; a forged token gets 404 without
-  touching the DO.
-- **u.kartka (8789).** Anything without a valid content token gets the uniform 404 with the files CSP. POST gets
-  405 with `Allow: GET, HEAD`.
-- **mcp.kartka (8787).** Every path answers 401 without an Access assertion.
-- **Shared R2.** An object put into local R2 while the processes ran was served by u.kartka. A valid content token
-  (minted by hand with the dev `K_CONTENT`) gave 200, `text/html; charset=utf-8`, rt inlined first in `<head>`
-  and the 10.1 CSP. To put a page into local R2 by hand:
+  passes `--from-wrangler`: if the config changed after wrangler read `wrangler.jsonc`, the build stops and asks for
+  a restart.
+- **A page in local R2 by hand:**
 
   ```sh
   cd apps/core
@@ -139,256 +124,311 @@ What was checked locally with these three scripts and throwaway `.dev.vars` file
     --file index.html --content-type text/html
   ```
 
+  A content token minted by hand with the dev `K_CONTENT` opens it on the content host.
+
 What does not work locally, on purpose:
 
-- **MCP needs a real Access assertion.** There is no bypass, so nothing can publish locally, and the full flow
-  runs in the end-to-end test instead.
-  - With the Access app live, `cloudflared access token -app=https://<mcp host>` should print an
-    assertion. Send it as `Cf-Access-Jwt-Assertion` to `http://localhost:8787/mcp`. jose fetches the team's
-    real JWKS, and `access.aud` in `kartka.config.json` must hold the app's AUD. **[to verify]**
+- **MCP needs a real Access assertion.** There is no bypass, so nothing can publish locally without one; the full
+  flow runs in the end-to-end test instead. With a live Access application, send the output of
+  `cloudflared access token -app=https://<domain>/mcp` as `Cf-Access-Jwt-Assertion` to
+  `http://localhost:8787/mcp`. jose fetches the team's real JWKS, and the AUD in the state file must be the
+  application's.
 - **The agent page cannot be shown in a local browser.** The CSPs name the configured origins:
-  `frame-ancestors https://<shell host>` on u.kartka, and `frame-src https://<content host>` in `_headers`.
-  URLs minted by MCP also use those hosts. Browser checks happen on the deployed hosts (P3).
+  `frame-ancestors https://<domain>` on the content host, and `frame-src https://u.<domain>` on the shell. URLs
+  minted by MCP also use those hosts. Browser checks happen on the deployed hosts (P3).
+
+The smoke test runs against the two local processes too (section 5, "First deploy", step 6).
 
 Stop the processes with Ctrl-C. To wipe local state, delete `.wrangler/state` at the repo root.
 
-## 4. Configuration and secrets for production
+## 4. Configuration, state and keys
 
-### The deployment config
+A deployment has three files. None of them is in git.
 
-Every value that belongs to one deployment lives in `kartka.config.json` at the repo root. The file is
-git-ignored. `kartka.config.example.json` is tracked and has the same shape with fake values. Start a new
-deployment from a copy of it:
+| File | Who writes it | What it holds |
+|---|---|---|
+| `kartka.config.json` (repo root) | the owner | the domain, the owners and optional overrides |
+| `kartka.state.json` (repo root) | `pnpm provision` only | the account id, the zone and the Access application |
+| the secrets file (outside the repo) | `pnpm provision`, once | the four keys |
+
+### The config: `kartka.config.json`
+
+Start from the tracked example:
 
 ```sh
-cp kartka.config.example.json kartka.config.json   # then put in your own values
-pnpm configure                                     # writes the files below; pnpm build runs it too
+cp kartka.config.example.json kartka.config.json   # then put in your domain and the owners' emails
 ```
 
-| Key | What it is | Used for |
+```json
+{ "domain": "kartka.example.com", "owners": ["owner@example.com"] }
+```
+
+| Key | Default | What it is |
 |---|---|---|
-| `workers.core`, `workers.shell` | Worker script names | `name` in each `wrangler.jsonc`; kartka-shell's `script_name` for the two DO bindings |
-| `zone` | Cloudflare zone of the four hosts | checks that each host is in it; the image proxy refuses it; tests |
-| `hosts.shell` | the shell for people with a link | kartka-shell's custom domain, CSPs, links, the WebSocket |
-| `hosts.mcp` | MCP and owner sign-in, behind Access | kartka-core's first custom domain, `/open/<id>` |
-| `hosts.content` | untrusted agent HTML and files | kartka-core's second custom domain, CSPs, `dev:content` |
-| `hosts.images` | the image proxy for images from other sites (ARCHITECTURE 9.9) | kartka-core's third custom domain, `img-src` in the agent CSPs, the viewer's `resourceDomains` |
-| `access.teamDomain` | `<team>.cloudflareaccess.com` | var `ACCESS_TEAM_DOMAIN` |
-| `access.aud` | AUD tag of the Access app on `hosts.mcp` (64 hex) | var `ACCESS_AUD`; a wrong value makes every MCP request answer 401 |
-| `r2Bucket` | R2 bucket, shared by both Workers | `bucket_name` in both configs |
-| `opensDataset` | Analytics Engine dataset of the opens log | the OPENS binding and `link_log`'s SQL |
+| `domain` | required | the shell host; the content host is `u.<domain>` |
+| `owners` | required | lower-case emails that the Access policy lets in (section 5) |
+| `worker` | `kartka` | the Worker's script name |
+| `r2Bucket` | `kartka` | the R2 bucket |
+| `opensDataset` | `kartka_opens` | the Analytics Engine dataset of the opens log; it is made on the first write |
+| `r2Location` | none | a location hint for a new bucket: `wnam`, `enam`, `weur`, `eeur`, `apac` or `oc` |
+| `secretsFile` | `~/.config/kartka/<domain>.secrets.json` | the keys file; an absolute path or one that starts with `~/`, never inside the repo |
+| `aliases` | `{}` | temporary extra hosts while a live deployment moves: `{"<hostname>": "mcp" or "images"}` (section 5) |
 
-`scripts/configure.ts` checks the file and refuses unknown keys and malformed values. Then it writes these
-git-ignored files:
+`scripts/configure.ts` refuses unknown keys and malformed values, with a hint for each. A config of the old shape
+(`workers`, `zone`, `hosts`, `access`) is refused with the same config rewritten in the new shape.
 
-- `apps/core/wrangler.jsonc` and `apps/shell/wrangler.jsonc`, from `wrangler.template.jsonc` in each app.
-- `apps/shell/static/_headers`, from `apps/shell/_headers.template`.
-- `apps/core/src/generated/deploy.gen.ts`, the values that code and tests import. Code reads the hosts through
+### The state: `kartka.state.json`
+
+`pnpm provision` writes it. Do not edit it.
+
+```json
+{ "accountId": "<32 hex>", "zone": "example.com",
+  "access": { "appId": "<uuid>", "teamDomain": "<team>.cloudflareaccess.com", "aud": "<64 hex>" } }
+```
+
+`access.appId` names the Access application. Provision finds the application by this id only, so a change of the
+domain never makes a second application with a new AUD.
+
+### What configure writes
+
+`pnpm configure` reads the config and the state and writes these git-ignored files. It writes only the files that
+changed.
+
+- `apps/core/wrangler.jsonc`, from `apps/core/wrangler.template.jsonc`. `routes` lists the domain, `u.<domain>` and
+  each alias, all as custom domains.
+- `apps/shell/static/_headers`: the shell profile (ARCHITECTURE 10.1).
+- `apps/core/src/generated/deploy.gen.ts`: the values that code and tests import. Code reads the hosts through
   `apps/core/src/hosts.ts`.
 
-It writes only the files that changed. `$KARTKA_CONFIG` names another config file, relative to the repo root.
-Without `kartka.config.json` the example is used, so a fresh clone builds and tests. Do not deploy the example:
-wrangler's build hook (`--from-wrangler`) refuses it, and also any config with an all-zero `access.aud` or a zone
-under `example.com`. `pnpm dev:core`, `dev:content`, `dev:shell` and `types` (run by `typecheck`) set
-`KARTKA_ALLOW_EXAMPLE=1`, because `wrangler dev` and `wrangler types` run the same hook and deploy nothing. Set it
-yourself only for a local `wrangler dev` or a `wrangler deploy --dry-run`.
+`$KARTKA_CONFIG` and `$KARTKA_STATE` name other files, relative to the repo root. Without `kartka.config.json`,
+configure uses the example config and `kartka.state.example.json`, so a fresh clone builds and tests. The example
+config always goes with the example state. Do not deploy example values: wrangler's build hook (`--from-wrangler`)
+refuses them, and also an all-zero AUD and a zone or domain under `example.com`. `pnpm dev`, `dev:content` and
+`types` (run by `typecheck`) set `KARTKA_ALLOW_EXAMPLE=1`, because `wrangler dev` and `wrangler types` run the same
+hook and deploy nothing. Set it yourself only for a local `wrangler dev` or a `wrangler deploy --dry-run`.
 
-What stays in the templates on purpose: the Durable Object class names, the migration tag `v1`, the binding
-names and the compatibility date. Stored data depends on them, so no deployment changes them.
+What stays in the template on purpose: the Durable Object class names, the migration tag `v1`, the binding names
+and the compatibility date. Stored data depends on them, so no deployment changes them.
 
-### Secrets
+### The keys
 
-| Worker | Secret | Notes |
+The secrets file is JSON with four keys, each at least 32 characters (`MIN_SECRET_LENGTH`). Provision makes it with
+mode 0600, in a directory with mode 0700 (Q95). It may be a link (for example into a mounted vault); a link whose
+target is missing counts as an existing file, so provision refuses it before any change rather than making new
+keys.
+
+| Key | Signs | Rotating it |
 |---|---|---|
-| kartka-core | `K_LINK`, `K_CONTENT`, `K_VIEW`, `K_IMAGE` | at least 32 characters each (`MIN_SECRET_LENGTH`); `openssl rand -base64 32` |
-| kartka-shell | `K_LINK`, `K_CONTENT`, `K_VIEW` | the **same values** as kartka-core; kartka-shell has no `K_IMAGE` |
+| `K_LINK` | link tokens and owner tokens (ARCHITECTURE 4.2, 4.4) | revokes every link and owner token |
+| `K_CONTENT` | content tokens (4.3) | revokes every open frame's token; shells fetch a new one on reconnect |
+| `K_VIEW` | the chat viewer's view sessions (4.7) | stops new card sockets for at most 10 minutes; cards ask `viewer_open` again |
+| `K_IMAGE` | image proxy URLs (4.9) | breaks every proxied image until its page is served again: the content cache key holds the key's id, so the next serve signs with the new key; open pages show broken images until they reload |
 
-`K_VIEW` signs the chat viewer's view sessions (ARCHITECTURE 4.7): kartka-core mints them in `viewer_open`,
-kartka-shell checks them on `/ws` and `/api`. It is in `secrets.required` of both Workers. Before a deploy, check with
-`wrangler secret list` in `apps/core` and in `apps/shell` that both Workers have it, with the same value.
+- **Copy the file into a password manager.** Provision reminds you. Without the file, a new deploy would need new
+  keys, and new keys revoke every link.
+- Provision never overwrites the file. `pnpm release` gives it to `wrangler deploy` and never prints a value.
 
-- **The Access app** on `hosts.mcp`: self-hosted, with Managed OAuth (DCR) and a policy that lists the owners'
-  emails. Its AUD tag goes into `access.aud`.
-- **Rotating a key revokes everything signed with it.**
-  - `K_LINK` revokes every link and owner token.
-  - `K_CONTENT` revokes every open frame's content token; shells fetch a new one on reconnect.
-  - `K_VIEW` stops new chat sockets for at most 10 minutes: cards get a new session from `viewer_open`.
-  - `K_IMAGE` breaks every proxied image until its page is served again: the u.kartka cache key holds the key's
-    id, so the next serve signs with the new key. Open pages show broken images until they reload. Images already
-    in the edge cache under old URLs are not reachable from new pages.
-- **Resources:**
-  - The R2 bucket `r2Bucket`, shared by both Workers.
-  - The Analytics Engine dataset `opensDataset`. It is made on the first write.
-  - The `analytics` (Analytics SQL) binding.
-  - Custom domains from `routes`: `hosts.mcp`, `hosts.content` and `hosts.images` on kartka-core, `hosts.shell` on
-    kartka-shell.
-  - An R2 lifecycle rule that deletes staged agent uploads (prefix `up/`) after 1 day (section 5).
+### The API token
 
-## 5. Deploy order
+Both scripts read `CLOUDFLARE_API_TOKEN`. Provision takes the account from `CLOUDFLARE_ACCOUNT_ID`, else from the
+state file, else from the zone that the token sees. Release takes it from the state file. The token needs these
+permissions (`TOKEN_PERMISSIONS` in `scripts/cloudflare.ts`):
 
-**First deploy: 2026-12-21.** Secrets went in with `wrangler deploy --secrets-file` (a local JSON file with
-`K_LINK` and `K_CONTENT`, never committed); `secrets.required` did not block it. The certificates for the two
-second-level hostnames (mcp.kartka, u.kartka) were issued about 3 minutes after the deploy; until then TLS failed.
-`cloudflared access login https://<mcp host>` works with the Managed OAuth app, and
-`scripts/smoke/smoke.ts` passed 28 of 28 checks against production in 7.8 s.
+| Scope | Permission | Used for |
+|---|---|---|
+| Account | Access: Apps and Policies: Edit | provision: the Access application and its `owners` policy |
+| Account | Access: Organizations, Identity Providers, and Groups: Read | provision: the team domain |
+| Account | Workers Scripts: Edit | provision: the names of the Worker's secrets; release: custom domains and the deploy |
+| Account | Workers R2 Storage: Edit | provision: the bucket and its lifecycle rule |
+| Account | Account Settings: Read | wrangler |
+| Zone | Zone: Read | provision: find the zone; release: custom domains |
+| Zone | Workers Routes: Edit | release: custom domains |
+| Zone | DNS: Edit | release: the DNS records that custom domains create |
 
-kartka-core goes first, because kartka-shell binds its Durable Object classes by
-`script_name` and the classes must exist.
+Do not put the token in a file in the repo. Pass it in the environment of one command.
 
-0. **Configure.** Fill in `kartka.config.json` (section 4) and run `pnpm configure`, or `pnpm build`, which runs it.
-   Check that `apps/*/wrangler.jsonc` name your Workers and hosts. Every `wrangler` command below reads them.
-1. **Create the bucket** once: `pnpm --filter @kartka/core exec wrangler r2 bucket create <r2Bucket>`.
-2. **Create the Access app.** Make a self-hosted application for `hosts.mcp` with Managed OAuth
-   (DCR) and a policy listing the owners' emails. Allow the claude.ai, localhost and loopback callbacks.
-   Put its AUD tag in `access.aud` in `kartka.config.json`, and its team domain in `access.teamDomain`. Then run
-   `pnpm configure` again.
-3. **Set kartka-core's secrets**: `cd apps/core && wrangler secret put K_LINK`, then the same for `K_CONTENT` and
-   `K_VIEW`.
-   If the first deploy refuses because `secrets.required` lists secrets the Worker lacks, deploy
-   with `wrangler deploy --secrets-file <file>` instead; this flag exists in the installed wrangler 4.176.0.
-   Whether the refusal happens is **[to verify]**.
-4. **Deploy kartka-core**: `pnpm --filter @kartka/core exec wrangler deploy`. This creates the `ArtifactDO` and
-   `SpaceDO` classes (migration `v1`, SQLite) and the two custom domains.
-5. **Set kartka-shell's secrets**: `cd apps/shell && wrangler secret put …`, with the same three values.
-6. **Deploy kartka-shell**: `pnpm --filter @kartka/shell exec wrangler deploy`.
-7. **Smoke test**:
-   - `https://<mcp host>/mcp` without sign-in gives Access's 401 and OAuth challenge.
-   - `https://<content host>/x` gives 404.
-   - `https://<shell host>/x/y/` gives the shell page.
-   - Then connect an MCP client (P1).
-   - Then run `node scripts/smoke/smoke.ts` (usage in its header; it needs an Access app token and takes the hosts
-     from the generated `deploy.gen.ts`, so run `pnpm configure` first). It publishes a test artifact (an HTML page
-     and a binary file) and checks MCP (`data_write` and its `writeId` retry, `kartka_read` of text and of a binary
-     file), the link page, two sockets, u.kartka, a republish, `data.json`, an upload and link revocation, then moves
-     the artifact to the trash. Before the rename it passed 28 of 28 checks against production; the renamed script
-     is only typechecked so far.
+## 5. Provision and release
 
-**M4 deploy (the chat card), what the owner does.** First deployed 2026-12-21, with `--secrets-file` holding `K_LINK`,
-`K_CONTENT` and `K_VIEW`; smoke 28/28. The steps below stay as the procedure for the next deploys.
+`pnpm provision` makes or checks every Cloudflare resource and the keys. `pnpm release` deploys and checks. Both
+are idempotent: run them again after any change to the config.
 
-1. **`K_VIEW` in both Workers.** It is in production since 2026-12-21 and in the local secrets file. Check with
-   `wrangler secret list` in `apps/core` and in `apps/shell` that both list it, with the same value. If one lacks
-   it, put the same value there (`wrangler secret put K_VIEW`, or deploy with `--secrets-file`). Without it the
-   deploy refuses (`secrets.required`), or the shell answers 401 to every card socket.
-2. **Build and check:** `pnpm build`, `pnpm -r typecheck`, `pnpm -r test`. The build writes the viewer into
-   `apps/core/src/generated/viewer.gen.ts`; kartka-core serves it, so build before deploying kartka-core.
-3. **Deploy kartka-core first**, then kartka-shell, as always. Link mode works at every moment between the two: the DO
-   takes link and owner claims as before, and the new rt measures the chat way only when the port message carries
-   `base`, which the old shell never sends. Cards need both Workers: until kartka-shell is new, its Worker refuses
-   view sessions, and a card shows "Cannot connect." and keeps trying.
-4. **Smoke:** `node scripts/smoke/smoke.ts` (section 5 step 7) for link mode, then the phone check below.
-5. **Phone check, on Android, in Duet and in the regular chat** (section 6 has the full M4 list):
-   - Ask Claude to publish a small page with a checkbox list. A card shows under the `kartka_publish` call, with the
-     page live in it.
-   - Tick a box in the card. Open the same artifact by link in a browser: the tick is there at once. Tick another
-     one in the browser: it shows in the card at once.
-   - Ask Claude to change the page and publish again. Every card of the artifact in the chat, the older one too,
-     reloads with the new page, and the ticks stay.
-   - Ask for a long page (taller than the screen). The card shows its top 500 px, a fade and "Open fully". Tap it:
-     the page opens full screen and scrolls; going back shows the clipped card again.
-   - Ask Claude to `kartka_show` an existing artifact: a card shows for it.
-   - Before any use on web, Desktop or iOS: the blocking probe of section 6 (a message from the page frame to `top`
-     must do nothing).
+### `pnpm provision [--dry-run] [--app-id <uuid>]`
 
-**Moving a deployment from the old working name to kartka** (ARCHITECTURE 16 item 38). Do this once, for the
-first deploy after the rename.
+Provision reads everything first and prints a plan. A refusal comes before the first change, so a refused run
+changes nothing. `--dry-run` stops after the plan.
 
-1. **Before.** With the old tools (`art_list`, then `art_read` of each HTML and `.js` file), check every
-   artifact of every owner. Note each one whose code calls the old page global (`art.use(`, `art.me(`,
-   `window.art`) or tests the error name `ArtError`. Each owner sees only their own and shared artifacts, so
-   each owner runs this, or an R2 listing of `a/` gives every artifact. Trashed artifacts cannot be read or
-   edited and show nothing; move one only if it is restored (`kartka_restore`).
-2. **Deploy kartka-core, then kartka-shell at once.** Between the two, every socket upgrade fails, because the
-   claims header between the Workers changed name.
-3. **Move the pages.** For each noted file: `kartka_read`, then `kartka_edit` (one file per call, `path` for a
-   file other than `index.html`) with `kartka.use(`, `kartka.me(`, `window.kartka` and `KartkaError` in place of
-   the old ones. Each `old` text must occur exactly once in the file, so take enough of the line around each
-   call. Pages that use only `claude.use` need nothing. Until this step a noted page shows no data.
-4. **Tell the people.** Open tabs and chat cards must reload. Cards in Claude conversations from before the
-   deploy stop working, because the viewer URI changed; `kartka_show` makes a new card. MCP clients ask again
-   for tool permissions, because the tool names changed. For up to 1 h a cached upload may download without its
-   file name.
+1. **Zone.** It finds the zone whose name is the longest suffix of `domain`, and writes the zone and the account
+   id to the state file.
+2. **Access.** With an `appId` in the state file, it reads that application by its id. `--app-id` adopts an existing
+   application once, for a deployment made before provision existed; its AUD stays. It refuses an application
+   whose destinations name neither the domain nor an `mcp` alias: a wrong id must not strip another application's
+   hosts. Without either id, it lists the account's applications, only to refuse when one of them already names
+   the domain or an `mcp` alias (a lost state file); the refusal prints that application's id for `--app-id`. An
+   application is never adopted by its domain. When no application names those hosts, it creates a
+   self-hosted application named `<worker>-mcp` (ARCHITECTURE 4.10):
+   - destinations `<domain>/mcp` and `<domain>/open/*`, and the same two paths of each `mcp` alias;
+   - Managed OAuth with dynamic client registration, the claude.ai and claude.com callbacks, and any localhost or
+     loopback callback;
+   - the cookie: HttpOnly, with a path attribute, `SameSite=Lax`;
+   - not in the App Launcher;
+   - one allow policy `owners` with the emails from `owners`.
 
-**Images from other sites and agent uploads (ARCHITECTURE 9.8, 9.9; decisions 53–57), what the owner does.**
-**Deployed on 2026-12-22**, and the live smoke passed 35 of 35 (ARCHITECTURE 16 item 42). After it, **never roll back** to a
-version from before this deploy: the `Space` DO schema is at v3, and older code refuses it. Fix forward. The steps
-stay as the procedure for a new deployment.
+   On an existing application it sets the destinations to exactly that list and sets the cookie attributes. It
+   turns Managed OAuth on if it is off. It keeps everything else: identity providers, session lengths, other
+   policies. The plan shows each change. A destination that would be removed loses Access at once, so it needs
+   the same `y/N` as the owners below. The AUD stays. Then it writes the application id, the team domain and the
+   AUD to the state file.
 
-1. **Config.** Add `hosts.images` to `kartka.config.json`: a fourth host in the zone, different from the other
-   three (the example uses `img.kartka.example.com`). Run `pnpm configure`. The build refuses a config without it.
-2. **`K_IMAGE` in kartka-core only.** Use 48 random bytes in base64url (64 characters), the same shape as the other
-   keys. Then `cd apps/core && wrangler secret put K_IMAGE`, or add it to the `--secrets-file`. It is in
-   kartka-core's `secrets.required`, so the deploy refuses without it. kartka-shell does not get it: deploy the
-   shell with a second secrets file that holds only `K_LINK`, `K_CONTENT` and `K_VIEW`.
-3. **R2 lifecycle rule** for staged uploads, once:
-   `pnpm --filter @kartka/core exec wrangler r2 bucket lifecycle add <r2Bucket> expire-staged-uploads up/
-   --expire-days 1`. The `Space` DO refuses uploads older than 24 hours on its own; the rule removes the bytes
-   of uploads nobody used. Check it with `wrangler r2 bucket lifecycle list <r2Bucket>`. Add it before or with
-   the core deploy: a person who never calls `kartka_upload` again leaves staged bytes that only the rule removes.
-4. **Build and check:** `pnpm build`, `pnpm -r typecheck`, `pnpm -r test`, with the real config and with
-   `KARTKA_CONFIG=kartka.config.example.json`.
-5. **Deploy kartka-core first** (the `Space` DO schema migrations v2 and v3 run in SQL on each DO's first wake;
-   no wrangler `migrations` entry is needed, since no class is added or renamed; the new custom domain for
-   `hosts.images` gets its certificate a few minutes after the deploy), **then kartka-shell** (`/up/*` in
-   `run_worker_first`; its `/api` route calls the new `ArtifactDO.canUpload`, which only the new core has).
-   Between the two, `kartka_upload` answers URLs that the old shell serves as its SPA page, so do the two deploys
-   together.
-6. **Smoke.** `https://<images host>/x` gives 404. `node scripts/smoke/smoke.ts` now also declares an upload, PUTs a
-   small JPEG with fake GPS as `curl` would, publishes it as `{path, upload}`, checks that the stored file has no
-   GPS and keeps Orientation 6, republishes with `{keep}` and checks the proxy. The proxy's fetch of the outside
-   image (a GitHub avatar) is a SOFT check: if that site fails, the line says SOFT and the run still passes. Then by
-   hand: publish a page with an `<img>` from another https site and one set from JS; both show by link and in a
-   card, and the page source (`kartka_read`) still has the original URLs. Upload a real phone photo with location
-   through `kartka_upload` and `curl`; publish it; the served file has no GPS (`exiftool` or any Exif viewer) and
-   keeps its orientation.
-7. **Duet.** The agent's sandbox in Claude Duet reaches the internet only through its allowed-domains list. Add the
-   shell host (`hosts.shell`) there once, in the Claude or Duet settings. Without it `curl` fails with a proxy 403
-   or "connection refused", and the guide tells the agent to ask the person for exactly this.
+   If the application in the state file was deleted, provision refuses. To make a new one (new AUD), move
+   `kartka.state.json` away and run provision again, then `pnpm release` at once: until then MCP refuses every
+   request.
+3. **Owners.** It compares `owners` with the email rules of the `owners` policy. On a difference it prints the
+   diff, with the non-email rules it keeps, and asks `y/N` on a terminal (Q96). One question covers the owners and
+   any destination to remove. Without a terminal it changes nothing, prints the diff and exits with an error.
+   There is no flag that skips the question. `--dry-run` prints the diff and never asks. A reusable `owners`
+   policy is changed with its own update (`PUT /access/policies/<id>`) after the same yes; the plan says how many
+   applications share it. Each plan also prints a WARNING line for every rule that admits more than the listed
+   emails (a group, an email domain, `everyone`, another allow, bypass or non-identity policy). Provision does not
+   remove them: take them out in the dashboard if they are not meant.
+4. **Keys.** If the secrets file exists, it checks that the file holds the four keys, each at least 32
+   characters. It never makes new keys and never overwrites the file. If the file does not exist and the Worker
+   already has `K_*` secrets, it stops: new keys would revoke every link. Put the Worker's current keys into the
+   file first (mode 600). Otherwise it makes four keys (32 random bytes each, base64url), writes the file and
+   reminds you to copy it into a password manager.
+5. **R2.** It creates the bucket if it is missing, in `r2Location` when set. It lists the lifecycle rules and adds
+   `expire-staged-uploads` (prefix `up/`, 1 day) if it is missing. A rule of that name with other settings is left
+   as it is, with a warning. It never replaces the rule list, because that would drop the default rule for
+   unfinished multipart uploads.
+6. **Configure.** It runs `pnpm configure` with the new state.
 
+### `pnpm release [--take-over <worker>]... [--detach <host>]...`
 
-**Moving a deployment to new Worker names, a new bucket or new hosts** (ARCHITECTURE 16 item 44). The owner's
-deployment did this on 2026-12-22. It moved to the example names and to a new subdomain. Change
-`kartka.config.json` first, then:
+1. It refuses example values, a missing state file, and a secrets file that is missing, malformed or readable by
+   other users. Then it runs `pnpm build`.
+2. For each host in `routes`, it asks the API which Worker owns that custom domain. A host that is free or already
+   this Worker's is fine. A host of another Worker stops the release, unless `--take-over` names exactly that
+   Worker. Without this check, a deploy would take the host at once and without a question (ARCHITECTURE 15).
+3. A custom domain of this Worker that `routes` no longer lists would be detached by the deploy. Release stops,
+   unless `--detach` names that host.
+4. It deploys with `wrangler deploy --secrets-file <temporary file>`. The temporary file is a 0600 copy of the
+   secrets file in a 0700 directory, removed afterwards, also on Ctrl-C, a closed terminal (SIGHUP) or a kill
+   (SIGTERM). Only `kill -9` can leave it in `$TMPDIR` (`kartka-release-*`); delete it then.
+5. It waits up to 15 minutes until each host answers over TLS. The certificate of a new host can take a few
+   minutes.
+6. It runs these checks:
+   - the shell page has the shell CSP;
+   - a 404 on the content host has the sandbox CSP;
+   - `/mcp` answers 401, and the challenge names `resource_metadata`;
+   - each alias answers as its role says.
+
+   Each check prints PASS or FAIL. The
+   summary counts the checks that passed. Any failure makes the exit code 1. Release never prints a key.
+
+### First deploy
+
+1. Write `kartka.config.json` (section 4).
+2. Run provision **[not run]**. Copy the new secrets file into a password manager.
+
+   ```sh
+   CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id> pnpm provision
+   ```
+
+3. Run release **[not run]**.
+
+   ```sh
+   CLOUDFLARE_API_TOKEN=<token> pnpm release
+   ```
+
+4. Connect an MCP client to `https://<domain>/mcp` (P1).
+5. For an agent in Claude Duet, add the domain to the sandbox's allowed domains once. Without it, `curl` uploads
+   fail with a proxy 403 or "connection refused".
+6. Run the smoke test. It takes the hosts from the generated `deploy.gen.ts`, so run `pnpm configure` first.
+
+   ```sh
+   cloudflared access login https://<domain>/mcp
+   KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<domain>/mcp)" node scripts/smoke/smoke.ts
+   ```
+
+   It publishes a test artifact (an HTML page, a binary file and an uploaded JPEG with fake GPS). It checks MCP
+   and its discovery document, the shell page, two sockets, the content host, the image proxy, a republish,
+   `data.json`, an upload and link revocation. It also checks that the content host serves no shell file. Then it
+   moves the artifact to the trash. The proxy's fetch of an outside image is a SOFT check: if that site fails, the
+   line says SOFT and the run still passes. With aliases in the config, it also checks that an `mcp` alias answers
+   `/mcp` through Access, and that an `images` alias serves the old proxy URL shape. Against local dev:
+   `--shell=http://localhost:8787 --content=http://localhost:8789`. Local runs skip the alias checks.
+
+### Aliases: moving a live deployment
+
+An alias keeps the old URLs of one host working while people and clients move (ARCHITECTURE 2). It only adds a
+custom domain; URLs the server builds name the two hosts.
+
+1. Add the old host to `aliases` with its role: `mcp` for an old MCP and sign-in host, `images` for an old image
+   host.
+2. Run provision: it adds `<alias>/mcp` and `<alias>/open/*` to the Access application. Then run release.
+3. Change the MCP URL in every client to `https://<domain>/mcp`.
+4. **Remove an alias after at least 25 hours.** A page served before the move can name the old image host for the
+   24 hours of its content token, plus 1 hour of edge cache.
+5. Remove the alias from the config. Run provision in a terminal: it removes the alias's Access destinations, and
+   it asks `y/N` first, because a removed destination loses Access at once. Without a terminal it refuses.
+6. Run `pnpm release --detach <alias>`. The deploy detaches the custom domain, and Cloudflare deletes its
+   certificate.
+
+### Moving to a new Worker name or a new bucket
+
+Keep the old names when you can: set `worker`, `r2Bucket` and `opensDataset` to them. To move anyway (ARCHITECTURE
+16 item 44):
 
 1. **Back up first.** Read every artifact over MCP, the trashed ones too: the text files, the link list, the
-   uploads list, and the docs from a socket `welcome`. Grep the backup for the old hosts: pages and data must not
-   hold absolute URLs to them.
-2. **Access.** Add the new MCP host to the same Access app as a second destination, so the AUD stays the same.
-   Read the AUD back. Remove the old host after the cutover. A `cloudflared` app token from the old host still
-   works on the new one, because the AUD is the same.
-3. **Make the new bucket in the same location, with the `up/` lifecycle rule.** Copy every object with a
-   throwaway Worker that binds both buckets. It must keep `httpMetadata` and `customMetadata`: `sha256` and
-   `cleaned` steer republishing. Compare the key count, the sizes, the etags, the content types and the custom
-   metadata. After the cutover, copy the objects that are still missing.
-4. **Move the Durable Objects with a transfer migration** in a one-off config that is never committed. It is a
-   copy of the generated `apps/core/wrangler.jsonc` whose `migrations` entry is
-   `{ "tag": "v1", "transferred_classes": [{ "from": "ArtifactDO", "from_script": "<old core>", "to":
-   "ArtifactDO" }, { "from": "SpaceDO", "from_script": "<old core>", "to": "SpaceDO" }] }`. Deploy it with
-   `wrangler deploy -c <file> --secrets-file <file>`.
+   uploads list, and the docs from a socket `welcome`.
+2. **Copy the bucket** with a throwaway Worker that binds both buckets. It must keep `httpMetadata` and
+   `customMetadata`: `sha256` and `cleaned` steer republishing. Compare the key count, the sizes, the etags, the
+   content types and the custom metadata.
+3. **Move the Durable Objects with a transfer migration** in a one-off copy of `apps/core/wrangler.jsonc` that is
+   never committed. Its `migrations` entry is `{ "tag": "v1", "transferred_classes": [{ "from": "ArtifactDO",
+   "from_script": "<old worker>", "to": "ArtifactDO" }, { "from": "SpaceDO", "from_script": "<old worker>", "to":
+   "SpaceDO" }] }`. Check through the API (`/workers/durable_objects/namespaces`) that the same namespace ids now
+   belong to the new Worker. Later deploys use the normal generated config: its tag `v1` is already applied.
+4. **Delete the old Worker** only after that check. Keep the old bucket until the owner says to delete it.
+5. The opens log in Analytics Engine cannot be moved, so `link_log` shows only opens after the move.
 
-   Check through the API (`/workers/durable_objects/namespaces`) that the same namespace ids now belong to the
-   new core. Later deploys use the normal generated config: its tag `v1` is already applied, so nothing runs
-   again. A rehearsal on two scratch Workers showed that the SQL rows, the alarm and the object id survive the
-   transfer, and also the deletion of the old Worker.
-5. **Deploy the new shell.** Run the smoke test, open the old pages, and back up again. Compare the new backup
-   with the first one.
-6. **Delete the old Workers**, but only after the namespace check in step 4. Keep the old bucket until the owner
-   says to delete it: deleting it cannot be undone.
-7. **Tell the people.**
-   - In Claude and Duet, add the MCP connector again with the new URL and grant the tools again.
-   - In Duet, replace the shell host in the allowed domains.
-   - In links that were given out, change only the host.
-   - Chat cards in older conversations stop working.
-   - The opens log in Analytics Engine cannot be moved, so `link_log` shows only opens after the move.
-8. **Note:** a Mac that looked up a new host before it existed keeps "no such host" in its DNS cache for a while.
-   `curl --resolve` or a resolver such as 1.1.1.1 gets around it.
+### Rules
 
-Later changes:
-
-- **Changing a DO class or adding a migration.** Deploy kartka-core first.
-- **Deleting a class.** It is blocked while kartka-shell still binds it (F-build-facts 3).
-- **Changing the rt runtime.** This changes `RT_VERSION` and therefore the u.kartka cache key, so no purge is
+- **No rollback past the one-Worker deploy. Fix forward.** The old code needs the second Worker and its custom
+  domain back, and a deploy of the old core detaches the shell host. The same holds for the deploy of 2026-12-22
+  with agent uploads: the `Space` DO schema is at v3, and older code refuses it.
+- **Changing a DO class or adding a migration.** Change the template and release. Nothing else binds the classes.
+- **Changing the rt runtime.** This changes `RT_VERSION` and therefore the content cache key, so no purge is
   needed.
+- **Without the scripts.** Each step above is a plain API call or `wrangler` command. Never run
+  `wrangler r2 bucket lifecycle set --file`: it drops the default multipart rule.
+
+### Record: the cutover of 2026-12-22
+
+The owner's deployment moves from two Workers and four hosts to one Worker and two hosts (ARCHITECTURE 16 item 45).
+The plan: the config keeps `worker: "kartka-core"`, so the Durable Object namespaces stay. The old MCP and image
+hosts become aliases. The old keys go into the secrets file before provision. Provision runs once with
+`--app-id <the existing application's id>`, so the AUD stays: first with `--dry-run`, to check the plan (the old
+whole-host destination goes, no owners difference or a reusable policy, no unexpected WARNING), then in a terminal,
+because removing the old destination asks `y/N`. Release runs with `--take-over kartka-shell`, because
+the old shell Worker owns the domain. Then the old shell Worker is deleted.
+
+Results: ARCHITECTURE 16 item 45. The actual order differed in one step, on purpose:
+1. Release ran first, with `kartka.state.json` written from the known live values.
+2. The owner runs `pnpm provision` in a terminal after it, because its confirmation must come from the owner.
+
+In between, the new paths answer 401 from the Worker itself, and the alias keeps the old connector working.
+After provision, wait about a minute before the smoke test: an Access change takes that long to reach every
+server, and until then a valid token can still get 401.
+
+On the owner's request, `kartka-shell` and the aliases were retired the same day (ARCHITECTURE 16 item 45). The
+waiting periods above stay the default for a move.
+
+Earlier deploys:
+- **First deploy, 2026-12-21.** The secrets went in with `wrangler deploy --secrets-file`. The certificates of the
+  new second-level hosts came about 3 minutes after the deploy. The smoke test passed 28 of 28 (ARCHITECTURE 16
+  item 29).
+- **M4, the chat card, 2026-12-21** (item 35). **The rename to kartka** (items 37–38). **Images from other sites and
+  agent uploads, 2026-12-22**: smoke 35 of 35 (item 42). **The move to new names, 2026-12-22** (item 44).
 
 ## 6. Still to check on the live prototype **[to verify]**
 
@@ -398,15 +438,29 @@ From ARCHITECTURE 13 (P1–P7) and from integration:
   - claude.ai, the Claude apps, Claude Code and Gemini CLI connect through DCR and see the owner's email.
   - The browser `Origin` allow-list on `/mcp` (`claude.ai`, `claude.com`) does not refuse real clients.
   - Modern clients send `Mcp-Method` and `Mcp-Name`, which SDK 2.6.0 requires.
-- **P2, browser sign-in.** `/open/<id>` works on a host with Managed OAuth, for the author and for an editor
-  added with `member_add`.
+- **P2, browser sign-in.** `/open/<id>` works on a path-scoped Access application with Managed OAuth, for the
+  author and for an editor added with `member_add`. The probe of 2026-12-22 saw a signed-in request reach the
+  Worker on `/open/*` (ARCHITECTURE 16 item 45). Still to check: a full browser sign-in by an editor.
 - **P3, frame isolation in real browsers.**
   - `document.referrer`, `document.baseURI` and `location.ancestorOrigins` in the frame hold no link token.
   - Fonts, modules and `fetch` work from the opaque origin.
   - Whether the shell's `frame-src` blocks the frame from navigating to a foreign site.
   - `link.open` from a port message keeps user activation (User Activation v2), so the popup opens.
   - Links on the deployment's domain get through Telegram, WhatsApp and mail filters.
-- **P4.** Whether static assets can be limited to one host, which would allow one Worker instead of two.
+- **P4: closed 2026-12-22.** A host gate with `run_worker_first: true` keeps the static files off the content host,
+  so one Worker serves both hosts (ARCHITECTURE 16 item 45).
+- **After the one-Worker cutover** (section 5, record):
+  - The shell page loads on `/<id>/<token>/` with the shell CSP from `_headers` and from the Worker, with no
+    duplicate header values.
+  - An MCP client that guesses `/.well-known/oauth-authorization-server` connects through the Worker's copy.
+  - A large `kartka_publish` while uploads run gets the 503 busy error at worst, never an out-of-memory error.
+  - The billed Worker requests per link open (ARCHITECTURE 11): 3 for the shell page and its files, the two files
+    answered 304 on a repeat visit.
+  - The first real `pnpm provision` PUT of the application: afterwards it still has one `owners` policy with the
+    same id (the inline policy is sent back with its id; the API reference does not say this updates in place).
+  - Whether the live `owners` policy is reusable, and whether the application's reply marks it (`reusable`).
+    Provision asks the reusable-policy endpoint when the reply does not say; its update of a reusable policy has
+    not run against the real API.
 - **P5, Durable Object costs, measured in production.**
   - One row written per document change. Tests count 1 locally.
   - A hibernated DO bills no duration.
@@ -452,8 +506,9 @@ From ARCHITECTURE 13 (P1–P7) and from integration:
   refuses a query with no lower time bound; the binding sends only `query` and `params` (no `time_range`), and
   bounds must be ISO strings with a zone (`toDateTime()` is refused). `opens.ts` now always has
   `timestamp >= $since`. The fixed query returned the live events (ARCHITECTURE 16 item 29).
-- **Local MCP against real Access** with `cloudflared access token` (section 3): works against production
-  (`cloudflared access login https://<mcp host>`, then the `cf-access-token` header).
+- **Local MCP against real Access** with `cloudflared access token` (section 3): worked against production
+  before the cutover (`cloudflared access login`, then the `cf-access-token` header). Check it again with
+  `https://<domain>/mcp` as the application URL.
 - **Deploy: done 2026-12-21.** `--secrets-file` set the secrets with the first deploy, and `compatibility_date`
   2026-12-16 was accepted (section 5).
 - **Memory under load.**
@@ -486,9 +541,10 @@ From ARCHITECTURE 13 (P1–P7) and from integration:
     Still to check: files from real phones, such as an iPhone JPEG and MOV, a Pixel Motion Photo, an Android MP4,
     and a WebM from `MediaRecorder`.
   - The proxy fetches from sites that block bots or unknown user agents (a common CDN, a news site, Wikimedia).
-  - **Done 2026-12-22:** a `Space` DO id made by kartka-core passes `idFromString` on kartka-shell's binding. The
-    smoke test's `/up` PUT reached the DO.
-  - Each chat host applies the new `resourceDomains` entry, so proxied images show in cards (the M4 list above).
+  - **Done 2026-12-22:** a `Space` DO id made by kartka-core passed `idFromString` on kartka-shell's binding. The
+    smoke test's `/up` PUT reached the DO. One Worker now holds both, so this no longer applies.
+  - Each chat host shows proxied images in cards: they come from the content origin, which `resourceDomains`
+    lists (the M4 list above).
   - rt's image hooks. **Chrome: done 2026-12-22 (headless).** `<img>`, CSS `url()`, `.src`, `innerHTML` and
     `setAttribute` all load through the proxy, and a URL built at runtime is blocked. Still to check: Safari, the
     camelCase style properties, and the `video.poster` setter.

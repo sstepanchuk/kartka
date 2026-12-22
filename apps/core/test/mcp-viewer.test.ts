@@ -38,7 +38,7 @@ function oneText(r: ToolResult): string {
   return textOf(r);
 }
 
-/** A viewer_open session, verified with K_VIEW the way kartka-shell does (4.7). */
+/** A viewer_open session, verified with K_VIEW the way the shell host's routes do (4.7). */
 async function sessionClaims(id: ArtifactId, text: string): Promise<ViewClaims | null> {
   const r = parseViewerOpenResult(text);
   expect(r, text).not.toBeNull();
@@ -233,9 +233,9 @@ describe("tools/list and the viewer resource", () => {
                 "https://unpkg.com",
                 "https://fonts.googleapis.com",
                 "https://fonts.gstatic.com",
+                // The page's own files and outside images, only through the signed proxy under /img/ (9.9,
+                // Q92); never a wildcard and no other origin.
                 ORIGIN.content,
-                // Outside images, only through the signed proxy (9.9); never a wildcard.
-                ORIGIN.images,
               ],
             },
             prefersBorder: true,

@@ -8,6 +8,7 @@ import {
   FILES_CSP,
   cacheKey,
   handleContent,
+  imageVariant,
   injectRuntime,
   isInlineType,
   parseContentPath,
@@ -17,12 +18,12 @@ import RT_SOURCE, { RT_VERSION } from "../src/generated/rt.gen.ts";
 import { contentFileUrl, contentUrl, ORIGIN } from "../src/hosts.ts";
 import { IMAGE_MAP_ATTR, imageProxyUrl, parseImageMap } from "@kartka/proto/images";
 import { IMAGE_LIST_NAME } from "../src/images/extract.ts";
-import { imageKeyId, imageMac } from "../src/images/sign.ts";
+import { imageMac } from "../src/images/sign.ts";
 import { mintContentToken, unixNow } from "../src/tokens.ts";
 
 const TAG = `<script>${RT_SOURCE}</script>`;
 /** The image key id under the test K_IMAGE: part of every HTML and CSS cache key and ETag. */
-const IMG = await imageKeyId(env.K_IMAGE);
+const IMG = await imageVariant(env.K_IMAGE);
 
 /** Splits the result at the injected tag, so a case reads as "what comes before" and "what comes after". */
 function around(html: string): [string, string] {
@@ -167,7 +168,7 @@ describe("injectRuntime", () => {
   });
 
   it("puts the chat policy <meta> and <base> before any script, the same way (chatSrcdoc)", async () => {
-    const origins = { content: ORIGIN.content, shell: ORIGIN.shell, images: ORIGIN.images };
+    const origins = { content: ORIGIN.content, shell: ORIGIN.shell };
     for (const html of [`<!doctype html><html a=b"c><script>x</script><head x=">`, PAGE]) {
       const order: string[] = [];
       await new HTMLRewriter()
@@ -201,7 +202,7 @@ const HTML_CSP_10_1 =
   `script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com ${ORIGIN.content}; ` +
   `style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com ${ORIGIN.content}; ` +
   `font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com ${ORIGIN.content} data:; ` +
-  `img-src ${ORIGIN.content} ${ORIGIN.images} data: blob:; media-src ${ORIGIN.content} data: blob:; ` +
+  `img-src ${ORIGIN.content} data: blob:; media-src ${ORIGIN.content} data: blob:; ` +
   `connect-src ${ORIGIN.content}; frame-src 'none'; base-uri 'none'; form-action 'none'; ` +
   `frame-ancestors ${ORIGIN.shell}`;
 
@@ -809,7 +810,7 @@ describe("u.kartka outside images (9.9 steps 2-6)", () => {
   const A = "https://pics.test/a.png?x=1&y=2";
   const B = "https://pics.test/b.png";
   const C = "https://pics.test/c.png";
-  const proxied = async (url: string): Promise<string> => imageProxyUrl(ORIGIN.images, await imageMac(env.K_IMAGE, url), url);
+  const proxied = async (url: string): Promise<string> => imageProxyUrl(ORIGIN.content, await imageMac(env.K_IMAGE, url), url);
 
   const page =
     `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/x.css">` +
@@ -859,7 +860,7 @@ describe("u.kartka outside images (9.9 steps 2-6)", () => {
     const decoded = (attr ?? "").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">");
     const map = parseImageMap(decoded);
     expect(map).toEqual({
-      o: ORIGIN.images,
+      o: ORIGIN.content,
       u: [
         [A, await imageMac(env.K_IMAGE, A)],
         [B, await imageMac(env.K_IMAGE, B)],

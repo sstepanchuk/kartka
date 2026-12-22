@@ -11,9 +11,10 @@ const A = "https://pics.test/a.png";
 const B = "https://pics.test/b.png?x=1&y=2";
 const MAC_A = "A".repeat(22);
 const MAC_B = "B".repeat(22);
-const MAP: ImageMap = { o: ORIGIN.images, u: [[A, MAC_A], [B, MAC_B]] };
-const PA = imageProxyUrl(ORIGIN.images, MAC_A, A);
-const PB = imageProxyUrl(ORIGIN.images, MAC_B, B);
+// The proxy lives on the content host under /img/ (Q92); the map names that origin.
+const MAP: ImageMap = { o: ORIGIN.content, u: [[A, MAC_A], [B, MAC_B]] };
+const PA = imageProxyUrl(ORIGIN.content, MAC_A, A);
+const PB = imageProxyUrl(ORIGIN.content, MAC_B, B);
 const OTHER = "https://pics.test/other.png";
 
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -39,7 +40,7 @@ describe("readImageMap", () => {
   it("gives null with no tag, no attribute or a malformed map, and still removes it", () => {
     expect(readImageMap(null)).toBeNull();
     expect(readImageMap(document.createElement("script"))).toBeNull();
-    for (const bad of ["{", "[]", '{"o":"http://x.test","u":[]}', `{"o":"${ORIGIN.images}","u":[["${A}","short"]]}`]) {
+    for (const bad of ["{", "[]", '{"o":"http://x.test","u":[]}', `{"o":"${ORIGIN.content}","u":[["${A}","short"]]}`, `{"o":"${ORIGIN.content}/img","u":[]}`]) {
       const s = document.createElement("script");
       s.setAttribute(IMAGE_MAP_ATTR, bad);
       expect(readImageMap(s), bad).toBeNull();
@@ -187,7 +188,7 @@ describe("installImageProxy: the observer is the backstop", () => {
 
 describe("installImageProxy: nothing else", () => {
   it("an empty map installs nothing, and the teardown restores every hook", async () => {
-    const none = installImageProxy({ o: ORIGIN.images, u: [] });
+    const none = installImageProxy({ o: ORIGIN.content, u: [] });
     const img = document.createElement("img");
     img.src = A;
     expect(img.getAttribute("src")).toBe(A);
@@ -208,11 +209,11 @@ describe("installImageProxy: nothing else", () => {
 });
 
 describe("chatSrcdoc", () => {
-  it("puts the images origin in img-src of the chat policy, and nowhere else", () => {
-    const origins = { content: ORIGIN.content, shell: ORIGIN.shell, images: ORIGIN.images };
+  it("lets images load only from the content host, where the proxy is; no other image host and no wildcard", () => {
+    const origins = { content: ORIGIN.content, shell: ORIGIN.shell };
     const doc = chatSrcdoc("<p>x</p>", `${ORIGIN.content}/a/b/c/`, origins);
-    expect(doc).toContain(`img-src ${ORIGIN.content} ${ORIGIN.images} data: blob:;`);
-    expect(doc.split(ORIGIN.images).length - 1).toBe(1);
+    expect(doc).toContain(`img-src ${ORIGIN.content} data: blob:;`);
+    expect(PA.startsWith(`${ORIGIN.content}/img/`)).toBe(true);
     expect(doc).not.toContain("*");
   });
 });

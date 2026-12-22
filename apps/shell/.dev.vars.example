@@ -1,6 +1,0 @@
-# Copy to .dev.vars for `wrangler dev`. Must equal kartka-core's values (same keys sign and check the tokens).
-# The placeholders are shorter than MIN_SECRET_LENGTH (tokens.ts), so an unedited copy fails loudly.
-# Never commit .dev.vars. Production values: `wrangler secret put <NAME>`.
-K_LINK=CHANGE_ME
-K_CONTENT=CHANGE_ME
-K_VIEW=CHANGE_ME

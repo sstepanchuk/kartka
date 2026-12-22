@@ -606,7 +606,7 @@ export class Shell {
     this.frame?.remove();
     this.frameContent = c;
     this.frameBase = base;
-    const doc = chatSrcdoc(html, base, { content: this.deps.contentBase, shell: ORIGIN.shell, images: ORIGIN.images });
+    const doc = chatSrcdoc(html, base, { content: this.deps.contentBase, shell: ORIGIN.shell });
     this.frame = this.deps.mountFrame(doc, "");
     this.armCt(c);
   }

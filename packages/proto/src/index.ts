@@ -10,5 +10,6 @@ export * from "./query.ts";
 export * from "./html.ts";
 export * from "./viewer.ts";
 export * from "./images.ts";
+export * from "./files.ts";
 // Namespaced: the page API reuses names (Query, DocumentSnapshot, SnapshotMetadata) with page semantics.
 export type * as Page from "./page-api.ts";

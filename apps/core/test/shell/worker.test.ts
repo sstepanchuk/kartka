@@ -1,21 +1,23 @@
-// The kartka-shell Worker in workerd. Two layers:
-// - Unit: the Worker module called directly with a fake ARTIFACT namespace (real R2), so forwarding, error
-//   mapping and upload cleanup are checked exactly, whatever state kartka-core's DO is in.
-// - Integration: through `exports.default.fetch` with kartka-core as an auxiliary Worker (vitest.config.ts): every
-//   rejection path is answered before any DO, and the positives reach the real ArtifactDO.
-import { artifactStub, CLAIMS_HEADER, DO_WS_URL, UPGRADE_META_HEADER, type ArtifactRPC } from "@kartka/core/contracts";
-import { mintLinkToken, mintOwnerToken, mintViewToken, unixNow, verifyContentToken, VIEW_TTL_S } from "@kartka/core/tokens";
+// The shell host's code routes (/ws, /api, /up, data.json; src/shell/router.ts) in workerd. Two layers:
+// - Unit: the shell router called directly with a fake ARTIFACT namespace (real R2), so forwarding, error mapping and
+//   upload cleanup are checked exactly, whatever state the DO is in.
+// - Integration: through `exports.default.fetch` on the shell host (the one Worker, decision Q93): every rejection
+//   path is answered before any DO, and the positives reach the real ArtifactDO.
+import { artifactStub, CLAIMS_HEADER, DO_WS_URL, UPGRADE_META_HEADER, type ArtifactRPC } from "../../src/contracts.ts";
+import { mintLinkToken, mintOwnerToken, mintViewToken, unixNow, verifyContentToken, VIEW_TTL_S } from "../../src/tokens.ts";
 import { newFileId, newRevision, type ArtifactId, type LinkId, type MemberId, type Revision } from "@kartka/proto/ids";
+import { createExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { FILE_MAX_BYTES, UPLOAD_BYTES_PER_DAY_MAX } from "@kartka/proto/data";
-import { decodeFileName, encodeFileName, FILE_NAME_HEADER, parseLocation, socketProtocols } from "../../src/paths.ts";
-import worker from "../../src/worker.ts";
-import { parseDataJsonQuery } from "../../src/worker/data-json.ts";
-import { HOLD_TTL_MS, heldBytes, hold, holdCost } from "../../src/worker/hold.ts";
-import { OCTET_STREAM, sniffType } from "../../src/worker/sniff.ts";
-import { buildUpgradeRequest, offeredToken } from "../../src/worker/ws.ts";
-import { ORIGIN } from "@kartka/core/hosts";
+import { decodeFileName, encodeFileName, FILE_NAME_HEADER } from "@kartka/proto/files";
+import { SHELL_HEADERS } from "../../src/generated/deploy.gen.ts";
+import { HOLD_TTL_MS, heldBytes, hold, holdCost } from "../../src/hold.ts";
+import { ORIGIN } from "../../src/hosts.ts";
+import { parseDataJsonQuery } from "../../src/shell/data-json.ts";
+import { handleShellHost } from "../../src/shell/router.ts";
+import { OCTET_STREAM, sniffType } from "../../src/shell/sniff.ts";
+import { buildUpgradeRequest, offeredToken } from "../../src/shell/ws.ts";
 
 const ID = "abc123def456" as ArtifactId;
 const LINK_A = "Ab3_x-Z9" as LinkId;
@@ -58,12 +60,12 @@ function fakeEnv(stub: FakeStub): { env: Env; names: string[] } {
     get: () => ({ canUpload: async () => ({ ok: true }), ...stub }),
   };
   // Boundary: a test double standing in for the DO namespace binding.
-  return { env: { ...env, ARTIFACT: ns as unknown as DurableObjectNamespace }, names };
+  return { env: { ...env, ARTIFACT: ns as unknown as Env["ARTIFACT"] }, names };
 }
 
 // Test requests carry no edge cf object; the handler only reads `cf.country` defensively.
 function invoke(e: Env, req: Request): Promise<Response> {
-  return worker.fetch(req as Parameters<typeof worker.fetch>[0], e);
+  return handleShellHost(req, e, createExecutionContext());
 }
 
 async function direct(e: Env, path: string, init?: RequestInit): Promise<Response> {
@@ -81,11 +83,12 @@ async function listFiles(id: ArtifactId): Promise<R2Object[]> {
 // ---------------------------------------------------------------------------------------------------------
 
 describe("routing and rejections before any DO", () => {
-  it("sets the code headers and 404s unknown Worker paths", async () => {
+  it("sets the code headers and 404s unknown paths with the shell profile, never cached", async () => {
     const res = await call(`/a/b/c/data.json`);
     expect(res.status).toBe(404);
     expectCodeHeaders(res);
-    expect(res.headers.get("Cache-Control")).toBeNull();
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("Content-Security-Policy")).toBe(SHELL_HEADERS["Content-Security-Policy"]);
   });
 
   it("/ws: needs an upgrade, GET, an artifact id, the kartka.v1 subprotocol and a valid token", async () => {
@@ -641,18 +644,8 @@ describe("sniffType", () => {
   });
 });
 
-describe("shell helpers", () => {
-  it("parseLocation", () => {
-    expect(parseLocation(`/${ID}/${FAKE_LINK}/`)).toEqual({ id: ID, token: FAKE_LINK });
-    expect(parseLocation(`/${ID}/${FAKE_LINK}`)).toEqual({ id: ID, token: FAKE_LINK });
-    expect(parseLocation(`/`)).toBeNull();
-    expect(parseLocation(`/ws/${ID}`)).toBeNull();
-  });
-
-  it("socketProtocols keeps the token out of the URL", () => {
-    expect(socketProtocols("t")).toEqual(["kartka.v1", "t"]);
-  });
-
+// parseLocation and socketProtocols are browser code: apps/shell/test/dom/paths.test.ts.
+describe("upload file names (proto files.ts)", () => {
   it("file names survive the header and are cleaned", () => {
     // A Cyrillic name on purpose: non-ASCII must survive the header round trip.
     expect(decodeFileName(encodeFileName("Звіт 2026.pdf"))).toBe("Звіт 2026.pdf");
@@ -666,7 +659,7 @@ describe("shell helpers", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// Integration with the real ArtifactDO (kartka-core as an auxiliary Worker)
+// Integration with the real ArtifactDO (the same Worker)
 
 const AUTHOR = "author@example.com";
 

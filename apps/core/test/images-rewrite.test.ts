@@ -164,9 +164,9 @@ describe("round trip: extract, sign, rewrite, proxy path, verify, rules", () => 
       "https://pics.test/b.png",
     ]);
     const signed = new Map<string, string>();
-    for (const u of listed) signed.set(u, imageProxyUrl(ORIGIN.images, await imageMac(env.K_IMAGE, u), u));
+    for (const u of listed) signed.set(u, imageProxyUrl(ORIGIN.content, await imageMac(env.K_IMAGE, u), u));
     const out = await html(page, signed);
-    const proxies = [...out.matchAll(new RegExp(`${RegExp.escape(ORIGIN.images)}/[A-Za-z0-9_/-]+`, "g"))].map((m) => m[0]);
+    const proxies = [...out.matchAll(new RegExp(`${RegExp.escape(ORIGIN.content)}/img/[A-Za-z0-9_/-]+`, "g"))].map((m) => m[0]);
     expect(proxies).toHaveLength(listed.length);
     for (const p of proxies) {
       const parsed = parseImageProxyPath(new URL(p).pathname)!;

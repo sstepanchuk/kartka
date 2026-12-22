@@ -1,6 +1,6 @@
 // The media cleaner (ARCHITECTURE 9.8, decision 56): removes location and camera metadata from photos and videos
-// before they are stored. Pure code over Uint8Array. kartka-core uses it for inline media in kartka_publish and
-// kartka_edit; kartka-shell uses it for `/up` and `/api/<id>/files` through `@kartka/core/media`.
+// before they are stored. Pure code over Uint8Array. MCP uses it for inline media in kartka_publish and
+// kartka_edit; the shell host uses it for `/up` and `/api/<id>/files` (src/shell/).
 //
 // The types are frozen (MODULES 11.1). The parsers live in sibling files, one per format family; each returns the
 // cleaned bytes or null when the structure does not parse, and this module turns null into a refusal.

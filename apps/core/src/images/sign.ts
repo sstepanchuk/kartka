@@ -1,4 +1,4 @@
-// Signatures of outside image URLs (ARCHITECTURE 4.9). Only kartka-core signs, while it serves a version's HTML or
+// Signatures of outside image URLs (ARCHITECTURE 4.9). Only the Worker signs, while it serves a version's HTML or
 // CSS, and only the URLs of that version's image list; no route signs on request.
 //
 //   key      message    mac

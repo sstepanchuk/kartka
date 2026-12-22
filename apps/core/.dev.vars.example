@@ -1,6 +1,6 @@
 # Copy to .dev.vars for `wrangler dev`. Generate each key with: openssl rand -base64 32
 # The placeholders are shorter than MIN_SECRET_LENGTH (tokens.ts), so an unedited copy fails loudly.
-# Never commit .dev.vars. Production values: `wrangler secret put <NAME>`.
+# Never commit .dev.vars. Production values come from `pnpm provision`.
 K_LINK=CHANGE_ME
 K_CONTENT=CHANGE_ME
 K_VIEW=CHANGE_ME

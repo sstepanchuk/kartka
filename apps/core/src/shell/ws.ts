@@ -9,8 +9,8 @@ import {
   DO_WS_URL,
   UPGRADE_META_HEADER,
   type UpgradeMeta,
-} from "@kartka/core/contracts";
-import { verifySocketToken, type SocketClaims } from "@kartka/core/tokens";
+} from "../contracts.ts";
+import { verifySocketToken, type SocketClaims } from "../tokens.ts";
 import { isArtifactId } from "@kartka/proto/ids";
 import { WS_SUBPROTOCOL } from "@kartka/proto/ws";
 import { countryOf, text, withHeaders } from "./http.ts";

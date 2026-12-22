@@ -1,8 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // The Worker: no DOM; runtime types come from worker-configuration.d.ts.
-    "lib": ["es2026"]
+    // Browser code: shell.js, rt.js and the chat viewer. The Worker and its types live in apps/core (Q93).
+    "lib": ["es2026", "dom"]
   },
-  "include": ["src/worker.ts", "worker-configuration.d.ts"]
+  "include": ["src/shell.ts", "src/rt.ts", "src/paths.ts", "src/viewer.ts"]
 }

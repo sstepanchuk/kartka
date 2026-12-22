@@ -1,6 +1,7 @@
-// Cloudflare Access on mcp.kartka (ARCHITECTURE 3.1, 4.5, 10.2.5). Access answers unauthenticated clients itself
-// (401 + WWW-Authenticate for Managed OAuth, the login page for browsers); this module only re-checks the signed
-// assertion Access forwards, and fails closed on anything it cannot verify.
+// Cloudflare Access on /mcp and /open/* (ARCHITECTURE 3.1, 4.5, 10.2.5): one application scoped to those paths
+// (Q91). Access answers unauthenticated clients itself (401 + WWW-Authenticate for Managed OAuth, the login page for
+// browsers); this module only re-checks the signed assertion Access forwards, and fails closed on anything it cannot
+// verify. An mcp alias host works only when the same application (the same AUD) covers its two paths too.
 
 import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
@@ -34,7 +35,7 @@ function keySource(teamDomain: string): JWTVerifyGetKey {
 }
 
 // The var is a bare hostname (wrangler.jsonc); anything else would make the issuer check meaningless.
-const TEAM_DOMAIN_RE = /^[a-z0-9-]+\.cloudflareaccess\.com$/;
+export const TEAM_DOMAIN_RE = /^[a-z0-9-]+\.cloudflareaccess\.com$/;
 
 /** Lowercase and trimmed, the only form that reaches a DO (MODULES 0). */
 export function normalizeEmail(email: string): string {

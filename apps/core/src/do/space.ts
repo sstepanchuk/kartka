@@ -1,6 +1,6 @@
 // One Durable Object per owner (ARCHITECTURE 3.1, 5.3). Name = owner email, lowercase.
 // Contract: SpaceRPC in ../contracts.ts. Only ArtifactDO writes `artifacts`; MCP only reads `list`. The `uploads`
-// table holds the owner's staged agent uploads (4.8, 9.8): MCP declares and claims them, kartka-shell's `/up` finds
+// table holds the owner's staged agent uploads (4.8, 9.8): MCP declares and claims them, the shell host's `/up` finds
 // and stores them by the token's hash.
 //
 // Concurrency: other events get in at every await, so each check-then-write runs synchronously; R2 deletes of the
@@ -61,7 +61,7 @@ type UploadSql = {
 const UPLOAD_COLS =
   "id, token_hash, artifact_id, path, size, sha256, type, state, stored_size, stored_sha256, cleaned, token_exp, " +
   "created_at, claim_nonce, claim_exp";
-/** Leases are opaque strings from kartka-core (the publish's new rev); bounded so a bug cannot bloat a row. */
+/** Leases are opaque strings from MCP (the publish's new rev); bounded so a bug cannot bloat a row. */
 const NONCE_MAX = 64;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const TYPE_MAX = 255;
@@ -91,7 +91,7 @@ function isSize(v: unknown): v is number {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= FILE_MAX_BYTES;
 }
 
-// Arguments come from kartka-core and kartka-shell after their own checks; a bad one is a caller bug, so it throws.
+// Arguments come from MCP and the shell host's routes after their own checks; a bad one is a caller bug, so it throws.
 function checkDeclare(f: unknown): asserts f is UploadDeclare {
   if (!isPlainObject(f)) throw new Error("uploads: bad declaration");
   const { path, size, sha256, type } = f;

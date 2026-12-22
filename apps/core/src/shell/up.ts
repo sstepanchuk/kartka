@@ -8,10 +8,10 @@
 // A refusal or a mismatch leaves the upload waiting, so the agent can PUT again. Unknown, used and expired tokens all
 // get the same 404. No CORS: agents call this from a shell. Never log the token or the URL.
 
-import { parseUploadToken, spaceStubById, stagedKey, uploadKeyOf, type UploadId, type UploadRecord } from "@kartka/core/contracts";
-import type { MediaCleaner } from "@kartka/core/media";
+import { parseUploadToken, spaceStubById, stagedKey, uploadKeyOf, type UploadId, type UploadRecord } from "../contracts.ts";
+import type { MediaCleaner } from "../media/index.ts";
 import { FILE_MAX_BYTES } from "@kartka/proto/data";
-import { hold } from "./hold.ts";
+import { hold } from "../hold.ts";
 import { json } from "./http.ts";
 
 const LENGTH_RE = /^[0-9]{1,15}$/;

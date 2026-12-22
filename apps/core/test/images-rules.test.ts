@@ -1,7 +1,7 @@
 // images/rules.ts: the hosts the proxy may fetch (ARCHITECTURE 9.9 step 5).
 import { describe, expect, it } from "vitest";
 import { ZONE } from "../src/generated/deploy.gen.ts";
-import { ORIGIN } from "../src/hosts.ts";
+import { HOST, ORIGIN, setAliasesForTests } from "../src/hosts.ts";
 import { proxyableUrl } from "../src/images/rules.ts";
 
 describe("proxyableUrl", () => {
@@ -47,12 +47,25 @@ describe("proxyableUrl", () => {
       "https://pics.test./a.png",
       `https://${ZONE}/a.png`,
       `${ORIGIN.content}/a.png`,
-      `${ORIGIN.images}/a.png`,
+      `${ORIGIN.content}/img/a.png`,
+      `https://${HOST.shell}/a.png`,
       `https://anything.${ZONE}/a.png`,
       "not a url",
       "",
     ]) {
       expect(proxyableUrl(raw), raw).toBeNull();
+    }
+  });
+
+  it("refuses kartka's alias hosts too, even in another zone", () => {
+    expect(proxyableUrl("https://old-img.elsewhere.test/a.png")).not.toBeNull();
+    setAliasesForTests({ "old-img.elsewhere.test": "images", "old-mcp.elsewhere.test": "mcp" });
+    try {
+      for (const raw of ["https://old-img.elsewhere.test/a.png", "https://x.old-mcp.elsewhere.test/a.png"]) {
+        expect(proxyableUrl(raw), raw).toBeNull();
+      }
+    } finally {
+      setAliasesForTests(null);
     }
   });
 

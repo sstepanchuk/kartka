@@ -43,31 +43,38 @@ describe("imageKeyId", () => {
 describe("proxy URLs", () => {
   it("round-trip through imageProxyUrl and parseImageProxyPath", async () => {
     const mac = await imageMac(KEY, URL_A);
-    const proxy = imageProxyUrl(ORIGIN.images, mac, URL_A);
+    const proxy = imageProxyUrl(ORIGIN.content, mac, URL_A);
     const u = new URL(proxy);
-    expect(u.origin).toBe(ORIGIN.images);
+    expect(u.origin).toBe(ORIGIN.content);
+    expect(u.pathname.startsWith("/img/")).toBe(true);
     expect(u.search).toBe("");
     expect(parseImageProxyPath(u.pathname)).toEqual({ mac, url: URL_A });
   });
 
-  it("refuse other shapes and non-canonical encodings", () => {
-    expect(parseImageProxyPath(`/${"A".repeat(22)}/aHR0cHM6Ly9hYg`)).toEqual({ mac: "A".repeat(22), url: "https://ab" });
+  it("refuse other shapes and non-canonical encodings, on the content host and in the old image host's shape", () => {
     const mac = "A".repeat(22);
-    const enc = new URL(imageProxyUrl("https://x.test", mac, URL_A)).pathname.split("/")[2]!;
-    for (const p of [
-      "",
-      "/",
-      `/${mac}`,
-      `/${mac}/`,
-      `/${mac}/${enc}/x`,
-      `/${mac.slice(1)}/${enc}`,
-      `/${mac}/${enc}=`,
-      `/${mac}/${enc.replaceAll("_", "/")}`,
-      // A stray low bit: decodes to the same text, but is a second spelling.
-      `/${mac}/aHR0cHM6Ly9hYh`,
-      `/${mac}/!!!!`,
-    ]) {
-      expect(parseImageProxyPath(p), p).toBeNull();
+    expect(parseImageProxyPath(`/img/${mac}/aHR0cHM6Ly9hYg`)).toEqual({ mac, url: "https://ab" });
+    expect(parseImageProxyPath(`/${mac}/aHR0cHM6Ly9hYg`, true)).toEqual({ mac, url: "https://ab" });
+    // Each shape only where it belongs.
+    expect(parseImageProxyPath(`/${mac}/aHR0cHM6Ly9hYg`)).toBeNull();
+    expect(parseImageProxyPath(`/img/${mac}/aHR0cHM6Ly9hYg`, true)).toBeNull();
+    const enc = new URL(imageProxyUrl("https://x.test", mac, URL_A)).pathname.split("/")[3]!;
+    for (const [prefix, legacy] of [["/img", false], ["", true]] as const) {
+      for (const p of [
+        "",
+        "/",
+        `/${mac}`,
+        `/${mac}/`,
+        `/${mac}/${enc}/x`,
+        `/${mac.slice(1)}/${enc}`,
+        `/${mac}/${enc}=`,
+        `/${mac}/${enc.replaceAll("_", "/")}`,
+        // A stray low bit: decodes to the same text, but is a second spelling.
+        `/${mac}/aHR0cHM6Ly9hYh`,
+        `/${mac}/!!!!`,
+      ]) {
+        expect(parseImageProxyPath(`${prefix}${p}`, legacy), `${prefix}${p}`).toBeNull();
+      }
     }
     const long = `https://pics.test/${"a".repeat(IMAGE_URL_MAX)}`;
     expect(parseImageProxyPath(new URL(imageProxyUrl("https://x.test", mac, long)).pathname)).toBeNull();

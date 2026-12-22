@@ -1,4 +1,4 @@
-// The chat viewer document as kartka-core serves it (ARCHITECTURE 9.7, 15): one self-contained HTML file. The host
+// The chat viewer document as the Worker serves it (ARCHITECTURE 9.7, 15): one self-contained HTML file. The host
 // renders it under its own CSP with no network for the viewer's markup, so nothing in it may load from elsewhere.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

@@ -1,8 +1,8 @@
 // `GET|HEAD /<id>/<token>/data.json` (ARCHITECTURE 8, 9.4): read-only JSON for agents and scripts without MCP.
 // Link and owner tokens only. GET changes nothing; the DO only logs the open.
 
-import { artifactStub, HTTP_STATUS, type DataJsonOptions } from "@kartka/core/contracts";
-import { verifyPathToken } from "@kartka/core/tokens";
+import { artifactStub, HTTP_STATUS, type DataJsonOptions } from "../contracts.ts";
+import { verifyPathToken } from "../tokens.ts";
 import { isCollectionPath, isDocPath } from "@kartka/proto/guards";
 import { isArtifactId } from "@kartka/proto/ids";
 import { countryOf, json, text } from "./http.ts";

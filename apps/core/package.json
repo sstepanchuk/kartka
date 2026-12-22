@@ -17,8 +17,7 @@
     "typecheck": "pnpm run gen && pnpm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
     "test": "pnpm run gen && vitest run",
     "dev": "node ../../scripts/configure.ts && KARTKA_ALLOW_EXAMPLE=1 wrangler dev --local --port 8787 --inspector-port 9230 --persist-to ../../.wrangler/state",
-    "dev:content": "node ../../scripts/dev-content.ts",
-    "dev:images": "node ../../scripts/dev-content.ts images"
+    "dev:content": "node ../../scripts/dev-content.ts"
   },
   "dependencies": {
     "@kartka/proto": "workspace:*",

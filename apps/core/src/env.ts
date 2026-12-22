@@ -10,7 +10,7 @@ export function tokenKeys(env: Env): { link: string; content: string; view: stri
   return { link: env.K_LINK, content: env.K_CONTENT, view: env.K_VIEW };
 }
 
-/** The secret that signs outside image URLs (ARCHITECTURE 4.9). Only kartka-core holds it. */
+/** The secret that signs outside image URLs (ARCHITECTURE 4.9). Only the Worker holds it. */
 export function imageKey(env: Env): string {
   return env.K_IMAGE;
 }

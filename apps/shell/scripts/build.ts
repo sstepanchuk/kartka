@@ -1,13 +1,14 @@
 // Builds the browser code (ARCHITECTURE 3.2, 3.4). Run with `node scripts/build.ts` (Node strips the types).
 // - src/shell.ts -> static/shell.js (ES module, served as a static asset)
-// - src/rt.ts    -> apps/core/src/generated/rt.gen.ts (IIFE source as a string; kartka-core inlines it into agent
+// - src/rt.ts    -> apps/core/src/generated/rt.gen.ts (IIFE source as a string; the Worker inlines it into agent
 //   HTML). A .ts string module behaves the same under tsc, wrangler and Vitest, unlike a Text rule on .js.
 // - packages/proto/src/page-api.ts -> apps/core/src/generated/kartka-d.gen.ts (kartka.d.ts text for the MCP `guide`).
 // - src/viewer.ts + src/viewer/viewer.css -> apps/core/src/generated/viewer.gen.ts (ARCHITECTURE 9.7):
 //   `VIEWER_VERSION` and, as default, one self-contained HTML document (the IIFE and the CSS inlined) that
-//   kartka-core serves as the MCP Apps resource ui://kartka/viewer-v1.
-// First it runs scripts/configure.ts: the wrangler configs, static/_headers and core's deploy.gen.ts (the hosts
-// the browser code imports) come from kartka.config.json. `--from-wrangler` is passed by wrangler's build hook.
+//   the Worker serves as the MCP Apps resource ui://kartka/viewer-v1.
+// First it runs scripts/configure.ts: apps/core/wrangler.jsonc, static/_headers and core's deploy.gen.ts (the hosts
+// the browser code imports) come from kartka.config.json and kartka.state.json. `--from-wrangler` is passed by
+// wrangler's build hook (apps/core/wrangler.jsonc: the one Worker serves static/ as its assets).
 
 import { build, transform, type BuildOptions } from "esbuild";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -85,7 +86,7 @@ await writeAtomic(
 
 console.log(`${configured.source}: shell.js, rt.gen.ts (${inline.length} bytes), kartka-d.gen.ts and viewer.gen.ts (${viewerBytes} bytes) built`);
 
-// Write then rename: core's and shell's scripts may build at the same time under `pnpm -r`.
+// Write then rename: several package scripts may build at the same time under `pnpm -r`.
 async function writeAtomic(name: string, text: string): Promise<void> {
   const tmp = `${outDir}${name}.${process.pid}.tmp`;
   await writeFile(tmp, text);

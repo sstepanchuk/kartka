@@ -21,16 +21,17 @@ export const CARD_META = {
 export const APP_ONLY = { ui: { visibility: ["app"] } } as const;
 
 /**
- * The resource item's `_meta.ui` (9.7). connectDomains: the socket and uploads on kartka (CSP3 does not let an
- * `https:` source match a `wss:` URL, so both), and the page HTML on u.kartka. resourceDomains: what the page in the
- * srcdoc frame may load by link too (10.1: CDNs, fonts, its own files, outside images through the proxy). No `domain`
+ * The resource item's `_meta.ui` (9.7). connectDomains: the socket and uploads on the domain (CSP3 does not let an
+ * `https:` source match a `wss:` URL, so both), and the page HTML on u.<domain>. resourceDomains: what the page in the
+ * srcdoc frame may load by link too (10.1: CDNs, fonts, its own files and outside images through the proxy, which
+ * lives on the content host since Q92). No `domain`
  * (Q68), no `frameDomains` (it narrows every window and only some organizations get it), no `permissions`.
  */
 export const VIEWER_RESOURCE_META = {
   ui: {
     csp: {
       connectDomains: [ORIGIN.shell, `wss://${HOST.shell}`, ORIGIN.content],
-      resourceDomains: [...AGENT_CDNS, FONT_CSS_ORIGIN, FONT_FILE_ORIGIN, ORIGIN.content, ORIGIN.images],
+      resourceDomains: [...AGENT_CDNS, FONT_CSS_ORIGIN, FONT_FILE_ORIGIN, ORIGIN.content],
     },
     prefersBorder: true,
   },

@@ -27,7 +27,7 @@ import {
   type MemberId,
   type Revision,
 } from "@kartka/proto/ids";
-import { HOST } from "./hosts.ts";
+import { aliasRole, HOST } from "./hosts.ts";
 
 export { newArtifactId, newFileId, newLinkId, newMemberId } from "@kartka/proto/ids";
 
@@ -323,7 +323,7 @@ export type Ref =
   | { kind: "id"; id: ArtifactId }
   /** `https://<shell host>/<id>/<token>/` with a link- or owner-shaped token. */
   | { kind: "link"; id: ArtifactId; token: string; tokenKind: "link" | "owner" }
-  /** `https://<mcp host>/open/<id>`. */
+  /** `https://<domain>/open/<id>`, or the same path on an mcp alias host (old open_url values in chat history). */
   | { kind: "open"; id: ArtifactId };
 
 export function parseRef(input: string): Ref | null {
@@ -343,7 +343,10 @@ export function parseRef(input: string): Ref | null {
   if (segs.length > 1 && segs.at(-1) === "") segs.pop();
   if (segs.some((s) => s === "")) return null;
 
+  // `/open/<id>`: an artifact id is 12 characters, so "open" never names one.
+  const open = segs.length === 2 && segs[0] === "open" && isArtifactId(segs[1]) ? segs[1] : null;
   if (url.hostname === HOST.shell) {
+    if (open !== null) return { kind: "open", id: open };
     // `/<id>/<token>` or `/<id>/<token>/data.json`
     if (segs.length === 3 && segs[2] !== "data.json") return null;
     if (segs.length !== 2 && segs.length !== 3) return null;
@@ -353,10 +356,7 @@ export function parseRef(input: string): Ref | null {
     return { kind: "link", id, token, tokenKind: shape };
   }
 
-  if (url.hostname === HOST.mcp) {
-    if (segs.length === 2 && segs[0] === "open" && isArtifactId(segs[1])) return { kind: "open", id: segs[1] };
-    return null;
-  }
+  if (aliasRole(url.hostname) === "mcp") return open === null ? null : { kind: "open", id: open };
 
   return null;
 }

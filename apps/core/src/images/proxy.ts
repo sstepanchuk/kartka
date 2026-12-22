@@ -1,12 +1,17 @@
-// The image proxy on img.kartka (ARCHITECTURE 9.9 step 5, 10.1), like GitHub Camo: the browser asks only us, and we
-// fetch the image from its site. A URL works only with its MAC (4.9), which only a version's image list gets, so the
-// proxy cannot be pointed at a URL that no published code names. Images live only in the edge cache, never in R2:
-// if the original goes away, the image breaks.
+// The image proxy (ARCHITECTURE 9.9 step 5, 10.1), like GitHub Camo: the browser asks only us, and we fetch the image
+// from its site. A URL works only with its MAC (4.9), which only a version's image list gets, so the proxy cannot be
+// pointed at a URL that no published code names. Images live only in the edge cache, never in R2: if the original
+// goes away, the image breaks.
+//
+// It answers on the content host under /img/ (decision Q92), and on an `images` alias host in the old image host's
+// path shape, without the prefix, so pages cached before the move keep their images. The MAC covers only the URL
+// (sign.ts), never the host, so a URL signed for the old host verifies on the alias unchanged. Both shapes share
+// one cache entry, keyed by the current URL.
 
 import { FILE_MAX_BYTES } from "@kartka/proto/data";
 import { parseImageProxyPath } from "@kartka/proto/images";
 import { imageKey } from "../env.ts";
-import { HOST } from "../hosts.ts";
+import { imageUrl } from "../hosts.ts";
 import { proxyableUrl } from "./rules.ts";
 import { verifyImageMac } from "./sign.ts";
 import { SNIFF_BYTES, sniffRaster } from "./sniff.ts";
@@ -41,8 +46,11 @@ const ERROR_STATUS_HEADER = "X-Kartka-Status";
 /** What the proxy uses from outside; tests swap the fetch and shorten the deadline. */
 export type ProxyDeps = { fetch: (url: string, init: RequestInit) => Promise<Response>; timeoutMs: number };
 
-export function handleImages(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  return serveImage(request, env, ctx, { fetch: (url, init) => fetch(url, init), timeoutMs: IMAGE_TIMEOUT_MS });
+/** Where the request came in: `/img/<mac>/<b64>` on the content host, or `/<mac>/<b64>` on an `images` alias. */
+export type ProxyShape = "content" | "legacy";
+
+export function handleImages(request: Request, env: Env, ctx: ExecutionContext, shape: ProxyShape): Promise<Response> {
+  return serveImage(request, env, ctx, { fetch: (url, init) => fetch(url, init), timeoutMs: IMAGE_TIMEOUT_MS }, shape);
 }
 
 export async function serveImage(
@@ -50,17 +58,20 @@ export async function serveImage(
   env: Env,
   ctx: ExecutionContext,
   deps: ProxyDeps,
+  shape: ProxyShape = "content",
 ): Promise<Response> {
   const head = request.method === "HEAD";
   if (request.method !== "GET" && !head) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
   const { pathname, search } = new URL(request.url);
   // A query would make a second cache entry for the same image.
-  const parsed = search === "" ? parseImageProxyPath(pathname) : null;
+  const parsed = search === "" ? parseImageProxyPath(pathname, shape === "legacy") : null;
   // One spelling per URL, and the MAC before anything else: a guess costs nothing but this Worker.
   const valid = parsed !== null && canonical(parsed.url) === parsed.url;
   if (!valid || !(await verifyImageMac(imageKey(env), parsed.url, parsed.mac))) return text(404, "Not found");
 
-  const key = `https://${HOST.images}${pathname}`;
+  // The current URL of this image, whichever shape asked: one entry per image. The content host runs this Worker
+  // first on every request, so the entry is never served without it.
+  const key = imageUrl(parsed.mac, parsed.url);
   const hit = await caches.default.match(key);
   if (hit) return reply(fromCache(hit), head);
 

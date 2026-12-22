@@ -9,13 +9,14 @@
   },
   "scripts": {
     "configure": "node scripts/configure.ts",
+    "provision": "node scripts/provision.ts",
+    "release": "node scripts/release.ts",
     "build": "pnpm --filter @kartka/shell run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r --workspace-concurrency=1 run test",
-    "dev:core": "pnpm --filter @kartka/core run dev",
+    "dev": "pnpm --filter @kartka/core run dev",
     "dev:content": "pnpm --filter @kartka/core run dev:content",
-    "dev:images": "pnpm --filter @kartka/core run dev:images",
-    "dev:shell": "pnpm --filter @kartka/shell run dev",
+    "smoke": "node scripts/smoke/smoke.ts",
     "types": "pnpm -r run types"
   },
   "devDependencies": {

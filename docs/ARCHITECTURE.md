@@ -1,10 +1,10 @@
 # kartka — architecture
 
-Version 1.8, 2026-12-22. Basis: `docs/DECISIONS.md` (57 decisions) and the reports in `docs/research/`.
+Version 1.9, 2026-12-22. Basis: `docs/DECISIONS.md` (65 decisions) and the reports in `docs/research/`.
 Language: plain English, simple sentences. The marker **[to verify]** means that this is not yet verified in
 practice; the prototype verifies it (section 13).
-Sections 0–15 describe the current design. What changed after version 1 and why: section 16, items 9–44. We write new
-changes directly into the text and add an item to 16; we put no markers in the text. How to run and deploy:
+Sections 0–15 describe the current design. What changed after version 1 and why: section 16, items 9–45. We write
+new changes directly into the text and add an item to 16; we put no markers in the text. How to run and deploy:
 `docs/DEV.md`.
 
 ---
@@ -18,24 +18,25 @@ data syncs live between everyone who has the page open. The agent reads this dat
 
 ```
   Agents (Claude Code, claude.ai, Gemini CLI)          People (phone, browser)
-            │  MCP + OAuth (Access)                          │  link with a token
+            │  MCP + OAuth (Access on /mcp, /open/*)         │  link with a token
             ▼                                                ▼
-  mcp.kartka.example.com ──┐                     kartka.example.com  (shell, static)
-   [Zero Trust Access]     │                             │   WebSocket / API
-                           ▼                             ▼
-                 ┌──────────── Worker kartka-core ──────────────┐
-                 │  MCP server (TS SDK v2, stateless)           │
+                 kartka.example.com   (shell, /ws, /api, /up, data.json, /mcp, /open)
+                                     │
+                 ┌──────────────── Worker kartka ───────────────┐
+                 │  Host gate (exact host match)                │
+                 │  shell files (assets), MCP (TS SDK v2)       │
                  │  Space DO (one per owner)                    │
                  │  Artifact DO (one per artifact, SQLite)      │──► R2 (HTML, files)
                  └──────────────────────────────────────────────┘──► Analytics Engine (log)
-                                     ▲
-              u.kartka.example.com ──┘  agent HTML and files (sandbox, read-only)
-              (lives only inside the shell iframe)
-              img.kartka.example.com    images from other sites, through a signed proxy (9.9)
+                                     │
+                 u.kartka.example.com   agent HTML and files (sandbox, read-only),
+                                        /img/ image proxy for images from other sites (9.9)
+                 (lives only inside the shell iframe)
 ```
 
-- **Four hosts.** `mcp.kartka` for agents and the owner (Zero Trust), `kartka` for people with a link, `u.kartka` for
-  untrusted content, `img.kartka` for images from other sites that a page's code names (9.9).
+- **One Worker, two hosts.** `kartka` serves people with a link, agents (`/mcp`) and the owner's sign-in
+  (`/open/<id>`). Access guards only `/mcp` and `/open/*`. `u.kartka` serves untrusted content and the image proxy
+  under `/img/` (9.9). Agent HTML never shares an origin with link tokens, local data or the Access cookie (2, 3).
 - **Agent uploads.** Big media goes out of band: `kartka_upload` gives a PUT URL on `kartka`, then `kartka_publish`
   or `kartka_edit` takes the file by its upload id (9.8). The server removes location and camera metadata from every
   photo and video it stores (9.5, 9.8).
@@ -43,8 +44,9 @@ data syncs live between everyone who has the page open. The agent reads this dat
   artifact: version, links, data, sockets.
 - **The agent's HTML never sees the link token.** The shell holds it. The page talks to the shell through the bridge
   (postMessage).
-- **Opening a page** costs 2 Worker requests and 1 Durable Object request. A field change costs 1/20 of a DO request
-  and 1 written row. An open tab without actions costs nothing.
+- **Opening a page** costs 5 Worker requests (the shell page and its two files, the socket, the frame HTML) and
+  1 DO request (11). A field change costs 1/20 of a DO request and 1 written row. An open tab without actions costs
+  nothing.
 - **TypeScript 7.1 everywhere.** The server, the shell, the page runtime and the shared types are written in TS. The
   browser and Workers get JS that the compiler generated; nobody writes JS by hand.
 - **In Claude chat** the same page shows as a live card (MCP Apps): our shell in chat mode, with the same socket and
@@ -75,67 +77,110 @@ data syncs live between everyone who has the page open. The agent reads this dat
 | Official SDK | The library from the MCP authors that implements the protocol. Here: `@modelcontextprotocol/server` v2 (TypeScript). |
 | DCR / CIMD | Two ways in which an OAuth client registers on the server. DCR is old (deprecated in the specification), CIMD is new. Access now supports only DCR. |
 | Upload id, upload token | `kartka_upload` gives both for each declared file: the token is in the PUT URL and works for 15 minutes; the id names the staged file in `kartka_publish` and `kartka_edit` for 24 hours (4.8, 9.8). |
-| Image proxy | kartka-core on `img.kartka`: fetches an image from another site for a page, only for a URL that the page's published code contains and that the server signed (4.9, 9.9). |
+| Image proxy | The Worker on `u.kartka` under `/img/`: fetches an image from another site for a page, only for a URL that the page's published code contains and that the server signed (4.9, 9.9). |
+| Host gate | The first step of every request: the Worker picks a handler by the exact `Host`. A host it does not know gets 404 (2). |
+| Alias host | A temporary extra host of a moving deployment, with the role `mcp` or `images`. It serves only what the old host of that role served (2, DEV 5). |
 | Media cleaner | The pure module that removes location and camera metadata from photos and videos before they are stored (`apps/core/src/media/`, 9.8). |
 
 ---
 
-## 2. Hosts and Workers
+## 2. Hosts and the Worker
 
-| Host | Worker | Protection | What it serves |
+One Worker serves two hosts. The config names one `domain` (DEV 4). The shell host is the domain itself; the
+content host is `u.<domain>`. The host gate (`apps/core/src/index.ts`) compares `Host` exactly, then the path picks
+the handler. Section 8 gives methods and statuses.
+
+| Host | Path | Protection | Handler |
 |---|---|---|---|
-| `mcp.kartka.example.com` | `kartka-core` | Access (Managed OAuth), rule: owners' emails | `/mcp`, `/open/<id>` (owner sign-in in the browser) |
-| `kartka.example.com` | `kartka-shell` | none (token in the link) | static shell; `/ws/<id>`, `/api/<id>/files`, `/<id>/<token>/data.json`, `/up/<token>` |
-| `u.kartka.example.com` | `kartka-core` | content token in the path | agent's HTML, its files, people's files |
-| `img.kartka.example.com` | `kartka-core` | a MAC per image URL in the path | images from other sites (9.9) |
+| `kartka.example.com` | `/mcp` | Access (Managed OAuth), then the JWT and AUD check in the Worker | MCP (`mcp.ts`) |
+| `kartka.example.com` | `/open/<id>` | Access, then the same check | owner sign-in, redirect to the shell page (`owner.ts`, 4.4) |
+| `kartka.example.com` | `/.well-known/oauth-protected-resource`, `…/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server` | none (public documents) | OAuth discovery (`wellknown.ts`, 4.10) |
+| `kartka.example.com` | `/<id>/<token>/` | token in the path | the shell page (`index.html` from assets, `shell/page.ts`) |
+| `kartka.example.com` | `/` and the shell's own files (`/shell.js`, `/shell.css`) | none | static files from assets |
+| `kartka.example.com` | `/ws/<id>`, `/api/<id>/files`, `/up/<token>`, `/<id>/<token>/data.json` | token (HMAC, or the upload token) | socket, uploads, data (`shell/*.ts`) |
+| `kartka.example.com` | anything else | — | 404 with the shell profile (10.1) |
+| `u.kartka.example.com` | `/img/<mac>/<base64url(url)>` | a MAC per image URL | image proxy (`images/proxy.ts`, 9.9) |
+| `u.kartka.example.com` | anything else | content token in the path | agent's HTML, its files, people's files (`content.ts`); 404 when the path is not one |
+| alias, role `mcp` | `/mcp`, `/open/<id>`, the three discovery paths | as on the shell host | as on the shell host; `/open` redirects to the shell host |
+| alias, role `images` | `/<mac>/<base64url(url)>` | a MAC per image URL | image proxy, old path shape |
+| any other host, or another path on an alias | — | — | 404 |
 
-**Why two Workers.** Workers static assets are served by path for any host bound to the Worker. If `u.kartka` and
-`kartka` live in one Worker, the SPA fallback page can answer an iframe request with the shell. So the shell has its
-own Worker `kartka-shell` with assets, and `kartka-core` has no assets. `kartka-shell` reaches the DO through a
-binding to the `kartka-core` classes (`script_name`). **[to verify]**: if assets can be limited by host, we keep one
-Worker.
-
-**Domains.** Workers Custom Domains for each host. Cloudflare itself creates the DNS record and a free certificate,
-also for the second level (`mcp.kartka…`). A wildcard is not needed. `workers.dev` and preview URLs are off.
+- **The content host never serves a shell file.** The Worker runs first on every request (`run_worker_first`), and
+  only the shell host's handler asks the assets binding. Every content-host reply carries a sandbox CSP and
+  `nosniff`, errors included (10.1).
+- **Alias hosts** keep old URLs working while a live deployment moves (Q97). An `mcp` alias keeps an old connector URL
+  and old `open_url` links. An `images` alias keeps the proxy URLs in cached HTML. Aliases only add custom domains:
+  URLs the server builds always name the two hosts. How to add and remove one: DEV 5.
+- **Domains.** Workers Custom Domains for each host. Cloudflare itself creates the DNS record and a free certificate,
+  also for the second level (`u.kartka…`). A wildcard is not needed. `workers.dev` and preview URLs are off. A deploy
+  detaches every custom domain of the Worker that is missing from `routes` (16 item 45).
 
 ---
 
 ## 3. Components
 
-### 3.1 `kartka-core` (TypeScript)
+### 3.1 The Worker `kartka` (TypeScript)
 
-- **Routing by `Host`.** Each host has its own handler. A request to `/mcp` through `u.kartka` or `kartka` → 404.
+One Worker (`apps/core`) holds every handler and both Durable Object classes (Q93). Its script name comes from the
+config: `kartka` by default. A deployment that started with two Workers keeps the old core name (`kartka-core`), so
+its Durable Object namespaces stay (DEV 4).
+
+- **Host gate.** `index.ts` picks the handler by the exact `Host` (2). `/mcp` through `u.kartka` → 404, and a shell
+  path through `u.kartka` never reaches the static files.
 - **MCP server.** `@modelcontextprotocol/server` v2, `createMcpHandler`, stateless. Main version 2026-07-28, old
   clients work too. On each request jose checks `Cf-Access-Jwt-Assertion` (RS256, team JWKS):
-  `iss = https://<team>.cloudflareaccess.com`, `aud` = the application AUD tag. No valid JWT → 401. A browser `Origin`
-  on `/mcp` is allowed only for `claude.ai` and `claude.com` (requests without `Origin` pass). Request body up to
-  16 MiB, so that a 10 MB publication in base64 fits.
+  `iss = https://<team>.cloudflareaccess.com`, `aud` = the application AUD tag. No valid JWT → 401. `Host` must be
+  the host the request was routed on, and that host must serve `/mcp` (the domain or an `mcp` alias). A browser
+  `Origin` on `/mcp` is allowed only for `claude.ai` and `claude.com`; requests without `Origin` pass. The shell
+  origin and the opaque origin `null` are refused like any other site. Request body up to 16 MiB, so that a 10 MB
+  publication in base64 fits.
+- **Hold budget.** Large bodies take memory from one budget per isolate (`hold.ts`: 58 MB), because uploads and MCP
+  share the isolate's 128 MB. An upload takes twice its size (9.5). An MCP body up to 1 MiB takes nothing; a larger
+  one takes 3 times its size, so a 16 MiB body takes 48 MiB. A body without `Content-Length` is read up to 1 MiB
+  first; if it is longer, it takes the largest cost. A request that finds no room waits up to 20 s. Then an upload
+  gets 503 with `Retry-After`. MCP gets a JSON-RPC error with 503 and `Retry-After: 5`. The MCP hold ends when the
+  response body ends.
+- **Shell routes.** `shell/router.ts`: the shell page and static files (`shell/page.ts`), `/ws`, `/api`, `/up` and
+  `data.json` (3.2). Each checks its token before any DO.
 - **Content handler for `u.kartka`.** Checks the content token HMAC without a call to the DO. Serves the file from the
   cache or R2. For HTML and CSS it also points image URLs of the version's image list at the proxy (9.9).
-- **Image proxy for `img.kartka`.** Checks the URL's MAC without a call to the DO, then fetches the image from its
-  site, or serves it from the edge cache (9.9).
+- **Image proxy under `u.kartka/img/`.** Checks the URL's MAC without a call to the DO. Then it fetches the image
+  from its site, or serves it from the edge cache (9.9).
+- **Discovery documents.** `wellknown.ts` answers the OAuth paths that Access does not answer on a path-scoped
+  application (4.10).
 - **Viewer resource.** The MCP server serves `ui://kartka/viewer-v1` (the chat viewer, 9.7) from the generated module
   `src/generated/viewer.gen.ts`, and mints view sessions in `viewer_open` (4.7).
 - **`Space` DO** (name = owner's email). The table of the space's artifacts, and the owner's staged uploads (9.8).
 - **`Artifact` DO** (name = artifact id). Metadata, links, members, documents, files, sockets.
 
-### 3.2 `kartka-shell` (static files + thin Worker)
+**Why one Worker now (research 2026-12-22, 16 item 45).** Versions up to 1.8 had two Workers, `kartka-core` and
+`kartka-shell`. The reason was this: Workers static assets answer by path for every host of the Worker, so
+`u.kartka` could have served the shell. The split had costs: a second Worker with its own secrets, Durable Object
+bindings through `script_name`, and two deploys in a fixed order. A probe on the
+live account showed that `assets.run_worker_first: true` with a host gate in code keeps shell files off the content
+host. So the split ended (Q93). The separate origin of agent HTML stays: that is the host, not the Worker (Q94).
 
-- `index.html` + `shell.ts` → `shell.js`: the shell. Served as a static asset (the request is free, the Worker does
-  not run).
-- `rt.ts` → `rt.js`: the runtime for the agent's page. `kartka-core` embeds its text into the HTML (see 3.4).
+### 3.2 The shell: static files and browser code
+
+- `apps/shell` holds the browser code and the static files. It has no Worker of its own.
+- `index.html`, `shell.css` and `shell.ts` → `shell.js`: the shell. The Worker serves these files from its assets
+  binding (`ASSETS`, directory `apps/shell/static`) on the shell host only. `/<id>/<token>/` gets `index.html`: the
+  Worker asks the binding for `/`, and the binding answers 200 (it answers `/index.html` with 307 to `/`). Asset
+  requests run the Worker, so they are billed (11).
+- `rt.ts` → `rt.js`: the runtime for the agent's page. The Worker embeds its text into the HTML (see 3.4).
 - Compilation: `tsc` (TypeScript 7.1) checks types; esbuild bundles `shell.ts` and `rt.ts` into two ES modules.
   `wrangler` bundles the Worker code. The viewer for chat (9.7) is `src/viewer.ts` with the same shell logic
   (`src/shell/app.ts`). The build bundles it and inlines it, with its CSS, into one self-contained HTML document, and
   writes `apps/core/src/generated/viewer.gen.ts` (`VIEWER_VERSION` and the HTML as the default export), next to
-  `rt.gen.ts`. kartka-core imports it.
-- Worker code only for `/ws/*`, `/api/*`, `/up/*`, `/*/*/data.json` (`assets.run_worker_first`): a fast check of the
-  token HMAC, then a handoff to the `Artifact` DO. An invalid token does not reach the DO. `/ws` and `/api` also take
-  the chat viewer's view session (4.7); `/api` answers CORS for it (8). `/up/<token>` takes agent uploads and goes to
-  the uploader's `Space` DO (9.8).
-- `_headers` sets the headers of static files (profile in 10.1). `_headers` does not apply to Worker responses, so
-  `/ws`, `/api` and `data.json` set headers in code: `Referrer-Policy: no-referrer`, `X-Robots-Tag: none`, and
-  `data.json` also `Cache-Control: no-store`.
+  `rt.gen.ts`. The Worker imports it.
+- The Worker code for the people's routes lives in `apps/core/src/shell/`: `/ws/*`, `/api/*`, `/up/*` and
+  `/*/*/data.json`. It does a fast check of the token HMAC, then a handoff to the `Artifact` DO. An invalid token
+  does not reach the DO. `/ws` and `/api` also take the chat viewer's view session (4.7); `/api` answers CORS for it
+  (8). `/up/<token>` takes agent uploads and goes to the uploader's `Space` DO (9.8).
+- **Headers.** The shell page, the static files and the shell host's 404 carry the shell profile (10.1). The Worker
+  sets it itself. The generated `static/_headers` holds the same profile, and production applies it to asset replies
+  too (probe 2026-12-22). `/ws`, `/api`, `/up` and `data.json` set `Referrer-Policy: no-referrer`,
+  `X-Robots-Tag: none` and `nosniff` in code, and all but `/ws` also `Cache-Control: no-store`.
 
 ### 3.3 Storage
 
@@ -147,12 +192,12 @@ also for the second level (`mcp.kartka…`). A wildcard is not needed. `workers.
 | People's files | R2 `f/<id>/<fileId>` | up to 25 MB; photos and videos without location and camera metadata (9.5) |
 | A version's image list | R2 `a/<id>/<rev>/_img.json` | written with the version, gone with it; `_` cannot start an asset path, so u.kartka never serves it (9.9) |
 | Staged agent uploads | R2 `up/<space id>/<upload id>`, rows in the `Space` DO | up to 25 MB each, 24 hours; a publish copies them into its `rev`; an R2 lifecycle rule deletes the prefix after 1 day (9.8) |
-| Images from other sites | edge cache only (Cache API on `img.kartka`) | never R2: if the original goes, the image breaks (9.9) |
+| Images from other sites | edge cache only (Cache API, keyed by the proxy URL on `u.kartka`) | never R2: if the original goes, the image breaks (9.9) |
 | Opens log | Workers Analytics Engine | does not use DO rows; ≈3 months of retention |
 
 ### 3.4 The runtime in the page and the `rt.js` insertion
 
-When `kartka-core` serves HTML from `u.kartka`, it inserts the text of `rt.js` at the start of `<head>` in a
+When the Worker serves HTML from `u.kartka`, it inserts the text of `rt.js` at the start of `<head>` in a
 `<script>` tag (inline). If there is no `<head>` tag, the insertion goes where the browser itself opens `<head>`:
 after a leading BOM, whitespace, comments, `<!doctype>` and `<html>` (a BOM anywhere later is text, which opens
 `<body>`, so the insertion goes before it). So the doctype stays first (the page does not fall into quirks mode), and
@@ -162,9 +207,11 @@ hide a `<script>` before the insertion point inside a fake quoted value. This wa
 file works by link and in chat (9.7), and no mode needs a permission for scripts from `kartka.example.com`. The agent
 does not include anything itself. The `<script>` tag of rt carries the version's image map in a `data-kartka-img`
 attribute (9.9). The finished HTML is cached by key (artifact, `rev`, path, `rt` version, image key):
-`https://u.kartka.example.com/__cache/<id>/<rev>/<path>?rt=<rt version>&img=<image key id>`. The key has no tokens.
-Agent CSS files carry `?img=<image key id>`, because their image URLs are rewritten too (9.9). Other agent files and
-people's files are cached too (Cache API), without a query. The edge cache lifetime is 1 hour: Cache API lives in each
+`https://u.kartka.example.com/__cache/<id>/<rev>/<path>?rt=<rt version>&img=<image key id>-u1`. The key has no
+tokens. Agent CSS files carry `?img=<image key id>-u1`, because their image URLs are rewritten too (9.9). `u1`
+(`IMAGE_URL_FORM`) names the form of the proxy URLs inside. It changed when the proxy moved to `u.kartka/img/`. So
+no entry or ETag from before the move is served again. Other agent files and people's files are cached too (Cache
+API), without a query. The edge cache lifetime is 1 hour: Cache API lives in each
 data center separately, and it is impossible to delete a copy everywhere, so the cache must forget deleted and
 replaced files quickly (15). The content token is signed for a `rev` (4.3), so after a new publication only those who
 already had a token for the old `rev` see it from the cache, and only for up to an hour; a new token does not open it.
@@ -193,7 +240,7 @@ the documents table.
 - **MAC of all tokens (4.2–4.4).** `mac` = HMAC-SHA256(key, message), truncated to 128 bits, base64url without `=` (22
   characters). The message starts with the letter of the kind, so a MAC of one kind never fits as another under the
   same key. `exp` is unix seconds, decimal notation without leading zeros. The keys are the Worker secrets `K_LINK`
-  (`K_link`), `K_CONTENT` (`K_content`), `K_VIEW` (`K_view`) and, in kartka-core only, `K_IMAGE` (`K_image`). Code:
+  (`K_link`), `K_CONTENT` (`K_content`), `K_VIEW` (`K_view`) and `K_IMAGE` (`K_image`). Code:
   `apps/core/src/tokens.ts`; the image MAC is in `apps/core/src/images/sign.ts`. The upload token (4.8) has no MAC:
   it is a random secret that the `Space` DO stores hashed.
 
@@ -246,24 +293,28 @@ the documents table.
 
 ### 4.4 The owner in the browser
 
-The owner opens `https://mcp.kartka.example.com/open/<id>`. Access asks to sign in (email + code or IdP).
-`kartka-core` sees the email, checks that this is an owner or an editor, creates a short-lived owner token and
-redirects to `https://kartka.example.com/<id>/<owner token>/`.
+The owner opens `https://kartka.example.com/open/<id>` (`open_url`). Access asks to sign in (email + code or IdP).
+The Worker sees the email, checks that this is an owner or an editor, creates a short-lived owner token and
+redirects to `https://kartka.example.com/<id>/<owner token>/`. On an `mcp` alias host, `/open/<id>` works the same
+and redirects to the shell host too.
 
 - Format: `o<mid>.<exp>.<mac>`, where `mid` is a random member id from the `members` table (not the email: the email
   does not get into the URL), `mac` = HMAC(`K_link`, `o|artifactId|mid|exp`). Lifetime 12 hours.
 - The `o` prefix tells it apart from a link token. The Worker checks the MAC from the fields of the token itself. The
   DO finds the member by `mid` and checks that they are still in `members`.
-- **[to verify]**: browser sign-in on a host with Managed OAuth (P2).
+- The probe of 2026-12-22 ran Access with Managed OAuth on the paths `/mcp` and `/open/*`. A signed-in request to
+  `/open/*` reaches the Worker with the assertion (P2, 16 item 45).
 
 ### 4.5 Agents
 
+- The MCP URL is `https://kartka.example.com/mcp`.
 - Sign-in: Access Managed OAuth (DCR). In claude.ai: "OAuth" → "Automatic registration (DCR)". The claude.ai,
-  localhost and loopback callbacks are allowed in the settings of the Access application.
+  localhost and loopback callbacks are allowed in the settings of the Access application (4.10).
 - The server sees the owner's email from the JWT. Each tool acts on behalf of this owner.
 - If a tool gets a person's link (`…/<id>/<token>/`), the read and data tools act at the level of this link (`view` or
   `data`), even when the owner is a member of the artifact: the agent sees the same as the person, and a revoked link
-  gives `revoked`. `kartka_show` and `viewer_open` resolve `ref` the same way (4.7). This way your agent reads another
+  gives `revoked`. An `open_url` on an `mcp` alias host counts as the current `open_url`, so refs in old chats still
+  work. `kartka_show` and `viewer_open` resolve `ref` the same way (4.7). This way your agent reads another
   person's artifact by their link. If the link answered `forbidden` (level `view`), `data_write` repeats the write on
   behalf of the member (a second DO request only in this case). The owner tools (`kartka_publish` with `ref`,
   `kartka_edit`, `kartka_delete`, `kartka_restore`, `link_*`, `member_*`) always act as the email from Access and
@@ -310,7 +361,7 @@ The chat viewer (9.7) has no link in an address bar and no cookie. It gets a vie
   `Authorization: Bearer`, 9.5). Never in a URL path: not as a `ref`, not in `data.json` (`verifyPathToken`
   refuses it), and the link shell ends at once with "Link not valid." on any address token that is not a link or
   owner token (`isPathTokenShape`). So it never turns into a shareable address.
-- **Check.** The shell Worker checks the MAC and `exp` with `K_view` (`verifySocketToken`) before any DO, and forwards
+- **Check.** The Worker checks the MAC and `exp` with `K_view` (`verifySocketToken`) before any DO, and forwards
   the view claims. The DO checks `exp` again, then the `links` or `members` row, exactly as for a link or owner
   token: revocation, member removal, link expiry and the trash work at once. The socket gets the link's or the
   member's attachment and tag, and its open event has via `chat` (5.4).
@@ -330,7 +381,7 @@ The chat viewer (9.7) has no link in an address bar and no cookie. It gets a vie
 `https://kartka.example.com/up/<space id>.<secret>`.
 
 - **Format.** `space id` is the hex id of the uploader's `Space` DO (64 characters, `DurableObjectId.toString()`), so
-  the shell Worker reaches that DO with `idFromString` and never sees the email. `secret` is 32 random bytes,
+  the Worker reaches that DO with `idFromString` and never sees the email. `secret` is 32 random bytes,
   base64url (43 characters). Neither part contains `.`.
 - **Stored hashed.** The `Space` DO keeps `sha256(secret bytes)` in hex. The upload id is the first 16 bytes of that
   hash, base64url (22 characters), and is the row's key. So the shell finds the row from the token alone, and the
@@ -348,15 +399,60 @@ The chat viewer (9.7) has no link in an address bar and no cookie. It gets a vie
 
 ### 4.9 Image URL signature
 
-- **Format.** `https://img.kartka.example.com/<mac>/<base64url(url)>`, `mac` = HMAC(`K_image`, `i|<url>`), truncated
-  to 128 bits, base64url (22 characters), as in 4.2. `url` is the exact URL after `new URL(...).href` (so the server
-  and rt agree on one spelling), https only, at most 2,048 characters. No query string and no file extension.
-- **Who signs.** Only kartka-core, while it serves a version's HTML or CSS from `u.kartka`, and only for URLs in that
+- **Format.** `https://u.kartka.example.com/img/<mac>/<base64url(url)>`, `mac` = HMAC(`K_image`, `i|<url>`),
+  truncated to 128 bits, base64url (22 characters), as in 4.2. `url` is the exact URL after `new URL(...).href` (so
+  the server and rt agree on one spelling), https only, at most 2,048 characters. No query string and no file
+  extension.
+- **Who signs.** Only the Worker, while it serves a version's HTML or CSS from `u.kartka`, and only for URLs in that
   version's image list (9.9). The list is made at publish from the version's text files. Page code cannot ask for a
   new signature: no route signs, and rt gets only the map of the version's own URLs.
 - **Lifetime.** Not bound to an artifact and no expiry: the same image in two pages is one cache entry. Rotating
   `K_IMAGE` revokes every signed URL; pages sign again on their next serve, because the image key id is in the
   u.kartka cache key (3.4).
+- **Not bound to a host.** The MAC covers only `i|<url>`. Until version 1.8 the proxy had its own host and the path
+  `/<mac>/<base64url(url)>`. Such a URL still verifies on an `images` alias host, in that old path shape (2). The
+  old shape and the new one share one edge cache entry (9.9 step 5). `apps/core/test/compat.test.ts` holds a MAC made
+  by the old code.
+
+### 4.10 The Access application
+
+One self-hosted Access application guards MCP and the owner's sign-in (Q91). `pnpm provision` creates it and keeps
+it in step with the config (DEV 5).
+
+- **Destinations: paths, not a host.** `<domain>/mcp` and `<domain>/open/*`, and the same two paths of each `mcp`
+  alias. The rest of the shell host has no Access: people with a link never meet a sign-in page. Provision removes
+  any other destination of the application only after a yes on a terminal: a removed host loses Access at once.
+- **One AUD.** The Worker checks one AUD (`ACCESS_AUD`). So an `mcp` alias works only when the same application
+  covers its paths. Provision finds the application by its id in `kartka.state.json` and never adopts one by its
+  domain: a new application would get a new AUD. Without an id (a lost state file) it lists the account's
+  applications only to refuse when one already names the domain or an `mcp` alias, and prints that application's
+  id for `--app-id`. `--app-id` refuses an application that names none of these hosts.
+- **Managed OAuth.** Dynamic client registration on, with the callbacks
+  `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`, and any localhost or
+  loopback callback. Grant session 336 h, access token 15 min. A new application also gets an application session of
+  730 h and stays out of the App Launcher. On an existing application, provision keeps these and the identity
+  providers as they are; it turns Managed OAuth on only if it is off.
+- **Policy.** One allow policy, `owners`, with the emails from `owners` in the config. Provision changes it only
+  after the owner says yes on a terminal (Q96). It changes only the email rules; other include rules stay. The MCP
+  tools have no allow-list of their own: anyone Access admits can publish. So every plan prints a WARNING line for
+  each rule that admits more than the listed emails: a non-email rule in `owners` (a group, an email domain,
+  `everyone`) and every other policy that is not a deny. Provision keeps them, because they may be on purpose.
+  A reusable (account-level) `owners` policy is changed with its own update after the same yes; the plan names how
+  many applications share it, since all of them change. Reusable and inline policies cannot be mixed on one
+  application, so the application keeps only a reference to it.
+- **The cookie.** `CF_Authorization` is `HttpOnly`, `SameSite=Lax`, and has a path attribute. The probe of 2026-12-22
+  saw it reach only `/mcp` and `/open/*`: never another shell path, and never `u.kartka`.
+- **Discovery.** On `/mcp` without a token, Access itself answers 401 with
+  `resource_metadata="https://<host>/.well-known/cloudflare-access-protected-resource/mcp"`, a document it also
+  serves. Some clients guess the generic paths instead. Access does not answer those on a path-scoped application,
+  so the Worker does (`wellknown.ts`; GET and HEAD only, `Cache-Control: public, max-age=300`):
+  - `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp`: `{resource:
+    "https://<host>/mcp", authorization_servers: ["https://<team>.cloudflareaccess.com"], bearer_methods_supported:
+    ["header"]}`. `<host>` is the host of the request, so an `mcp` alias names its own `/mcp`.
+  - `/.well-known/oauth-authorization-server`: the team domain's own document, fetched and passed through with a
+    5-minute edge cache. Not a redirect: clients do not have to follow one for metadata. A failed or malformed
+    upstream answer gives 502; a malformed team domain gives 503.
+  - `/.well-known/openid-configuration` is not served: MCP clients look for it only on the authorization server.
 
 ---
 
@@ -729,11 +825,16 @@ A reply is up to 40 KiB of text, an error up to 10,000 bytes. Longer reads go in
 
 ## 8. HTTP routes
 
+The shell host is `kartka`, the content host `u.kartka` (2). `routes` in the generated `wrangler.jsonc` lists both
+as custom domains, then each alias host.
+
 | Host | Method and path | Who | What |
 |---|---|---|---|
-| `mcp.kartka` | `POST /mcp` | agent (Access); the chat viewer's `viewer_open` and `resources/read` come the same way | MCP |
-| `mcp.kartka` | `GET /open/<id>` | owner (Access) | redirect with an owner token |
-| `kartka` | `GET /<id>/<token>/` | person | shell (static file) |
+| `kartka` | `POST /mcp` | agent (Access); the chat viewer's `viewer_open` and `resources/read` come the same way | MCP |
+| `kartka` | `GET /open/<id>` | owner (Access) | redirect with an owner token |
+| `kartka` | `GET /.well-known/oauth-protected-resource[/mcp]`, `GET /.well-known/oauth-authorization-server` | MCP client | discovery documents (4.10) |
+| `kartka` | `GET /<id>/<token>/` | person | the shell page (`index.html` from assets) |
+| `kartka` | `GET /`, `GET /shell.js`, `GET /shell.css` | browser | static files from assets |
 | `kartka` | `GET /<id>/<token>/data.json` | agent without MCP, script | data as JSON, read only; `?collection=&since=&after=` (pages of ~2 MB: `more`, `after`) |
 | `kartka` | `GET /ws/<id>` (upgrade) | shell | WebSocket to the `Artifact` DO |
 | `kartka` | `POST /api/<id>/files` | shell, chat viewer (token in a header) | file upload to R2 |
@@ -741,15 +842,21 @@ A reply is up to 40 KiB of text, an error up to 10,000 bytes. Longer reads go in
 | `kartka` | `PUT /up/<upload token>` | agent (`curl` from its sandbox) | one staged upload (9.8) |
 | `u.kartka` | `GET /<id>/<content token>/<rev>/<path>` | iframe | the agent's HTML and files |
 | `u.kartka` | `GET /<id>/<content token>/<rev>/_f/<fileId>` | iframe | people's files |
-| `img.kartka` | `GET /<mac>/<base64url(url)>` | the page's `<img>`, CSS and rt | an image from another site (9.9) |
+| `u.kartka` | `GET /img/<mac>/<base64url(url)>` | the page's `<img>`, CSS and rt | an image from another site (9.9) |
+| `mcp` alias | `POST /mcp`, `GET /open/<id>`, the discovery documents | old connectors and old `open_url` links | as on `kartka` |
+| `images` alias | `GET /<mac>/<base64url(url)>` | old cached HTML | an image from another site, old path shape |
 
+- On `kartka`, any other path gets 404 with the shell profile and `Cache-Control: no-store`. Static files answer 405
+  to methods other than GET and HEAD. `/index.html` answers 307 to `/` (the assets binding does it).
+- `/mcp` answers 404 on `u.kartka` and on an `images` alias. `/img/…` answers 404 on `kartka` and on an `images`
+  alias; the old proxy shape answers 404 on `u.kartka`. A host that is neither of the two nor an alias gets 404.
 - `u.kartka` answers only GET and HEAD (anything else: 405). Any other error (path shape, token, including an expired
   one, a missing object) is the same 404, so as not to reveal which ids exist. There is no 410 on `u.kartka`.
 - `POST /api/<id>/files`: the body is the file itself, the name is in the `X-File-Name` header (percent-encoded), the
   token (link, owner or view session) is in `Authorization: Bearer`. Without `Content-Length`: 411; over 25 MB: 413;
   over the artifact's daily upload ceiling: 429 `rate_limited`, before the write to R2 (10.2 item 8); a photo or
   video the media cleaner refuses: 415 `{error: "invalid", reason}` (9.5); a photo or video that found no room in
-  the shell's hold budget for 20 s: 503 with `Retry-After: 5`. The reply is `{id, url}`.
+  the hold budget (3.1) for 20 s: 503 with `Retry-After: 5`. The reply is `{id, url}`.
 - `PUT /up/<token>` (9.8): the body is the file. Any other method: 405. Bad shape, unknown, used or expired token:
   404. Without `Content-Length`: 411; over 25 MB: 413. Wrong length or sha256 while the upload waits: 400
   `size_mismatch` or `sha256_mismatch`, and the token stays usable. A photo or video the cleaner refuses: 422
@@ -758,7 +865,7 @@ A reply is up to 40 KiB of text, an error up to 10,000 bytes. Longer reads go in
   path, size, sha256, type, cleaned}`: size and sha256 of the stored bytes. No CORS: agents call it from a shell,
   not a browser. Answers carry `Cache-Control: no-store`, `Referrer-Policy:
   no-referrer` and `X-Robots-Tag: none`.
-- `img.kartka` (9.9) answers only GET and HEAD (anything else: 405). A bad path or MAC: 404. A URL the rules refuse:
+- The image proxy (9.9) answers only GET and HEAD (anything else: 405). A bad path or MAC: 404. A URL the rules refuse:
   400. The site failed, sent no raster image or more than 25 MB: 502; it timed out: 504. Errors other than 404 are
   cached for 10 minutes, images for 30 days.
 - `data.json`, `/api` and `/ws` answer by access level: `not_found` 404, `revoked`/`expired`/`trashed`
@@ -778,8 +885,8 @@ A reply is up to 40 KiB of text, an error up to 10,000 bytes. Longer reads go in
     `OPTIONS /api/<id>/files` at once, with no token check and no DO: 204 with `Access-Control-Allow-Origin: *`,
     `Access-Control-Allow-Methods: POST`, `Access-Control-Allow-Headers: authorization, content-type, x-file-name`
     and `Access-Control-Max-Age: 600`. Every answer to `POST` (errors too) adds `Access-Control-Allow-Origin: *`, so
-    the viewer can read the status. That is safe for the same reasons: an explicit bearer token, no cookies on
-    `kartka` (10.2 rule 4), and no `Access-Control-Allow-Credentials`.
+    the viewer can read the status. That is safe for the same reasons: an explicit bearer token, no cookie on
+    `/api` (10.2 rule 4), and no `Access-Control-Allow-Credentials`.
   - `/ws` needs no CORS, and the Worker checks no `Origin` (Q68). `data.json` gets no CORS: the viewer never reads it.
 
 GET changes nothing anywhere. Preview bots (Telegram, WhatsApp, Slack) can open links as many times as they like.
@@ -793,7 +900,7 @@ Agents that got a normal link and do a web fetch see a static line in the shell:
 
 ### 9.1 A person opens a link
 
-1. The browser gets the shell from assets (free).
+1. The Worker serves the shell page and its two files from assets (up to 3 Worker requests, 11).
 2. The shell reads the token from the path and opens `wss://kartka.example.com/ws/<id>` with the token in the
    subprotocol. The Worker checks the HMAC and passes the connection to the DO. The DO checks the link, accepts the
    socket and writes an event to Analytics Engine.
@@ -875,8 +982,8 @@ there) → only after the DO agrees does the body stream into R2 (`FixedLengthSt
   an image (not SVG) or a video, the Worker first asks the DO `canUpload(claims, length)`: the checks of
   `recordFile` (level, revocation, trash, the daily ceiling), with no write. A refusal answers as `recordFile`
   would, and the body is never read past its first 64 bytes, so a view link or a revoked one cannot make the shell
-  hold or clean anything. Then the upload takes twice its size from the isolate's hold budget (`hold.ts`: 58 MB,
-  so one 25 MB file and its cleaned copy at a time, plus small ones; a later one waits up to 20 s for room, then
+  hold or clean anything. Then the upload takes twice its size from the isolate's hold budget (3.1; 58 MB, so
+  one 25 MB file and its cleaned copy at a time, plus small ones; a later one waits up to 20 s for room, then
   gets 503 with `Retry-After`; a hold ends by itself after 2 minutes, since a request whose client went away may
   never run its release). The Worker reads the whole body (at most 25 MB), runs the media cleaner (9.8), and
   `recordFile` records the size of the cleaned bytes, which are then put. A refusal by the cleaner (HEIC that the
@@ -935,12 +1042,12 @@ keeps nothing in browser storage, and foreign code never runs in the viewer's do
   The second key is the legacy form; the P6 card had both. So a card appears right after each publish and edit, and on
   request for an existing artifact (Q66). `viewer_open(ref)` is for the viewer only (`visibility: ["app"]`) and
   returns a view session (4.7).
-- **Resource** `ui://kartka/viewer-v1`, MIME `text/html;profile=mcp-app`, served by kartka-core from memory (no DO).
+- **Resource** `ui://kartka/viewer-v1`, MIME `text/html;profile=mcp-app`, served by the Worker from memory (no DO).
   Its content item carries `_meta.ui`:
   - `csp.connectDomains`: `https://kartka.example.com`, `wss://kartka.example.com` (CSP3 does not let an `https:`
     source match a `wss:` URL), `https://u.kartka.example.com`.
   - `csp.resourceDomains`: cdnjs, jsDelivr, unpkg, `https://fonts.googleapis.com`, `https://fonts.gstatic.com`,
-    `https://u.kartka.example.com` (the page's CDN scripts, fonts and its own files).
+    `https://u.kartka.example.com` (the page's CDN scripts, fonts, its own files and proxied images).
   - `prefersBorder: true`.
   - No `domain` (Q68), no `frameDomains` (it narrows all windows and is available only to some organizations), no
     `permissions`.
@@ -956,7 +1063,7 @@ model reads (`packages/proto/src/viewer.ts`).
 - `kartka_show`: `{id, title, version, open_url}`. Access as for the read tools (4.5): an id or `open_url` acts as the
   member, a person's link at that link's level. `open_url` is that person's link when the ref was one (rebuilt
   with `mintLinkToken` from the verified `linkId`, so it is the same link), else
-  `https://mcp.kartka.example.com/open/<id>` (an id, `open_url` or an owner link). 1 DO request (`getMeta`); a trashed
+  `https://kartka.example.com/open/<id>` (an id, `open_url` or an owner link). 1 DO request (`getMeta`); a trashed
   artifact gives `trashed`.
 - `viewer_open`: `{id, title, session, exp, open_url}`, `exp` in epoch ms. The same access rules and the same one
   `getMeta`, then it mints the session for the subject that `getMeta` returned: the link (`linkId`) or the member
@@ -978,7 +1085,7 @@ model reads (`packages/proto/src/viewer.ts`).
    in its input) and does not use tool-input. If the result has `isError`, or its text is not a card result
    (`parseCardToolResult`), the card collapses to height 0 and does nothing more; so does `tool-cancelled`.
    Otherwise the ref for `viewer_open` is the result's `open_url` when it names the result's `id`
-   (`https://mcp.kartka.example.com/open/<id>` or `https://kartka.example.com/<id>/<token>/`), else the `id`. So the
+   (`https://kartka.example.com/open/<id>` or `https://kartka.example.com/<id>/<token>/`), else the `id`. So the
    server decides whose card it is: `kartka_publish` and `kartka_edit` always return `/open/<id>` (the member, as these
    tools act, 4.5), and `kartka_show` returns the person's link only when it was given one. The viewer never takes
    `rev` or `version` from the result: the socket gives the live rev, so an old card shows the newest page too.
@@ -1026,7 +1133,7 @@ model reads (`packages/proto/src/viewer.ts`).
    step 1 when it comes back, and the host sends tool-result again.
 10. **Fallback card.** The artifact title (from `viewer_open` or the tool result, else "kartka"), one line of reason,
     and an "Open" button that sends `ui/open-link` with `open_url` (from `viewer_open`, else from the tool result,
-    else `https://mcp.kartka.example.com/open/<id>`). It is the one card for every state that is not the page and not
+    else `https://kartka.example.com/open/<id>`). It is the one card for every state that is not the page and not
     collapsed:
     - **Final, no more tries:** a final `viewer_open` refusal or an unreadable result (step 9), and `bye` (the line
       says why, as the link shell does: "Link revoked.", "Link expired.", "Artifact deleted."). A `viewer_open` error
@@ -1122,7 +1229,7 @@ Claude Duet's cloud sandbox, where the agent has a shell and `curl`.
      `curl`: `curl --fail-with-body -sS -X PUT -H 'Content-Type: <type>' --data-binary @FILE '<url>'`. With
      `--fail-with-body` (curl 7.76 or later) a refusal still prints its JSON reason and curl exits non-zero. 20
      files make about 10 KB with short paths, and up to about 17 KB with 256-character paths.
-2. **PUT.** `PUT https://kartka.example.com/up/<token>` (8). The shell Worker:
+2. **PUT.** `PUT https://kartka.example.com/up/<token>` (8). The Worker:
    1. Parses the token (4.8) and gets the `Space` DO by `idFromString`; garbage is 404 before any DO.
    2. `Content-Length` must exist (411) and be at most 25 MB (413).
    3. `SpaceRPC.uploadFind(id, tokenHash, now)` gives the row, or null for an unknown, used or expired token (404).
@@ -1193,17 +1300,17 @@ Claude Duet's cloud sandbox, where the agent has a shell and `curl`.
 - Refusals: HEIC and HEIF (`heif`), TIFF and JPEG XL (`unsupported`), any structure it cannot walk to the end with
   every length in bounds (`unparseable`). It never returns raw media it could not check. A top-level `catch` turns
   a parser bug into `unparseable`; fuzz tests show the parsers' own bounds checks never reach it.
-- Where it runs: the shell's `/up` (agent uploads) and `/api/<id>/files` (people's uploads, 9.5), and kartka-core's
+- Where it runs: `/up` (agent uploads) and `/api/<id>/files` (people's uploads, 9.5) on the shell host, and the
   publish pipeline for inline `base64` media, `data:image` URIs in new text files and kept files from before the
   cleaner (9.3). It holds the input and at most one output copy: 50 MB for a 25 MB file, inside a Worker's 128 MB;
-  the shell's hold budget (9.5) keeps parallel uploads in one isolate within it.
+  the hold budget (3.1) keeps parallel uploads and large MCP calls in one isolate within it.
 - Its tests build small files byte by byte with GPS, camera and orientation data in each format and check what stays.
 
 ### 9.9 Images from other sites (Q77)
 
-A page may show an image from another site only through `img.kartka`, and only if the image's URL is in the code
-that was published. The proxy works like GitHub Camo: the server signs each URL; the browser never talks to the
-other site.
+A page may show an image from another site only through the proxy on `u.kartka/img/`, and only if the image's URL is
+in the code that was published. The proxy works like GitHub Camo: the server signs each URL; the browser never talks
+to the other site.
 
 1. **The list, at publish.** `imageListExtras(texts)` (`apps/core/src/images/extract.ts`) gets every text file of the
    new version (9.3 step 3) and returns `_img.json`: `{"v": 1, "urls": [...]}`.
@@ -1239,9 +1346,11 @@ other site.
    value is written escaped. `<a href>`, `<script>` (its `src` and its text), `<link>`, `<iframe>`, `<form>` and
    everything else stay as they are, so links work unchanged and CDN scripts, styles and fonts stay direct.
 4. **CSS files** of the version get the same `url(...)` rewrite. Their cache key gains `?img=<image key id>` (3.4).
-5. **The proxy.** `GET https://img.kartka.example.com/<mac>/<base64url(url)>` (kartka-core, `images/proxy.ts`):
-   - Only GET and HEAD. The path must be exactly two segments; the URL must decode, be its own canonical form and
-     carry a valid MAC; else 404. Then the edge cache (`caches.default`, keyed by the request URL) answers if it can.
+5. **The proxy.** `GET https://u.kartka.example.com/img/<mac>/<base64url(url)>` (`images/proxy.ts`):
+   - Only GET and HEAD. The path must be exactly `/img/<mac>/<b64>` (on an `images` alias: `/<mac>/<b64>`, 2); the
+     URL must decode, be its own canonical form and carry a valid MAC; else 404. Then the edge cache
+     (`caches.default`) answers if it can. Its key is always the `u.kartka/img/` URL, so both path shapes share one
+     entry.
    - Host rules, for the URL and every redirect: `https:` only, no port other than 443, no user or password, no IP
      literal (IPv4 in any form `new URL` accepts, IPv6), no `localhost`, no name ending in `.localhost`, `.local`,
      `.internal` or `.arpa`, no single-label name, nothing in the deployment's zone. A refusal is 400.
@@ -1264,9 +1373,10 @@ other site.
      `X-Kartka-Status: <code>` and turned back into its status on the way out; the marker never reaches a browser.
 6. **rt.** Code that builds an image in JS (`img.src = "https://…"`, `new Image()`, `setAttribute`,
    `element.style.backgroundImage`) needs the map too, because the server never rewrites scripts. The rt
-   `<script>` tag carries `data-kartka-img` = attribute-escaped JSON `{"o": <images origin>, "u": [[url, mac], …]}`
-   (`ImageMap`, `packages/proto/src/images.ts`). rt reads it from `document.currentScript` before any page script
-   runs, removes the attribute and installs hooks (`apps/shell/src/rt/images.ts`):
+   `<script>` tag carries `data-kartka-img` = attribute-escaped JSON `{"o": <content origin>, "u": [[url, mac], …]}`
+   (`ImageMap`, `packages/proto/src/images.ts`); rt builds each proxy URL as `<o>/img/<mac>/<b64>`. rt reads it
+   from `document.currentScript` before any page script runs, removes the attribute and installs hooks
+   (`apps/shell/src/rt/images.ts`):
    - setters of `HTMLImageElement.src` and `srcset`, `HTMLSourceElement.srcset`, `HTMLVideoElement.poster`,
      `HTMLInputElement.src`;
    - `Element.setAttribute` and `setAttributeNS` for the attributes of step 3 (`style` too);
@@ -1286,8 +1396,8 @@ other site.
    in `<picture>`. Not covered: `insertRule`, `replaceSync`, `adoptedStyleSheets`, shadow roots and `image-set()`
    with bare strings.
 7. **Chat.** The viewer fetches the page HTML from `u.kartka`, so it gets the rewritten markup and the map, and
-   builds the `srcdoc` from it (9.7). The chat CSP `<meta>` and the viewer's `resourceDomains` list the images origin
-   (10.1). The two frames behave the same.
+   builds the `srcdoc` from it (9.7). The proxy is on the content origin, which the chat CSP `<meta>` and the
+   viewer's `resourceDomains` already list (10.1). The two frames behave the same.
 
 What stays blocked, by design: an image URL that the code builds from pieces at run time, `fetch()` or XHR of an
 image (`connect-src`), images inside CDN stylesheets, URLs in SVG files of the version, and anything past the 500th
@@ -1299,7 +1409,13 @@ URL. The guide says: write the full image URL as a literal in HTML, CSS or JS.
 
 ### 10.1 Headers: four profiles
 
-**Shell on `kartka` (file `_headers`; Worker responses on `kartka` set `Referrer-Policy` and `X-Robots-Tag` in code):**
+Each host has its own profiles. The shell profile is only on the shell host. Every reply on the content host carries
+a sandbox CSP and `nosniff`. Agent HTML gets its own policy, and the image proxy its own. Everything else gets the
+files policy, errors included (404, 405, 500). `apps/core/test/routing.test.ts` checks every route shape on every host.
+
+**Shell on `kartka`: the shell page, static files and 404 (the Worker sets it; the generated `_headers` holds the
+same for assets). The code routes `/ws`, `/api`, `/up` and `data.json` set only `Referrer-Policy`, `X-Robots-Tag`
+and `nosniff` (3.2):**
 
 ```
 Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:;
@@ -1319,7 +1435,7 @@ Content-Security-Policy: sandbox allow-scripts allow-forms;
   script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com;
   style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com;
   font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:;
-  img-src https://u.kartka.example.com https://img.kartka.example.com data: blob:;
+  img-src https://u.kartka.example.com data: blob:;
   media-src https://u.kartka.example.com data: blob:;
   connect-src https://u.kartka.example.com;  frame-src 'none';  base-uri 'none';  form-action 'none';
   frame-ancestors https://kartka.example.com
@@ -1341,12 +1457,12 @@ them; the iframe's `sandbox="allow-scripts allow-forms"` attribute does the sand
 `base-uri https://u.kartka.example.com` so that the viewer's own `<base>` applies. So a page can load and reach by chat
 no more than by link. Whether every host's CSP lets `<base>` and our `resourceDomains` through is not checked (15).
 
-`agentCsp` takes `{content, shell, images}`: the images origin goes into `img-src` only, in both forms. The viewer
-resource lists it in `resourceDomains` next to the CDNs, the font origins and `u.kartka` (9.7). No wildcard anywhere:
-an image from another site comes only through the proxy (9.9). MCP Apps hosts put `resourceDomains` into
-`script-src`, `style-src` and `font-src` of the host frame too; the page's `<meta>` narrows the images origin back
-to `img-src`. This stays safe only while the proxy answers nothing but a sniffed raster type or `text/plain`, always
-with `nosniff`, so a browser refuses it as a script, style or font. `images-proxy.test.ts` holds that invariant.
+`agentCsp` takes `{content, shell}`. The proxy is on the content origin (9.9), so `img-src` names no other host. No
+wildcard anywhere: an image from another site comes only through the proxy. The content origin is also in
+`script-src`, `style-src` and `font-src`, for the page's own files. MCP Apps hosts put `resourceDomains` into the
+same directives of the host frame. So a proxy reply must never act as a script, style or font. This stays safe only
+while the proxy answers nothing but a sniffed raster type or `text/plain`, always with `nosniff`, so a browser
+refuses it in those roles. `images-proxy.test.ts` holds that invariant.
 
 **People's files and non-HTML agent files on `u.kartka`:**
 
@@ -1360,7 +1476,7 @@ Access-Control-Allow-Origin: *
 
 SVG only as `<img>` or with `attachment`. The server sets the file type, not the client.
 
-**Images from the proxy on `img.kartka` (9.9):**
+**Images from the proxy on `u.kartka/img/` (9.9):**
 
 ```
 Content-Type: <sniffed: image/jpeg, png, webp, gif, avif, bmp or x-icon>
@@ -1390,8 +1506,11 @@ Cache-Control: public, max-age=2592000, immutable      (errors: public, max-age=
    **[to verify, P3]**: `document.referrer`, `document.baseURI`, `location.ancestorOrigins` in the frame do not
    contain the token.
 3. The server sets the CSP list of allowed sources, not the agent HTML.
-4. `kartka` and `u.kartka` do not set cookies. The Access cookie lives only on `mcp.kartka`.
-5. `kartka-core` answers on `/mcp` only with a valid Access JWT for the AUD of the `mcp.kartka` application.
+4. The Worker sets no cookies. The Access cookie `CF_Authorization` has the paths of the Access application: it
+   reaches only `/mcp` and `/open/*` on `kartka`, never another shell path and never `u.kartka` (4.10). Agent HTML
+   never shares an origin with link tokens, the shell's local data or this cookie (Q94).
+5. The Worker answers on `/mcp` and `/open/<id>` only with a valid Access JWT for the AUD of the one Access
+   application (4.10).
 6. GET never changes state.
 7. Publication checks the HTML for secrets.
 8. Rate limits (5.4). Per socket, per 1 s window: up to 20 `write` and up to 100 ops (else the DO closes the socket
@@ -1423,9 +1542,10 @@ Cache-Control: public, max-age=2592000, immutable      (errors: public, max-age=
 10. A view session (4.7) works only on `/ws` and `/api`, for one artifact, for 10 minutes, with its subject's level.
     It is checked like a link or owner token (MAC in the Worker, row in the DO). Cross-origin access is allowed only
     where an explicit token guards it and no cookie exists: u.kartka reads and `/api` uploads (8).
-11. Images from other sites load only through `img.kartka`, only for URLs in the version's published code, each
-    signed with `K_IMAGE` (4.9, 9.9). Page code cannot get a URL signed. The proxy fetches only public https hosts,
-    only raster images, at most 25 MB, and its replies are sandboxed and never sniffed. No per-artifact switch.
+11. Images from other sites load only through the proxy on `u.kartka/img/`, only for URLs in the version's published
+    code, each signed with `K_IMAGE` (4.9, 9.9). Page code cannot get a URL signed. The proxy fetches only public
+    https hosts, only raster images, at most 25 MB, and its replies are sandboxed and never sniffed. No per-artifact
+    switch.
 12. Every photo and video is cleaned of location and camera metadata before it is stored, or refused (9.8). An agent
     upload is checked against its declared size and sha256 before the cleaner sees it.
 
@@ -1440,7 +1560,7 @@ the risk remains, and for this reason only owners' agents publish HTML. In chat 
 
 | Action | Worker requests | DO requests | Rows written | R2 | Other |
 |---|---|---|---|---|---|
-| Open a link | 2 (WS + frame HTML), +1 per file | 1 + 1/20 | 0 | 0–1 Class B (cache) | 1 AE event |
+| Open a link | 5 (shell page, `shell.js` and `shell.css`: 3, a repeat visit gets 304 for the files; WS; frame HTML), +1 per file | 1 + 1/20 | 0 | 0–1 Class B (cache) | 1 AE event |
 | Change a field | 0 | 1/20 | 1 | 0 | broadcast to others is free |
 | Tab open without actions | 0 | 0 | 0 | 0 | hibernation; once per day of a visible tab 1/20 DO + frame reload |
 | Upload a photo | 1 | 1 | 1 | 1 Class A | |
@@ -1451,9 +1571,16 @@ the risk remains, and for this reason only owners' agents publish HTML. In chat 
 | `kartka_upload` of N files | 1 | 1 `Space` (+1 `getMeta` with `ref`) | N | 0–1 delete of expired staged files | |
 | One agent PUT to `/up` | 1 | 2 `Space` (find, stored) | 1 | 1 Class A | sha256 and cleaning in the Worker |
 | Publish with K uploads and M kept files | 1 | as publish + 2 `Space` (claim, use) | as publish + K | K + M Class B and K + M Class A (copies), 1 delete | text files read back for the image list |
-| An image through `img.kartka` | 1 | 0 | 0 | 0 | 1 outbound fetch on a cache miss; edge cache otherwise |
+| An image through the proxy | 1 | 0 | 0 | 0 | 1 outbound fetch on a cache miss; edge cache otherwise |
 
-- The shell is a static asset, so the request is free.
+- **The shell page is billed.** Assets run the Worker first (3.2). So the shell page and its two files are billed
+  Worker requests: +3 per link open (Q93). Before version 1.9 they were free static assets. ASSETS sends
+  `shell.js` and `shell.css` with its default `Cache-Control: public, max-age=0, must-revalidate` and an ETag
+  (Cloudflare docs, "Static Assets: Headers"); neither `shell/page.ts` nor `_headers` sets another. So the browser
+  asks again on every open, and the Worker runs for each question even when ASSETS answers 304. Workers Paid
+  includes 10 million requests a month; each extra million costs $0.30. So 1 million link opens cost about $0.90
+  more. A `max-age` would save two of the three, but the file names carry no hash, so after a release browsers
+  would run an old shell against a new Worker for that long.
 - The DO counts a message from the client as 1/20 of a request; replies are free.
 - No KV, no D1, no cron. A timer exists only in the trash: one alarm per deleted artifact. Staged uploads need none:
   the `Space` DO deletes old rows when it is next called, and an R2 lifecycle rule deletes old objects.
@@ -1502,30 +1629,35 @@ the risk remains, and for this reason only owners' agents publish HTML. In chat 
 
 ```
 <repo>
-  apps/core/       Worker kartka-core: MCP, u.kartka, img.kartka, Space DO, Artifact DO; wrangler.template.jsonc;
-                   src/media/ (the media cleaner, also used by kartka-shell), src/images/ (image list, signing, proxy)
-  apps/shell/      Worker kartka-shell: src/shell.ts, src/rt.ts → static/*.js, index.html, thin Worker;
-                   src/viewer.ts → core's src/generated/viewer.gen.ts (the chat viewer, 9.7);
-                   wrangler.template.jsonc, _headers.template
+  apps/core/       the Worker: host gate, MCP, the shell's code routes (src/shell/), u.kartka with the image proxy,
+                   Space DO, Artifact DO, the hold budget; wrangler.template.jsonc; src/media/ (the media cleaner),
+                   src/images/ (image list, signing, proxy)
+  apps/shell/      browser code and static files: src/shell.ts, src/rt.ts → static/*.js, index.html, shell.css;
+                   src/viewer.ts → core's src/generated/viewer.gen.ts (the chat viewer, 9.7); the build script
   packages/proto/  shared types: WebSocket messages, bridge, MCP tools, viewer contract, agent HTML rules,
                    kartka.d.ts for agents
-  scripts/         configure.ts (the deployment config), dev-content.ts, smoke/ (post-deploy smoke test)
+  scripts/         configure.ts (writes the generated files), provision.ts (Cloudflare resources and keys),
+                   release.ts (deploy and checks), cloudflare.ts and keys.ts (their helpers), dev-content.ts,
+                   smoke/ (post-deploy smoke test)
   docs/            DECISIONS.md, ARCHITECTURE.md, MODULES.md, DEV.md, research/
   local/           private files that are never published, such as the raw P6 logs (git-ignored)
   kartka.config.example.json   the shape of the deployment config, with fake values (tracked)
-  kartka.config.json           one deployment's values (git-ignored)
+  kartka.state.example.json    the shape of the state file, with fake values (tracked)
+  kartka.config.json           one deployment's config, written by the owner (git-ignored)
+  kartka.state.json            one deployment's account, zone and Access application, written by provision (git-ignored)
   README.md, LICENSE           the front page and the GNU AGPL-3.0 text
 ```
 
-- **Deployment config.** Worker names, the four hosts and their zone, the Access team domain and AUD, the R2
-  bucket and the opens dataset live only in `kartka.config.json`. `pnpm configure` (`scripts/configure.ts`, also
-  run by every build) writes both `wrangler.jsonc` files, `apps/shell/static/_headers` and
-  `apps/core/src/generated/deploy.gen.ts` from it. All of these are git-ignored. Code takes the hosts from
-  `apps/core/src/hosts.ts`, which reads the generated module, so no deployment's domain is in the code. Without
-  a local config the example is used, and the tests pass with it. wrangler's build hook refuses the example, so
-  `wrangler deploy` cannot send its fake hosts and AUD; the dev and types scripts opt in with
-  `KARTKA_ALLOW_EXAMPLE=1`. The Durable Object class names, the migrations and the storage layout stay in the
-  templates: stored data depends on them (DEV.md 4).
+- **Deployment config.** `kartka.config.json` names one `domain` and the `owners`; everything else is derived or has
+  a default (Q90, DEV 4). `kartka.state.json` holds what `pnpm provision` found or made: the account, the zone and
+  the Access application (its id, team domain and AUD). The keys live in one file outside the repository (Q95).
+  `pnpm configure` (`scripts/configure.ts`, also run by every build) reads the config and the state and writes
+  `apps/core/wrangler.jsonc`, `apps/shell/static/_headers` and `apps/core/src/generated/deploy.gen.ts`. All of these
+  are git-ignored. Code takes the hosts from `apps/core/src/hosts.ts`, which reads the generated module, so no
+  deployment's domain is in the code. Without a local config, the example config and the example state are used,
+  and the tests pass with them. wrangler's build hook refuses example values, so `wrangler deploy` cannot send fake
+  hosts and AUD; the dev and types scripts opt in with `KARTKA_ALLOW_EXAMPLE=1`. The Durable Object class names, the
+  migration tag and the storage layout stay in the template: stored data depends on them (DEV 4).
 - Language: TypeScript 7.1 (stable; the exact version is pinned in `package.json`, the lockfile is committed).
   `strict`, `--target es2026`, `isolatedModules`, `verbatimModuleSyntax`.
 - `tsc --noEmit` with TS 7.1 (native compiler) checks types in CI and before deploy. esbuild (shell, runtime,
@@ -1543,10 +1675,10 @@ Goal: check everything marked **[to verify]** before we write the main code. The
 
 | # | What we check | How | Success criterion |
 |---|---|---|---|
-| P1 | Access Managed OAuth | A Worker with a `whoami` tool on `mcp.kartka`; connect claude.ai (web), Claude iOS, Claude Code, Gemini CLI | All four see your email; Gemini CLI accepts `iss` from Access |
-| P2 | Browser sign-in on `mcp.kartka` | Open `/open/test` | Access shows the sign-in and returns to the Worker with a JWT |
+| P1 | Access Managed OAuth | A Worker with a `whoami` tool on `kartka/mcp`; connect claude.ai (web), Claude iOS, Claude Code, Gemini CLI | All four see your email; Gemini CLI accepts `iss` from Access |
+| P2 | Browser sign-in on `kartka/open/*` | Open `/open/test` | Access shows the sign-in and returns to the Worker with a JWT. **Probe 2026-12-22:** on a path-scoped application, `/open/*` reaches the Worker with the assertion (16 item 45) |
 | P3 | Frame isolation | Shell on `kartka`, frame from `u.kartka` with profile 10.1 | `referrer`, `baseURI`, `ancestorOrigins` do not contain the token; modules, fonts and `fetch` from an empty origin work; whether the shell's `frame-src` blocks frame navigation to a foreign address; whether Telegram, WhatsApp and mail let the deployment's domain through; a click on an external link in the frame opens a tab in iOS Safari and in Safari on Mac (`link.open` calls `window.open` in the shell from a port task, not from a click handler; whether user activation gets through from the frame is not verified) |
-| P4 | Assets on several hosts | One Worker with assets on `kartka` and `u.kartka` | Either we prove that two Workers are necessary, or we simplify to one |
+| P4 | Assets on several hosts | One Worker with assets on `kartka` and `u.kartka` | Either we prove that two Workers are necessary, or we simplify to one. **Closed 2026-12-22:** with `run_worker_first: true` and a host gate, the content host never got a shell file; one Worker (Q93, 16 item 45) |
 | P5 | DO and rows | Echo over WebSocket with hibernation; 100 changes | 1 row written per change; a sleeping DO does not count time |
 | P6 | MCP Apps | A simple viewer in claude.ai web, desktop, iOS, Android; the new mode and the old one (incognito); log `X-Anthropic-Client` | The window shows; `getHostCapabilities()` and `securitypolicyviolation` show whether `kartka`, `u.kartka`, CDN are let through; `wss` opens and stays alive; a child `srcdoc` frame works, `<base>` is allowed; a call from the frame to `parent`/`top` is ignored; Claude rejects a call from the viewer to a tool with `visibility: ["model"]`; `Origin` = `ui.domain` (dropped by Q68). **Android, 2026-12-21 (16 item 31):** the window shows in Claude Duet and in the normal chat (Cowork route); `connectDomains` is applied, `fetch` and `wss` to `kartka` work, no CSP violation; the window runs at `https://<32 hex>.claudemcpcontent.com`, a new hash on each mount. Open: web, desktop, iOS, incognito, `u.kartka` and CDN, a socket that stays alive, the `srcdoc` frame, the `parent`/`top` and model-only checks |
 | P7 | Log | An event in AE; reading it back from the Worker through the Analytics SQL binding | `link_log` returns events; the SQL from `apps/core/src/mcp/opens.ts` (column names, `$` parameters, time format) works on the real binding |
@@ -1714,9 +1846,19 @@ If P1 fails, we go back to decision 4 (MCP sign-in). If P3 fails, to decision 12
   one-off re-clean would read each object; none is planned. A `data:image` photo inside a kept or edited text file
   is not checked either: only new text files and the `new` text of edits are (9.3 step 2). A file sent again whole
   with `kartka_publish` is checked, and then refused until the photo is uploaded as a file.
-- **Hold budget.** The shell holds at most 58 MB of upload bodies and cleaned copies per isolate (9.5). Parallel
-  large uploads to one isolate wait, and after 20 s get 503 with `Retry-After`; the page's upload then fails with
-  `offline`, as for a 502, and `curl` prints the reason. Cloudflare spreads requests over isolates, so this is rare.
+- **Hold budget.** One isolate holds at most 58 MB of upload bodies, cleaned copies and large MCP bodies (3.1).
+  Parallel large requests to one isolate wait, and after 20 s get 503 with `Retry-After`. The page's upload then
+  fails with `offline`, as for a 502. `curl` prints the reason. An MCP client gets a JSON-RPC error. Cloudflare
+  spreads requests over isolates, so this is rare. A 16 MiB MCP body takes 48 MiB, and one 25 MB upload takes
+  50 MB. So the two never run at the same time in one isolate.
+- **The shell and MCP on one host.** The shell page now shares an origin with `/mcp` and `/open/*`. The Access cookie
+  is `HttpOnly` and has the paths of the application, so shell scripts cannot read it and other shell paths never
+  get it (4.10). `/mcp` refuses a browser request from the shell origin itself and from `null` (3.1). Agent HTML
+  stays on `u.kartka`, so it gets neither the cookie nor link tokens (Q94).
+- **Custom domains on deploy.** A deploy detaches every custom domain of the Worker that is missing from `routes`.
+  A non-interactive `wrangler deploy` takes a custom domain from another Worker at once (probe 2026-12-22).
+  `pnpm release` checks the owner of each host first. It refuses a host of another Worker without `--take-over`, and
+  a host it would detach without `--detach` (DEV 5).
 - **What the cleaner does not reach.** GPS telemetry tracks inside the media data (GoPro GPMF, CAMM, Apple timed
   metadata) and vendor blocks (Canon `uuid` CMT, Nikon `NCDT`) stay. Dropping JPEG data after the first image and
   the MPF segment also removes Ultra HDR gain maps and the video of motion photos: the photo stays, the extra goes.
@@ -1740,13 +1882,14 @@ Confirmed by the owner and moved to DECISIONS.md:
 3. **Decision 7 (Q44).** TypeScript 7.1 everywhere in our code, including the shell and `rt`. The browser gets JS from
    the compiler. Agent pages are JS with `kartka.d.ts` types.
 4. **Decisions 5–6.** Two Workers (`kartka-shell` with the shell, `kartka-core` with the rest), because assets cannot
-   be limited to a host. P4 checks this.
+   be limited to a host. P4 checks this. Replaced by one Worker in version 1.9: P4 showed that a host gate with
+   `run_worker_first` limits them (item 45).
 5. **Decision 26.** `data.json` is read-only. Writing is possible through MCP or from the page.
 
 New, with no change to decisions:
 
 6. The owner opens an artifact in the browser through `mcp.kartka.example.com/open/<id>` (Zero Trust sign-in) and gets
-   a short-lived owner token (4.4).
+   a short-lived owner token (4.4). Since version 1.9 the address is `kartka.example.com/open/<id>` (item 45).
 
 Confirmed after research E:
 
@@ -2549,3 +2692,116 @@ After owner decisions Q70–Q75 (2026-12-21). The decisions are recorded in DECI
     - Link tokens do not depend on the host, so a link that was given out works after its host is changed.
     - The old bucket was deleted the same day, on the owner's decision (Q87). All 198 objects were removed first.
     - Not moved: the opens history in Analytics Engine. It stays in the old dataset, which nothing reads now.
+
+45. **One Worker, two hosts, `pnpm provision` and `pnpm release` (Q90–Q98; 2, 3.1, 3.2, 4.9, 4.10, 8, 10.1, 11, 12;
+    DEV 3–5).** 2026-12-22. One full rework, not in stages (Q98).
+
+    **What changed.**
+    - One Worker (`apps/core`) holds every handler and both Durable Object classes (Q93). The people's routes of
+      the old `kartka-shell` Worker moved to `apps/core/src/shell/`, and its hold budget to `apps/core/src/hold.ts`.
+      `apps/shell` keeps the browser code and the static files, and lost its Worker and its wrangler template. The
+      Worker serves the static files through an `ASSETS` binding with `run_worker_first: true` and
+      `not_found_handling: "none"`. The Durable Object bindings lost `script_name`. The class names, the migration
+      tag `v1`, the storage layout, the binding names, the token formats and the keys did not change.
+    - Two hosts (Q94, Q97): the domain and `u.<domain>`. MCP and owner sign-in moved to `<domain>/mcp` and
+      `<domain>/open/<id>`. The image proxy moved to `u.<domain>/img/` (Q92). `img-src` of agent HTML and the
+      viewer's `resourceDomains` no longer name a separate images origin. Content cache keys and ETags of HTML and
+      CSS gained `-u1`, so nothing cached before names the old images host.
+    - The Access application covers paths, not a host (Q91; 4.10). The Worker answers the generic OAuth discovery
+      paths itself.
+    - Alias hosts, with the roles `mcp` and `images`, keep old URLs working while a live deployment moves (2).
+    - MCP requests over 1 MiB take from the same hold budget as uploads, since both now share one isolate (3.1).
+    - The config names one `domain` and the `owners` (Q90). `kartka.state.json` holds the account, the zone and the
+      Access application. The keys live in one 0600 file outside the repository (Q95). `pnpm provision` makes or
+      checks the Cloudflare resources; `pnpm release` deploys and checks (DEV 5).
+
+    **Why one Worker, and why not one host.** The split into two Workers had one reason: assets answer for every
+    host of the Worker (item 4). The probe below showed that a host gate keeps them off the content host. One host
+    was also considered and rejected (Q94). Agent HTML must stay off the origin that holds link tokens, the shell's
+    local data and the owner's Access cookie. This is the same wall as claude.ai and claudeusercontent.com.
+
+    **Probe on the live account, 2026-12-22.**
+    - An Access application with the destinations `<host>/mcp` and `<host>/open/*`, Managed OAuth and DCR works end
+      to end. The 401 on `/mcp` carries `resource_metadata="https://<host>/.well-known/cloudflare-access-protected-resource/mcp"`,
+      and Access serves that document itself. DCR, PKCE and the token exchange with `resource=https://<host>/mcp`
+      work. A bearer token on `/mcp` and on `/open/*` reaches the Worker with `Cf-Access-Jwt-Assertion`.
+    - Access does not answer `/.well-known/oauth-protected-resource[/mcp]` and
+      `/.well-known/oauth-authorization-server` on a path-scoped application: they reach the Worker.
+    - With `http_only_cookie_attribute`, `path_cookie_attribute` and `same_site` `lax`, the `CF_Authorization`
+      cookie reached only `/mcp` and `/open/*`, never other shell paths and never `u.<host>`.
+    - One Worker with assets, `run_worker_first: true` and a host gate works in production. The content host never
+      got a shell file. `env.ASSETS.fetch` of `/index.html` answered 307, so the Worker asks for `/`. The `_headers`
+      rules apply to `env.ASSETS.fetch` replies in production.
+    - A deploy detaches every custom domain missing from `routes`. A non-interactive `wrangler deploy` takes a custom
+      domain from another Worker at once and without a question. The certificates of removed custom domains are
+      deleted by themselves.
+    - The live Access application's settings, which provision keeps: Managed OAuth with DCR and the claude.ai,
+      claude.com, localhost and loopback callbacks; grant session 336 h; access token 15 min; application session
+      730 h; HttpOnly cookie; not in the App Launcher; one policy `owners` with an email list; the configured
+      identity providers.
+
+    **Compatibility, held by tests.** `apps/core/test/compat.test.ts` holds link, owner, content and view tokens and
+    an image MAC. The code before the rework made them with the fixed test keys. They all still verify, and the new
+    code mints the same strings. The image MAC covers only the URL, so an old proxy URL is served on an `images`
+    alias. Other new tests:
+    - the host gate for every route shape on every host (`routing.test.ts`);
+    - the discovery documents (`wellknown.test.ts`);
+    - the shared hold budget (`mcp-hold.test.ts`);
+    - the configure output for a live-shaped config (`apps/shell/test/scripts/configure.test.ts`).
+
+    **Live cutover plan** (DEV 5 has the steps; the maintainer fills in the results).
+    1. Back up every artifact over MCP, as in item 44.
+    2. Rewrite `kartka.config.json` in the new shape. The old Worker name stays (`worker: "kartka-core"`), and the
+       old MCP and image hosts become aliases.
+    3. `pnpm provision --dry-run --app-id <the existing application's id>`, with the old keys already in the secrets
+       file. Check the plan: the old whole-host destination goes, the paths come, the owners show no difference
+       (or a reusable policy with its application count), and no WARNING line is unexpected. Then the same without
+       `--dry-run`, in a terminal: removing the old destination asks `y/N`.
+    4. `pnpm release --take-over kartka-shell`, then the smoke test.
+    5. Change the connector URL in every client. Delete the old shell Worker.
+    6. After at least 25 h, remove the aliases, then `pnpm provision` in a terminal (removing the alias's
+       destinations asks `y/N`) and `pnpm release --detach <alias>` for each.
+
+    **Results, 2026-12-22.**
+    - The backup over MCP held 23 artifacts, 9 of them live.
+    - The real `apps/core/wrangler.jsonc` was checked against the live Worker before the deploy:
+      - the name `kartka-core`;
+      - both DO bindings and migration `v1`;
+      - the bucket and the dataset;
+      - the same AUD and team domain;
+      - the four custom domains.
+    - The deploy ran **before** the Access change:
+      - `kartka.state.json` was written from the known live values (account, zone, app id, AUD, team domain);
+      - then `pnpm release --take-over kartka-shell` ran.
+    - This order is safe:
+      - `krt/mcp` and `krt/open/*` answer 401 from the Worker's own JWT check until Access guards them;
+      - the old connector keeps working on the `mcp` alias under the whole-host Access application.
+    - Release: version `25046fd4`, 4 hosts, 4 of 5 quick checks passed. The fifth is the expected one: the 401 on
+      `krt/mcp` names no `resource_metadata` until Access guards the path.
+    - Live checks:
+      - a link given out before the move and its `data.json` answer 200, with the shell CSP;
+      - `mcp.krt/`, a random path and `/open/<id>` answer 401 without a token;
+      - the smoke test through the `mcp` alias passed 36 of 37 (the one failure is the alias's own `resource` name,
+        as designed);
+      - a page with 141 outside images loads them on `u.krt/img/` and on the old `img.krt` shape;
+      - the owner's agent published 16 new photos to a page on the new Worker during the cutover.
+    - A second backup matched the first: no unexpected difference. The only differences were the `open_url` host,
+      upload URL expiry times, the smoke artifact and the owner's own edit.
+    - The owner then ran `pnpm provision` in a terminal and confirmed the plan.
+      - The application kept its AUD, its `owners` policy and Managed OAuth with DCR.
+      - Its destinations are now `krt/mcp`, `krt/open/*`, `mcp.krt/mcp` and `mcp.krt/open/*`.
+      - Its cookie now has the path attribute and SameSite `lax`.
+    - For about a minute after that change, some MCP calls with a valid token got 401. The change was still reaching
+      Cloudflare's servers. After that, 12 of 12 calls passed, and two smoke runs on `krt/mcp` passed 39 of 39,
+      alias checks included.
+    - The same day, on the owner's request, the retirement did not wait a day or 25 h:
+      - `kartka-shell` was deleted (it had no custom domain any more);
+      - the aliases left `kartka.config.json`;
+      - `pnpm release --detach mcp.krt… --detach img.krt…` (version `751dbcf9`) detached both hosts. Their DNS
+        records and certificates went with them.
+      - The smoke test on the two hosts then passed 37 of 37.
+    - The cost of retiring at once:
+      - the old connector URL and old `open_url` links stop working, so clients must reconnect;
+      - a page that a browser cached before the move (24 h at most) can miss its outside images until it reloads.
+    - The owner then ran `pnpm provision` in a terminal. It removed the two `mcp.krt` destinations and kept the AUD.
+      The application now guards only `krt/mcp` and `krt/open/*`. A smoke test a minute later passed 37 of 37.

@@ -1,5 +1,6 @@
-// The owner route on mcp.kartka, behind Access like /mcp (ARCHITECTURE 4.4, 8). GET never changes state: /open mints
-// a short owner token and stores nothing.
+// The owner route `/open/<id>` on the shell host (and an mcp alias host), behind Access like /mcp (ARCHITECTURE 4.4,
+// 8). GET never changes state: /open mints a short owner token and stores nothing. The redirect always goes to the
+// shell host, so an old open_url on an alias lands on the current shell.
 
 import { isArtifactId } from "@kartka/proto/ids";
 import type { MemberCaller } from "./contracts.ts";

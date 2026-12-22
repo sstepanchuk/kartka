@@ -224,7 +224,7 @@ describe("refs", () => {
 
   it("owner tools always act as the member", () => {
     expect(ownerTarget(ID, ME)).toEqual({ id: ID, caller: ME });
-    expect(ownerTarget(`${ORIGIN.mcp}/open/${ID}`, ME).caller).toBe(ME);
+    expect(ownerTarget(`${ORIGIN.shell}/open/${ID}`, ME).caller).toBe(ME);
     expect(ownerTarget(`${ORIGIN.shell}/${ID}/AbCdEfGh.AAAAAAAAAAAAAAAAAAAAAA/`, ME).caller).toBe(ME);
   });
 
@@ -244,7 +244,7 @@ describe("refs", () => {
       "invalid",
     );
     expect((await failure(linkOrMemberTarget("http://example.com", ME, keys, now))).error).toBe("invalid");
-    expect((await failure(linkOrMemberTarget(`${ORIGIN.mcp}/invite/${ID}/${linkToken}`, ME, keys, now))).error).toBe(
+    expect((await failure(linkOrMemberTarget(`${ORIGIN.shell}/invite/${ID}/${linkToken}`, ME, keys, now))).error).toBe(
       "invalid",
     );
   });

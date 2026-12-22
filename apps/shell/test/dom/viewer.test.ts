@@ -22,7 +22,7 @@ import { HOST, ORIGIN } from "@kartka/core/hosts";
 const NOW = Date.UTC(2026, 11, 21, 12);
 const ID = "abc123def456";
 const OTHER = "zzz999zzz999";
-const OPEN = `${ORIGIN.mcp}/open/${ID}`;
+const OPEN = `${ORIGIN.shell}/open/${ID}`;
 const LINK = `${ORIGIN.shell}/${ID}/Ab3_x-Z9.AAAAAAAAAAAAAAAAAAAAAA/`;
 const SESSION = "vlAb3_x-Z9.1798000000.BBBBBBBBBBBBBBBBBBBBBB";
 const SESSION2 = "vlAb3_x-Z9.1798000600.CCCCCCCCCCCCCCCCCCCCCC";
@@ -291,7 +291,7 @@ describe("which artifact (9.7 step 2)", () => {
     expect(await refFor({ id: ID, title: "T", version: 3, rev: "v3-x", open_url: OPEN })).toEqual({ ref: OPEN });
     expect(await refFor({ id: ID, title: "T", version: 1, open_url: LINK })).toEqual({ ref: LINK });
     // Another artifact's address, a data.json address and no address at all: the id.
-    expect(await refFor({ id: ID, open_url: `${ORIGIN.mcp}/open/${OTHER}` })).toEqual({ ref: ID });
+    expect(await refFor({ id: ID, open_url: `${ORIGIN.shell}/open/${OTHER}` })).toEqual({ ref: ID });
     expect(await refFor({ id: ID, open_url: LINK.replace(ID, OTHER) })).toEqual({ ref: ID });
     expect(await refFor({ id: ID, open_url: `${LINK}data.json` })).toEqual({ ref: ID });
     expect(await refFor({ id: ID, open_url: `https://evil.example/open/${ID}` })).toEqual({ ref: ID });
@@ -556,7 +556,7 @@ describe("the page frame (9.7 steps 5-7)", () => {
     expect(rt).toBeGreaterThan(base);
     expect(doc).toContain(`connect-src ${ORIGIN.content};`);
     // Outside images only through the proxy (9.9): the same img-src as by link.
-    expect(doc).toContain(`img-src ${ORIGIN.content} ${ORIGIN.images} data: blob:;`);
+    expect(doc).toContain(`img-src ${ORIGIN.content} data: blob:;`);
     expect(doc).not.toContain(SESSION);
     const { message, origin } = v.hello();
     expect(message).toEqual({ kartka: "port", v: 1, base: CONTENT() });

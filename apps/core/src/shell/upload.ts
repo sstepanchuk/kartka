@@ -9,16 +9,16 @@
 // first (canUpload, which writes nothing), so a link that may not upload never makes the shell hold or clean a
 // body, and the shared hold budget (hold.ts) keeps parallel uploads within the isolate's memory. A media upload
 // costs two DO requests; a refusal by the cleaner (HEIC, a broken file) costs one and no R2 write.
-// CORS for the chat viewer is the router's (worker.ts).
+// CORS for the chat viewer is the router's (router.ts).
 
-import { artifactStub, fileKey, HTTP_STATUS, type Caller } from "@kartka/core/contracts";
-import { contentFileUrl } from "@kartka/core/hosts";
-import { cleanMedia, needsCleaning } from "@kartka/core/media";
-import { mintContentToken, verifySocketToken } from "@kartka/core/tokens";
+import { artifactStub, fileKey, HTTP_STATUS, type Caller } from "../contracts.ts";
+import { contentFileUrl } from "../hosts.ts";
+import { cleanMedia, needsCleaning } from "../media/index.ts";
+import { mintContentToken, verifySocketToken } from "../tokens.ts";
 import { FILE_MAX_BYTES } from "@kartka/proto/data";
 import { isArtifactId, newFileId, type ArtifactId } from "@kartka/proto/ids";
-import { decodeFileName, FILE_NAME_HEADER } from "../paths.ts";
-import { hold } from "./hold.ts";
+import { decodeFileName, FILE_NAME_HEADER } from "@kartka/proto/files";
+import { hold } from "../hold.ts";
 import { json, text } from "./http.ts";
 import { SNIFF_BYTES, sniffType } from "./sniff.ts";
 

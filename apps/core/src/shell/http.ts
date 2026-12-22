@@ -1,4 +1,4 @@
-// Response helpers for the kartka-shell Worker. `_headers` does not apply to Worker responses (3.2), so every
+// Response helpers for the shell host's code routes. `_headers` does not apply to Worker responses (3.2), so every
 // response the Worker builds gets these headers here; a 101 is the DO's and passes through untouched.
 
 export const CODE_HEADERS: Readonly<Record<string, string>> = {

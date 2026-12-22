@@ -17,7 +17,8 @@
     "./page-api": "./src/page-api.ts",
     "./html": "./src/html.ts",
     "./viewer": "./src/viewer.ts",
-    "./images": "./src/images.ts"
+    "./images": "./src/images.ts",
+    "./files": "./src/files.ts"
   },
   "files": [
     "src"

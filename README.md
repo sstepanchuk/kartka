@@ -41,23 +41,26 @@ kartka does the same job as Claude Code artifacts. It also has these features:
   Agents (MCP + OAuth via Access)                      People (link with a token)
             │                                                │
             ▼                                                ▼
-  mcp.kartka.example.com ──┐                     kartka.example.com  (shell, static)
-   [Zero Trust Access]     │                             │   WebSocket / API
-                           ▼                             ▼
-                 ┌──────────── Worker kartka-core ──────────────┐
-                 │  MCP server (stateless)                      │
+  kartka.example.com/mcp ────────────┐   kartka.example.com  (shell, WebSocket, API)
+   [Access on /mcp and /open/*]      │           │
+                                     ▼           ▼
+                 ┌──────────────── Worker kartka ───────────────┐
+                 │  MCP server (stateless), shell routes        │
                  │  Space DO (one per owner)                    │
                  │  Artifact DO (one per artifact, SQLite)      │──► R2 (HTML, files)
                  └──────────────────────────────────────────────┘──► Analytics Engine (opens log)
                                      ▲
-              u.kartka.example.com ──┤  agent HTML and files (sandbox, read-only)
-            img.kartka.example.com ──┘  image proxy for images from other sites (signed URLs)
+              u.kartka.example.com ──┘  agent HTML and files (sandbox, read-only),
+                                        /img/: image proxy for images from other sites (signed URLs)
 ```
 
-The diagram uses the example hosts from `kartka.config.example.json`.
+The diagram uses the example domain from `kartka.config.example.json`.
 
-- The `kartka-core` Worker has the MCP server, the Durable Objects, the content host and the image proxy.
-- The `kartka-shell` Worker serves the shell that people open, the WebSocket, uploads and `data.json`.
+- One Worker serves two hosts. It holds the MCP server, the shell, the Durable Objects, the content and the image
+  proxy.
+- The domain serves the shell that people open, the WebSocket, uploads, `data.json`, MCP and the owner's sign-in.
+- `u.<domain>` serves the agent's HTML and files, and the image proxy. The HTML never shares an origin with the
+  link tokens.
 - Each artifact is one Durable Object with SQLite. It keeps the versions, the data, the links and the editors.
 - Each owner has one Space Durable Object with a list of the owner's artifacts.
 - R2 keeps the files. Workers Analytics Engine keeps the log of link opens.
@@ -67,9 +70,11 @@ The diagram uses the example hosts from `kartka.config.example.json`.
 - Node 24 or newer and pnpm 12.25.1.
 - For a deployment, a Cloudflare account with these items:
   - Workers Paid
-  - a zone for the four hosts
+  - a zone for the domain
   - R2 and Workers Analytics Engine
   - Zero Trust with Access
+  - an API token with the permissions in [docs/DEV.md](docs/DEV.md), section 4
+- `cloudflared`, for the smoke test.
 
 ## Install and test
 
@@ -93,69 +98,45 @@ The tests do not need a Cloudflare login. Without a local config, they use `kart
    cp kartka.config.example.json kartka.config.json
    ```
 
-2. In `kartka.config.json`, set the Worker names, the zone and the four hosts.
-   The host keys are `hosts.shell`, `hosts.mcp`, `hosts.content` and `hosts.images`.
-3. Set the R2 bucket and the opens dataset.
-4. In Cloudflare Zero Trust, create a self-hosted Access application for `hosts.mcp`.
-5. In the application, turn on Managed OAuth with dynamic client registration.
-6. Add a policy with the owners' emails.
-7. Allow the claude.ai, localhost and loopback callbacks.
-8. Put the AUD tag of the application in `access.aud`, and its team domain in `access.teamDomain`.
-9. Run `pnpm configure`. It writes the Wrangler configs, the shell's `_headers` and a generated TypeScript
-   module.
-10. Create the R2 bucket, with a rule that deletes unpublished agent uploads after one day.
+2. In `kartka.config.json`, set `domain` and the owners' emails in `owners`.
+3. Run `pnpm provision`. It finds the zone, creates the Access application, the R2 bucket and the keys, and runs
+   `pnpm configure`.
 
-    ```sh
-    pnpm --filter @kartka/core exec wrangler r2 bucket create <r2Bucket>
-    pnpm --filter @kartka/core exec wrangler r2 bucket lifecycle add <r2Bucket> expire-staged-uploads up/ --expire-days 1
-    ```
+   ```sh
+   CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id> pnpm provision
+   ```
 
-11. Set `K_LINK`, `K_CONTENT` and `K_VIEW` in both Workers, with the same values.
-12. Set `K_IMAGE` in `kartka-core` only. This key signs the image proxy URLs.
-    Each secret must have at least 32 characters.
+4. Copy the keys file into a password manager. Provision prints its path. New keys would revoke every link.
+5. Run `pnpm release`. It builds, deploys the Worker and checks each host.
 
-    ```sh
-    openssl rand -base64 32                                          # once per key
-    pnpm --filter @kartka/core exec wrangler secret put K_LINK       # then K_CONTENT, K_VIEW and K_IMAGE
-    pnpm --filter @kartka/shell exec wrangler secret put K_LINK      # K_LINK, K_CONTENT and K_VIEW, the same values
-    ```
+   ```sh
+   CLOUDFLARE_API_TOKEN=<token> pnpm release
+   ```
 
-    If the first deploy refuses because of missing secrets, use `wrangler deploy --secrets-file <file>`.
-    Do not commit that file.
+   The certificates of new hosts can take a few minutes.
 
-13. Build and deploy the Workers. Deploy `kartka-core` first, because `kartka-shell` uses its Durable Object
-    classes.
+6. Run the smoke test. It publishes a test artifact and checks both hosts. Then it moves the artifact to the
+   trash.
 
-    ```sh
-    pnpm build
-    pnpm --filter @kartka/core exec wrangler deploy
-    pnpm --filter @kartka/shell exec wrangler deploy
-    ```
-
-    `wrangler deploy` refuses the example values. The certificates of new hosts can take a few minutes.
-
-14. Run the smoke test. It publishes a test artifact and checks all four hosts. Then it moves the artifact to the
-    trash.
-
-    ```sh
-    cloudflared access login https://<mcp host>
-    KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<mcp host>)" node scripts/smoke/smoke.ts
-    ```
+   ```sh
+   cloudflared access login https://kartka.example.com/mcp
+   KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://kartka.example.com/mcp)" node scripts/smoke/smoke.ts
+   ```
 
 To move a deployment to new Worker names, a new bucket or new hosts, use [docs/DEV.md](docs/DEV.md), section 5.
 
 ## Connect an agent
 
-The MCP URL is `https://<hosts.mcp>/mcp`.
+The MCP URL is `https://<domain>/mcp`.
 
 - In claude.ai and the Claude apps, add a custom connector with this URL. Access does the sign-in.
 - In Claude Code, run this command:
 
   ```sh
-  claude mcp add --transport http kartka https://mcp.kartka.example.com/mcp
+  claude mcp add --transport http kartka https://kartka.example.com/mcp
   ```
 
-- For an agent in a cloud sandbox, for example Claude Duet, add `hosts.shell` to the allowed domains of the
+- For an agent in a cloud sandbox, for example Claude Duet, add the domain to the allowed domains of the
   sandbox. Without it, uploads with `curl` fail.
 
 Tell the agent to call the `guide` tool before it writes its first artifact.
@@ -222,8 +203,8 @@ The `guide` tool gives all the limits.
 
 - The MCP server accepts a request only with a valid Access JWT for its AUD.
 - A link token has an HMAC signature. The Worker refuses a bad signature before the Durable Object gets the token.
-- The HTML of an artifact runs in a sandboxed iframe on `hosts.content`, with an opaque origin. It never gets the
-  link token.
+- The HTML of an artifact runs in a sandboxed iframe on `u.<domain>`, with an opaque origin. It never gets the
+  link token or the Access cookie.
 - The server sets the Content Security Policy of the HTML. Scripts can come only from the artifact's own files and
   three CDNs: cdnjs, jsDelivr and unpkg.
 - The HTML can send requests only to the artifact's own files. Forms cannot send data anywhere.
@@ -248,10 +229,10 @@ The design protects the token, not the data. For this reason, only owners and th
 
 | Path | Contents |
 |---|---|
-| `apps/core` | The `kartka-core` Worker. |
-| `apps/shell` | The `kartka-shell` Worker, the shell, the runtime and the card viewer. |
+| `apps/core` | The Worker. |
+| `apps/shell` | The shell, the runtime and the card viewer. |
 | `packages/proto` | Shared types and the `kartka.d.ts` contract. |
-| `scripts` | The config writer and the smoke test. |
+| `scripts` | The config writer, `provision`, `release` and the smoke test. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The design. Section 16 is the change history. |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | The decisions of the owner of the project. |
 | [docs/DEV.md](docs/DEV.md) | Tests, local dev, config, secrets and deploy. |

@@ -1,13 +1,12 @@
 // `PUT /up/<token>` (ARCHITECTURE 4.8, 8, 9.8 step 2). handleUp is called directly with a fake cleaner, against the
-// real Space DO and R2 of kartka-core (the auxiliary Worker); through the Worker's router the route, 405, 404 and
-// headers. The real cleaner on this route is in e2e-upload.test.ts.
-import { formatUploadToken, spaceStub, stagedKey, uploadKeyOf, UPLOAD_TOKEN_TTL_MS, type UploadId } from "@kartka/core/contracts";
-import { ORIGIN } from "@kartka/core/hosts";
-import type { MediaCleaner } from "@kartka/core/media";
+// real Space DO and R2; through the Worker's router (the shell host) the route, 405, 404 and headers. The real cleaner on this route is in e2e-upload.test.ts.
+import { formatUploadToken, spaceStub, stagedKey, uploadKeyOf, UPLOAD_TOKEN_TTL_MS, type UploadId } from "../../src/contracts.ts";
+import { ORIGIN } from "../../src/hosts.ts";
+import type { MediaCleaner } from "../../src/media/index.ts";
 import { FILE_MAX_BYTES } from "@kartka/proto/data";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { handleUp } from "../../src/worker/up.ts";
+import { handleUp } from "../../src/shell/up.ts";
 
 const enc = new TextEncoder();
 

@@ -14,7 +14,7 @@ import { HOST, ORIGIN } from "@kartka/core/hosts";
 
 const NOW = Date.UTC(2026, 11, 21, 12);
 const ID = "abc123def456";
-const OPEN = `${ORIGIN.mcp}/open/${ID}`;
+const OPEN = `${ORIGIN.shell}/open/${ID}`;
 const SESSION = "vm0wner_1.1798000000.BBBBBBBBBBBBBBBBBBBBBB";
 const CONTENT = (ct: string, rev: string): string => `${ORIGIN.content}/${ID}/${ct}/${rev}/`;
 // What u.kartka serves, rt already inlined (3.4). Here rt is started by the test in this window, so the HTML has no

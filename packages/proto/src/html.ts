@@ -1,4 +1,4 @@
-// Agent HTML rules shared by kartka-core (u.kartka serves the page, ARCHITECTURE 3.4, 10.1) and the chat viewer
+// Agent HTML rules shared by the Worker (u.kartka serves the page, ARCHITECTURE 3.4, 10.1) and the chat viewer
 // (which puts the same page into a srcdoc frame, 9.7). Pure string code: no DOM, no Workers APIs, so both import it.
 
 // What the HTML parser passes over before it opens <html>: whitespace, comments (including the abrupt "<!-->"
@@ -85,12 +85,12 @@ export const AGENT_CDNS = ["https://cdnjs.cloudflare.com", "https://cdn.jsdelivr
 export const FONT_CSS_ORIGIN = "https://fonts.googleapis.com";
 export const FONT_FILE_ORIGIN = "https://fonts.gstatic.com";
 
-/** Origins in the agent policy: u.kartka (the page's files), the shell (the link frame's parent), img.kartka. */
-export type AgentOrigins = { content: string; shell: string; images: string };
+/** Origins in the agent policy: the content host (the page's files and the image proxy), the link frame's parent. */
+export type AgentOrigins = { content: string; shell: string };
 
 /**
- * The agent HTML policy (ARCHITECTURE 10.1), one line. `images` goes into `img-src` only: an image from another
- * site loads only through the signed proxy (9.9), never by a wildcard.
+ * The agent HTML policy (ARCHITECTURE 10.1), one line. An image from another site loads only through the signed
+ * proxy on the content host's own origin (9.9, Q92), never by a wildcard, so `img-src` names no other host.
  * - `link`: the u.kartka response header. The frame is sandboxed by the header and only the shell may embed it.
  * - `chat`: the `<meta>` the viewer puts first in the srcdoc frame (9.7). A meta policy cannot carry `sandbox` or
  *   `frame-ancestors` (the iframe's sandbox attribute does that job), and `base-uri` must allow the viewer's own
@@ -104,7 +104,7 @@ export function agentCsp(origins: AgentOrigins, frame: "link" | "chat"): string 
     `script-src 'unsafe-inline' ${cdns} ${c}`,
     `style-src 'unsafe-inline' ${FONT_CSS_ORIGIN} ${cdns} ${c}`,
     `font-src ${FONT_FILE_ORIGIN} ${cdns} ${c} data:`,
-    `img-src ${c} ${origins.images} data: blob:`,
+    `img-src ${c} data: blob:`,
     `media-src ${c} data: blob:`,
     `connect-src ${c}`,
     "frame-src 'none'",

@@ -1,34 +1,36 @@
-// End to end across both Workers: kartka-shell (this test's Worker) and kartka-core (auxiliary, reached through the
-// CORE service binding for mcp.kartka and u.kartka, and through the DO bindings for /ws, data.json and uploads).
-// Every token and URL comes from a server response, as a real agent and browser would get them; the only thing
-// the test signs is the Cloudflare Access assertion, with a key whose JWKS kartka-core fetches like production.
+// End to end through the one Worker (decision Q93): MCP and the shell's code routes on the domain, agent content and
+// the image proxy on u.<domain>, all through its fetch handler, routed by Host like the edge does. Every token and
+// URL comes from a server response, as a real agent and browser would get them; the only thing the test signs is
+// the Cloudflare Access assertion, with a key whose JWKS the Worker fetches like production.
 
-import RT_SOURCE, { RT_VERSION } from "../../../core/src/generated/rt.gen.ts";
-import VIEWER_HTML, { VIEWER_VERSION } from "../../../core/src/generated/viewer.gen.ts";
-import { mintViewToken, unixNow, verifyViewToken, VIEW_TTL_S } from "@kartka/core/tokens";
+import RT_SOURCE, { RT_VERSION } from "../../src/generated/rt.gen.ts";
+import VIEWER_HTML, { VIEWER_VERSION } from "../../src/generated/viewer.gen.ts";
+import { mintViewToken, unixNow, verifyViewToken, VIEW_TTL_S } from "../../src/tokens.ts";
 import { DELETE_FIELD, WRITES_PER_SECOND_MAX, type JsonObject, type JsonValue, type PatchObject, type WriteOp } from "@kartka/proto/data";
 import { applyOp, coalesce } from "@kartka/proto/query";
 import { AnswerPacer, newWriteClient, SOCKET_RATE, WS_CLOSE } from "@kartka/proto/ws";
 import { env as baseEnv, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { encodeFileName, FILE_NAME_HEADER } from "../../src/paths.ts";
-import { HOST, ORIGIN } from "@kartka/core/hosts";
-import { assetPrefix } from "@kartka/core/contracts";
+import { encodeFileName, FILE_NAME_HEADER } from "@kartka/proto/files";
+import { HOST, ORIGIN } from "../../src/hosts.ts";
+import { assetPrefix } from "../../src/contracts.ts";
 import { chatSrcdoc } from "@kartka/proto/html";
 import { IMAGE_MAP_ATTR, imageProxyUrl, parseImageMap } from "@kartka/proto/images";
 
 /** Test-only bindings from vitest.config.ts. */
 type E2EEnv = {
-  /** kartka-core's fetch handler (mcp.kartka and u.kartka), routed by Host. */
-  CORE: Fetcher;
-  /** Private RSA JWK (JSON); kartka-core gets its public half as the Access team's JWKS. */
+  /** Private RSA JWK (JSON); the Worker gets its public half as the Access team's JWKS (vitest.config.ts). */
   E2E_ACCESS_KEY: string;
-  E2E_ACCESS_TEAM: string;
-  E2E_ACCESS_AUD: string;
 };
 const env = baseEnv as Env & E2EEnv;
 
-const MCP = ORIGIN.mcp;
+/** The Worker's fetch handler as the edge calls it: every host, routed by Host (src/index.ts). */
+const worker = {
+  fetch: (input: string | URL | Request, init?: RequestInit): Promise<Response> =>
+    exports.default.fetch(new Request(input, init)),
+};
+
+const MCP = ORIGIN.shell;
 const SHELL = ORIGIN.shell;
 const OWNER = "Owner@Example.com";
 
@@ -56,8 +58,8 @@ async function accessJwt(email: string): Promise<string> {
   const payload = b64url(
     utf8(
       JSON.stringify({
-        iss: `https://${env.E2E_ACCESS_TEAM}`,
-        aud: [env.E2E_ACCESS_AUD],
+        iss: `https://${env.ACCESS_TEAM_DOMAIN}`,
+        aud: [env.ACCESS_AUD],
         email,
         iat: now,
         exp: now + 600,
@@ -89,9 +91,9 @@ async function readRpc(res: Response): Promise<Json> {
   return JSON.parse(text) as Json;
 }
 
-/** One JSON-RPC request to mcp.kartka as the Access-authenticated `jwt`; its `result`. */
+/** One JSON-RPC request to /mcp as the Access-authenticated `jwt`; its `result`. */
 async function rpc(jwt: string, method: string, params: Json): Promise<Json> {
-  const res = await env.CORE.fetch(`${MCP}/mcp`, {
+  const res = await worker.fetch(`${MCP}/mcp`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -127,7 +129,7 @@ async function ok(jwt: string, name: string, args: Json): Promise<Json> {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Sockets through kartka-shell's /ws, with every message queued so none is missed between awaits
+// Sockets through the shell host's /ws, with every message queued so none is missed between awaits
 
 class Sock {
   readonly messages: Json[] = [];
@@ -221,7 +223,7 @@ const AGENT_HTML_CSP =
   `script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com ${ORIGIN.content}; ` +
   `style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com ${ORIGIN.content}; ` +
   `font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com ${ORIGIN.content} data:; ` +
-  `img-src ${ORIGIN.content} ${ORIGIN.images} data: blob:; ` +
+  `img-src ${ORIGIN.content} data: blob:; ` +
   `media-src ${ORIGIN.content} data: blob:; ` +
   `connect-src ${ORIGIN.content}; ` +
   "frame-src 'none'; " +
@@ -261,10 +263,10 @@ const PNG = Uint8Array.from(
 // ---------------------------------------------------------------------------------------------------------
 
 describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> upload -> revoke", () => {
-  it("runs the whole flow across kartka-core and kartka-shell", async () => {
+  it("runs the whole flow across the shell host, /mcp and the content host", async () => {
     const jwt = await accessJwt(OWNER);
 
-    // 1. Publish through MCP (Access JWT verified against the JWKS fetched by kartka-core).
+    // 1. Publish through MCP (Access JWT verified against the JWKS the Worker fetches).
     const published = await ok(jwt, "kartka_publish", {
       title: "Shopping",
       files: [
@@ -334,7 +336,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
 
     // 8. u.kartka serves the page with the content token from welcome: rt inlined first in <head>, 10.1 headers.
     const frameUrl = `${ORIGIN.content}/${id}/${ct}/${rev}/index.html`;
-    const html = await env.CORE.fetch(frameUrl);
+    const html = await worker.fetch(frameUrl);
     expect(html.status).toBe(200);
     expect(html.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(headersOf(html, Object.keys(AGENT_HTML_HEADERS))).toEqual(AGENT_HTML_HEADERS);
@@ -345,17 +347,17 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(body.split("<script>").length - 1).toBe(1);
     expect(RT_VERSION).toMatch(/^[0-9a-f]{16}$/);
     // Relative URLs in the page resolve under the same <id>/<ct>/<rev>/ prefix.
-    const js = await env.CORE.fetch(new URL("app.js", frameUrl));
+    const js = await worker.fetch(new URL("app.js", frameUrl));
     expect(js.status).toBe(200);
     expect(js.headers.get("content-type")).toMatch(/^text\/javascript/);
     expect(headersOf(js, Object.keys(FILES_HEADERS))).toEqual(FILES_HEADERS);
     expect(await js.text()).toBe(APP_JS);
     // A wrong token on u.kartka is the uniform 404.
-    const forged = await env.CORE.fetch(`${ORIGIN.content}/${id}/${ct.slice(0, -2)}${ct.endsWith("AA") ? "BB" : "AA"}/${rev}/index.html`);
+    const forged = await worker.fetch(`${ORIGIN.content}/${id}/${ct.slice(0, -2)}${ct.endsWith("AA") ? "BB" : "AA"}/${rev}/index.html`);
     expect(forged.status).toBe(404);
     await forged.body?.cancel();
 
-    // 9. Upload through kartka-shell with the link token, then fetch it from u.kartka and see it in files_list.
+    // 9. Upload through /api with the link token, then fetch it from u.kartka and see it in files_list.
     // The name stays Cyrillic on purpose: the encoded header must give back the same non-ASCII name.
     const up = await exports.default.fetch(
       new Request(`${SHELL}/api/${id}/files`, {
@@ -367,7 +369,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(up.status).toBe(200);
     const uploaded = await up.json<{ id: string; url: string }>();
     expect(uploaded.url).toMatch(new RegExp(`^${RegExp.escape(ORIGIN.content)}/${id}/[^/]+/${rev}/_f/${uploaded.id}$`));
-    const file = await env.CORE.fetch(uploaded.url);
+    const file = await worker.fetch(uploaded.url);
     expect(file.status).toBe(200);
     expect(file.headers.get("content-type")).toBe("image/png");
     expect(headersOf(file, Object.keys(FILES_HEADERS))).toEqual(FILES_HEADERS);
@@ -386,21 +388,21 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(await b.sock.next("reload")).toMatchObject({ rev: rev2, ct: reload["ct"] });
     const ct2 = String(reload["ct"]);
     expect(Number(reload["ctExp"])).toBeGreaterThan(Date.now() + 23 * 3600_000);
-    const frame2 = await env.CORE.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/index.html`);
+    const frame2 = await worker.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/index.html`);
     expect(frame2.status).toBe(200);
     expect(await frame2.text()).toContain("<title>Shopping 2</title>");
     for (const url of [`${ORIGIN.content}/${id}/${ct}/${rev2}/index.html`, `${ORIGIN.content}/${id}/${ct2}/${rev}/index.html`]) {
-      const wrong = await env.CORE.fetch(url);
+      const wrong = await worker.fetch(url);
       expect(wrong.status, url).toBe(404);
       await wrong.body?.cancel();
     }
-    const file2 = await env.CORE.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/_f/${uploaded.id}`);
+    const file2 = await worker.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/_f/${uploaded.id}`);
     expect(new Uint8Array(await file2.arrayBuffer())).toEqual(PNG);
     const listed2 = await ok(jwt, "files_list", { ref: id });
     expect(String((listed2["files"] as Json[])[0]!["url"])).toContain(`/${rev2}/_f/${uploaded.id}`);
 
     // 10. The owner's browser sign-in: /open redirects to the shell with an owner token that opens a socket.
-    const open = await env.CORE.fetch(`${MCP}/open/${id}`, { headers: { "Cf-Access-Jwt-Assertion": jwt }, redirect: "manual" });
+    const open = await worker.fetch(`${MCP}/open/${id}`, { headers: { "Cf-Access-Jwt-Assertion": jwt }, redirect: "manual" });
     expect(open.status).toBe(302);
     const owner = splitShellUrl(open.headers.get("location") ?? "");
     const o = await openSocket(id, owner.token);
@@ -445,7 +447,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     await junk.body?.cancel();
 
     // By design (ARCHITECTURE 4.3) a content token outlives revocation for up to 24 hours: HTML and files only.
-    const still = await env.CORE.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/index.html`);
+    const still = await worker.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/index.html`);
     expect(still.status).toBe(200);
     await still.body?.cancel();
   });
@@ -455,7 +457,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     const b = await accessJwt("Editor@Example.com");
     const id = String((await ok(a, "kartka_publish", { title: "Together", files: [{ path: "index.html", text: PAGE }] }))["id"]);
     const signIn = (jwt: string): Promise<Response> =>
-      env.CORE.fetch(`${MCP}/open/${id}`, { headers: { "Cf-Access-Jwt-Assertion": jwt }, redirect: "manual" });
+      worker.fetch(`${MCP}/open/${id}`, { headers: { "Cf-Access-Jwt-Assertion": jwt }, redirect: "manual" });
     /** B's browser: /open, then a socket with the owner token, past welcome. */
     const bSocket = async (): Promise<Sock> => {
       const open = await signIn(b);
@@ -496,7 +498,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
   });
 
   it("refuses MCP without a valid Access assertion before any DO", async () => {
-    const res = await env.CORE.fetch(`${MCP}/mcp`, {
+    const res = await worker.fetch(`${MCP}/mcp`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
@@ -504,7 +506,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(res.status).toBe(401);
     await res.body?.cancel();
     const forged = (await accessJwt(OWNER)).replace(/\.[^.]+$/, ".AAAA");
-    const bad = await env.CORE.fetch(`${MCP}/mcp`, { method: "POST", headers: { "Cf-Access-Jwt-Assertion": forged } });
+    const bad = await worker.fetch(`${MCP}/mcp`, { method: "POST", headers: { "Cf-Access-Jwt-Assertion": forged } });
     expect(bad.status).toBe(401);
     await bad.body?.cancel();
   });
@@ -577,7 +579,6 @@ describe("end to end: the chat card (M4)", () => {
                 "https://fonts.googleapis.com",
                 "https://fonts.gstatic.com",
                 ORIGIN.content,
-                ORIGIN.images,
               ],
             },
             prefersBorder: true,
@@ -657,7 +658,7 @@ describe("end to end: the chat card (M4)", () => {
     expect(up.headers.get("access-control-allow-origin")).toBe("*");
     expect(up.headers.get("access-control-allow-credentials")).toBeNull();
     const uploaded = await up.json<{ id: string; url: string }>();
-    expect(new Uint8Array(await (await env.CORE.fetch(uploaded.url)).arrayBuffer())).toEqual(PNG);
+    expect(new Uint8Array(await (await worker.fetch(uploaded.url)).arrayBuffer())).toEqual(PNG);
 
     // 7. Refused before any DO: a forged MAC, another artifact's session, an expired one; data.json takes none.
     const session = String(l1["session"]);
@@ -683,7 +684,7 @@ describe("end to end: the chat card (M4)", () => {
     for (const s of [a.sock, b.sock, c.sock, tab.sock]) reloads.push(await s.next("reload"));
     for (const r of reloads) expect(r).toMatchObject({ version: 2, rev: rev2 });
     // The card fetches the new HTML from u.kartka: cross-origin, no cookies, ACAO *, no credentials.
-    const html = await env.CORE.fetch(`${ORIGIN.content}/${id}/${String(reloads[0]!["ct"])}/${rev2}/index.html`, {
+    const html = await worker.fetch(`${ORIGIN.content}/${id}/${String(reloads[0]!["ct"])}/${rev2}/index.html`, {
       headers: { Origin: CARD_ORIGIN },
     });
     expect(html.status).toBe(200);
@@ -930,7 +931,7 @@ describe("the shell's rules against the real DO", () => {
 });
 
 describe("end to end: images from other sites (9.9)", () => {
-  // The site is answered by kartka-core's outboundService (vitest.config.ts), on a host outside every zone.
+  // The site is answered by the test outboundService (vitest.config.ts), on a host outside every zone.
   const SITE = "https://pics.e2e.test";
   const PATHS = ["cat.png", "vector", "hop/0", "far/0", "away", "big.png", "slow.png"];
 
@@ -964,7 +965,7 @@ describe("end to end: images from other sites (9.9)", () => {
     expect(read.isError).toBeUndefined();
     const readText = read.content[0]?.text ?? "";
     expect(readText).toContain(`<img src="${SITE}/cat.png">`);
-    expect(readText).not.toContain(ORIGIN.images);
+    expect(readText).not.toContain(`${ORIGIN.content}/img/`);
 
     // The content token, as a person's frame gets it.
     const link = await ok(jwt, "link_create", { ref: id, person: "Bob", level: "view" });
@@ -973,12 +974,12 @@ describe("end to end: images from other sites (9.9)", () => {
     const ct = String((await sock.next("welcome"))["ct"]);
     sock.ws.close(1000);
 
-    const frame = await env.CORE.fetch(`${ORIGIN.content}/${id}/${ct}/${rev}/index.html`);
+    const frame = await worker.fetch(`${ORIGIN.content}/${id}/${ct}/${rev}/index.html`);
     expect(frame.headers.get("content-security-policy")).toBe(AGENT_HTML_CSP);
     const html = await frame.text();
     const proxies = [...html.matchAll(/<img src="([^"]+)">/g)].map((m) => m[1]!);
     expect(proxies).toHaveLength(PATHS.length);
-    for (const p of proxies) expect(p.startsWith(`${ORIGIN.images}/`), p).toBe(true);
+    for (const p of proxies) expect(p.startsWith(`${ORIGIN.content}/img/`), p).toBe(true);
     // Links and scripts keep the original; rt gets the map for the script's literal.
     expect(html).toContain(`<a href="${SITE}/cat.png">full size</a>`);
     expect(html).toContain(`new Image().src = "${SITE}/cat.png";`);
@@ -987,22 +988,22 @@ describe("end to end: images from other sites (9.9)", () => {
     // rt's map holds the script's literals with the same proxy URLs as the markup.
     const attr = new RegExp(`<script ${IMAGE_MAP_ATTR}="([^"]*)"`).exec(html)?.[1] ?? null;
     const map = parseImageMap(attr === null ? null : attr.replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
-    expect(map?.o).toBe(ORIGIN.images);
-    const mapped = new Map((map?.u ?? []).map(([url, mac]) => [url, imageProxyUrl(ORIGIN.images, mac, url)]));
+    expect(map?.o).toBe(ORIGIN.content);
+    const mapped = new Map((map?.u ?? []).map(([url, mac]) => [url, imageProxyUrl(ORIGIN.content, mac, url)]));
     expect(mapped.get(`${SITE}/cat.png`)).toBe(cat);
-    expect(mapped.get(`${SITE}/js/escaped.png`)?.startsWith(`${ORIGIN.images}/`)).toBe(true);
+    expect(mapped.get(`${SITE}/js/escaped.png`)?.startsWith(`${ORIGIN.content}/img/`)).toBe(true);
 
     // The chat card mounts the same served HTML as a srcdoc (app.ts mountPage): same proxy URLs and map, and its
-    // policy allows the images origin.
-    const doc = chatSrcdoc(html, `${ORIGIN.content}/${id}/${ct}/${rev}/`, { content: ORIGIN.content, shell: ORIGIN.shell, images: ORIGIN.images });
-    expect(doc).toContain(`img-src ${ORIGIN.content} ${ORIGIN.images} data: blob:;`);
+    // policy allows the proxy, which is on the content origin (Q92).
+    const doc = chatSrcdoc(html, `${ORIGIN.content}/${id}/${ct}/${rev}/`, { content: ORIGIN.content, shell: ORIGIN.shell });
+    expect(doc).toContain(`img-src ${ORIGIN.content} data: blob:;`);
     expect(doc).toContain(`<img src="${cat}">`);
     expect(doc).toContain(`<script ${IMAGE_MAP_ATTR}="`);
 
-    const look = await env.CORE.fetch(`${ORIGIN.content}/${id}/${ct}/${rev}/look.css`);
+    const look = await worker.fetch(`${ORIGIN.content}/${id}/${ct}/${rev}/look.css`);
     expect(await look.text()).toBe(`.hero { background: url(${cat}) }`);
 
-    const img = await env.CORE.fetch(cat);
+    const img = await worker.fetch(cat);
     expect(img.status).toBe(200);
     expect(new Uint8Array(await img.arrayBuffer())).toEqual(PNG);
     const imageHeaders = {
@@ -1020,7 +1021,7 @@ describe("end to end: images from other sites (9.9)", () => {
     expect(headersOf(img, Object.keys(imageHeaders))).toEqual(imageHeaders);
 
     const status = async (url: string): Promise<number> => {
-      const res = await env.CORE.fetch(url);
+      const res = await worker.fetch(url);
       await res.body?.cancel();
       return res.status;
     };

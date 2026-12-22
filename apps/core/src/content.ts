@@ -9,11 +9,14 @@
 //
 // HTML and CSS of a version also get its outside image URLs pointed at the proxy (9.9 steps 2-4): the version's
 // `_img.json` is read and signed on each R2 read, and the cache key carries the image key id, so a rotated K_IMAGE
-// re-signs on the next serve.
+// re-signs on the next serve. The proxy itself answers under /img/ on this host (Q92, images/proxy.ts).
+//
+// Every reply of this host, errors and a thrown bug included, carries a sandbox CSP and nosniff: agent HTML its own
+// policy, everything else FILES_CSP or the proxy's. Nothing here can reach the shell's static files (index.ts).
 
 import { agentCsp, headStart } from "@kartka/proto/html";
 import { isArtifactId, isFileId, isRevision, type ArtifactId, type FileId, type Revision } from "@kartka/proto/ids";
-import { IMAGE_MAP_ATTR, imageProxyUrl, type ImageMap } from "@kartka/proto/images";
+import { IMAGE_MAP_ATTR, IMAGE_PROXY_PREFIX, type ImageMap } from "@kartka/proto/images";
 import { waitUntil } from "cloudflare:workers";
 import {
   ASSET_PATH_MAX,
@@ -27,8 +30,9 @@ import {
 } from "./contracts.ts";
 import { imageKey } from "./env.ts";
 import RT_SOURCE, { RT_VERSION } from "./generated/rt.gen.ts";
-import { HOST, ORIGIN } from "./hosts.ts";
+import { HOST, imageUrl, ORIGIN } from "./hosts.ts";
 import { IMAGE_LIST_NAME, parseImageList } from "./images/extract.ts";
+import { handleImages } from "./images/proxy.ts";
 import { rewriteCss, rewriteHtml, type SignedImages } from "./images/rewrite.ts";
 import { imageKeyId, imageMac } from "./images/sign.ts";
 import { unixNow, verifyContentToken } from "./tokens.ts";
@@ -127,7 +131,7 @@ function isCss(t: Target): boolean {
 
 /**
  * Cache API key of a target: (id, rev, path) plus the rt version for injected HTML, never the token. HTML and CSS
- * also carry `img`, the image key id (sign.ts), because their image URLs are signed with K_IMAGE. Uploads
+ * also carry `img` (imageVariant), because their image URLs are signed with K_IMAGE and name the proxy. Uploads
  * are keyed by file id alone (never reused, and not versioned), so every rev's URL shares one entry. The key
  * lives on u.kartka's own host, and every request there runs this Worker first, so `/__cache/...` is never served
  * from the cache directly.
@@ -137,6 +141,18 @@ export function cacheKey(t: Target, img: string): string {
   if (t.kind === "file") return `${base}_f/${t.fileId}`;
   const query = isHtml(t) ? `?rt=${RT_VERSION}&img=${img}` : isCss(t) ? `?img=${img}` : "";
   return `${base}${t.rev}/${t.path}${query}`;
+}
+
+/**
+ * Names the proxy URL form that rewritten HTML and CSS hold. It changed when the proxy moved onto this host under
+ * /img/ (Q92): an entry or ETag from before names the old image host, which the agent policy no longer allows, so
+ * the tag keeps such an entry from ever being served or revalidated. Change it whenever imageUrl's output changes.
+ */
+export const IMAGE_URL_FORM = "u1";
+
+/** The `img` part of cache keys and ETags: the image key id (a rotated K_IMAGE re-signs) and IMAGE_URL_FORM. */
+export async function imageVariant(key: string): Promise<string> {
+  return `${await imageKeyId(key)}-${IMAGE_URL_FORM}`;
 }
 
 /** A version's image list, signed: the map rewrite.ts uses, and the one rt gets. Empty without a list. */
@@ -152,8 +168,8 @@ async function versionImages(env: Env, id: ArtifactId, rev: Revision): Promise<V
   if (urls.length === 0) return NO_IMAGES;
   const key = imageKey(env);
   const macs = await Promise.all(urls.map((u) => imageMac(key, u)));
-  const signed = new Map(urls.map((u, i) => [u, imageProxyUrl(ORIGIN.images, macs[i]!, u)]));
-  return { signed, map: { o: ORIGIN.images, u: urls.map((u, i) => [u, macs[i]!] as const) } };
+  const signed = new Map(urls.map((u, i) => [u, imageUrl(macs[i]!, u)]));
+  return { signed, map: { o: ORIGIN.content, u: urls.map((u, i) => [u, macs[i]!] as const) } };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -185,6 +201,30 @@ type Stored = {
   name: string | null;
 };
 
+/**
+ * The content host (index.ts): the image proxy under /img/, agent content everywhere else. `legacyImages`: an
+ * `images` alias host, which answers only the old image host's proxy paths, under the same error guarantee.
+ */
+export async function handleContentHost(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  legacyImages = false,
+): Promise<Response> {
+  const head = request.method === "HEAD";
+  try {
+    if (legacyImages) return await handleImages(request, env, ctx, "legacy");
+    const { pathname } = new URL(request.url);
+    if (pathname === IMAGE_PROXY_PREFIX || pathname.startsWith(`${IMAGE_PROXY_PREFIX}/`)) {
+      return await handleImages(request, env, ctx, "content");
+    }
+    return await handleContent(request, env);
+  } catch {
+    // A bug still answers with the files policy; the error may hold a URL with a token, so it is not logged.
+    return new Response(head ? null : "Internal error", { status: 500, headers: errorHeaders() });
+  }
+}
+
 export async function handleContent(request: Request, env: Env): Promise<Response> {
   const head = request.method === "HEAD";
   if (request.method !== "GET" && !head) {
@@ -196,7 +236,7 @@ export async function handleContent(request: Request, env: Env): Promise<Respons
   const claims = await verifyContentToken(env.K_CONTENT, target.id, rev, token);
   if (!claims) return notFound(head);
 
-  const img = isHtml(target) || isCss(target) ? await imageKeyId(imageKey(env)) : "";
+  const img = isHtml(target) || isCss(target) ? await imageVariant(imageKey(env)) : "";
   const stored = (await fromCache(target, img, request)) ?? (await fromR2(target, img, request, env));
   if (!stored) return notFound(head);
   return respond(target, stored, claims.exp, head);

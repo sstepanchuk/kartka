@@ -1,9 +1,9 @@
 // Contracts between the parallel modules of kartka (docs/MODULES.md). Types first; the only code here is constants
 // and one-line pure helpers that every side must agree on byte for byte (R2 keys, stub accessors).
 //
-// This file is imported by kartka-core and kartka-shell, so it must stay free of the global `Env`, node types and
-// generated files. Every timestamp in a DO row or an RPC argument is epoch milliseconds; token `exp` values
-// (tokens.ts) are unix seconds.
+// This file is imported by the Worker's modules, its tests and the browser code, so it must stay free of the global
+// `Env`, node types and generated files. Every timestamp in a DO row or an RPC argument is epoch milliseconds; token
+// `exp` values (tokens.ts) are unix seconds.
 //
 // RPC rules (all of ArtifactRPC and SpaceRPC):
 // - One DO request per flow (ARCHITECTURE 11): a method that acts for someone takes that someone (`Caller`)
@@ -62,15 +62,15 @@ export type MemberRole = "author" | "editor";
 export type LinkLevel = Exclude<Level, "owner">;
 
 /**
- * An owner or editor identified by Cloudflare Access (MCP on mcp.kartka). `email` is lowercase and trimmed; the
+ * An owner or editor identified by Cloudflare Access (MCP on `<domain>/mcp`). `email` is lowercase and trimmed; the
  * MCP module normalizes it from the Access JWT before calling.
  */
 export type MemberCaller = { kind: "member"; email: string };
 
 /**
  * Who is calling, already proven by the caller's Worker:
- * - `SocketClaims` (tokens.ts): an HMAC-verified link token or owner token (kartka-shell, or MCP when an agent
- *   passes a person's link as `ref`), or a chat viewer's view session (kartka-shell: `/ws` and `/api` only, 4.7).
+ * - `SocketClaims` (tokens.ts): an HMAC-verified link token or owner token (the shell host's routes, or MCP when an
+ *   agent passes a person's link as `ref`), or a chat viewer's view session (`/ws` and `/api` only, 4.7).
  *   A view session acts exactly as the link or member it was minted for (same rows, same level), after its own
  *   `exp` check; the DO logs its socket with via `chat`.
  * - `MemberCaller`: an Access-verified email (MCP).
@@ -101,7 +101,7 @@ export type LinkRow = {
 
 export type MemberRow = { email: string; mid: MemberId; role: MemberRole; addedAt: number };
 
-/** A person's uploaded file. `type` is decided by the server (kartka-shell), never taken from the client. */
+/** A person's uploaded file. `type` is decided by the server (shell/upload.ts), never taken from the client. */
 export type FileRow = { id: FileId; name: string; type: string; size: number; by: string; at: number };
 
 // =========================================================================================================
@@ -110,7 +110,7 @@ export type FileRow = { id: FileId; name: string; type: string; size: number; by
 // Keys:
 //   a/<artifactId>/<rev>/<path>   agent HTML and files of one publish, rev = `v<version>-<nonce>` (proto ids)
 //   f/<artifactId>/<fileId>       people's uploads
-// u.kartka URLs (kartka-core content module):
+// u.kartka URLs (content.ts):
 //   https://<content host>/<artifactId>/<contentToken>/<rev>/<path>       -> a/<artifactId>/<rev>/<path>
 //   https://<content host>/<artifactId>/<contentToken>/<rev>/_f/<fileId>  -> f/<artifactId>/<fileId>
 // The rev is in the URL so u.kartka never wakes the DO to learn the current version, and the edge cache key
@@ -556,7 +556,7 @@ export type DataJsonOptions = {
   country?: string | null;
 };
 
-/** Body of `GET /<id>/<token>/data.json` (kartka-shell serializes it as is). */
+/** Body of `GET /<id>/<token>/data.json` (shell/data-json.ts serializes it as is). */
 export type DataJson = {
   id: ArtifactId;
   title: string;
@@ -705,7 +705,7 @@ export interface ArtifactRPC {
   // --- files (9.5) -----------------------------------------------------------------------------------
 
   /**
-   * Level `data` or `owner`. Called by kartka-shell before it streams the object to fileKey(id, file.id), so a
+   * Level `data` or `owner`. Called by shell/upload.ts before it streams the object to fileKey(id, file.id), so a
    * refused upload costs no R2 write; `size` is the declared Content-Length. `by` is the caller's person. `rev`:
    * the current publish, for the content token of the reply's URL. `rate_limited` once today's uploads would pass
    * UPLOAD_FILES_PER_DAY_MAX files or UPLOAD_BYTES_PER_DAY_MAX bytes, or today's page rows ROWS_PER_DAY_MAX (a file
@@ -718,7 +718,7 @@ export interface ArtifactRPC {
 
   /**
    * recordFile's checks for a file of `size` bytes (level, revocation, trash, today's ceiling), writing nothing.
-   * kartka-shell asks it before it buffers a photo or video to clean it, so a link that may not upload never makes
+   * shell/upload.ts asks it before it buffers a photo or video to clean it, so a link that may not upload never makes
    * the shell hold or clean a body. recordFile checks again after cleaning.
    */
   canUpload(caller: Caller, size: number): Promise<Ok | Denied | Invalid | Err<"rate_limited">>;
@@ -965,7 +965,7 @@ export function spaceStubById(ns: SpaceNamespaceLike, spaceId: string): SpaceStu
 }
 
 // =========================================================================================================
-// FORWARD: how kartka-shell reaches the Artifact DO
+// FORWARD: how the shell host's routes (src/shell/) reach the Artifact DO
 //
 // Decision: RPC for everything except the WebSocket upgrade. data.json -> `dataJson(claims, ...)`, upload ->
 // `recordFile(claims, ...)` then the R2 put (and `forgetFile` if the put fails); no HTTP request is forwarded into
@@ -992,7 +992,7 @@ export type UpgradeMeta = { country: string | null };
 
 // =========================================================================================================
 // Opens log (decision 21): Workers Analytics Engine dataset `opensDataset` (kartka.config.json), binding OPENS
-// on kartka-core.
+// of the Worker.
 // Only ArtifactDO writes it: once per accepted socket (via `ws`, or `chat` when the socket came with a view session,
 // so every reconnect is another event) and once per `dataJson` (via `data.json`). `chat` keeps an owner's look at a
 // person's link in Claude apart from that person opening it (4.7).
@@ -1042,7 +1042,7 @@ export interface OpensReader {
 // =========================================================================================================
 // Error mapping at the edges (shared so every surface answers alike)
 
-/** HTTP status for an RPC error, used by kartka-shell (data.json, uploads) and u.kartka. */
+/** HTTP status for an RPC error, used by the shell host's routes (data.json, uploads) and u.kartka. */
 export const HTTP_STATUS: Readonly<Record<AccessError | "forbidden" | "invalid" | "too_large" | "rate_limited", number>> = {
   not_found: 404,
   revoked: 410,

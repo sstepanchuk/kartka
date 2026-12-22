@@ -111,7 +111,7 @@ describe("extractImageUrls", () => {
           "https://pics.test/doc.PDF",
           "https://pics.test/clip.mp4",
           `${ORIGIN.content}/x/y/z/a.png`,
-          `${ORIGIN.images}/a.png`,
+          `${ORIGIN.content}/img/a.png`,
           "https://127.0.0.1/a.png",
           "https://localhost/a.png",
           "https://pics.test:8443/a.png",

@@ -1,4 +1,4 @@
-// Images from other sites (ARCHITECTURE 4.9, 9.9): the proxy URL format and the URL rewriting that kartka-core
+// Images from other sites (ARCHITECTURE 4.9, 9.9): the proxy URL format and the URL rewriting that the Worker
 // (on the HTML and CSS it serves) and rt (on what page scripts set) must do the same way. Pure string code: no DOM,
 // no Workers APIs, so both import it.
 
@@ -10,8 +10,8 @@ export const IMAGE_URL_MAX = 2048;
 export const IMAGE_MAC_RE = /^[A-Za-z0-9_-]{22}$/;
 
 /**
- * What rt gets: `o` is the images origin, `u` the version's listed URLs with their MACs. rt builds each proxy URL
- * with `imageProxyUrl`, so the attribute does not carry every URL twice.
+ * What rt gets: `o` is the proxy's origin (the content host, decision Q92), `u` the version's listed URLs with their
+ * MACs. rt builds each proxy URL with `imageProxyUrl`, so the attribute does not carry every URL twice.
  */
 export type ImageMap = { o: string; u: readonly (readonly [url: string, mac: string])[] };
 
@@ -33,20 +33,33 @@ function decode(segment: string): string | null {
   }
 }
 
-/** `${origin}/${mac}/${base64url(utf8(url))}`: no query and no extension, so the path alone is the cache key. */
+/**
+ * The path prefix of the proxy on the content host (Q92). Artifact ids are 12 characters, so no content path starts
+ * with it.
+ */
+export const IMAGE_PROXY_PREFIX = "/img";
+
+/**
+ * `${origin}/img/${mac}/${base64url(utf8(url))}`: no query and no extension, so the path alone is the cache key.
+ * `origin` is the content host's; the MAC covers only the URL (4.9), never the host.
+ */
 export function imageProxyUrl(origin: string, mac: string, url: string): string {
-  return `${origin}/${mac}/${encode(url)}`;
+  return `${origin}${IMAGE_PROXY_PREFIX}/${mac}/${encode(url)}`;
 }
 
 // base64url of IMAGE_URL_MAX bytes is at most 2731 characters.
-const PROXY_PATH_RE = /^\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{1,2731})$/;
+const PROXY_PATH_RE = /^\/img\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{1,2731})$/;
+// The shape of the separate image host before Q92 (`/<mac>/<b64>`), still served on an `images` alias host so old
+// cached pages keep their images.
+const LEGACY_PROXY_PATH_RE = /^\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{1,2731})$/;
 
 /**
  * The MAC and URL of a proxy path, or null. The encoding must be the canonical one `imageProxyUrl` writes (no
- * padding, no stray bits), so one URL has exactly one proxy path and one cache entry.
+ * padding, no stray bits), so one URL has exactly one proxy path and one cache entry. `legacy` takes the old
+ * image host's shape, without the /img prefix.
  */
-export function parseImageProxyPath(pathname: string): { mac: string; url: string } | null {
-  const m = PROXY_PATH_RE.exec(pathname);
+export function parseImageProxyPath(pathname: string, legacy = false): { mac: string; url: string } | null {
+  const m = (legacy ? LEGACY_PROXY_PATH_RE : PROXY_PATH_RE).exec(pathname);
   if (!m) return null;
   const url = decode(m[2]!);
   if (url === null || url.length > IMAGE_URL_MAX || encode(url) !== m[2]) return null;

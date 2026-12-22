@@ -1,5 +1,5 @@
-// images/proxy.ts and images/sniff.ts: the image proxy on img.kartka (ARCHITECTURE 9.9 step 5, 10.1). The outside
-// sites are a stubbed fetch, so every rule is seen hop by hop.
+// images/proxy.ts and images/sniff.ts: the image proxy under /img/ on u.kartka (ARCHITECTURE 9.9 step 5, 10.1). The
+// outside sites are a stubbed fetch, so every rule is seen hop by hop.
 import { imageProxyUrl } from "@kartka/proto/images";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
@@ -94,7 +94,7 @@ const image = (body: Uint8Array, headers: Record<string, string> = {}): Route =>
 const redirect = (to: string, status = 302): Route => () => new Response(null, { status, headers: { Location: to } });
 
 async function proxyUrl(url: string): Promise<string> {
-  return imageProxyUrl(ORIGIN.images, await imageMac(env.K_IMAGE, url), url);
+  return imageProxyUrl(ORIGIN.content, await imageMac(env.K_IMAGE, url), url);
 }
 
 async function ask(deps: ProxyDeps, url: string, method = "GET"): Promise<Response> {
@@ -127,14 +127,17 @@ describe("the proxy: MAC and shape", () => {
     const { calls, deps } = web({ [url]: image(PNG) });
     const good = await proxyUrl(url);
     const wrongMac = good.replace(/\/[A-Za-z0-9_-]{22}\//, `/${"A".repeat(22)}/`);
-    const otherUrl = imageProxyUrl(ORIGIN.images, await imageMac(env.K_IMAGE, url), `https://${h}/b.png`);
+    const otherUrl = imageProxyUrl(ORIGIN.content, await imageMac(env.K_IMAGE, url), `https://${h}/b.png`);
     for (const u of [
       wrongMac,
       otherUrl,
       `${good}?v=2`,
       `${good}/x`,
-      `${ORIGIN.images}/`,
-      `${ORIGIN.images}/favicon.ico`,
+      `${ORIGIN.content}/img`,
+      `${ORIGIN.content}/img/`,
+      `${ORIGIN.content}/img/favicon.ico`,
+      // The old image host's shape is not a content-host path.
+      `${ORIGIN.content}${new URL(good).pathname.slice("/img".length)}`,
       await proxyUrl(`HTTPS://${h.toUpperCase()}/a.png`),
       await proxyUrl(`https://${h}/a b.png`),
     ]) {
@@ -154,10 +157,11 @@ describe("the proxy: MAC and shape", () => {
     expect(calls).toEqual([]);
   });
 
-  it("is what img.kartka routes to", async () => {
-    const res = await exports.default.fetch(new Request(`${ORIGIN.images}/${"A".repeat(22)}/aHR0cHM6Ly9hYg`));
+  it("is what /img/ on u.kartka routes to", async () => {
+    const res = await exports.default.fetch(new Request(`${ORIGIN.content}/img/${"A".repeat(22)}/aHR0cHM6Ly9hYg`));
     await res.body?.cancel();
     expect(res.status).toBe(404);
+    expect(res.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
   });
 });
 
@@ -442,7 +446,7 @@ describe("every answer is an image type or plain text, with nosniff", () => {
     const missing = `https://${host()}/gone.css`;
     const { deps } = web({});
     answers.push(await ask(deps, await proxyUrl(missing)));
-    answers.push(await ask(deps, `${ORIGIN.images}/${"A".repeat(22)}/aHR0cHM6Ly94LnRlc3QveC5qcw`));
+    answers.push(await ask(deps, `${ORIGIN.content}/img/${"A".repeat(22)}/aHR0cHM6Ly94LnRlc3QveC5qcw`));
     answers.push(await ask(deps, await proxyUrl(missing), "POST"));
     for (const res of answers) {
       expect(res.headers.get("Content-Type")).toMatch(ALLOWED);

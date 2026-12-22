@@ -2,9 +2,13 @@
 
 Version 1, 2026-12-20; section 9 (integration) added the same day; section 10 (M4, the chat card: two modules)
 added 2026-12-21; section 11 (outside images, agent uploads and the media cleaner: three builders) added
-2026-12-22. Six modules were built in parallel against fixed contracts, M4 added two more, and section 11 three
-more. This file says who owns which file, which contract each module implements or consumes, and what its tests
-must show.
+2026-12-22; section 12 (one Worker, two hosts: module ownership after the move) added 2026-12-22. Six modules were
+built in parallel against fixed contracts, M4 added two more, and section 11 three more. This file says who owns
+which file, which contract each module implements or consumes, and what its tests must show.
+
+Sections 1–11 are build records. Their file paths, Worker names (`kartka-core`, `kartka-shell`) and hosts
+(`mcp.kartka`, `img.kartka`) are as they were then. Section 12 maps them to the current tree and holds the current
+ownership; where they differ, section 12 holds.
 
 Read first, in this order:
 1. `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` (the source of truth).
@@ -32,7 +36,7 @@ Read first, in this order:
 | Package | Runtime deps | Dev deps |
 |---|---|---|
 | `@kartka/core` (apps/core) | `@kartka/proto`, `@modelcontextprotocol/server` 2.6.0 (brings `@modelcontextprotocol/core` 2.6.0), `jose` 6.3.1, `zod` 4.6.7 | `vitest` 5.1.2, `@cloudflare/vitest-plugin` 1.13.0, `wrangler` 4.176.0, `@types/node` |
-| `@kartka/shell` (apps/shell) | `@kartka/core` (exports `./contracts`, `./tokens`, `./hosts`, `./internal`), `@kartka/proto` | `vitest`, `@cloudflare/vitest-plugin`, `happy-dom` 21.0.4, `esbuild` 0.28.2, `wrangler` |
+| `@kartka/shell` (apps/shell) | `@kartka/core` (exports `./contracts`, `./tokens`, `./hosts`, `./internal`, `./media`), `@kartka/proto` | `vitest`, `happy-dom` 21.0.4, `esbuild` 0.28.2 |
 
 ### Language and style
 
@@ -74,31 +78,30 @@ Never deploy, never create Cloudflare resources, never put secrets, never commit
   ready for an inline `<script>`.
 - `apps/core/src/generated/kartka-d.gen.ts` exports, as default, the `kartka.d.ts` text for agents (page-api.ts plus
   the `kartka` and `claude` globals).
-- `apps/shell/test/.generated/kartka-core.js` is kartka-core bundled for shell tests.
-- `apps/*/worker-configuration.d.ts` (the `Env` types) is made by `wrangler types` (`pnpm types`), not by
-  build.ts. Each package's `typecheck` runs it; run `pnpm types` yourself after a `wrangler.template.jsonc` change
-  so the editor sees the new bindings. It is in `.gitignore`.
-- `apps/*/wrangler.jsonc`, `apps/shell/static/_headers` and `apps/core/src/generated/deploy.gen.ts` are written by
-  `scripts/configure.ts` from the templates and `kartka.config.json` (DEV.md 4). build.ts runs it first.
+- `apps/core/src/generated/viewer.gen.ts` exports `VIEWER_VERSION` and, as default, the chat viewer's HTML.
+- `apps/core/worker-configuration.d.ts` (the `Env` types) is made by `wrangler types` (`pnpm types`), not by
+  build.ts. core's `typecheck` runs it; run `pnpm types` yourself after a `wrangler.template.jsonc` change so the
+  editor sees the new bindings. It is in `.gitignore`.
+- `apps/core/wrangler.jsonc`, `apps/shell/static/_headers` and `apps/core/src/generated/deploy.gen.ts` are written by
+  `scripts/configure.ts` from the template, `kartka.config.json` and `kartka.state.json` (DEV.md 4). build.ts runs
+  it first.
 
 The package `test` and `typecheck` scripts run the build first. `wrangler dev` and `wrangler deploy` run it
 through the `build` hook.
 
 ### Test infrastructure
 
-- **kartka-core** (`apps/core/vitest.config.ts`): one workerd project that loads `wrangler.jsonc`.
-  - Fixed keys `K_LINK` and `K_CONTENT` are bound (read them from `env`).
+- **The Worker** (`apps/core/vitest.config.ts`): one workerd project that loads `wrangler.jsonc`. Every Worker test
+  is here, the shell's code routes and the end-to-end test included (`test/shell/`).
+  - Fixed keys `K_LINK`, `K_CONTENT`, `K_VIEW` and `K_IMAGE` are bound (read them from `env`).
+  - A test `outboundService` answers the Access JWKS, the team's OAuth metadata and the end-to-end test's image
+    site; any other outbound fetch gets 599.
   - Storage is isolated per test file and shared within a file, so use a distinct artifact id per test.
   - `cloudflare:test` gives `runInDurableObject`, `runDurableObjectAlarm` and `evictDurableObject`.
   - `exports.default.fetch` calls the Worker.
   - `ANALYTICS_SQL` exists but throws ("needs to be run remotely"). `OPENS` accepts writes and drops them.
   - Fake timers do not move SQLite time or fire alarms. Inject clocks instead.
-- **kartka-shell** (`apps/shell/vitest.config.ts`) has three projects:
-  - `workerd` runs `test/worker/**/*.test.ts`. It runs the kartka-shell Worker, with **kartka-core as an auxiliary
-    Worker** bundled from current `apps/core/src` at config load. `env.ARTIFACT` and `env.SPACE` reach real
-    ArtifactDO and SpaceDO instances (DO fetch and DO RPC both work across the two Workers). `env.BUCKET` is the
-    same R2 storage that kartka-core sees. DO helpers from `cloudflare:test` do not work on the auxiliary Worker's
-    DOs, so check effects through RPC or R2.
+- **The browser code** (`apps/shell/vitest.config.ts`) has two projects:
   - `dom` runs `test/dom/**/*.test.ts` under happy-dom. `shell.ts` and `rt.ts` run on import, so set
     `history.replaceState` and the DOM first, call `vi.resetModules()`, then use dynamic `import()`.
   - `node` runs `test/scripts/**/*.test.ts` (build scripts).
@@ -107,9 +110,9 @@ through the `build` hook.
 
 - Never call methods on `env.ARTIFACT.get(...)` directly. Recursive JSON types make the generated stub types
   fail with TS5114.
-- Use `artifactStub(env.ARTIFACT, id)` and `spaceStub(env.SPACE, email)` from `contracts.ts`. They work in both
-  Workers. A class method with a recursive-JSON result also typechecks fine through `artifactStub` and inside
-  `runInDurableObject` (verified).
+- Use `artifactStub(env.ARTIFACT, id)` and `spaceStub(env.SPACE, email)` from `contracts.ts`. They work in the
+  Worker and in its tests. A class method with a recursive-JSON result also typechecks fine through `artifactStub`
+  and inside `runInDurableObject` (verified).
 - `contracts.ts` uses Workers types (`DurableObjectId`, `DurableObjectStorage`). Import it from Worker code and
   tests only, never from browser code (`shell.ts`, `rt.ts`, `src/shell/**`, `src/rt/**`).
 - RPC results are plain objects. Branch on `ok`.
@@ -1423,3 +1426,69 @@ item 41).
   20 s wait, 503 with `Retry-After`.
 - **Tools.** `kartka_edit`'s `files` accepts `keep` in its schema, so its "drop keep" answer is reachable. The
   `curl` line uses `--fail-with-body`. The image list puts image-like URLs first.
+
+---
+
+## 12. One Worker, two hosts: ownership after the move (2026-12-22)
+
+Decisions Q90–Q98 (DECISIONS 58–65; ARCHITECTURE 16 item 45). One Worker in `apps/core` serves both hosts.
+`apps/shell` holds only browser code, static files and the build. This section holds the current ownership; where
+sections 0–11 name other paths, this section holds.
+
+### 12.1 Where the old files went
+
+| Before | Now |
+|---|---|
+| `apps/shell/src/worker.ts` (the kartka-shell Worker's router) | `apps/core/src/shell/router.ts` |
+| `apps/shell/src/worker/{data-json,http,sniff,up,upload,ws}.ts` | `apps/core/src/shell/` (same names) |
+| `apps/shell/src/worker/hold.ts` | `apps/core/src/hold.ts` (shared by uploads and MCP) |
+| `apps/shell/test/worker/{worker,up,e2e,e2e-upload}.test.ts` | `apps/core/test/shell/` (same names) |
+| the browser half of the old Worker tests (`parseLocation`, `socketProtocols`) | `apps/shell/test/dom/paths.test.ts` |
+| the upload file-name helpers | `packages/proto/src/files.ts` |
+| `apps/shell/wrangler.template.jsonc`, `apps/shell/_headers.template`, `apps/shell/.dev.vars.example`, `apps/shell/tsconfig.client.json`, `apps/shell/test/worker/{env.d.ts,tsconfig.json}` | deleted; `_headers` is written by `scripts/configure.ts` |
+
+### 12.2 Modules and their files
+
+| Module | Owned files | Tests |
+|---|---|---|
+| host gate | `apps/core/src/index.ts`, `apps/core/src/hosts.ts` | `apps/core/test/routing.test.ts` |
+| shell routes | `apps/core/src/shell/**` (`router.ts`, `page.ts`, `ws.ts`, `upload.ts`, `up.ts`, `data-json.ts`, `http.ts`, `sniff.ts`) | `apps/core/test/shell/**` |
+| hold budget | `apps/core/src/hold.ts` | `apps/core/test/mcp-hold.test.ts`, `apps/core/test/shell/worker.test.ts` |
+| mcp | `apps/core/src/mcp.ts`, `access.ts`, `owner.ts`, `publish.ts`, `wellknown.ts`, `apps/core/src/mcp/**` | `mcp*.test.ts`, `upload-mcp.test.ts`, `wellknown.test.ts` |
+| content and image proxy | `apps/core/src/content.ts`, `apps/core/src/images/**` | `content.test.ts`, `images-*.test.ts`, `compat.test.ts` |
+| store, artifact-do, space | `apps/core/src/do/**` (`store.ts`, `artifact.ts`, `space.ts`, `schema.ts`) | `store.test.ts`, `artifact.test.ts`, `space.test.ts`, `schema.test.ts` |
+| media cleaner | `apps/core/src/media/**` | `apps/core/test/media/**` |
+| browser shell, rt, viewer | `apps/shell/src/**`, `apps/shell/static/index.html`, `apps/shell/static/shell.css` | `apps/shell/test/dom/**` |
+| build and config | `apps/shell/scripts/**`, `scripts/configure.ts`, the wrangler template | `apps/shell/test/scripts/**` |
+| provision and release | `scripts/provision.ts`, `scripts/release.ts`, `scripts/cloudflare.ts`, `scripts/keys.ts` | `apps/shell/test/scripts/provision.test.ts`, `release.test.ts` (fakes in `cf-fake.ts`) |
+| smoke and local dev | `scripts/smoke/**`, `scripts/dev-content.ts` | typecheck only |
+
+### 12.3 Contracts that changed
+
+- **`hosts.ts`.** `ORIGIN` has `shell` and `content` only. `MCP_URL` is `https://<domain>/mcp`; `openUrl(id)` is
+  `https://<domain>/open/<id>`; `imageUrl(mac, url)` is `https://u.<domain>/img/<mac>/<b64>`. `aliasRole(host)`
+  and `aliasHosts()` read the alias table; `isOpenUrl(url, id)` also accepts `/open/<id>` on an `mcp` alias;
+  `setAliasesForTests(table)` is the test hook.
+- **`deploy.gen.ts`.** Exports `WORKER`, `ZONE`, `HOST` (`shell`, `content`), `ALIASES`, `ACCESS` (`teamDomain`,
+  `aud`), `R2_BUCKET`, `OPENS_DATASET` and `SHELL_HEADERS`. Code reads the hosts through `hosts.ts`.
+- **`tokens.ts`.** Only `parseRef` changed: `/open/<id>` on the domain or on an `mcp` alias. Token formats and keys
+  did not change; `apps/core/test/compat-fixtures.ts` holds tokens made by the code before the move.
+- **proto.** `imageProxyUrl(origin, mac, url)` builds `<origin>/img/<mac>/<b64>` (`IMAGE_PROXY_PREFIX`);
+  `parseImageProxyPath(path, legacy)` reads both shapes. `AgentOrigins` is `{content, shell}`: no images origin.
+  `ImageMap.o` is the content origin.
+- **`content.ts`.** `handleContentHost(request, env, ctx, legacyImages)` serves the content host and an `images`
+  alias. `IMAGE_URL_FORM` (`"u1"`) is part of HTML and CSS cache keys and ETags.
+- **`mcp.ts`.** `isMcpPath`, `handleMcpPath(request, env, ctx, host)` and `servesMcp(host)`. Large bodies take from
+  the hold budget; `McpDeps.holdWaitMs` shortens the wait in tests.
+- **`shell/page.ts`.** `serveShellPage` asks `ASSETS` for `/`; `serveAsset` serves one-segment paths; both set
+  `SHELL_HEADERS`.
+
+### 12.4 Rules after the move
+
+- `apps/shell` is browser code. It must not import Workers types or `contracts.ts` (section 0, "Typed stubs").
+- Only `shell/page.ts` asks `env.ASSETS`, and only the shell host reaches it.
+- Every content-host reply, errors included, carries a sandbox CSP and `nosniff`. A new content route must keep it;
+  `routing.test.ts` checks it for every route shape.
+- Frozen, as in section 7: `contracts.ts`, `do/schema.ts`, `tokens.ts`, `hosts.ts`, `index.ts`, `internal.ts`,
+  `env.ts`, `packages/proto/**`, the wrangler template, every `package.json`, `tsconfig*.json` and
+  `vitest.config.ts`.
