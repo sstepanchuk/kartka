@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Workers: no DOM; runtime types come from worker-configuration.d.ts. "node" only because the MCP SDK's
+    // .d.mts references Buffer (TS 7 no longer auto-includes @types/*).
+    "lib": ["es2026"],
+    "types": ["node"]
+  },
+  "include": ["src", "worker-configuration.d.ts"]
+}

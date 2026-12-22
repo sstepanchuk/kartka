@@ -1,0 +1,52 @@
+// kartka-core: MCP on the mcp host, agent content on the content host, the image proxy on the images host, and
+// both Durable Object classes.
+// Template: `pnpm configure` fills the double-brace placeholders from kartka.config.json and writes
+// wrangler.jsonc next to it (git-ignored).
+// Secrets (not in this file): K_LINK, K_CONTENT, K_VIEW, K_IMAGE (signs outside image URLs, ARCHITECTURE 4.9).
+// Local values go in .dev.vars (see .dev.vars.example); production values via `wrangler secret put`.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "{{workers.core}}",
+  "main": "src/index.ts",
+  // Newest date the bundled workerd (1.20261216.1) supports.
+  "compatibility_date": "2026-12-16",
+  // tsconfig lists "node" types (the MCP SDK's .d.mts needs Buffer). Without this flag, Buffer and node:*
+  // would typecheck and then throw at runtime; with it, types and runtime agree.
+  "compatibility_flags": ["nodejs_compat"],
+  // wrangler dev/deploy rebuild src/generated/*.gen.ts first, so a stale or missing runtime never ships. The flag
+  // makes the build refuse a wrangler.jsonc older than kartka.config.json: wrangler has already read this file.
+  // (Vitest does not run this hook; the package scripts run the same build before tests.)
+  "build": { "command": "node ../shell/scripts/build.ts --from-wrangler", "watch_dir": "../shell/src" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "{{hosts.mcp}}", "custom_domain": true },
+    { "pattern": "{{hosts.content}}", "custom_domain": true },
+    { "pattern": "{{hosts.images}}", "custom_domain": true }
+  ],
+  // Class names, tags and storage stay fixed whatever the config says: renaming them would lose stored data.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ARTIFACT", "class_name": "ArtifactDO" },
+      { "name": "SPACE", "class_name": "SpaceDO" }
+    ]
+  },
+  // Legacy migrations, not `exports`: the Vitest plugin is only documented to give SQLite storage this way,
+  // and `exports` blocks `wrangler versions upload`. The two are mutually exclusive.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArtifactDO", "SpaceDO"] }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "{{r2Bucket}}" }],
+  // Opens log (decision 21). Only ArtifactDO writes it; layout in src/contracts.ts (OPENS_LAYOUT).
+  "analytics_engine_datasets": [{ "binding": "OPENS", "dataset": "{{opensDataset}}" }],
+  // Reads the opens log for link_log without an API token. Remote-only (no local implementation): tests run
+  // with remoteBindings: false and inject a fake OpensReader instead.
+  "analytics": { "binding": "ANALYTICS_SQL", "remote": true },
+  // Typed by `wrangler types`; values come from .dev.vars locally and `wrangler secret put` in production.
+  "secrets": { "required": ["K_LINK", "K_CONTENT", "K_VIEW", "K_IMAGE"] },
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "{{access.teamDomain}}",
+    "ACCESS_AUD": "{{access.aud}}"
+  },
+  // Invocation logs record full request URLs, and content-host paths carry content tokens. console.* output is
+  // still kept.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

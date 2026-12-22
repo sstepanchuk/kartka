@@ -1,0 +1,37 @@
+{
+  "name": "@kartka/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./contracts": "./src/contracts.ts",
+    "./tokens": "./src/tokens.ts",
+    "./hosts": "./src/hosts.ts",
+    "./internal": "./src/internal.ts",
+    "./media": "./src/media/index.ts"
+  },
+  "scripts": {
+    "gen": "node ../shell/scripts/build.ts",
+    "types": "node ../../scripts/configure.ts && KARTKA_ALLOW_EXAMPLE=1 wrangler types --strict-vars=false",
+    "typecheck": "pnpm run gen && pnpm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "pnpm run gen && vitest run",
+    "dev": "node ../../scripts/configure.ts && KARTKA_ALLOW_EXAMPLE=1 wrangler dev --local --port 8787 --inspector-port 9230 --persist-to ../../.wrangler/state",
+    "dev:content": "node ../../scripts/dev-content.ts",
+    "dev:images": "node ../../scripts/dev-content.ts images"
+  },
+  "dependencies": {
+    "@kartka/proto": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

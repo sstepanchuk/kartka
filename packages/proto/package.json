@@ -1,0 +1,31 @@
+{
+  "name": "@kartka/proto",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Shared protocol types for kartka: ids, document model, WebSocket protocol, page<->shell bridge, page API (kartka.d.ts).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./ids": "./src/ids.ts",
+    "./data": "./src/data.ts",
+    "./ws": "./src/ws.ts",
+    "./bridge": "./src/bridge.ts",
+    "./guards": "./src/guards.ts",
+    "./query": "./src/query.ts",
+    "./page-api": "./src/page-api.ts",
+    "./html": "./src/html.ts",
+    "./viewer": "./src/viewer.ts",
+    "./images": "./src/images.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

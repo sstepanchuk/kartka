@@ -1,0 +1,362 @@
+// Capability tokens (ARCHITECTURE 4.2, 4.3, 4.4). Every token carries all the fields it signs, so a Worker checks
+// it without the DO; the DO then checks the `links` / `members` row.
+//
+// MAC = HMAC-SHA256(key, message) truncated to 16 bytes, base64url without padding (22 chars). Each message
+// starts with a one-letter kind tag, so a MAC minted for one kind never verifies as another under the same key:
+//
+//   kind     key        message                        token
+//   link     K_LINK     l|<artifactId>|<linkId>        <linkId>.<mac>
+//   owner    K_LINK     o|<artifactId>|<mid>|<exp>     o<mid>.<exp>.<mac>
+//   content  K_CONTENT  c|<artifactId>|<rev>|<exp>     <exp>.<mac>            (rev: the publish it reads, from the URL)
+//   view     K_VIEW     v|<artifactId>|<k>|<id>|<exp>  v<k><id>.<exp>.<mac>   (k: m = member, id = mid; l = link, id = linkId)
+//
+// A view session (4.7, 9.7) is what the chat viewer gets from the MCP tool `viewer_open`: 10 minutes, only to open
+// the socket and to upload. It never appears in a URL, so it is never a `ref` and never opens data.json.
+//
+// `exp` is unix seconds, canonical decimal. Tokens are told apart by field count and exact field shape, never by
+// a first letter alone: a linkId may itself start with "o". Each id is checked by its own guard (proto
+// ids.ts), so the id formats can change independently.
+
+import {
+  isArtifactId,
+  isLinkId,
+  isMemberId,
+  isRevision,
+  type ArtifactId,
+  type LinkId,
+  type MemberId,
+  type Revision,
+} from "@kartka/proto/ids";
+import { HOST } from "./hosts.ts";
+
+export { newArtifactId, newFileId, newLinkId, newMemberId } from "@kartka/proto/ids";
+
+/** Owner token lifetime (4.4). */
+export const OWNER_TTL_S = 12 * 60 * 60;
+/** Content token lifetime (4.3). */
+export const CONTENT_TTL_S = 24 * 60 * 60;
+/** View session lifetime (4.7): enough to open a socket; an open socket lives on without it. */
+export const VIEW_TTL_S = 10 * 60;
+
+export const MAC_BYTES = 16;
+/** base64url length of `MAC_BYTES` without padding. */
+export const MAC_LENGTH = 22;
+/** Rejects an empty or placeholder secret loudly instead of signing with it. */
+export const MIN_SECRET_LENGTH = 32;
+
+/** Largest `exp` accepted (unix seconds, year 5138). Any epoch-ms value of this century is larger. */
+export const EXP_MAX = 99_999_999_999;
+
+const MAC_RE = /^[A-Za-z0-9_-]{22}$/;
+// No leading zeros: the MAC covers the decimal text, so one exp must have exactly one spelling. At most 11
+// digits, matching EXP_MAX.
+const EXP_RE = /^[1-9][0-9]{0,10}$/;
+
+export type LinkClaims = { kind: "link"; linkId: LinkId };
+export type OwnerClaims = { kind: "owner"; mid: MemberId; exp: number };
+export type ContentClaims = { kind: "content"; rev: Revision; exp: number };
+/** A chat viewer's view session (4.7): who it was minted for. The DO checks that row like any link or member. */
+export type ViewClaims =
+  | { kind: "view"; subject: "link"; linkId: LinkId; exp: number }
+  | { kind: "view"; subject: "member"; mid: MemberId; exp: number };
+/** Who a view session is minted for (`viewer_open` takes it from the caller's access). */
+export type ViewSubject = { kind: "link"; linkId: LinkId } | { kind: "member"; mid: MemberId };
+
+/** Tokens that appear in URL paths: a person's link, an owner link, data.json, an MCP `ref` (4.2, 4.4). */
+export type PathClaims = LinkClaims | OwnerClaims;
+/** Tokens a WebSocket or a file upload may present (5.4, 9.5): path tokens and view sessions. */
+export type SocketClaims = PathClaims | ViewClaims;
+/** The keys `verifySocketToken` needs (both Workers hold them as secrets K_LINK and K_VIEW). */
+export type SocketKeys = { link: string; view: string };
+
+/** `exp` is unix seconds. The wire uses epoch ms (`WelcomeMessage.ctExp`, `CtMessage.exp`): send `exp * 1000`. */
+export type Minted = { token: string; exp: number };
+
+export function unixNow(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Primitives
+
+const encoder = new TextEncoder();
+// Keyed by the secret itself, so a rotated or wrong key never hits a stale entry. Lives for the isolate.
+const keyCache = new Map<string, Promise<CryptoKey>>();
+
+function importKey(secret: string): Promise<CryptoKey> {
+  let key = keyCache.get(secret);
+  if (!key) {
+    if (secret.length < MIN_SECRET_LENGTH) throw new Error("token secret is missing or too short");
+    key = crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+      "sign",
+    ]);
+    // Do not cache a failed import.
+    key.catch(() => keyCache.delete(secret));
+    keyCache.set(secret, key);
+  }
+  return key;
+}
+
+export function base64url(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+async function mac(secret: string, message: string): Promise<string> {
+  const key = await importKey(secret);
+  const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
+  return base64url(new Uint8Array(sig, 0, MAC_BYTES));
+}
+
+/** Equal-length strings compared without an early exit. Length is public (always `MAC_LENGTH` here). */
+export function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Recomputes the MAC text and compares strings: decoding the presented MAC instead would accept several
+// spellings, because the last base64url char carries 4 unused bits.
+async function macMatches(secret: string, message: string, presented: string): Promise<boolean> {
+  if (!MAC_RE.test(presented)) return false;
+  return timingSafeEqual(await mac(secret, message), presented);
+}
+
+function parseExp(text: string): number | null {
+  return EXP_RE.test(text) ? Number(text) : null;
+}
+
+// Mint-time guard: a caller passing Date.now() (ms) as `now` would mint a token no verifier accepts.
+function checkExp(exp: number): void {
+  if (!Number.isSafeInteger(exp) || exp <= 0) throw new Error("exp must be a positive integer (unix seconds)");
+  if (exp > EXP_MAX) throw new Error("exp is too large: pass unix seconds, not milliseconds");
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Link token (4.2): `<linkId>.<mac>`, no expiry in the token (the `links` row has it).
+
+export async function mintLinkToken(kLink: string, artifactId: ArtifactId, linkId: LinkId): Promise<string> {
+  return `${linkId}.${await mac(kLink, `l|${artifactId}|${linkId}`)}`;
+}
+
+export async function verifyLinkToken(kLink: string, artifactId: string, token: string): Promise<LinkClaims | null> {
+  const parts = token.split(".");
+  if (parts.length !== 2 || !isArtifactId(artifactId)) return null;
+  const [linkId, presented] = parts as [string, string];
+  if (!isLinkId(linkId)) return null;
+  if (!(await macMatches(kLink, `l|${artifactId}|${linkId}`, presented))) return null;
+  return { kind: "link", linkId };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Owner token (4.4): `o<mid>.<exp>.<mac>`, 12 hours.
+
+export async function mintOwnerToken(
+  kLink: string,
+  artifactId: ArtifactId,
+  mid: MemberId,
+  now: number = unixNow(),
+  ttl: number = OWNER_TTL_S,
+): Promise<Minted> {
+  const exp = now + ttl;
+  checkExp(exp);
+  return { token: `o${mid}.${exp}.${await mac(kLink, `o|${artifactId}|${mid}|${exp}`)}`, exp };
+}
+
+export async function verifyOwnerToken(
+  kLink: string,
+  artifactId: string,
+  token: string,
+  now: number = unixNow(),
+): Promise<OwnerClaims | null> {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !isArtifactId(artifactId)) return null;
+  const [head, expText, presented] = parts as [string, string, string];
+  if (head[0] !== "o") return null;
+  const mid = head.slice(1);
+  const exp = parseExp(expText);
+  if (!isMemberId(mid) || exp === null || exp <= now) return null;
+  if (!(await macMatches(kLink, `o|${artifactId}|${mid}|${expText}`, presented))) return null;
+  return { kind: "owner", mid, exp };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Content token (4.3): `<exp>.<mac>`, 24 hours, read-only access to one publish (rev) and to uploads on u.kartka.
+// The rev is signed but not carried: it is in the URL next to the token, so the token keeps two fields (shape
+// checks tell tokens apart by field count) and a token minted for one rev never opens another.
+
+export async function mintContentToken(
+  kContent: string,
+  artifactId: ArtifactId,
+  rev: Revision,
+  now: number = unixNow(),
+  ttl: number = CONTENT_TTL_S,
+): Promise<Minted> {
+  if (!isRevision(rev)) throw new Error("rev is not a revision");
+  const exp = now + ttl;
+  checkExp(exp);
+  return { token: `${exp}.${await mac(kContent, `c|${artifactId}|${rev}|${exp}`)}`, exp };
+}
+
+export async function verifyContentToken(
+  kContent: string,
+  artifactId: string,
+  rev: string,
+  token: string,
+  now: number = unixNow(),
+): Promise<ContentClaims | null> {
+  const parts = token.split(".");
+  if (parts.length !== 2 || !isArtifactId(artifactId) || !isRevision(rev)) return null;
+  const [expText, presented] = parts as [string, string];
+  const exp = parseExp(expText);
+  if (exp === null || exp <= now) return null;
+  if (!(await macMatches(kContent, `c|${artifactId}|${rev}|${expText}`, presented))) return null;
+  return { kind: "content", rev, exp };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// View session (4.7, 9.7): `vm<mid>.<exp>.<mac>` or `vl<linkId>.<exp>.<mac>`, 10 minutes, its own key K_VIEW.
+
+export async function mintViewToken(
+  kView: string,
+  artifactId: ArtifactId,
+  subject: ViewSubject,
+  now: number = unixNow(),
+  ttl: number = VIEW_TTL_S,
+): Promise<Minted> {
+  const [k, id] = subject.kind === "member" ? ["m", subject.mid] : ["l", subject.linkId];
+  const ok = subject.kind === "member" ? isMemberId(id) : isLinkId(id);
+  if (!ok) throw new Error("view subject id is malformed");
+  const exp = now + ttl;
+  checkExp(exp);
+  return { token: `v${k}${id}.${exp}.${await mac(kView, `v|${artifactId}|${k}|${id}|${exp}`)}`, exp };
+}
+
+export async function verifyViewToken(
+  kView: string,
+  artifactId: string,
+  token: string,
+  now: number = unixNow(),
+): Promise<ViewClaims | null> {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !isArtifactId(artifactId)) return null;
+  const [head, expText, presented] = parts as [string, string, string];
+  const exp = parseExp(expText);
+  if (exp === null || exp <= now || head[0] !== "v") return null;
+  const k = head[1];
+  const id = head.slice(2);
+  let claims: ViewClaims;
+  if (k === "m" && isMemberId(id)) claims = { kind: "view", subject: "member", mid: id, exp };
+  else if (k === "l" && isLinkId(id)) claims = { kind: "view", subject: "link", linkId: id, exp };
+  else return null;
+  if (!(await macMatches(kView, `v|${artifactId}|${k}|${id}|${expText}`, presented))) return null;
+  return claims;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Which token is which, and the checks each surface uses.
+
+export type TokenShape = "link" | "owner" | "content" | "view";
+
+/** Which kind a token looks like, from field count and field shape only (no MAC check). */
+export function tokenShape(token: string): TokenShape | null {
+  const parts = token.split(".");
+  const head = parts[0] ?? "";
+  if (parts.length === 2) {
+    if (isLinkId(head) && MAC_RE.test(parts[1] ?? "")) return "link";
+    if (EXP_RE.test(head) && MAC_RE.test(parts[1] ?? "")) return "content";
+    return null;
+  }
+  if (parts.length !== 3 || !EXP_RE.test(parts[1] ?? "") || !MAC_RE.test(parts[2] ?? "")) return null;
+  if (head[0] === "o" && isMemberId(head.slice(1))) return "owner";
+  if (head.startsWith("vm") && isMemberId(head.slice(2))) return "view";
+  if (head.startsWith("vl") && isLinkId(head.slice(2))) return "view";
+  return null;
+}
+
+/**
+ * Whether a token shape may stand in an address: a link or owner token, the same two that `verifyPathToken` takes.
+ * The link shell and `parseRef` use it, so a content token or a view session never turns into an address (4.7).
+ */
+export function isPathTokenShape(shape: TokenShape | null): shape is "link" | "owner" {
+  return shape === "link" || shape === "owner";
+}
+
+/**
+ * Checks a token from a URL path: data.json and an MCP `ref` (link or owner). Content tokens and view sessions are
+ * never accepted here (`isPathTokenShape`).
+ */
+export async function verifyPathToken(
+  kLink: string,
+  artifactId: string,
+  token: string,
+  now: number = unixNow(),
+): Promise<PathClaims | null> {
+  switch (tokenShape(token)) {
+    case "link":
+      return verifyLinkToken(kLink, artifactId, token);
+    case "owner":
+      return verifyOwnerToken(kLink, artifactId, token, now);
+    default:
+      return null;
+  }
+}
+
+/** Checks a token offered on `/ws/<id>` or `/api/<id>/files`: link, owner or view session. Never a content token. */
+export async function verifySocketToken(
+  keys: SocketKeys,
+  artifactId: string,
+  token: string,
+  now: number = unixNow(),
+): Promise<SocketClaims | null> {
+  if (tokenShape(token) === "view") return verifyViewToken(keys.view, artifactId, token, now);
+  return verifyPathToken(keys.link, artifactId, token, now);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// References (7: `ref` takes an artifact id or any of its URLs). Syntax only: tokens are not verified here.
+
+export type Ref =
+  /** A bare artifact id. */
+  | { kind: "id"; id: ArtifactId }
+  /** `https://<shell host>/<id>/<token>/` with a link- or owner-shaped token. */
+  | { kind: "link"; id: ArtifactId; token: string; tokenKind: "link" | "owner" }
+  /** `https://<mcp host>/open/<id>`. */
+  | { kind: "open"; id: ArtifactId };
+
+export function parseRef(input: string): Ref | null {
+  const text = input.trim();
+  if (isArtifactId(text)) return { kind: "id", id: text };
+
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+
+  const segs = url.pathname.split("/").slice(1);
+  // One trailing slash is allowed; empty segments elsewhere are not.
+  if (segs.length > 1 && segs.at(-1) === "") segs.pop();
+  if (segs.some((s) => s === "")) return null;
+
+  if (url.hostname === HOST.shell) {
+    // `/<id>/<token>` or `/<id>/<token>/data.json`
+    if (segs.length === 3 && segs[2] !== "data.json") return null;
+    if (segs.length !== 2 && segs.length !== 3) return null;
+    const [id, token] = segs as [string, string];
+    const shape = tokenShape(token);
+    if (!isArtifactId(id) || !isPathTokenShape(shape)) return null;
+    return { kind: "link", id, token, tokenKind: shape };
+  }
+
+  if (url.hostname === HOST.mcp) {
+    if (segs.length === 2 && segs[0] === "open" && isArtifactId(segs[1])) return { kind: "open", id: segs[1] };
+    return null;
+  }
+
+  return null;
+}

@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.client.json",
+  "compilerOptions": {
+    // Browser code under happy-dom. No Workers types here, so shell/rt code cannot reach for them.
+    "types": []
+  },
+  "include": ["./**/*.ts", "../../src/shell.ts", "../../src/rt.ts", "../../src/paths.ts"]
+}

@@ -1,0 +1,8 @@
+# Shell profile (ARCHITECTURE 10.1). Applies to static assets only; the Worker sets its own headers.
+# Each header must stay on one line.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://{{hosts.shell}}; frame-src https://{{hosts.content}}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: none
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

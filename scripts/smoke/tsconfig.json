@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // A Node script run with Node's built-in type stripping. @types/node is installed only under the apps.
+    "lib": ["es2026"],
+    "types": ["node"],
+    "typeRoots": ["../../apps/shell/node_modules/@types", "../../apps/core/node_modules/@types"]
+  },
+  "include": ["smoke.ts"]
+}

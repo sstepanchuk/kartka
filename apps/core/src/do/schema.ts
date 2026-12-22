@@ -1,0 +1,132 @@
+// SQLite schema of both Durable Objects (ARCHITECTURE 5.2, 5.3) and a tiny migration runner.
+// Rules: WITHOUT ROWID and no secondary indexes, so one document change writes one row (5.2). All times are
+// epoch milliseconds. Migrations only append: never edit a shipped entry, add a new one.
+
+/** Bootstrap table of both DOs. Holds `schema_version` before any migration runs. */
+const META_DDL = "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID";
+
+/**
+ * Keys of the Artifact DO `meta` table. Values are TEXT; numbers are stored as decimal text, `manifest` as
+ * JSON (`Manifest` in ../contracts.ts). Absent keys mean "not set" (e.g. no `trashed_at` = not in the trash).
+ */
+export const ARTIFACT_META = {
+  schemaVersion: "schema_version",
+  id: "id",
+  title: "title",
+  /** Author's email (lowercase). */
+  author: "author",
+  version: "version",
+  rev: "rev",
+  manifest: "manifest",
+  createdAt: "created_at",
+  updatedAt: "updated_at",
+  trashedAt: "trashed_at",
+  /** Last tombstone purge (5.1). Written only by the purge, inside a write transaction. */
+  purgedAt: "purged_at",
+  /**
+   * Highest `seq` the purge has removed. The in-memory seq restarts at max(MAX(docs.seq), seq_floor), so it
+   * never goes backwards when the newest change was a purged tombstone. A client whose `since` is below it
+   * may have missed a delete and gets `reset`.
+   */
+  seqFloor: "seq_floor",
+  /** Page-write rows counted today (ROWS_PER_DAY_MAX): JSON `{"d": UTC day number, "n": rows}`. */
+  pageRows: "page_rows",
+  /**
+   * Agent-uploaded files committed today (9.3): JSON `{"d": UTC day number, "n": files, "b": bytes}`. They have no
+   * `files` row, so this one row carries them into the day's upload ceiling (10.2 item 8).
+   */
+  agentUploads: "agent_uploads",
+  /** Set when the trash alarm starts deleting: from then on restore is refused even if the alarm fails midway. */
+  purging: "purging",
+  /**
+   * Set by the trash alarm after it wiped everything; the only row such a DO keeps. Its presence stops the
+   * migration from re-creating tables, so a dead link costs reads, never writes.
+   */
+  gone: "gone",
+} as const;
+
+export type ArtifactMetaKey = (typeof ARTIFACT_META)[keyof typeof ARTIFACT_META];
+
+/** Artifact DO migrations; index i moves the schema from version i to i + 1. */
+export const ARTIFACT_MIGRATIONS: readonly string[] = [
+  // v1: ARCHITECTURE 5.2. In `docs`, `data` is last so scans of seq/deleted (MAX(seq), change feeds) do not walk
+  // large bodies' overflow pages, and `w` holds the write marks (`<client>:<n>`; pages and agents) of the row's last
+  // WRITE_CLIENTS_KEPT writing clients for replay detection (contracts.ts "Store").
+  `
+CREATE TABLE IF NOT EXISTS links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,
+                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,
+                                    added_at INT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,
+                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID;
+`,
+];
+
+/** Space DO migrations. `meta` is not in ARCHITECTURE 5.3; it exists only to hold `schema_version`. */
+export const SPACE_MIGRATIONS: readonly string[] = [
+  `
+CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,
+                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID;
+`,
+  // v2 (9.8): the owner's staged agent uploads. id = base64url of the first 16 bytes of token_hash; size and sha256
+  // are declared (original bytes), stored_* describe the cleaned object in R2.
+  `
+CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,
+                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,
+                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,
+                                    token_exp INT NOT NULL, created_at INT NOT NULL) WITHOUT ROWID;
+`,
+  // v3 (9.8): the lease a publish takes on the uploads it claimed, so two publishes never both use one.
+  `
+ALTER TABLE uploads ADD COLUMN claim_nonce TEXT;
+ALTER TABLE uploads ADD COLUMN claim_exp INT;
+`,
+];
+
+/** Every user table of each DO after all migrations, sorted (tests compare against sqlite_master). */
+export const ARTIFACT_TABLES = ["docs", "files", "links", "members", "meta"] as const;
+export const SPACE_TABLES = ["artifacts", "meta", "uploads"] as const;
+
+/** Leaves only `meta` with the `gone` marker (call after deleteAll()). */
+export function markGone(storage: MigratableStorage, now: number): void {
+  storage.sql.exec(META_DDL);
+  storage.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO NOTHING", ARTIFACT_META.gone, String(now));
+}
+
+/** True when the trash alarm purged this DO. Reads only; a fresh DO has no `meta` table yet. */
+export function isGone(storage: MigratableStorage): boolean {
+  const sql = storage.sql;
+  const t = sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").toArray();
+  if (t.length === 0) return false;
+  return sql.exec("SELECT 1 FROM meta WHERE k = ?", ARTIFACT_META.gone).toArray().length > 0;
+}
+
+/** The storage surface the runner needs; a DurableObjectStorage satisfies it. */
+export type MigratableStorage = Pick<DurableObjectStorage, "sql" | "transactionSync">;
+
+/**
+ * Brings the schema up to `migrations.length` and returns that version. Call it from the DO constructor inside
+ * `blockConcurrencyWhile`. Up to date costs one indexed read and no writes; pending migrations and the new
+ * version are written in one transaction, so a crash leaves the old version intact. Throws if the stored
+ * version is newer than this code (a rollback across a migration), rather than running on an unknown schema.
+ */
+export function migrate(storage: MigratableStorage, migrations: readonly string[]): number {
+  const sql = storage.sql;
+  sql.exec(META_DDL);
+  const row = sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'schema_version'").toArray()[0];
+  const from = row === undefined ? 0 : Number(row.v);
+  if (!Number.isSafeInteger(from) || from < 0) throw new Error(`bad schema_version ${row?.v ?? ""}`);
+  if (from > migrations.length) {
+    throw new Error(`schema_version ${from} is newer than this code (${migrations.length})`);
+  }
+  if (from === migrations.length) return from;
+  storage.transactionSync(() => {
+    for (let i = from; i < migrations.length; i++) sql.exec(migrations[i] ?? "");
+    sql.exec(
+      "INSERT INTO meta (k, v) VALUES ('schema_version', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
+      String(migrations.length),
+    );
+  });
+  return migrations.length;
+}

@@ -1,0 +1,16 @@
+{
+  "workers": { "core": "kartka-core", "shell": "kartka-shell" },
+  "zone": "example.com",
+  "hosts": {
+    "shell": "kartka.example.com",
+    "mcp": "mcp.kartka.example.com",
+    "content": "u.kartka.example.com",
+    "images": "img.kartka.example.com"
+  },
+  "access": {
+    "teamDomain": "example-team.cloudflareaccess.com",
+    "aud": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "r2Bucket": "kartka",
+  "opensDataset": "kartka_opens"
+}

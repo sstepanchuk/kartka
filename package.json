@@ -1,0 +1,24 @@
+{
+  "name": "kartka",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "configure": "node scripts/configure.ts",
+    "build": "pnpm --filter @kartka/shell run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r --workspace-concurrency=1 run test",
+    "dev:core": "pnpm --filter @kartka/core run dev",
+    "dev:content": "pnpm --filter @kartka/core run dev:content",
+    "dev:images": "pnpm --filter @kartka/core run dev:images",
+    "dev:shell": "pnpm --filter @kartka/shell run dev",
+    "types": "pnpm -r run types"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

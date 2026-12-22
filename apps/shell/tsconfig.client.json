@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Browser code: shell.js and rt.js.
+    "lib": ["es2026", "dom"]
+  },
+  "include": ["src/shell.ts", "src/rt.ts", "src/paths.ts", "src/viewer.ts"]
+}

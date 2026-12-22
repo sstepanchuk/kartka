@@ -1,0 +1,28 @@
+{
+  "name": "@kartka/shell",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "types": "node ../../scripts/configure.ts && KARTKA_ALLOW_EXAMPLE=1 wrangler types --strict-vars=false",
+    "typecheck": "node scripts/build.ts && pnpm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.client.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/worker/tsconfig.json && tsc --noEmit -p test/dom/tsconfig.json",
+    "test": "node scripts/build.ts && vitest run",
+    "dev": "node ../../scripts/configure.ts && KARTKA_ALLOW_EXAMPLE=1 wrangler dev --local --port 8788 --inspector-port 9231 --persist-to ../../.wrangler/state"
+  },
+  "dependencies": {
+    "@kartka/core": "workspace:*",
+    "@kartka/proto": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

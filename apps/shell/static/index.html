@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>kartka</title>
+<!-- Absolute paths: the SPA fallback serves this file at /<id>/<token>/. No inline script or style (CSP).
+     Local dev only: <meta name="kartka-content-origin" content="http://localhost:8788"> points the frame at a local
+     u.kartka (also allow that origin in frame-src). -->
+<link rel="stylesheet" href="/shell.css">
+<script type="module" src="/shell.js"></script>
+</head>
+<body>
+<p id="status" class="status" role="status" aria-live="polite">Loading…</p>
+<main id="stage" class="stage"></main>
+<p class="agents">For agents: add data.json to this address to get the data as JSON</p>
+</body>
+</html>

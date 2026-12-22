@@ -1,0 +1,54 @@
+/* The chat viewer's chrome (ARCHITECTURE 9.7). Host variables (styles.variables) theme it, each with a fallback;
+   the page in the frame is not themed. Nothing scrolls in the card: the page's own viewport is locked (ui.scroll). */
+:root { color-scheme: light dark; }
+html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+/* Longhands: one bad host value then costs only its own property, not the whole font. */
+body {
+  font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: var(--font-text-sm-size, 14px);
+  line-height: var(--font-text-sm-line-height, 1.4);
+  color: var(--color-text-primary, CanvasText);
+}
+[hidden] { display: none !important; }
+
+.card { position: relative; overflow: hidden; }
+.stage { display: block; }
+/* No background of its own: a page that sets none looks as it does by link. */
+.frame { display: block; width: 100%; border: 0; }
+
+/* Loading line and fallback card lie over the stage; the card's height decides what shows. */
+.line, .fallback {
+  position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box;
+  background: var(--color-background-primary, Canvas);
+}
+.line {
+  height: 48px; display: flex; align-items: center; padding: 0 12px;
+  color: var(--color-text-secondary, GrayText);
+}
+.fallback {
+  min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+}
+.fallback .text { flex: 1 1 auto; min-width: 0; }
+.title, .reason { margin: 0; overflow-wrap: anywhere; }
+.title { font-weight: var(--font-weight-semibold, 600); }
+.reason { color: var(--color-text-secondary, GrayText); }
+
+/* The bottom of a clipped page: a fade to the host background that takes no taps, and a visible button. */
+.fade {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 64px; box-sizing: border-box;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--color-background-primary, Canvas));
+}
+button {
+  font: inherit; cursor: pointer; padding: 6px 14px; flex: 0 0 auto;
+  color: var(--color-text-primary, CanvasText);
+  background: var(--color-background-secondary, Canvas);
+  border: 1px solid var(--color-border-primary, GrayText);
+  border-radius: var(--border-radius-full, 999px);
+}
+.fade button { pointer-events: auto; }
+button:focus-visible { outline: 2px solid var(--color-ring-primary, Highlight); outline-offset: 2px; }
+
+/* Fullscreen: the frame fills the view and the page scrolls itself. */
+html.full, html.full body, html.full .card, html.full .stage, html.full .frame { height: 100%; }

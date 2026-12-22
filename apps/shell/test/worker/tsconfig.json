@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // Tests only: the plugin's types, and node for its .d.mts. Worker code stays checked without node by
+    // ../../tsconfig.json.
+    "types": ["@cloudflare/vitest-plugin/types", "node"]
+  },
+  "include": ["./**/*.ts", "../../src/worker.ts", "../../src/paths.ts", "../../worker-configuration.d.ts"]
+}
