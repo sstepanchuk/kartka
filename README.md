@@ -1,51 +1,57 @@
 # kartka
 
+**Live, shared web pages that AI agents publish over MCP, on your own Cloudflare account.**
+
+An agent writes a small HTML app: a checklist, a form, a shopping list, a dashboard. It publishes the app with one
+MCP call and gets a link. People open the link in any browser, with no account, and work in the page together:
+every change shows at once on every open copy. Later the agent reads the data back over MCP.
+
+*Kartka* (картка) is Ukrainian for "card".
+
 > [!WARNING]
-> **This project was written by an AI agent.** Claude Code (Anthropic) wrote nearly all of the code, the tests and
+> **Written by an AI agent, and not audited.** Claude Code (Anthropic) wrote nearly all of the code, the tests and
 > the docs. The maintainer set the requirements, made the design decisions and approved each production step, but
-> did not review every line. Treat it as unaudited software:
+> did not review every line.
 >
-> - Read the code before you deploy it, above all the security parts: tokens, Access checks, the upload path, the
->   media cleaner and the image proxy.
-> - Rehearse migrations and deploys on a scratch Cloudflare account first, and keep your own backups.
-> - Do not trust the docs and comments just because they sound sure: check what matters against the code and the
->   Cloudflare documentation.
+> - Read the code before you deploy it. Start with the security parts: tokens, Access checks, uploads, the media
+>   cleaner and the image proxy.
+> - Rehearse deploys and migrations on a scratch Cloudflare account first, and keep your own backups.
+> - Do not trust a doc or a comment because it sounds sure. Check what matters against the code and the Cloudflare
+>   documentation.
 >
-> It comes with no warranty (see LICENSE). Bug reports and fixes are welcome.
+> There is no warranty (see [LICENSE](LICENSE)).
 
-kartka is a self-hosted analog of Claude artifacts on Cloudflare. AI agents publish live, shared HTML pages over
-MCP. People open a page by a link, enter data and upload photos, and every open copy of the page updates live. The
-agent reads the data back over MCP or as JSON.
+## Contents
 
-It runs on Cloudflare Workers, Durable Objects and R2, in your own Cloudflare account and on your own domain.
+- [Why kartka](#why-kartka)
+- [How it works](#how-it-works)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Deploy to Cloudflare](#deploy-to-cloudflare)
+- [Connect an agent](#connect-an-agent)
+- [Writing pages](#writing-pages)
+- [MCP tools](#mcp-tools)
+- [Limits](#limits)
+- [Security model](#security-model)
+- [Costs](#costs)
+- [Status](#status)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Licence](#licence)
 
-## Features
+## Why kartka
 
-- **Publish over MCP.** An agent (Claude Code, claude.ai, the Claude apps or any MCP client) publishes `index.html`
-  plus optional files. No build step. Live-checked so far: Claude Duet on Android; other clients, Gemini CLI too,
-  are still to check (docs/DEV.md 6).
-- **Links for people.** A personal link per person, at the level `view` or `data`, with its own expiry and
-  revocation. Nobody needs an account to open a link.
-- **Zero Trust for owners.** Owners sign in through Cloudflare Access (Managed OAuth). Each owner has a space, and an
-  author can add other owners as editors by email.
-- **Live sync.** Each artifact is one Durable Object with SQLite and hibernating WebSockets. A change shows at once
-  in every open tab.
-- **Page API.** A small runtime in every page gives a document database (`db`), file uploads (`files`), a key-value
-  store and per-device memory. Pages written for `window.claude.use` also work.
-- **Chat cards.** In Claude, a published page shows as a live card (MCP Apps), with the same data and socket as a
-  link.
-- **Agents read the data back.** MCP tools read and write the data, and each link also serves `data.json`.
-- **Agent uploads.** For photos and videos too big for MCP, `kartka_upload` gives the agent a one-time URL on the
-  shell host. The agent sends the file there with `curl` from its sandbox and then publishes it by path. Originals
-  are kept as sent; nothing is compressed.
-- **No location data.** The server removes location and camera metadata from every photo and video, from agents
-  and from people, and keeps only the orientation. HEIC is refused with a hint to convert it to JPEG.
-- **Images from other sites.** A page may show an image from another https site when its full URL is written in the
-  page's code. The image loads through a signed image proxy on its own host, so the page never talks to that site.
-- **Sandboxed content.** Agent HTML runs in a sandboxed iframe on a separate host. It never sees the link token.
-- **Opens log.** Every open of a link goes to Workers Analytics Engine.
+Chat assistants can already draw an interactive page next to the conversation. kartka takes that idea out of the
+chat:
 
-## Architecture at a glance
+- **Any MCP client can publish.** Claude, Claude Code or another MCP client publishes the page.
+- **People open it by a link.** They need no account and no app.
+- **The data is shared and live.** Several people fill in one page at the same time.
+- **Agents read the data back.** The agent can act on what people entered.
+- **Everything runs in your Cloudflare account,** on your domain, under your Zero Trust policy.
+
+## How it works
 
 ```
   Agents (MCP + OAuth via Access)                      People (link with a token)
@@ -64,71 +70,117 @@ It runs on Cloudflare Workers, Durable Objects and R2, in your own Cloudflare ac
             img.kartka.example.com ──┘  image proxy for images from other sites (signed URLs)
 ```
 
-- **Four hosts.** The MCP host is for agents and owners, behind Access. The shell host is for people with a link,
-  and takes agent uploads. The content host serves untrusted agent HTML and files. The images host is the image
-  proxy.
-- **Two Workers.** `kartka-core` holds the MCP server, the two Durable Object classes, the content host and the image
-  proxy.
-  `kartka-shell` serves the static shell, the WebSocket, uploads and `data.json`, and reaches the Durable Objects
-  through a binding.
-- **TypeScript 7.1 everywhere**, strict. The repository is a pnpm workspace:
+**Hosts.** kartka uses four hosts, each for one purpose:
 
-  | Path | What it is |
-  |---|---|
-  | `apps/core` | the `kartka-core` Worker |
-  | `apps/shell` | the `kartka-shell` Worker, the browser shell, the page runtime `rt.js` and the chat viewer |
-  | `packages/proto` | shared types: WebSocket messages, bridge, MCP tools, the `kartka.d.ts` contract |
-  | `scripts` | the deployment config writer and a post-deploy smoke test |
-  | `docs` | the design and how to run it |
+| Host | Who uses it | What it serves |
+|---|---|---|
+| `mcp.` | agents and owners | the MCP server, behind Cloudflare Access |
+| shell | people with a link | the page shell, the WebSocket, uploads and `data.json` |
+| `u.` | the browser only | untrusted agent HTML and files, in a sandboxed frame |
+| `img.` | the browser only | images from other sites, through a signed proxy |
 
-## Requirements
+**Workers.** There are two:
+- **`kartka-core`** holds the MCP server, the two Durable Object classes, the content host and the image proxy.
+- **`kartka-shell`** serves the static shell, the WebSocket, uploads and `data.json`. It reaches the Durable
+  Objects through a binding.
 
-- A Cloudflare account with a zone (domain) for the four hosts. The project runs on Workers Paid, and its costs are
-  kept close to the Free plan limits.
+**Storage.**
+- Each artifact is one Durable Object with SQLite: its versions, data, links and members. It syncs every open tab
+  over hibernating WebSockets.
+- Each owner has one Space Durable Object that lists their artifacts.
+- Files live in R2.
+- Link opens go to Workers Analytics Engine.
+
+## Features
+
+**For agents**
+- **Publish over MCP.** Publish `index.html` plus up to 99 other files. There is no build step.
+- **Edit in place.** `kartka_edit` replaces text fragments or files and makes one new version. A stale
+  `base_version` fails with a conflict, so two agents cannot overwrite each other by accident.
+- **Read the data back.** Read data over MCP, or as JSON from any link's `data.json`.
+- **Big files out of band.** `kartka_upload` gives a one-time URL. The agent sends a photo or video there with `curl`
+  from its sandbox, then publishes it by path.
+- **Chat cards.** In Claude, a published page shows as a live card in the conversation (MCP Apps), with the same
+  data as the link.
+
+**For people**
+- **Personal links.** Each person gets their own link at the level `view` or `data`, with an optional expiry. The
+  owner can revoke a link at any time and see who opened it and when.
+- **Live sync.** A change shows at once in every open tab, on every device.
+- **Photo uploads from the page.** The browser makes photos smaller (WebP, at most 2048 px) before it sends them.
+
+**For owners**
+- **Zero Trust sign-in.** Owners sign in through Cloudflare Access (Managed OAuth with dynamic client registration).
+  No passwords are stored in kartka.
+- **Spaces and shared editing.** Each owner has a space. An author can add other owners as editors by email.
+- **Trash.** A deleted artifact stays in the trash for 30 days and can be restored.
+
+**Privacy**
+- **No location in media.** The server removes GPS and camera metadata from every photo and video before it is stored.
+  It keeps the orientation and does not recompress the file. It refuses HEIC, with a hint to convert the file to JPEG.
+- **No third-party requests from pages.** An image from another site loads through kartka's own signed proxy. The
+  page never talks to that site.
+- **A secret scan.** Publishing refuses files that look like they hold API keys or other secrets.
+
+## Quick start
+
+To try the code locally, you need Node 24 or newer and pnpm 12.25.1. You do not need a Cloudflare login:
+
+```sh
+git clone https://github.com/sstepanchuk/kartka.git
+cd kartka
+pnpm install
+pnpm -r typecheck
+pnpm -r test
+```
+
+Without a local config, the tests use `kartka.config.example.json`. To run it for real, deploy it (below).
+
+## Deploy to Cloudflare
+
+**You need:**
+- A Cloudflare account with a zone (domain) for the four hosts.
+- Workers Paid. The design keeps usage close to the Free plan limits, see [Costs](#costs).
 - R2 and Workers Analytics Engine in that account.
-- Cloudflare Zero Trust with Access, for the owners' sign-in (a self-hosted Access application with Managed OAuth).
-- Node 24 or newer and pnpm 12.25.1.
+- Cloudflare Zero Trust with Access, for the owners' sign-in.
 
-## Setup and deploy
+The steps below are short. [docs/DEV.md](docs/DEV.md), sections 4 and 5, explains each one and why.
 
-The full steps, with the reasons behind them, are in [docs/DEV.md](docs/DEV.md), sections 4 and 5.
-
-1. **Install and test.**
-
-   ```sh
-   pnpm install
-   pnpm -r typecheck
-   pnpm -r test
-   ```
-
-   Tests need no Cloudflare login. Without a local config they use `kartka.config.example.json`.
-
-2. **Write the deployment config.** Every value of one deployment lives in `kartka.config.json`, which git ignores.
+1. **Write the deployment config.** Every value of one deployment lives in `kartka.config.json`, which git ignores:
 
    ```sh
    cp kartka.config.example.json kartka.config.json
    ```
 
-   Set the Worker names, your zone, the four hosts (`hosts.shell`, `hosts.mcp`, `hosts.content`, `hosts.images`),
-   the R2 bucket and the opens dataset. Then run `pnpm configure`. It writes both `wrangler.jsonc` files, the
-   shell's `_headers` and a generated TypeScript module. `pnpm build` runs it too. `wrangler deploy` refuses to run
-   on the example values, so a missing `kartka.config.json` cannot reach your account.
+   - Set these values:
+     - the Worker names;
+     - your zone;
+     - the four hosts (`hosts.shell`, `hosts.mcp`, `hosts.content`, `hosts.images`);
+     - the R2 bucket;
+     - the opens dataset.
+   - Then run `pnpm configure`. It writes both `wrangler.jsonc` files, the shell's `_headers` and a generated
+     TypeScript module.
+   - `pnpm build` runs `pnpm configure` too. `wrangler deploy` refuses the example values, so a missing
+     `kartka.config.json` cannot reach your account.
 
-3. **Create the R2 bucket** once, with a rule that deletes agent uploads that were never published after a day:
+2. **Create the R2 bucket** once. Add a rule that deletes agent uploads that were never published after one day:
 
    ```sh
    pnpm --filter @kartka/core exec wrangler r2 bucket create <r2Bucket>
    pnpm --filter @kartka/core exec wrangler r2 bucket lifecycle add <r2Bucket> expire-staged-uploads up/ --expire-days 1
    ```
 
-4. **Create the Access application.** Make a self-hosted application for `hosts.mcp` with Managed OAuth (DCR) and
-   a policy that lists the owners' emails. Allow the claude.ai, localhost and loopback callbacks. Put its AUD tag
-   in `access.aud` and its team domain in `access.teamDomain`, then run `pnpm configure` again.
+3. **Create the Access application.**
+   - Make a self-hosted application for `hosts.mcp`, with Managed OAuth (DCR) and a policy that lists the owners'
+     emails.
+   - Allow the claude.ai, localhost and loopback callbacks.
+   - Put its AUD tag in `access.aud` and its team domain in `access.teamDomain`.
+   - Run `pnpm configure` again.
 
-5. **Set the secrets.** Both Workers need `K_LINK`, `K_CONTENT` and `K_VIEW`, with the **same values** in both.
-   Each must be at least 32 characters.
-
-   `kartka-core` also needs `K_IMAGE`, the key that signs image proxy URLs; only `kartka-core` has it.
+4. **Set the secrets.**
+   - Both Workers need `K_LINK`, `K_CONTENT` and `K_VIEW`, with the **same values** in both. Each must be at least
+     32 characters long.
+   - Only `kartka-core` needs `K_IMAGE`, the key that signs image proxy URLs.
 
    ```sh
    openssl rand -base64 32                                          # once per key
@@ -136,11 +188,11 @@ The full steps, with the reasons behind them, are in [docs/DEV.md](docs/DEV.md),
    pnpm --filter @kartka/shell exec wrangler secret put K_LINK      # K_LINK, K_CONTENT and K_VIEW, the same values
    ```
 
-   If the first deploy refuses because `secrets.required` lists secrets that the Worker lacks, deploy with
-   `wrangler deploy --secrets-file <file>` instead (a local JSON file; never commit it).
+   The first deploy can refuse because `secrets.required` lists secrets that the Worker does not have yet. If it
+   does, deploy with `wrangler deploy --secrets-file <file>`. The file is a local JSON file: never commit it.
 
-6. **Build and deploy, core first.** `kartka-shell` binds the Durable Object classes of `kartka-core`, so those
-   must exist first.
+5. **Build and deploy, core first.** `kartka-shell` binds the Durable Object classes of `kartka-core`, so those
+   classes must exist first.
 
    ```sh
    pnpm build
@@ -148,29 +200,44 @@ The full steps, with the reasons behind them, are in [docs/DEV.md](docs/DEV.md),
    pnpm --filter @kartka/shell exec wrangler deploy
    ```
 
-   Cloudflare creates the custom domains and their certificates. Certificates for the second-level hosts can take
-   a few minutes.
+   Cloudflare creates the custom domains and their certificates. The certificates for the second-level hosts can
+   take a few minutes.
 
-7. **Smoke test.** `node scripts/smoke/smoke.ts` uploads a photo as an agent would, publishes a test artifact and
-   checks MCP, a link, two sockets, the content host, the image proxy, `data.json`, an upload and revocation, then
-   moves the artifact to the trash. It needs an Access application token; its usage is in the file header. The
-   check that loads an outside image is soft: if that site is down, it is reported but does not fail the run.
+6. **Run the smoke test.**
+   - `node scripts/smoke/smoke.ts` checks a live deployment from end to end:
+     - it uploads a photo as an agent would;
+     - it publishes a test artifact;
+     - it checks MCP, a link, two sockets, the content host, the image proxy, `data.json`, an upload and
+       revocation;
+     - it moves the test artifact to the trash.
+   - It needs an Access application token. The file header tells how to get one.
 
-8. **Connect the MCP server.** The URL is `https://<hosts.mcp>/mcp`, for example
-   `https://mcp.kartka.example.com/mcp`.
-   - claude.ai and the Claude apps: add a custom connector with this URL. Sign-in goes through Access (OAuth with
-     automatic client registration).
-   - Claude Code: `claude mcp add --transport http kartka https://mcp.kartka.example.com/mcp`.
+To move a running deployment to new Worker names, a new bucket or new hosts without data loss, follow
+[docs/DEV.md](docs/DEV.md), section 5. Rollback across that move is not possible.
 
-   Ask the agent to call the `guide` tool before it writes its first page.
+## Connect an agent
 
-   For agent uploads from a cloud sandbox (Claude Duet, for example), add the shell host (`hosts.shell`) to the
-   allowed domains in the Claude or Duet settings once. Without it, the agent's `curl` fails with a proxy 403 or
-   "connection refused", and the guide tells the agent to ask for this.
+The MCP URL is `https://<hosts.mcp>/mcp`, for example `https://mcp.kartka.example.com/mcp`.
 
-## The page API
+- **claude.ai and the Claude apps.** Add a custom connector with this URL. Sign-in goes through Access, with OAuth
+  and automatic client registration.
+- **Claude Code:**
 
-The runtime is already in every published page. Values from data go in as text, never as markup.
+  ```sh
+  claude mcp add --transport http kartka https://mcp.kartka.example.com/mcp
+  ```
+
+- **Agents in a cloud sandbox,** for example Claude Duet, upload big files with `curl` to the shell host. Add the
+  shell host (`hosts.shell`) to the sandbox's allowed domains once, in the Claude or Duet settings. Without it,
+  `curl` fails with a proxy 403 or "connection refused", and the guide tells the agent to ask for this.
+
+Ask the agent to call the `guide` tool before it writes its first page. The guide holds the page contract, the
+rules and the limits.
+
+## Writing pages
+
+Every published page already has the runtime: the global `kartka`. Pages are plain JavaScript, with types from
+`kartka.d.ts`. Values from data always go in as text, never as markup.
 
 ```js
 const db = await kartka.use("db");               // null for a static view
@@ -186,26 +253,151 @@ await db.collection("tasks").add({ title: "Bread", done: false, at: Date.now() }
 const files = await kartka.use("files");         // null at the view level
 const { id } = await files.upload(blob);         // photos are compressed (WebP where the browser can)
 await db.doc("tasks/t1").update({ photo: id });  // only the id goes into the data
+
+const local = await kartka.use("local");         // memory of one device, instead of localStorage
+await local.set("filter", "done");
 ```
 
-The full contract is `kartka.d.ts`; the `guide` tool gives it to agents (topic `api`). The MCP tools are listed in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section 7.
+The page runtime gives four things:
+
+| Service | What it is |
+|---|---|
+| `db` | a live document database |
+| `files` | uploads |
+| `storage` | a live key-value store |
+| `local` | memory of one device |
+
+Pages written for Claude artifacts' `window.claude.use` work too. The full contract is `kartka.d.ts`. Agents get it
+from the `guide` tool, topic `api`.
+
+## MCP tools
+
+The server has 20 tools. The model can call 19 of them. `viewer_open` is for the chat card only.
+
+| Group | Tools |
+|---|---|
+| Contract | `guide` |
+| Pages | `kartka_publish`, `kartka_edit`, `kartka_read`, `kartka_list`, `kartka_delete`, `kartka_restore`, `kartka_show`, `kartka_upload`, `files_list` |
+| Links | `link_create`, `link_list`, `link_revoke`, `link_log` |
+| Editors | `member_add`, `member_remove` |
+| Data | `data_get`, `data_query`, `data_write` |
+| Chat card | `viewer_open` |
+
+Arguments, errors and paging: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section 7, or the `guide` tool, topic
+`tools`.
+
+## Limits
+
+These are the main ones. The `guide` tool lists them all.
+
+| What | Limit |
+|---|---|
+| One version | 100 files, 250 MB |
+| Files sent inline in an MCP call | 2 MB each, 10 MB per call |
+| Photos, videos and other big files | 25 MB each |
+| Uploads per artifact per UTC day | 1 GB and 10,000 files |
+| One data document | 256 KB |
+| One tool answer | 40 KB; longer reads come in pages |
+| Trash | 30 days |
+
+## Security model
+
+**Who can do what.**
+- **Owners and their agents** reach the MCP server only through Cloudflare Access. `kartka-core` checks the Access
+  JWT and its AUD on every MCP request.
+- **People** hold a link token. A link token is signed with HMAC and has the level `view` or `data`. The Worker drops
+  a token with an invalid signature before it reaches a Durable Object.
+
+**Isolation of agent code.**
+- Agent HTML runs in a sandboxed iframe on its own host, with an opaque origin. It never sees the link token.
+- The server sets the Content Security Policy, not the agent HTML.
+- The shell and the content host set no cookies.
+
+**Abuse limits.**
+- Each socket has rate limits.
+- Each artifact has daily ceilings on writes and uploads. They guard against a broken page.
+
+**Media and outside content.**
+- An agent upload is checked against its declared size and SHA-256.
+- Every photo and video is cleaned of location and camera metadata before it is stored.
+- The image proxy loads only images whose URLs are in the published code, each URL signed with `K_IMAGE`. It
+  fetches only public https hosts and only raster images.
+
+**Known limits.**
+- A page that has data can still send it away, for example by moving its frame to another site. The design protects
+  the token, not the data. For this reason, only owners' agents can publish HTML.
+- Some isolation details are not yet checked in real browsers. [docs/DEV.md](docs/DEV.md), section 6, lists them.
+
+The full model: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), sections 4 and 10.
+
+**Reporting.** Do not post a security problem in a public issue. Open an issue that asks for a private contact, and
+give no details in it.
+
+## Costs
+
+kartka uses no KV, no D1 and no cron.
+- **Open tabs without actions cost nothing.** Their sockets hibernate.
+- **A change to a field** costs one SQLite row and a twentieth of a Durable Object request.
+- **The shell** is a static asset, so its requests are free.
+
+On Workers Paid, set spend limits and notifications for Workers and Durable Objects. The cost of each action:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section 11.
 
 ## Status
 
-kartka is in use in production. The chat card is checked live on Android in Claude Duet. The regular chat,
-claude.ai web, Desktop and iOS are not checked yet; [docs/DEV.md](docs/DEV.md) section 6 lists
-what is still open.
+- **In daily use** on one personal deployment.
+- **The chat card is checked live** on Android, in Claude Duet and in the normal chat.
+- **Not yet checked:**
+  - claude.ai on the web, Claude Desktop and iOS;
+  - Safari;
+  - Gemini CLI and other MCP clients.
+- **No CI yet.** The tests run locally: about 960 Vitest tests on the Workers runtime, plus a smoke test against a
+  live deployment.
+
+[docs/DEV.md](docs/DEV.md), section 6, lists every open check.
+
+## Development
+
+The code is TypeScript 7.1, strict, in a pnpm workspace:
+
+| Path | What it is |
+|---|---|
+| `apps/core` | the `kartka-core` Worker: MCP, Durable Objects, content host, image proxy, media cleaner |
+| `apps/shell` | the `kartka-shell` Worker, the browser shell, the page runtime `rt.js` and the chat viewer |
+| `packages/proto` | shared types: WebSocket messages, bridge, MCP tools, the `kartka.d.ts` contract |
+| `scripts` | the deployment config writer and the smoke test |
+| `docs` | the design and how to run it |
+
+Useful commands:
+
+```sh
+pnpm -r typecheck
+pnpm -r test
+pnpm build
+```
+
+To run both Workers locally, see [docs/DEV.md](docs/DEV.md), section 3.
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, the source of truth. Section 16 is the change history.
-- [docs/DECISIONS.md](docs/DECISIONS.md): the owner's decisions.
-- [docs/DEV.md](docs/DEV.md): tests, local dev, configuration, secrets and deploy.
-- [docs/MODULES.md](docs/MODULES.md): module ownership and contracts.
-- [docs/research/](docs/research/): the research reports behind the design.
+| Document | What it holds |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the design and the source of truth; section 16 is the change history |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | the owner's decisions and their reasons |
+| [docs/DEV.md](docs/DEV.md) | tests, local dev, configuration, secrets, deploy and moves |
+| [docs/MODULES.md](docs/MODULES.md) | module ownership and contracts |
+| [docs/research/](docs/research/) | the research reports behind the design |
+
+## Contributing
+
+Bug reports and pull requests are welcome.
+- Run `pnpm -r typecheck` and `pnpm -r test` before you send a change.
+- When a change alters the design, update `docs/ARCHITECTURE.md` in the same change. The docs are the source of
+  truth.
+- Changes made with an AI agent are fine. Say so in the pull request, and review them as carefully as any other
+  code.
 
 ## Licence
 
-GNU Affero General Public License v3.0. See [LICENSE](LICENSE). If you run a changed copy as a network service,
-you must offer its source to its users.
+GNU Affero General Public License v3.0. See [LICENSE](LICENSE). If you run a changed copy as a network service, you
+must offer its source to its users.
