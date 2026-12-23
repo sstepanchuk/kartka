@@ -3,29 +3,95 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Query } from "@kartka/proto/data";
 import type { ArtifactId, FileId, LinkId } from "@kartka/proto/ids";
+import { GUIDE_TOPICS } from "../src/mcp/guide.ts";
 import { CURSOR_MAX } from "../src/mcp/page.ts";
+import { buildServer } from "../src/mcp/tools.ts";
 import { MCP_ERROR_MAX_BYTES, MCP_RESULT_MAX_BYTES } from "../src/mcp/result.ts";
 import { ASSET_PATH_MAX, MEMBERS_MAX, UPLOAD_DECLARE_MAX, type MemberCaller, type OpenEvent } from "../src/contracts.ts";
-import { Client, accessJwt, installAccessKeys, realDeps, textOf, type Keys, type ToolResult } from "./mcp-helpers.ts";
+import { Client, accessJwt, installAccessKeys, realDeps, spaceSynced, textOf, type Keys, type ToolResult } from "./mcp-helpers.ts";
 
 /**
- * The fixed cost the owner asked for: about 3k tokens of tool list and 2k of guide, once per chat. M4 raised the
+ * The fixed cost per chat (Q52). Measured on the real tokenizer (Q106): about 2.4 bytes per token for JSON and
+ * code, 2.8 for English prose. So the tool list is about 5.3k tokens on the wire, of which the model sees about
+ * 3.5k (TOOLS_VISIBLE_MAX; titles, annotations and `_meta` are for the client), and the guide base is about 2k. M4 raised the
  * tool list cap from 11,000 B (10,739 B measured) to the next 100 B over its new 11,729 B: two tools (kartka_show,
  * viewer_open) and the viewer `_meta` on three (ARCHITECTURE 11 keeps it under 12 KB). The kartka rename (Q73)
  * made the list 54 B longer (11,783 B measured), so the cap rose by those 54 B and keeps its 71 B of headroom.
  * Agent uploads (Q78) added kartka_upload and the upload, keep, files and delete fields: 12,737 B measured, 954 B
  * more, so the cap rose by those 954 B, keeps its 71 B of headroom, and stays under the 13,000 B ceiling. The
  * review fix that lets kartka_edit name `keep` (so its "drop keep" answer can fire) added 26 B: 12,763 B measured,
- * so the cap rose by those 26 B and keeps its 71 B of headroom.
+ * so the cap rose by those 26 B and keeps its 71 B of headroom. The read changes of Q106 (kartka_read find, around,
+ * known_version and raw; data_query without collection) measured 13,120 B after lean() dropped the schema noise, so
+ * the cap is that plus 71 B. The write and list changes of Q107–Q109 merged four tools into two (kartka_trash,
+ * member) and added publish links and link_log events: 18 tools, 12,918 B measured, so the cap is that plus 71 B,
+ * under the 13,000 B ceiling again (MODULES 14.2). The protocol stage of Q109 gave ref and cursor short hints (the
+ * server instructions define them) and the exact guide and kartka_show descriptions: 12,880 B measured. The review
+ * fixes of Q109 dropped four hints that repeat a description and gave data_write's op path one: 12,748 B measured,
+ * so the cap is that plus 71 B. The merge with the agent view work changed no tool: 12,748 B measured again. The
+ * kartka_read outline (decision 86) gave kartka_read a new description and dropped its path hint: 12,763 B measured,
+ * so the cap is that plus 71 B. The merge with links between cards added `,"links"` to the guide's topic enum (ARCHITECTURE
+ * 16 item 49): 12,771 B measured, so the cap is that plus 71 B. The merge with navigation inside a card added `,"nav"`
+ * (16 item 50): 12,777 B measured, so the cap is that plus 71 B.
  */
-const TOOLS_LIST_MAX = 12_834;
-const GUIDE_DEFAULT_MAX = 8 * 1024;
+const TOOLS_LIST_MAX = 12_848;
+/**
+ * What the model reads of the list: name, description and input schema of the 17 tools it can call (viewer_open is
+ * for the card only). A client-only field (title, annotations, `_meta`) cannot hide growth here. 8,082 B at the
+ * audit (19 tools), 8,621 B after Q106–Q109, 8,489 B after their review fixes. The merge with the agent view work:
+ * 8,489 B measured again. The kartka_read outline: 8,504 B measured. The merge with links between cards (the
+ * topic "links" in the guide's enum): 8,512 B measured. The merge with navigation inside a card (the topic "nav"):
+ * 8,518 B measured, so the cap is that plus 71 B.
+ */
+const TOOLS_VISIBLE_MAX = 8_589;
+/**
+ * The guide base was 6,213 B; the limits topic took the CSP line and the ceilings (decision 79): 5,114 B. The agent
+ * view rules (959 B, ARCHITECTURE 16 item 46) came with the merge: 6,073 B measured, so the cap is that plus 71 B,
+ * which is 6 KiB. Item 48 reworded the agent_view line ("may return"): 6,075 B, under the same cap. The merge with
+ * links between cards (ARCHITECTURE 16 item 49) added the kartka: link rule and the topic "links": 6,437 B measured.
+ * The merge with navigation inside a card (16 item 50) added one block, "Views and Back" (248 B, 249 B with its blank
+ * line), and the topic line "nav" (48 B): 6,734 B measured, so the cap is that plus 71 B. The rows example that the
+ * branch had put into the base went to the topic (tokens first, decision 71). Links between cards made it 6,715 B.
+ * The trim stage (ARCHITECTURE 16 item 52, decision 112) moved detail to the topic `limits` and said the rest in
+ * fewer words: 6,143 B measured, within 6 KiB again; the cap is that plus 71 B.
+ */
+const GUIDE_DEFAULT_MAX = 6_214;
+/**
+ * The largest publish answer the budget makes (7.1): 20 links of 64-character names, a 200-character title and the
+ * agent_view fixture of worstViewPage (1,820 B; the bound is 2,288 B, ARCHITECTURE 7). 8,776 B measured after the
+ * merge; 7,876 B with the minimal agent_view (decision 86, a 300-character preview and no chars), so the cap is that
+ * plus 71 B. The merge with links between cards: 7,876 B measured again (the fixture has no kartka: link).
+ */
+const PUBLISH_MAX = 7_947;
+/** The server instructions: Claude Code loads them in every session (343 B measured). */
+const INSTRUCTIONS_MAX = 400;
+/**
+ * Each guide topic, measured on the merged tree with links between cards (ARCHITECTURE 16 item 49) and the example
+ * config, plus the same 71 B; `nav` measured on the merged tree with navigation inside a card (16 item 50), the
+ * others again unchanged; `limits` measured again after the trim stage (16 item 52), which moved the file path
+ * rule, the direct-open line and the image proxy numbers there from the base. Every topic is also one answer
+ * (24 KiB). `links` has the same cap in mcp-tools.test.ts.
+ */
+const GUIDE_TOPIC_MAX: Readonly<Record<string, number>> = {
+  api: 13_263, // 13,192 B measured
+  data: 3_239, // 3,168 B
+  tools: 5_133, // 5,062 B
+  upload: 1_484, // 1,413 B
+  limits: 2_138, // 2,067 B
+  links: 2_112, // 2,041 B
+  nav: 3_447, // 3,376 B
+};
+/** The 100-file publish with the agent_view fixture (no file list, 7.1): 1,940 B measured after the merge, plus 71 B. */
+const PUBLISH_FILES_MAX = 2_011;
+/** The outline's worst case (7.1): 18,839 B measured on master and again after the merge, plus 71 B. */
+const OUTLINE_WORST_MAX = 18_910;
 
 const OWNER = "budget@example.com";
 const me: MemberCaller = { kind: "member", email: OWNER };
 const enc = new TextEncoder();
 
 let c: Client;
+/** Another owner for the publish worst case, so the owner's list keeps its 301 artifacts. */
+let linker: Client;
 const deps = realDeps();
 const measured: string[] = [];
 
@@ -74,6 +140,38 @@ function b64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
+/**
+ * The agent_view fixture (ARCHITECTURE 7): six warnings with 64-character island ids, and a preview of 300
+ * three-byte characters, about 1.8 KB of the 2,288 B bound. `tail` is the bulk after the part that the preview shows.
+ */
+function worstViewPage(tail = ""): string {
+  const isle = (c: string, json: string): string => `<script type="application/json" id="${c.repeat(64)}">${json}</script>`;
+  const names = Array.from({ length: 5 }, (_, i) => `Позиція номер ${i} з довгою назвою`);
+  return (
+    `<!doctype html><body><h1>${"€".repeat(900)}</h1><ul>${names.map((n) => `<li>${n}</li>`).join("")}</ul>` +
+    `${isle("a", "[{")}${isle("b", "{}")}${isle("c", JSON.stringify(names.map((name) => ({ name }))))}` +
+    `<script>const t = ${JSON.stringify(Array.from({ length: 20 }, () => `${"слово ".repeat(30)}x`))}; const u = "data:image/png;base64,AA";</script>` +
+    `${tail}</body>`
+  );
+}
+
+/**
+ * The outline's worst page (7.1): a 300-character description, page text and headings past the cut, 2,000
+ * characters of notes, 8 islands with 12 long fields and long ids, and 8 skipped islands; three-byte characters.
+ */
+function worstOutlinePage(): string {
+  const e = (n: number): string => "€".repeat(n);
+  const fields = (r: number): Record<string, string> => Object.fromEntries(Array.from({ length: 12 }, (_, f) => [`${"ж".repeat(60)}${f}`, e(10) + r]));
+  const isle = (i: number): string =>
+    `<script type="application/json" id="${"i".repeat(60)}${String(i).padStart(4, "0")}">` +
+    `${JSON.stringify([0, 1, 2].map((r) => ({ id: `${e(100)}${r}`, ...fields(r) })))}</script>`;
+  return (
+    `<!doctype html><html><head><title>W</title><meta name="description" content="${e(300)}"></head><body>` +
+    `<p>${e(1000)}</p><p>${e(1000)}</p>${Array.from({ length: 10 }, (_, i) => `<h2>${e(40)}${i}</h2><p>${e(500)}</p>`).join("")}` +
+    `<script type="text/markdown" data-k-notes>${e(2000)}</script>${Array.from({ length: 16 }, (_, i) => isle(i)).join("")}</body></html>`
+  );
+}
+
 /** A call that must succeed, with its text under the result cap. */
 async function capped(name: string, args: Record<string, unknown>): Promise<string> {
   const r = await c.call(name, args);
@@ -112,9 +210,17 @@ async function pieces(name: string, args: Record<string, unknown>): Promise<{ te
   return { text, heads };
 }
 
-type Doc = { path: string; truncated?: true; v: number; data?: unknown };
+type Doc = { id: string; path: string; truncated?: true; v: number; data?: unknown };
 
-const docsOf = (pages: Record<string, unknown>[]): Doc[] => pages.flatMap((p) => p["docs"] as Doc[]);
+/** The documents of every page, with the path the agent builds from the collection and the id (7.1). */
+const docsOf = (pages: Record<string, unknown>[]): Doc[] =>
+  pages.flatMap((p) =>
+    (p["docs"] as Doc[]).map((d) => {
+      // Only these fields: no path, no seq.
+      expect(Object.keys(d).every((k) => ["id", "v", "data", "deleted", "size", "truncated"].includes(k)), JSON.stringify(Object.keys(d))).toBe(true);
+      return { ...d, path: `${String(p["collection"])}/${d.id}` };
+    }),
+  );
 
 let id: ArtifactId;
 const HTML = bigHtml(2 * 1024 * 1024 - 64);
@@ -136,6 +242,7 @@ const MIX: (unknown | undefined)[] = [
 beforeAll(async () => {
   const keys: Keys = await installAccessKeys();
   c = new Client(await accessJwt(keys.privateKey, { email: OWNER }), deps);
+  linker = new Client(await accessJwt(keys.privateKey, { email: "budget-links@example.com" }), deps);
   const pub = await c.ok("kartka_publish", {
     title: "Budget",
     files: [
@@ -198,6 +305,8 @@ beforeAll(async () => {
     events.push({ at: t0 - Math.floor(i / 3) * 1000, via: "ws", subject: "link", id: `l${String(i % 50).padStart(15, "0")}` as LinkId, person: "Людина ".padEnd(64, "ї"), country: "DE" });
   }
   deps.opensFake.events = events;
+  // The artifact's own Space row is written in the background (decision 81).
+  await spaceSynced(id);
 }, 300_000);
 
 describe("MCP token budget", () => {
@@ -205,15 +314,22 @@ describe("MCP token budget", () => {
     const init = (await c.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }))[
       "result"
     ] as { instructions?: string };
-    measured.push(`initialize instructions: ${enc.encode(init.instructions ?? "").byteLength} B`);
-    const list = (await c.rpc("tools/list", {}))["result"] as { tools: { name: string; description?: string }[] };
+    const instructionsBytes = enc.encode(init.instructions ?? "").byteLength;
+    measured.push(`initialize instructions: ${instructionsBytes} B`);
+    type Tool = { name: string; description?: string; inputSchema: unknown; _meta?: { ui?: { visibility?: string[] } } };
+    const list = (await c.rpc("tools/list", {}))["result"] as { tools: Tool[] };
     const toolsBytes = wireBytes(list.tools);
+    // What the model reads: name, description and input schema of each tool it can call (not viewer_open, app only).
+    const visible = list.tools.filter((t) => t._meta?.ui?.visibility?.includes("model") === true);
+    const visibleBytes = visible.reduce((n, t) => n + enc.encode(t.name + (t.description ?? "") + JSON.stringify(t.inputSchema)).byteLength, 0);
     const longest = list.tools.reduce((a, t) => ((t.description ?? "").length > (a.description ?? "").length ? t : a));
     measured.push(`tools/list: ${list.tools.length} tools, ${toolsBytes} B; longest description ${longest.name} ${(longest.description ?? "").length} chars`);
+    measured.push(`tools/list, model-visible: ${visible.length} tools, ${visibleBytes} B`);
 
     const guide = await c.call("guide", {});
     const guideText = note("guide()", guide);
-    for (const topic of ["api", "data", "tools", "upload"]) note(`guide(${topic})`, await c.call("guide", { topic }));
+    const topics: Record<string, number> = {};
+    for (const topic of GUIDE_TOPICS) topics[`guide(${topic})`] = note(`guide(${topic})`, await c.call("guide", { topic }));
 
     const sizes: Record<string, number> = {
       data_query_full: note("data_query full read, page 1", await c.call("data_query", { ref: id, collection: "big" })),
@@ -223,14 +339,29 @@ describe("MCP token budget", () => {
       ),
       data_query_feed: note("data_query feed of a 50-op write, page 1", await c.call("data_query", { ref: id, collection: "feed", since: feedSince })),
       data_get: note("data_get 256 KiB doc", await c.call("data_get", { ref: id, path: "big/huge" })),
-      kartka_read_text: note("kartka_read 2 MB single-line HTML", await c.call("kartka_read", { ref: id })),
+      kartka_read_text: note("kartka_read 2 MB single-line HTML", await c.call("kartka_read", { ref: id, path: "index.html" })),
+      // Only ref: the outline (7.1). This page is one long line: the hint, a cut line, a count.
+      kartka_read_outline: note("kartka_read outline of the 2 MB page", await c.call("kartka_read", { ref: id })),
       kartka_read_binary: note("kartka_read 1.4 MB binary", await c.call("kartka_read", { ref: id, path: "bin.wasm" })),
       kartka_list: note("kartka_list 301 artifacts", await c.call("kartka_list", {})),
       link_list: note("link_list 150 links", await c.call("link_list", { ref: id })),
-      link_log: note("link_log 1000 events", await c.call("link_log", { ref: id, limit: 1000 })),
+      link_log: note("link_log summary of 1000 opens over 50 links", await c.call("link_log", { ref: id })),
+      link_log_events: note("link_log 1000 events", await c.call("link_log", { ref: id, events: true, limit: 1000 })),
       files_list: note("files_list 300 files", await c.call("files_list", { ref: id })),
-      member_add: note(`member_add with ${MEMBERS_MAX} members of 254 chars`, await c.call("member_add", { ref: id, email: longEmail(1) })),
-      member_remove: note(`member_remove of a non-member, ${MEMBERS_MAX} members`, await c.call("member_remove", { ref: id, email: longEmail(99) })),
+      member_add: note(`member add with ${MEMBERS_MAX} members of 254 chars`, await c.call("member", { ref: id, email: longEmail(1) })),
+      member_remove: note(
+        `member remove of a non-member, ${MEMBERS_MAX} members`,
+        await c.call("member", { ref: id, email: longEmail(99), remove: true }),
+      ),
+      // 20 share links with 64-character names, made in the publish call (7.1), and the agent_view fixture (7).
+      kartka_publish_links: note(
+        "kartka_publish with 20 links of 64-char names, a 200-char title and the agent_view fixture",
+        await linker.call("kartka_publish", {
+          title: "Т".repeat(200),
+          files: [{ path: "index.html", text: worstViewPage() }],
+          links: Array.from({ length: 20 }, (_, i) => ({ person: `Людина ${i} `.padEnd(64, "ї"), level: "data", expires_in: 3600 })),
+        }),
+      ),
       // 20 files with the longest paths: each path twice (path, and the url's type header is short) plus a url twice.
       kartka_upload: note(
         `kartka_upload of ${UPLOAD_DECLARE_MAX} files with ${ASSET_PATH_MAX}-char paths`,
@@ -249,14 +380,23 @@ describe("MCP token budget", () => {
     console.log(`MCP budget measurements:\n  ${measured.join("\n  ")}`);
 
     expect(toolsBytes).toBeLessThanOrEqual(TOOLS_LIST_MAX);
+    expect(visibleBytes).toBeLessThanOrEqual(TOOLS_VISIBLE_MAX);
+    expect(visible).toHaveLength(17);
     // The ceiling Q78 was given (MODULES 11.2, ARCHITECTURE 16 item 39): the cap may follow the list only up to here.
+    expect(list.tools).toHaveLength(18);
     expect(TOOLS_LIST_MAX).toBeLessThanOrEqual(13_000);
     expect(guideText).toBeLessThanOrEqual(GUIDE_DEFAULT_MAX);
+    expect(instructionsBytes).toBeLessThanOrEqual(INSTRUCTIONS_MAX);
+    for (const [name, n] of Object.entries(topics)) expect(n, name).toBeLessThanOrEqual(MCP_RESULT_MAX_BYTES);
+    for (const topic of GUIDE_TOPICS) expect(topics[`guide(${topic})`], topic).toBeLessThanOrEqual(GUIDE_TOPIC_MAX[topic] ?? 0);
     expect(guide.structuredContent).toBeUndefined();
     for (const [name, n] of Object.entries(sizes)) expect(n, name).toBeLessThanOrEqual(MCP_RESULT_MAX_BYTES);
+    expect(sizes["kartka_publish_links"]).toBeLessThanOrEqual(PUBLISH_MAX);
     expect(conflict.isError).toBe(true);
     expect(errBytes).toBeLessThanOrEqual(MCP_ERROR_MAX_BYTES);
-    expect(JSON.parse(textOf(conflict))).toMatchObject({ error: "conflict", current: { path: "big/huge", v: 1, truncated: true } });
+    expect(JSON.parse(textOf(conflict))).toMatchObject({ error: "conflict", path: "big/huge", current: { v: 1, truncated: true } });
+    // One answer is at most 24 KiB (Q107), about 10k tokens of JSON.
+    expect(MCP_RESULT_MAX_BYTES).toBe(24 * 1024);
   });
 });
 
@@ -312,12 +452,12 @@ describe("every byte stays reachable by paging", () => {
     do {
       const page = JSON.parse(await capped("data_query", { ...query, ...(cursor !== undefined ? { cursor } : {}) })) as Record<string, unknown>;
       const docs = page["docs"] as Doc[];
-      for (const d of docs) seen.add(d.path);
+      for (const d of docs) seen.add(d.id);
       cursor = page["cursor"] as string | undefined;
       const last = docs.at(-1) as (Doc & { data: { k: unknown } }) | undefined;
       // Change the long-keyed boundary document once: the next page falls back to its cut prefix.
       if (!changed && cursor !== undefined && typeof last?.data.k === "string" && last.data.k.length > 160) {
-        await c.ok("data_write", { ref: id, ops: [{ op: "update", path: last.path, data: { w: 5 }, ifVersion: last.v }] });
+        await c.ok("data_write", { ref: id, ops: [{ op: "update", path: `mix/${last.id}`, data: { w: 5 }, ifVersion: last.v }] });
         changed = true;
       }
     } while (cursor !== undefined);
@@ -352,12 +492,13 @@ describe("every byte stays reachable by paging", () => {
   it("kartka_read: a 2 MB single-line page comes back whole, emoji never split; a binary file is its header only", async () => {
     const text = await pieces("kartka_read", { ref: id });
     expect(text.heads.length).toBeGreaterThan(40);
-    expect(text.heads[0]?.["files"]).toBeDefined();
-    expect(text.heads[1]?.["files"]).toBeUndefined();
+    // No piece lists the files: the outline does (7.1).
+    expect(text.heads.filter((h) => h["files"] !== undefined)).toEqual([]);
     expect(text.text).toBe(HTML);
     const bin = await pieces("kartka_read", { ref: id, path: "bin.wasm" });
     expect(bin.heads).toHaveLength(1);
-    expect(bin.heads[0]).toMatchObject({ binary: true, size: BIN.length });
+    expect(bin.heads[0]).toMatchObject({ binary: true, path: "bin.wasm" });
+    expect(bin.heads[0]?.["files"]).toContainEqual({ path: "bin.wasm", size: BIN.length, sha: expect.stringMatching(/^[0-9a-f]{8}$/) });
     expect(bin.text).toBe("");
     // A limit that ends inside an emoji stops before it.
     const at = HTML.indexOf("🙂");
@@ -378,19 +519,36 @@ describe("every byte stays reachable by paging", () => {
     const files = (await walk("files_list", { ref: id })).flatMap((p) => p["files"] as { id: string }[]);
     expect(files.map((f) => f.id)).toEqual(Array.from({ length: 300 }, (_, i) => `f${String(i).padStart(15, "0")}`));
     for (const limit of [1000, 7]) {
-      const events = (await walk("link_log", { ref: id, limit })).flatMap((p) => p["events"] as { at: string; id: string }[]);
-      expect(events.map((e) => `${e.at}|${e.id}`).sort()).toEqual(
-        deps.opensFake.events.map((e) => `${new Date(e.at).toISOString()}|${e.id}`).sort(),
+      const events = (await walk("link_log", { ref: id, events: true, limit })).flatMap((p) => p["events"] as { at: string; link_id: string }[]);
+      expect(events.map((e) => `${e.at}|${e.link_id}`).sort()).toEqual(
+        // Whole seconds (7.1).
+        deps.opensFake.events.map((e) => `${new Date(e.at).toISOString().replace(".000Z", "Z")}|${e.id}`).sort(),
       );
     }
   });
 
   it("a 100-file manifest of long paths: publish, first kartka_read and a missing path stay under the caps", async () => {
     const files = Array.from({ length: 99 }, (_, i) => ({ path: `${"p".repeat(240)}/${String(i).padStart(10, "0")}.css`, text: "a{}" }));
-    const page = `<!doctype html>${"a".repeat(50_000)}`;
-    const pub = JSON.parse(await capped("kartka_publish", { title: "Many", files: [{ path: "index.html", text: page }, ...files] }));
+    const page = worstViewPage(`<p>${"a".repeat(50_000)}</p>`);
+    const answer = await capped("kartka_publish", { title: "Many", files: [{ path: "index.html", text: page }, ...files] });
+    const pub = JSON.parse(answer);
+    const view = pub["agent_view"] as { warnings: unknown[]; preview: string };
+    expect(view.warnings).toHaveLength(6);
+    expect(view.preview.length).toBeGreaterThan(290);
+    const viewBytes = enc.encode(JSON.stringify(view)).byteLength;
+    expect(viewBytes).toBeLessThanOrEqual(2_288);
+    console.log(`MCP budget: kartka_publish of 100 files with the agent_view fixture: ${enc.encode(answer).byteLength} B, agent_view ${viewBytes} B`);
+    expect(enc.encode(answer).byteLength).toBeLessThanOrEqual(PUBLISH_FILES_MAX);
     const { text } = await pieces("kartka_read", { ref: pub["id"] });
     expect(text).toBe(page);
+    // The outline's worst case (7.1): the cut file list and a body at its cap of three-byte characters.
+    await c.ok("kartka_edit", { ref: pub["id"], base_version: 1, files: [{ path: "index.html", text: worstOutlinePage() }] });
+    const outline = await capped("kartka_read", { ref: pub["id"] });
+    const head = JSON.parse(outline.slice(0, outline.indexOf("\n"))) as Record<string, unknown>;
+    expect(head["files_more"]).toBeGreaterThan(0);
+    expect(outline.endsWith("…")).toBe(true);
+    console.log(`MCP budget: kartka_read outline of 100 long paths and a worst page: ${enc.encode(outline).byteLength} B`);
+    expect(enc.encode(outline).byteLength).toBeLessThanOrEqual(OUTLINE_WORST_MAX);
     const missing = await c.call("kartka_read", { ref: pub["id"], path: "nope.css" });
     expect(missing.isError).toBe(true);
     expect(textBytes(missing)).toBeLessThanOrEqual(MCP_ERROR_MAX_BYTES);
@@ -423,12 +581,72 @@ describe("every byte stays reachable by paging", () => {
     const dq = list.tools.find((t) => t.name === "data_query")?.inputSchema ?? {};
     expect(dq["$schema"]).toBeUndefined();
     expect(Object.keys(dq["properties"] as object)).toEqual(["ref", "collection", "where", "orderBy", "limit", "since", "cursor"]);
-    expect(dq["required"]).toEqual(["ref", "collection"]);
+    expect(dq["required"]).toEqual(["ref"]);
     const json = JSON.stringify(list.tools);
-    for (const noise of ["$schema", "9007199254740991", "maxLength", "minLength"]) expect(json).not.toContain(noise);
+    for (const noise of ["$schema", "9007199254740991", "maxLength", "minLength", "propertyNames", '"additionalProperties":{}']) {
+      expect(json).not.toContain(noise);
+    }
     expect((await c.call("kartka_read", { ref: "x".repeat(2049) })).isError).toBe(true);
     expect((await c.call("data_query", { ref: id, collection: "big", cursor: "a".repeat(5000) })).isError).toBe(true);
     expect((await c.call("link_log", { ref: id, limit: 1.5 })).isError).toBe(true);
+    // Built once per isolate (7.1): every request's server gets the same frozen JSON Schema, not a new conversion.
+    type Std = { "~standard": { jsonSchema: { input(o: { target: string }): unknown } } };
+    const schemaOf = (): unknown =>
+      (buildServer(deps, me) as unknown as { _registeredTools: Record<string, { inputSchema: Std }> })._registeredTools[
+        "data_query"
+      ]?.inputSchema["~standard"].jsonSchema.input({ target: "draft-2020-12" });
+    const first = schemaOf();
+    expect(schemaOf()).toBe(first);
+    expect(Object.isFrozen(first)).toBe(true);
+  });
+
+  it("a 100-file manifest: no file list in the publish answer; 8 KiB of files in the outline header, the rest counted", async () => {
+    const files = Array.from({ length: 99 }, (_, i) => ({ path: `${"r".repeat(240)}/${String(i).padStart(10, "0")}.css`, text: "a{}" }));
+    const page = `<!doctype html>${"b".repeat(50_000)}`;
+    const pub = JSON.parse(await capped("kartka_publish", { title: "Listed", files: [{ path: "index.html", text: page }, ...files] }));
+    expect(pub["files"]).toBeUndefined();
+    const outline = await capped("kartka_read", { ref: pub["id"] });
+    const head = JSON.parse(outline.slice(0, outline.indexOf("\n"))) as Record<string, unknown>;
+    const listed = head["files"] as unknown[];
+    expect(enc.encode(JSON.stringify(listed)).byteLength).toBeLessThanOrEqual(8 * 1024 + 2);
+    expect(listed.length + (head["files_more"] as number)).toBe(100);
+    // A cut list says what a full replace built from it would do (7.1); a whole list has no hint.
+    expect(head["hint"]).toBe("the file list is cut; kartka_edit keeps every file, a kartka_publish replace deletes each file it does not name");
+    expect((await c.chunk("kartka_read", { ref: id })).head["hint"]).toBeUndefined();
+    // A stale known_version lists the files on any piece, so the agent sees which sha changed.
+    const later = await c.chunk("kartka_read", { ref: pub["id"], offset: 40_000, known_version: 0 });
+    expect(later.head["files_more"]).toBe(head["files_more"]);
+  });
+
+  it("data_query {ref}: the collections overview packs 100 long collection paths under the cap and says cut", async () => {
+    // 7 segments: the longest collection path (902 characters).
+    const col = (i: number): string => [`o${String(i).padStart(3, "0")}${"o".repeat(124)}`, ...Array.from({ length: 6 }, () => "q".repeat(128))].join("/");
+    for (let w = 0; w < 3; w++) {
+      const ops = Array.from({ length: 40 }, (_, i) => ({ op: "set", path: `${col(w * 40 + i)}/d`, data: {} }));
+      await c.ok("data_write", { ref: id, ops });
+    }
+    const all = JSON.parse(await capped("data_query", { ref: id })) as Record<string, unknown>;
+    const cols = all["collections"] as Record<string, number>;
+    expect(all["cut"]).toBe(true);
+    expect(typeof all["seq"]).toBe("number");
+    expect(cols).toMatchObject({ big: 151, feed: 50, long: 6, mix: MIX.length, [DEEP]: 50 });
+    expect(Object.keys(cols).length).toBeLessThan(100);
+    expect((await c.err("data_query", { ref: id, since: 0 }))).toMatchObject({ error: "invalid", field: "since" });
+  });
+
+  it("kartka_read find: 20 snippets at most, cut to the cap; every match counted", async () => {
+    const rows = (HTML.match(/Рядок/g) ?? []).length;
+    const t = await capped("kartka_read", { ref: id, find: "Рядок", around: 2000 });
+    const nl = t.indexOf("\n");
+    const head = JSON.parse(t.slice(0, nl)) as Record<string, unknown>;
+    expect(head["matches"]).toBe(rows);
+    expect(head["files"]).toBeUndefined();
+    // Neighbouring matches join, so the whole answer is a few long snippets, cut at the cap.
+    const body = t.slice(nl + 1);
+    const at = [...body.matchAll(/^@(\d+)$/gm)].map((m) => Number(m[1]));
+    expect(at.length).toBeGreaterThan(0);
+    expect(at.length).toBeLessThanOrEqual(20);
+    expect(body.slice(body.indexOf("\n") + 1, body.indexOf("\n") + 51)).toBe(HTML.slice(at[0], (at[0] ?? 0) + 50));
   });
 
   it("a bad or foreign cursor is invalid", async () => {

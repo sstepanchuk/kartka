@@ -13,7 +13,9 @@ import { env as baseEnv, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { encodeFileName, FILE_NAME_HEADER } from "@kartka/proto/files";
 import { HOST, ORIGIN } from "../../src/hosts.ts";
-import { assetPrefix } from "../../src/contracts.ts";
+import { artifactStub, assetPrefix } from "../../src/contracts.ts";
+import type { ArtifactDO } from "../../src/do/artifact.ts";
+import { runInDurableObject } from "cloudflare:test";
 import { chatSrcdoc } from "@kartka/proto/html";
 import { IMAGE_MAP_ATTR, imageProxyUrl, parseImageMap } from "@kartka/proto/images";
 
@@ -126,6 +128,18 @@ async function ok(jwt: string, name: string, args: Json): Promise<Json> {
   const r = await tool(jwt, name, args);
   if (r.isError) throw new Error(`${name} failed: ${JSON.stringify(r.body)}`);
   return r.body;
+}
+
+/** The live rev, read from the DO as the owner: publish and edit answers no longer carry it (7.1). */
+async function revOf(id: string): Promise<string> {
+  const got = await artifactStub(env.ARTIFACT, id as never).getMeta({ kind: "member", email: OWNER.toLowerCase() });
+  if (!got.ok) throw new Error(`getMeta: ${got.error}`);
+  return got.meta.rev;
+}
+
+/** Waits for the artifact's background Space calls (decision 81), so kartka_list shows the change. */
+async function spaceSynced(id: string): Promise<void> {
+  await runInDurableObject(env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), (i: ArtifactDO) => i["spaceChain"]);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -277,11 +291,12 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     });
     const id = String(published["id"]);
     expect(published).toMatchObject({ title: "Shopping", version: 1, open_url: `${MCP}/open/${id}` });
-    expect(await ok(jwt, "kartka_list", {})).toMatchObject({ artifacts: [{ id, title: "Shopping", role: "author" }] });
+    await spaceSynced(id);
+    expect(await ok(jwt, "kartka_list", {})).toMatchObject({ artifacts: [{ id, title: "Shopping" }] });
 
     // 2. A data-level link for a person.
     const link = await ok(jwt, "link_create", { ref: id, person: "Alice", level: "data" });
-    expect(link).toMatchObject({ person: "Alice", level: "data", active: true });
+    expect(link).toEqual({ link_id: expect.any(String), person: "Alice", level: "data", url: expect.any(String) });
     const { token } = splitShellUrl(String(link["url"]));
     expect(splitShellUrl(String(link["url"])).id).toBe(id);
 
@@ -297,7 +312,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(await b.sock.next("welcome")).toMatchObject({ level: "data", person: "Alice" });
     const ct = String(welcome["ct"]);
     const rev = String(welcome["rev"]);
-    expect(rev).toBe(published["rev"]);
+    expect(rev).toBe(await revOf(id));
     expect(Number(welcome["ctExp"])).toBeGreaterThan(Date.now() + 23 * 3600_000);
 
     // 4. A write on socket A: ack to A, changes to B only.
@@ -311,9 +326,10 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
 
     // 5. The agent sees it through MCP, by id (as a member) and by the person's link (at the link's level).
     const q = await ok(jwt, "data_query", { ref: id, collection: "tasks" });
-    expect(q).toMatchObject({ collection: "tasks", seq, docs: [{ path: "tasks/t1", data: { title: "Bread" }, v: 1 }] });
+    // A document is {id, v, data}: its path is the collection plus the id (7.1).
+    expect(q).toEqual({ id, collection: "tasks", seq, docs: [{ id: "t1", v: 1, data: { title: "Bread", done: false } }] });
     const byLink = await ok(jwt, "data_query", { ref: String(link["url"]), collection: "tasks", since: 0 });
-    expect(byLink).toMatchObject({ docs: [{ path: "tasks/t1" }] });
+    expect(byLink).toMatchObject({ docs: [{ id: "t1" }] });
 
     // 6. ...and through data.json on the shell host, with no-store.
     const dj = await exports.default.fetch(new Request(`${SHELL}/${id}/${token}/data.json`));
@@ -376,14 +392,17 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(file.headers.get("content-disposition")).toBeNull();
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(PNG);
     const listed = await ok(jwt, "files_list", { ref: id });
-    expect(listed).toMatchObject({ files: [{ id: uploaded.id, name: "фото.png", type: "image/png", size: PNG.byteLength }] });
+    // Alice uploaded it, not the caller, so by names her (7.1).
+    expect(listed).toMatchObject({ files: [{ id: uploaded.id, name: "фото.png", type: "image/png", size: PNG.byteLength, by: "Alice" }] });
 
     // 9b. Republish: both sockets get reload with a token for the new rev. Only that token opens the new rev, it
     // never opens the old one, and uploads stay readable under it.
     const edited = await ok(jwt, "kartka_edit", { ref: id, base_version: 1, edits: [{ old: "<title>Shopping</title>", new: "<title>Shopping 2</title>" }] });
-    const rev2 = String(edited["rev"]);
-    expect(rev2).not.toBe(rev);
+    expect(edited).toMatchObject({ id, version: 2 });
     const reload = await a.sock.next("reload");
+    const rev2 = String(reload["rev"]);
+    expect(rev2).not.toBe(rev);
+    expect(rev2).toBe(await revOf(id));
     expect(reload).toMatchObject({ version: 2, rev: rev2 });
     expect(await b.sock.next("reload")).toMatchObject({ rev: rev2, ct: reload["ct"] });
     const ct2 = String(reload["ct"]);
@@ -399,7 +418,8 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     const file2 = await worker.fetch(`${ORIGIN.content}/${id}/${ct2}/${rev2}/_f/${uploaded.id}`);
     expect(new Uint8Array(await file2.arrayBuffer())).toEqual(PNG);
     const listed2 = await ok(jwt, "files_list", { ref: id });
-    expect(String((listed2["files"] as Json[])[0]!["url"])).toContain(`/${rev2}/_f/${uploaded.id}`);
+    // One URL base for every file: url_base + id (7.1).
+    expect(`${String(listed2["url_base"])}${String((listed2["files"] as Json[])[0]!["id"])}`).toContain(`/${rev2}/_f/${uploaded.id}`);
 
     // 10. The owner's browser sign-in: /open redirects to the shell with an owner token that opens a socket.
     const open = await worker.fetch(`${MCP}/open/${id}`, { headers: { "Cf-Access-Jwt-Assertion": jwt }, redirect: "manual" });
@@ -433,7 +453,10 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
       isError: true,
       body: { error: "revoked" },
     });
-    expect((await ok(jwt, "link_list", { ref: id }))["links"]).toMatchObject([{ active: false, url: null }]);
+    // A dead link has no url and says why (7.1).
+    const dead = ((await ok(jwt, "link_list", { ref: id }))["links"] as Json[])[0];
+    expect(dead).toMatchObject({ revoked_at: expect.any(String) });
+    expect(dead).not.toHaveProperty("url");
 
     // A garbage link token never upgrades (Worker HMAC check, no DO touched). The new tail must differ from the
     // real one, or about 1 run in 256 sends the valid token (the last MAC character has only 4 values).
@@ -467,15 +490,19 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
       expect(await s.next("welcome")).toMatchObject({ level: "owner", person: "editor" });
       return s;
     };
-    const listed = async (jwt: string): Promise<string[]> => ((await ok(jwt, "kartka_list", {}))["artifacts"] as Json[]).map((x) => String(x["id"]));
+    // Space rows change in the background (decision 81): wait for them before kartka_list.
+    const listed = async (jwt: string): Promise<string[]> => {
+      await spaceSynced(id);
+      return ((await ok(jwt, "kartka_list", {}))["artifacts"] as Json[]).map((x) => String(x["id"]));
+    };
 
     // 1-2. A adds B; B signs in and opens a socket; the artifact is in B's kartka_list.
-    expect(await ok(a, "member_add", { ref: id, email: "editor@example.com" })).toMatchObject({ added: true });
+    expect(await ok(a, "member", { ref: id, email: "editor@example.com" })).toMatchObject({ added: true });
     expect(await listed(b)).toContain(id);
     const s1 = await bSocket();
 
     // 3-4. B leaves: B's socket gets bye revoked and 4000; /open is 404 and kartka_list no longer has it.
-    expect(await ok(b, "member_remove", { ref: id, email: "editor@example.com" })).toEqual({
+    expect(await ok(b, "member", { ref: id, email: "editor@example.com", remove: true })).toEqual({
       id,
       email: "editor@example.com",
       removed: true,
@@ -489,9 +516,9 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     expect(await listed(b)).not.toContain(id);
 
     // 5. A adds B again, then removes B: B's new socket gets bye revoked.
-    await ok(a, "member_add", { ref: id, email: "editor@example.com" });
+    await ok(a, "member", { ref: id, email: "editor@example.com" });
     const s2 = await bSocket();
-    expect(await ok(a, "member_remove", { ref: id, email: "editor@example.com" })).toMatchObject({ removed: true, members: [{ role: "author" }] });
+    expect(await ok(a, "member", { ref: id, email: "editor@example.com", remove: true })).toMatchObject({ removed: true, members: [{ role: "author" }] });
     expect(await s2.next("bye")).toEqual({ t: "bye", reason: "revoked" });
     expect(await s2.waitClosed()).toBe(4000);
     expect(await listed(b)).not.toContain(id);
@@ -679,7 +706,8 @@ describe("end to end: the chat card (M4)", () => {
 
     // 8. A republish: every card of the artifact, the older ones too, and the tab get reload with the new rev.
     const edited = await ok(jwt, "kartka_edit", { ref: id, base_version: 1, edits: [{ old: "<title>Shopping</title>", new: "<title>Card 2</title>" }] });
-    const rev2 = String(edited["rev"]);
+    expect(edited).toMatchObject({ id, version: 2 });
+    const rev2 = await revOf(id);
     const reloads: Json[] = [];
     for (const s of [a.sock, b.sock, c.sock, tab.sock]) reloads.push(await s.next("reload"));
     for (const r of reloads) expect(r).toMatchObject({ version: 2, rev: rev2 });
@@ -951,7 +979,7 @@ describe("end to end: images from other sites (9.9)", () => {
     ];
     const published = await ok(jwt, "kartka_publish", { title: "Pictures", files });
     const id = String(published["id"]);
-    const rev = String(published["rev"]);
+    const rev = await revOf(id);
     // kartka_publish wrote the version's image list next to its files (9.9 step 1).
     const list = await env.BUCKET.get(`${assetPrefix(id as never, rev as never)}_img.json`);
     expect(list).not.toBeNull();
@@ -1035,5 +1063,148 @@ describe("end to end: images from other sites (9.9)", () => {
     expect(await status(slow)).toBe(200);
     // A forged MAC never reaches the site.
     expect(await status(cat.replace(/\/[A-Za-z0-9_-]{22}\//, `/${"A".repeat(22)}/`))).toBe(404);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Links between cards (ARCHITECTURE 4.11, 9.11): the shopping list links two recipes. Only the first recipe opted
+// in with the reach meta. Every id, token and URL comes from a server response: the publish answers, the link, and
+// the list's own text view, which prints the follow URLs as an agent reads them.
+
+const NAVIGATE_HEADERS = {
+  "Sec-Fetch-Mode": "navigate",
+  "Sec-Fetch-Dest": "document",
+  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+};
+
+function recipePage(title: string, step: string, reach: string | null): string {
+  const meta = reach === null ? "" : `<meta name="kartka-reach" content="${reach}">`;
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>${title}</title><meta name="description" content="How to cook ${title}.">${meta}</head>
+<body><h1>${title}</h1><p>${step}</p></body>
+</html>`;
+}
+
+function listPage(pasta: string, soup: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shopping list</title><meta name="description" content="What to buy for two recipes."></head>
+<body><h1>Shopping list</h1><ul>
+<li><a href="kartka:${pasta}">Pasta</a>: flour, eggs</li>
+<li><a href="kartka:${soup}#step-2">Soup</a>: carrots</li>
+</ul></body>
+</html>`;
+}
+
+describe("end to end: links between cards (4.11)", () => {
+  it("a list links two recipes: the one that opted in opens through the list's link, the other never; a revoke closes it", async () => {
+    const jwt = await accessJwt(OWNER);
+    const get = (url: string, headers?: HeadersInit): Promise<Response> => worker.fetch(url, headers ? { headers } : undefined);
+
+    // 1. Two recipes: Pasta opts in at `view`, Soup does not. Then the list with a kartka: link to each.
+    const pasta = await ok(jwt, "kartka_publish", { title: "Pasta", files: [{ path: "index.html", text: recipePage("Pasta", "Boil water, then add the pasta.", "view") }] });
+    const soup = await ok(jwt, "kartka_publish", { title: "Soup", files: [{ path: "index.html", text: recipePage("Soup", "Cut the carrots.", null) }] });
+    const r1 = String(pasta["id"]);
+    const r2 = String(soup["id"]);
+    const list = await ok(jwt, "kartka_publish", { title: "Shopping list", files: [{ path: "index.html", text: listPage(r1, r2) }] });
+    const a = String(list["id"]);
+    // The publish feedback names the recipe that does not opt in; both are the publisher's own cards.
+    const warnings = (list["agent_view"] as { warnings: { code: string; where?: string }[] }).warnings;
+    expect(warnings).toContainEqual(expect.objectContaining({ code: "not_reachable", where: r2 }));
+    expect(warnings.map((w) => w.code)).not.toContain("unknown_card");
+    expect(warnings.map((w) => w.code)).not.toContain("not_yours");
+
+    // 2. A data-level link to the list for Alice.
+    const link = await ok(jwt, "link_create", { ref: a, person: "Alice", level: "data" });
+    const { token } = splitShellUrl(String(link["url"]));
+
+    // 3. The list's text view lists both recipes, each with its follow URL `/<B>/<A>~<token>/`.
+    const listView = await get(`${SHELL}/${a}/${token}/index.md`);
+    expect(listView.status).toBe(200);
+    const listText = await listView.text();
+    expect(listText).toContain("## Other kartka pages this page links to");
+    const urlOf = (id: string): string => {
+      const m = new RegExp(`^- ${id}: <(${RegExp.escape(SHELL)}/[^>]+)>$`, "m").exec(listText);
+      if (!m) throw new Error(`no follow URL for ${id} in the list's text view`);
+      return m[1]!;
+    };
+    const follow1 = urlOf(r1);
+    const follow2 = urlOf(r2);
+    expect(follow1).toBe(`${SHELL}/${r1}/${a}~${token}/`);
+    expect(follow2).toBe(`${SHELL}/${r2}/${a}~${token}/`);
+    const followToken = `${a}~${token}`;
+
+    // 4. Pasta through the list: the shell page, index.md, data.json, the socket and the frame.
+    const shell = await get(follow1, NAVIGATE_HEADERS);
+    expect(shell.status).toBe(200);
+    expect(shell.headers.get("content-type")).toMatch(/^text\/html/);
+    expect(await shell.text()).toContain(`this page as text: ${follow1}index.md · its data as JSON: ${follow1}data.json`);
+    const md = await get(`${follow1}index.md`);
+    expect(md.status).toBe(200);
+    const mdText = await md.text();
+    expect(mdText).toContain("Boil water, then add the pasta.");
+    expect(mdText).not.toContain("Shopping list");
+    const dj = await get(`${follow1}data.json`);
+    expect(dj.status).toBe(200);
+    expect(await dj.json()).toMatchObject({ id: r1, level: "view", docs: [] });
+
+    const s1 = (await openSocket(r1, followToken)).sock;
+    s1.send({ t: "hello" });
+    const welcome = await s1.next("welcome");
+    // The lower of the link's `data` and the recipe's `view`; the page sees Alice, never the list.
+    expect(welcome).toMatchObject({ level: "view", person: "Alice", version: 1 });
+    const frame = await worker.fetch(`${ORIGIN.content}/${r1}/${String(welcome["ct"])}/${String(welcome["rev"])}/index.html`);
+    expect(frame.status).toBe(200);
+    expect(await frame.text()).toContain("Boil water, then add the pasta.");
+
+    // 5. A data write through a `view` reach is refused, on the socket and as an upload.
+    s1.send({ t: "write", rid: 1, ops: [{ op: "set", path: "notes/n1", data: { text: "more salt" } }] });
+    expect(await s1.next("ack")).toEqual({ t: "ack", rid: 1, error: "forbidden" });
+    const up = await worker.fetch(`${SHELL}/api/${r1}/files`, {
+      method: "POST",
+      body: PNG,
+      headers: { Authorization: `Bearer ${followToken}`, [FILE_NAME_HEADER]: encodeFileName("photo.png") },
+    });
+    expect(up.status).toBe(403);
+    await up.body?.cancel();
+    expect(await ok(jwt, "data_query", { ref: r1, collection: "notes" })).toMatchObject({ docs: [] });
+
+    // 6. Soup did not opt in: the shell page loads (a shape check only), everything behind it is refused.
+    const shell2 = await get(follow2, NAVIGATE_HEADERS);
+    expect(shell2.status).toBe(200);
+    await shell2.body?.cancel();
+    const md2 = await get(`${follow2}index.md`);
+    expect(md2.status).toBe(404);
+    expect(await md2.text()).toBe("Not found.");
+    const dj2 = await get(`${follow2}data.json`);
+    expect(dj2.status).toBe(404);
+    expect(await dj2.json()).toEqual({ error: "not_found" });
+    const s2 = (await openSocket(r2, followToken)).sock;
+    expect(await s2.next("bye")).toEqual({ t: "bye", reason: "revoked" });
+    expect(await s2.waitClosed()).toBe(WS_CLOSE.bye);
+    // MCP never acts through a follow token.
+    expect(await tool(jwt, "kartka_read", { ref: follow1 })).toMatchObject({ isError: true, body: { error: "invalid" } });
+
+    // 7. The owner revokes Alice's link to the list: the list's fan-out closes the open Pasta socket, and every
+    // route through the list now gives the same refusal as for Soup.
+    expect(await ok(jwt, "link_revoke", { ref: a, link_id: link["link_id"] })).toMatchObject({ person: "Alice" });
+    expect(await s1.next("bye")).toEqual({ t: "bye", reason: "revoked" });
+    expect(await s1.waitClosed()).toBe(WS_CLOSE.bye);
+    const md3 = await get(`${follow1}index.md`);
+    expect(md3.status).toBe(404);
+    expect(await md3.text()).toBe("Not found.");
+    const dj3 = await get(`${follow1}data.json`);
+    expect(dj3.status).toBe(404);
+    expect(await dj3.json()).toEqual({ error: "not_found" });
+    const s3 = (await openSocket(r1, followToken)).sock;
+    expect(await s3.next("bye")).toEqual({ t: "bye", reason: "revoked" });
+    expect(await s3.waitClosed()).toBe(WS_CLOSE.bye);
+    // The recipe itself is untouched: its owner still reads it by id (a JSON head line, then the file).
+    const read = (await rpc(jwt, "tools/call", { name: "kartka_read", arguments: { ref: r1 } })) as { isError?: boolean; content: { text: string }[] };
+    expect(read.isError).toBeUndefined();
+    expect(read.content[0]?.text).toContain("Boil water, then add the pasta.");
+    // The list's fan-out reached Soup too (it has no follow socket); one request on Soup's DO before the end.
+    expect(await ok(jwt, "data_query", { ref: r2, collection: "notes" })).toMatchObject({ docs: [] });
   });
 });

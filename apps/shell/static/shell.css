@@ -1,4 +1,5 @@
-/* The shell is a status bar over a full-size frame. No inline styles anywhere (CSP style-src 'self'). */
+/* The shell is a status bar over a full-size frame. No inline styles anywhere (CSP style-src 'self'). Between cards
+   (9.13) each card has its own box in the stage, a back bar sits above it, and a note line lies over its top. */
 html, body { margin: 0; height: 100%; }
 body {
   display: flex;
@@ -18,8 +19,41 @@ body {
 }
 .status[hidden] { display: none; }
 
-.stage { flex: 1 1 auto; min-height: 0; display: flex; }
+.stage { flex: 1 1 auto; min-height: 0; display: flex; position: relative; }
+/* A card's box fills the stage, as the frame did before. */
+.card { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; position: relative; }
+/* A card that opens (9.13): it lies on top, lays out and paints, unseen, until its first frame is ready. */
+.card.wait { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+/* The card left last: hidden, alive, its scroll kept (not display: none). */
+.card.away { position: absolute; inset: 0; visibility: hidden; }
 .frame { flex: 1 1 auto; width: 100%; height: 100%; border: 0; display: block; }
+/* A new frame restoring its scroll place on top of the old one (9.12): it lays out and paints, unseen. */
+.frame.wait { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+
+/* "‹ <previous card>": one line above the stage; the button only goes back. */
+.back { display: flex; padding-top: env(safe-area-inset-top); background: #f6f8fa; border-bottom: 1px solid #d0d7de; }
+.status:not([hidden]) ~ .back { padding-top: 0; }
+.back[hidden] { display: none; }
+.back button {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: #0969da;
+  background: none;
+  border: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* A short note under the bar: a card that did not open. It lies over the top of the stage, so no frame moves. */
+.note { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); font-size: 14px; color: #0a3069; background: #ddf4ff; border-bottom: 1px solid #54aeff; }
+.note[hidden] { display: none; }
+.status:not([hidden]) ~ .stage > .note, .back:not([hidden]) ~ .stage > .note { padding-top: 8px; }
+.note button { margin-left: 8px; padding: 2px 10px; font: inherit; color: #fff; background: #0969da; border: 0; border-radius: 6px; cursor: pointer; }
 
 /* For agents that fetch the link as text; people see it only until the page loads. */
 .agents { margin: 0; padding: 8px 12px; font-size: 12px; color: #59636e; }
@@ -29,4 +63,8 @@ body {
   body { color: #e6edf3; background: #0d1117; }
   .status { background: #3b2e00; border-bottom-color: #9e6a03; }
   .agents { color: #9198a1; }
+  .back { background: #161b22; border-bottom-color: #30363d; }
+  .back button { color: #4493f8; }
+  .note { color: #cae8ff; background: #0c2d6b; border-bottom-color: #1f6feb; }
+  .note button { background: #1f6feb; }
 }

@@ -2,7 +2,11 @@
 
 Version 1, 2026-12-20; section 9 (integration) added the same day; section 10 (M4, the chat card: two modules)
 added 2026-12-21; section 11 (outside images, agent uploads and the media cleaner: three builders) added
-2026-12-22; section 12 (one Worker, two hosts: module ownership after the move) added 2026-12-22. Six modules were
+2026-12-22; section 12 (one Worker, two hosts: module ownership after the move) added 2026-12-22; section 13 (the
+agent view: new modules under `apps/core/src/agent/` and their signatures) added 2026-12-22; section 14 (the MCP
+protocol optimisation) added 2026-12-22; section 15 (links between cards: follow access) added 2026-12-23; section
+16 (navigation inside a card, stage 1: files, signatures and tests) added 2026-12-23; section 17 (moving between
+cards, stage 3) added 2026-12-23; section 18 (the trim stage) added 2026-12-23. Six modules were
 built in parallel against fixed contracts, M4 added two more, and section 11 three more. This file says who owns
 which file, which contract each module implements or consumes, and what its tests must show.
 
@@ -465,7 +469,7 @@ covers:
   - Make the key source injectable so tests use a locally generated key pair.
 - **`POST /mcp`.** `createMcpHandler` from `@modelcontextprotocol/server`, stateless, with the tools of
   ARCHITECTURE 7 (not `kartka_show` or `viewer_open`; those are M4). Every tool returns one text block and no
-  `structuredContent` (ARCHITECTURE 16 item 12), at most `MCP_RESULT_MAX_BYTES` (40 KiB; errors 10,000 bytes).
+  `structuredContent` (ARCHITECTURE 16 item 12), at most `MCP_RESULT_MAX_BYTES` (24 KiB since decision 78; errors 10,000 bytes).
   `run()` turns a bigger answer into `internal` as a backstop. Long reads page: `cursor` strings (`src/mcp/page.ts`)
   for `data_query` and the lists, `offset`/`limit` in characters for `kartka_read` and `data_get` (a JSON header line,
   then the raw text). The JSON Schemas in tools/list drop `$schema`, safe-integer bounds and string length bounds;
@@ -476,10 +480,13 @@ covers:
   3. A non-member gets 404.
 - **`OpensReader`** over `env.ANALYTICS_SQL` in `src/mcp/opens.ts` (the `OPENS_LAYOUT` columns). It returns one
   event per Analytics Engine row and does not select `_sample_interval`, because `OpensReader.list` returns
-  events, not counts (AE samples only far above a personal artifact's volume).
-  Inject it so tests use a fake.
-- **`guide`** returns plain text: without `topic` the basics (runtime, CSP, rules, limits, under 8 KB); topics
-  `api` (the default export of `src/generated/kartka-d.gen.ts`), `data` and `tools`.
+  events, not counts (AE samples only far above a personal artifact's volume). `OpensReader.summary` (14) groups
+  the rows and counts them with `SUM(_sample_interval)`. Inject it so tests use a fake.
+- **`guide`** returns plain text: without `topic` the basics (runtime, rules, short limits; 6,143 B, within the
+  6 KiB of decision 79 again after the trim stage, capped at 6,214 B, ARCHITECTURE 16 items 49, 50 and 52); topics
+  `api` (the default export of `src/generated/kartka-d.gen.ts`), `data`, `tools`, `upload`, `limits` (every limit,
+  the file path rule, the image proxy numbers, the daily ceilings and the exact CSP; 2,067 B, cap 2,138 B), `links`
+  (links between cards, ARCHITECTURE 4.11) and `nav` (views, Back, the photo viewer and scroll, ARCHITECTURE 9.12).
 
 **Flows**
 - **`ref`.** `parseRef`, then:
@@ -501,14 +508,16 @@ covers:
 - **`kartka_edit`.** Read the current files from R2 (`meta.manifest` and `meta.rev`), apply the edits (each `old`
   must match exactly once), then republish all files under a new rev.
 - **`kartka_read`** uses `getMeta` plus R2; a binary file (not a text type) answers its header only and reads no R2.
-  **`kartka_list`** uses `spaceStub(env.SPACE, email).list`. **`kartka_delete`** and **`kartka_restore`** call `trash`
-  and `restore`.
+  With only `ref` it answers the outline: `getMeta`, then `loadExtract` (the agent view's Cache API entry, else one
+  R2 read) and `outlineText` (14).
+  **`kartka_list`** uses `spaceStub(env.SPACE, email).list`. **`kartka_trash`** calls `trash`, or `restore` with
+  `restore: true` (14).
 - **Links.** `link_create` and `link_list` mint tokens with `mintLinkToken` and build URLs with `shellUrl`.
   `link_revoke`. `link_log` uses `OpensReader`.
-- **Members.** `member_add` and `member_remove` take `{ref, email}`, resolve `ref` with `ownerTarget` (the Access
-  email; a link's token is ignored), normalize the email and call `addMember` or `removeMember`. Both return the
-  member list (`email`, `role`); an editor who leaves gets `left: true` instead. `link_list` adds `members` to its
-  first page, inside the page budget.
+- **Members.** `member` takes `{ref, email, remove?}` (14), resolves `ref` with `ownerTarget` (the Access
+  email; a link's token is ignored), normalizes the email and calls `addMember`, or `removeMember` with
+  `remove: true`. Both modes return the member list (`email`, `role`); an editor who leaves gets `left: true` instead.
+  `link_list` adds `members` to its first page, inside the page budget.
 - **Data.** `data_get`, `data_query` and `data_write` validate with `validateWriteOps` and `validateQuery`
   first (fail fast), and check `writeId` with `parseMcpWriteId` (`<client>.<n>`, client of at least
   `MCP_WRITE_CLIENT_MIN` characters). Then they call `dataGet`, `dataQuery` and `dataWrite`; the DO namespaces the
@@ -517,7 +526,8 @@ covers:
   `readCursorError` too); `data_query` wraps the cursor in an opaque string bound to the query.
 - **`files_list`** uses `listFiles`. URLs are `contentFileUrl(id, ct, rev, fileId)`, with a fresh
   `mintContentToken` for the `rev` that `listFiles` returned.
-- **Errors.** Map them to MCP tool errors whose text is the JSON `{ error, ...details, hint }`. A `conflict`
+- **Errors.** Map them to MCP tool errors whose text is the JSON `{ error, ...details, hint? }`: the hint only when
+  the details carry no `reason` (ARCHITECTURE 7.1). A `conflict`
   includes the current version or document (a stub if the whole document would pass the error cap).
 
 **Design for parallel work.** Put the logic behind a `deps` object:
@@ -903,7 +913,8 @@ If a module needs a change in any of these, it does not make it: it names the fi
 4. **Guide** (`mcp/guide.ts`): one short paragraph in the base text, at most 300 bytes, for example: "In Claude chat,
    kartka_publish, kartka_edit and kartka_show also show the page as a live card: up to 500 px tall it shows whole, a
    taller page shows its top with an Open fully button. Put what matters first. kartka.use("local") lasts only while
-   the card is open." `guide()` stays under `GUIDE_DEFAULT_MAX`.
+   the card is open." `guide()` stays under `GUIDE_DEFAULT_MAX`. (Since the trim stage, section 18.3: "…tall it
+   shows whole, else its top with an Open fully button.")
 5. **Budget** (`test/mcp-budget.test.ts`): measure tools/list. Set `TOOLS_LIST_MAX` to the measured size rounded up
    to the next 100 B, with a comment that names M4 (two tools and the viewer `_meta` on three). It must stay at most
    12,000 B; if it is over, shorten the two new descriptions, not older ones.
@@ -1189,7 +1200,8 @@ the lists below replace section 0 "Ownership" and section 7.
    shell host from `HOST.shell`. The base text gains two lines: under "Page rules", "Images from other https sites
    work when the full URL is written in the page's HTML, CSS or JS: the server serves them through its image proxy
    (raster images up to 25 MB, at most 500 URLs per version)."; under "Limits", "Bigger files (a photo, a video up
-   to 25 MB): guide {topic: \"upload\"}." and the per-version limits.
+   to 25 MB): guide {topic: \"upload\"}." and the per-version limits. (Since the trim stage both lines are shorter
+   and the numbers are in `limits`: section 18.3.)
 9. **`mcp/result.ts`.** `ERROR_HINTS` gains `rate_limited` ("An upload ceiling is reached: 1 GB or 10,000 files
    per artifact per UTC day, or 500 uploads or 2 GB per person in 24 hours.") and `unsupported_media` ("Convert the
    file (HEIC to JPEG at full size) or send another one.").
@@ -1458,6 +1470,7 @@ sections 0–11 name other paths, this section holds.
 | content and image proxy | `apps/core/src/content.ts`, `apps/core/src/images/**` | `content.test.ts`, `images-*.test.ts`, `compat.test.ts` |
 | store, artifact-do, space | `apps/core/src/do/**` (`store.ts`, `artifact.ts`, `space.ts`, `schema.ts`) | `store.test.ts`, `artifact.test.ts`, `space.test.ts`, `schema.test.ts` |
 | media cleaner | `apps/core/src/media/**` | `apps/core/test/media/**` |
+| agent view | `apps/core/src/agent/**` (`detect.ts`, `extract.ts`, `render.ts`, `limit.ts`, `hint.ts`, `route.ts`, `feedback.ts`; section 13) | `apps/core/test/agent-*.test.ts` |
 | browser shell, rt, viewer | `apps/shell/src/**`, `apps/shell/static/index.html`, `apps/shell/static/shell.css` | `apps/shell/test/dom/**` |
 | build and config | `apps/shell/scripts/**`, `scripts/configure.ts`, the wrangler template | `apps/shell/test/scripts/**` |
 | provision and release | `scripts/provision.ts`, `scripts/release.ts`, `scripts/cloudflare.ts`, `scripts/keys.ts` | `apps/shell/test/scripts/provision.test.ts`, `release.test.ts` (fakes in `cf-fake.ts`) |
@@ -1492,3 +1505,1812 @@ sections 0–11 name other paths, this section holds.
 - Frozen, as in section 7: `contracts.ts`, `do/schema.ts`, `tokens.ts`, `hosts.ts`, `index.ts`, `internal.ts`,
   `env.ts`, `packages/proto/**`, the wrangler template, every `package.json`, `tsconfig*.json` and
   `vitest.config.ts`.
+
+---
+
+## 13. Agent view (2026-12-22)
+
+Decisions Q99–Q105 (DECISIONS 66–70; ARCHITECTURE 6, 7, 8, 9.10, 10, 11 and 16 item 46). The spec stage wrote the
+docs and the shared types in `contracts.ts`. The build stages implement the modules below. Sections 0 and 12.4 hold
+where this section says nothing else. Item 48 (2026-12-23) changed `limit.ts` (`RollingLimit`), `feedback.ts`
+(`viewAnswer`) and the `rate_limited` answer of `dataJson` and `agentView`; the text below shows them.
+
+### 13.1 Done by the spec stage (frozen)
+
+`apps/core/src/contracts.ts`, next to `DataJson`:
+
+```ts
+export const AGENT_VIEW_MAX_BYTES = 64 * 1024;
+export const AGENT_VIEW_COUNTS_MAX = 100;
+export const AGENT_VIEW_COUNT_ROWS_MAX = 10_000;
+export type AgentViewOptions = { head?: true; after?: DocPath; noOpen?: true; country?: string | null };
+export type AgentViewData = {
+  seq: number;
+  docs: (LiveDoc | DocStub)[];
+  counts: Record<CollectionPath, number>;
+  countsCut?: true;
+  more?: true;
+  after?: DocPath;
+};
+export type AgentView = {
+  id: ArtifactId;
+  title: string;
+  version: number;
+  rev: Revision;
+  level: Level;
+  person: string | null;
+  updatedAt: number;
+  data?: AgentViewData;
+};
+```
+
+The artifact-do stage added the RPC method to `ArtifactRPC` and `counts` to the `Store` interface (13.3). The
+integration stage added `noOpen`: the Worker sets it on every data page, so that only the first view logs an open
+(ARCHITECTURE 9.10 step 7).
+
+### 13.2 New files under `apps/core/src/agent/`
+
+All are new. Only the Worker imports them; `apps/shell` never does. Each module is pure where it can be, and gets
+its I/O as arguments, so that tests need no Workers runtime except for HTMLRewriter. `render.ts` imports only types
+from `extract.ts`. `extract.ts` and `hint.ts` import the escape and table helpers from `render.ts`, so that the
+extract's island budget counts the exact lines that the renderer prints.
+
+**`agent/detect.ts`** (pure; ARCHITECTURE 9.10 step 1):
+
+```ts
+export type AgentChoice = "shell" | "title" | "markdown" | "plain";
+/** Case-insensitive substrings, as of 2026-12-22. */
+export const PREVIEW_BOT_TOKENS: readonly string[];
+export const USER_FETCHER_TOKENS: readonly string[];
+export const BROWSER_AGENT_TOKENS: readonly string[];
+/** `Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest`: on every answer of `/<id>/<token>/`. */
+export const AGENT_VARY: string;
+/** Rule 2: the largest q of text/markdown or text/x-markdown is > 0 and ≥ the q of the most specific text/html match. */
+export function prefersMarkdown(accept: string | null): boolean;
+/** Rules 1–7 in order. Reads `view` from the query and four headers; no I/O. */
+export function negotiate(url: URL, headers: Headers): AgentChoice;
+```
+
+**`agent/extract.ts`** (HTMLRewriter; 9.10 step 6):
+
+```ts
+export const EXTRACT_VERSION: number; // starts at 1; raise it with any change to the output
+export const EXTRACT_LIMITS: {
+  readonly inputBytes: number;       // 2 MiB
+  readonly textChars: number;        // 7,000
+  readonly lineChars: number;        // 1,000
+  readonly notesChars: number;       // 2,000
+  readonly islands: number;          // 8
+  readonly islandBytes: number;      // 256 KiB
+  readonly islandRows: number;       // 200
+  readonly islandTableChars: number; // 7,000: island tables without state, headings and skip lines included
+  readonly islandFields: number;     // 12
+  readonly islandIds: number;        // 2,000: ids kept for merge, all islands together
+  readonly fieldNameChars: number;   // 64
+  readonly titleChars: number;       // 200
+  readonly descriptionChars: number; // 300
+};
+export type IslandSkipReason = "bad_id" | "too_large" | "invalid_json" | "not_rows" | "too_many";
+export type ExtractIsland = {
+  id: string;           // matches [A-Za-z0-9_-]{1,64}
+  fields: string[];     // escaped names, first-seen order, at most 12
+  moreFields: string[]; // escaped names past the 12th
+  keyed: boolean;       // every row, shown or not, has a unique id that is a string or a finite number
+  ids: string[];        // raw row ids as strings for the kept rows; "" for a row without one
+  allIds: string[];     // raw ids of all rows that match PATH_SEGMENT_RE, within islandIds
+  partlyKnown: boolean; // allIds stopped at the islandIds cap
+  rows: string[][];     // escaped cells (mdValue), in `fields` order, for the kept rows
+  total: number;        // all rows of the island, kept or not
+};
+/** What the view needs. Every string except `ids` is already escaped for markdown. Cached as JSON. */
+export type Extract = {
+  v: number;            // EXTRACT_VERSION
+  title: string;
+  description: string;
+  lines: string[];      // prefixed page lines, at most textChars in total
+  lineTotal: number;    // all page lines, kept or not
+  notes: string;
+  islands: ExtractIsland[];
+  skipped: { id: string; reason: IslandSkipReason }[];
+};
+/** Publish only, never cached: the view extract plus the inputs of the checks in ARCHITECTURE 7. */
+export type PublishExtract = {
+  view: Extract;
+  rawLines: string[];            // page lines before escaping and prefixes, within textChars: content_duplicated reads them
+  rawNotes: string;              // notes before any processing: the `{{` check reads it
+  islandStrings: string[];       // distinct island string values of 8+ characters, whitespace collapsed, at most 500
+  scriptLiterals: string[];      // prose literals of the inline scripts
+  invalid: string[];             // ids of islands that JSON.parse refused
+  badShape: string[];            // ids of islands skipped for bad_id, too_large, not_rows or too_many
+  inlineMedia: boolean;          // a data: URL or a base64 run of 32 KB or more in an inline script
+};
+export function extractView(html: string | ReadableStream<Uint8Array>): Promise<Extract>;
+export function extractForPublish(html: string): Promise<PublishExtract>;
+/** Page lines plus island rows: the input of `content_dropped`. */
+export function extractUnits(x: Extract): number;
+/** `https://<shell host>/__extract/<id>/<rev>/<EXTRACT_VERSION>`; never a served path. */
+export function extractCacheKey(id: ArtifactId, rev: Revision): string;
+export type ExtractStore = {
+  cache: Cache;                       // caches.default in the Worker
+  bucket: R2Bucket;                   // env.BUCKET
+  waitUntil(p: Promise<unknown>): void;
+};
+/** The cache entry; null on a miss or when its JSON is not an Extract of this version. */
+export function readExtract(store: ExtractStore, id: ArtifactId, rev: Revision): Promise<Extract | null>;
+/** 30 days: the key never goes stale, so only eviction or a new rev or EXTRACT_VERSION ends an entry. */
+export const EXTRACT_TTL_S = 30 * 24 * 60 * 60;
+/** Puts the entry with max-age=EXTRACT_TTL_S, through waitUntil. Never throws. */
+export function writeExtract(store: ExtractStore, id: ArtifactId, rev: Revision, x: Extract): void;
+/** Cache, else one R2 read of a/<id>/<rev>/index.html, extract and write. Null when R2 has no such object. */
+export function loadExtract(store: ExtractStore, id: ArtifactId, rev: Revision): Promise<Extract | null>;
+```
+
+**`agent/render.ts`** (pure; 9.10 steps 4 and 5):
+
+```ts
+export const VIEW_MAX_CHARS = 20_000;
+export const HEADER_MAX_CHARS = 1_000;
+export const FOOTER_MAX_CHARS = 600;
+export const FIRST_VIEW_TEXT_CHARS = 4_000;
+export const VALUE_MAX_CHARS = 300;
+export const TABLE_FIELDS_MAX = 12;
+export const MERGED_FIELDS_MAX = 4;
+export type ViewPart = "first" | "page" | "data";
+/** Absolute URLs, built with hosts.ts `shellUrl(id, token)` from the validated segments only. */
+export type ViewUrls = {
+  share: string;    // …/<id>/<token>/
+  view: string;     // …/index.md
+  dataJson: string; // …/data.json
+};
+export type RenderInput = {
+  part: ViewPart;
+  view: AgentView;          // `data` is absent for "page"
+  extract: Extract | null;  // null for "data", and when R2 had no index.html at view.rev ("page changed")
+  after?: DocPath;          // the request's `after`, on a data page
+  urls: ViewUrls;
+  nonce: string;            // newNonce()
+  now: number;              // ms, the "as of" time
+};
+/** One table cell: to text, controls out, line breaks as " ⏎ ", cut with "… (+N chars)", markdown-escaped. */
+export function mdValue(v: unknown, max?: number): string;
+/** A header value (title, person): controls out, whitespace collapsed, cut at `max`, escaped as mdValue. */
+export function oneLine(s: string, max: number): string;
+/** A field name in a header cell or a "more fields" line: mdValue with a cap of 64. */
+export function fieldName(name: string): string;
+/** 16 lowercase hex characters from crypto.getRandomValues. */
+export function newNonce(): string;
+export type MergeResult = {
+  /** Per island id: the collections that merge into it, with their merged field names. */
+  merged: Map<string, { collection: CollectionPath; fields: string[] }[]>;
+  /** Per merged collection: its loaded documents whose id is in no allIds of its island (empty when partly known). */
+  orphans: Map<CollectionPath, (LiveDoc | DocStub)[]>;
+  /** Per merged collection: how many loaded documents belong to rows that the view does not show. */
+  hidden: Map<CollectionPath, number>;
+  /** Collections that merged into no island, in path order. */
+  plain: CollectionPath[];
+};
+/** The merge-by-id rule of 9.10 step 5 over the loaded documents, with each island's allIds. */
+export function mergeIslands(islands: readonly ExtractIsland[], data: AgentViewData): MergeResult;
+/** True when `<collection>/<rowId>` lies inside the range this answer loaded: a missing row is "(no document)". */
+export function isLoaded(path: DocPath, data: AgentViewData, after?: DocPath): boolean;
+/** The page part inside the fence: page text (no first-view cut), notes, island tables without state. */
+export function renderPagePart(x: Extract): string;
+/** The whole answer, at most VIEW_MAX_CHARS. */
+export function renderView(input: RenderInput): string;
+// Helpers that extract.ts and hint.ts share:
+export function cutText(s: string, n: number): string;           // first n UTF-16 units, never half a surrogate pair
+export function escapeInline(s: string): string;                 // a backslash before \ ` | < > [ ] (notes, as mdValue)
+export function stripControls(s: string): string;                // mdValue's control removal; a break becomes a space
+export function tableRow(cells: readonly string[]): string;      // `| a | b |`
+export function tableHead(columns: readonly string[]): [string, string];
+export function rowIdCell(id: string, index: number): string;    // the escaped id, or `(row <n>)`
+export function islandHeading(id: string, total: number, merged?: readonly string[]): string;
+export function moreRowsLine(id: string, n: number): string;     // `(<n> more rows of <id> are not available as text)`
+export function moreFieldsLine(names: readonly string[]): string; // `(more fields, not shown here: …)`, at most 600
+export function skipLine(s: { id: string; reason: IslandSkipReason }): string; // `(island <id> is not shown: …)`
+```
+
+**`agent/limit.ts`** (9.10 step 10):
+
+```ts
+export const LINK_RATE_LIMIT = 60;    // must equal the template's simple.limit
+export const LINK_RATE_PERIOD_S = 60; // must equal the template's simple.period
+export const RETRY_AFTER_S = 60;
+/** `<id>:l:<linkId>` or `<id>:m:<mid>`. */
+export function rateKey(id: ArtifactId, claims: PathClaims): string;
+/** One slot of env.LINK_RATE, the pre-filter (it counts per machine). True: allowed. A binding error allows. */
+export function takeSlot(env: Env, id: ArtifactId, claims: PathClaims): Promise<boolean>;
+/**
+ * The strict count (item 48): at most LINK_RATE_LIMIT calls per key in any LINK_RATE_PERIOD_S, a rolling window,
+ * in memory only. ArtifactDO keeps one (`pathRate`); `dataJson` and `agentView` take `l:<linkId>` or `m:<mid>`
+ * after their access checks, and a member caller takes none. Idle keys go when the map holds 1,024.
+ */
+export class RollingLimit {
+  /** True: counted and allowed. False: over the limit; the call is not counted. */
+  take(key: string, now: number): boolean;
+}
+```
+
+**`agent/hint.ts`** (9.10 steps 8 and 9):
+
+```ts
+export const HINT_VERSION = 1;
+/** The preview title: controls out, whitespace collapsed, cut at 200. No markdown escaping (see rewriteShell). */
+export function plainLine(s: string, max: number): string;
+/** The agents line for a link: "For agents: this page as text: <view> · its data as JSON: <dataJson>". */
+export function agentsLine(urls: ViewUrls): string;
+/** `"abc"` → `"abc-h1"`, `W/"abc"` → `W/"abc-h1"`. */
+export function hintEtag(etag: string): string;
+/** The If-None-Match to send to ASSETS: the tag without the suffix, when the header holds exactly one tag that ends in it; else null. */
+export function assetIfNoneMatch(ifNoneMatch: string | null): string | null;
+/**
+ * HTMLRewriter over the shell: p.agents gets the line; with a title, <title> and meta[property="og:title"] get it.
+ * setInnerContent escapes `& < >`; setAttribute escapes `"` but not `&`, so the title's `&` becomes `&amp;` first.
+ */
+export function rewriteShell(res: Response, urls: ViewUrls, title?: string): Response;
+```
+
+**`agent/route.ts`** (9.10 steps 2, 3, 8 and 9):
+
+```ts
+/** The text-view profile of ARCHITECTURE 10.1, without Content-Type and Vary. */
+export const TEXT_VIEW_HEADERS: Readonly<Record<string, string>>;
+/** `text/markdown; charset=utf-8` when prefersMarkdown(Accept), else `text/plain; charset=utf-8`. */
+export function textViewType(headers: Headers): string;
+export type IndexMdQuery = { part: ViewPart; after?: DocPath };
+/** `part` (page|data) and `after` at most once each; `after` a document path and not with part=page. Null: 400. */
+export function parseIndexMdQuery(params: URLSearchParams): IndexMdQuery | null;
+/** GET or HEAD of `/<id>/<token>/`: negotiate, then the shell with the agents line, the title, or the view. */
+export function handleShareUrl(request: Request, env: Env, ctx: ExecutionContext, id: string, token: string): Promise<Response>;
+/** GET or HEAD of `/<id>/<token>/index.md`. */
+export function handleIndexMd(request: Request, env: Env, ctx: ExecutionContext, id: string, token: string): Promise<Response>;
+/** `Accept`: the Vary of index.md. The router's catch-all 500 uses it with TEXT_VIEW_HEADERS. */
+export const INDEX_MD_VARY: string;
+```
+
+**`agent/feedback.ts`** (ARCHITECTURE 7, "Agent view feedback"):
+
+```ts
+export type AgentWarningCode =
+  | "island_invalid" | "island_shape" | "island_ids" | "content_in_script" | "content_duplicated"
+  | "content_dropped" | "orphan_state" | "no_description" | "inline_media";
+export type AgentWarning = { code: AgentWarningCode; where?: string; fix: string };
+/** `changed`: the previous extract is unknown, or the page part's length moved by VIEW_CHANGED_SHARE or more. */
+export type AgentViewFeedback = { chars: number; warnings: AgentWarning[]; preview: string; changed: boolean };
+/** What the answer carries: each key only when it applies (ARCHITECTURE 7). */
+export type AgentViewField = { chars?: number; warnings?: AgentWarning[]; preview?: string };
+/** Fixed sentences, each at most 140 bytes. */
+export const AGENT_FIX: Readonly<Record<AgentWarningCode, string>>;
+export const AGENT_WARNINGS_MAX = 6;
+export const PREVIEW_MAX_CHARS = 300;
+export const VIEW_CHANGED_SHARE = 0.2;
+/** "Notes are not a template: remove {{ from the data-k-notes block." or null. */
+export function notesTemplateError(x: PublishExtract): string | null;
+/** Every check except orphan_state. `prev` is the previous version's extract when known. */
+export function feedback(next: PublishExtract, prev: Extract | null): AgentViewFeedback;
+/** The orphan_state trigger. */
+export function needsOrphanCheck(created: boolean, next: Extract, prev: Extract | null): boolean;
+/** The orphan_state rule over the first data page; null when there is no orphan. */
+export function orphanWarning(next: Extract, prev: Extract | null, data: AgentViewData): AgentWarning | null;
+/** True when `code` would stay among the first AGENT_WARNINGS_MAX; else its check is not worth a DO request. */
+export function hasRoom(fb: AgentViewFeedback, code: AgentWarningCode): boolean;
+/** Adds a warning in table order and keeps at most AGENT_WARNINGS_MAX. */
+export function withWarning(fb: AgentViewFeedback, w: AgentWarning): AgentViewFeedback;
+/** warnings if any; preview when `changed` (a create too); chars with content_in_script or content_dropped. Else undefined. */
+export function viewAnswer(fb: AgentViewFeedback): AgentViewField | undefined;
+/** The seam that publish.ts takes through McpDeps; tests pass fakes. */
+export type AgentFeedbackDeps = {
+  extract(html: string): Promise<PublishExtract>;
+  readCached(id: ArtifactId, rev: Revision): Promise<Extract | null>;
+  writeCached(id: ArtifactId, rev: Revision, x: Extract): void;
+};
+```
+
+### 13.3 Changes outside `agent/`
+
+Each change names its module (12.2). Frozen files change only in the stage that owns them.
+
+| File | Module | Change |
+|---|---|---|
+| `apps/core/src/contracts.ts` | frozen | `ArtifactRPC` gains `agentView(caller: LinkClaims \| OwnerClaims \| MemberCaller, opts?: AgentViewOptions): Promise<Ok<{ body: AgentView }> \| Denied \| Invalid \| Err<"rate_limited">>`; `dataJson` gains `Err<"rate_limited">` too (item 48). `OpenVia` gains `"agent"`. |
+| `apps/core/src/do/artifact.ts` | artifact-do | Implements `agentView` (9.10 step 7): checks as `dataJson`, plus `MemberCaller`; `head`; one `Store.page(null, {maxBytes: AGENT_VIEW_MAX_BYTES, cursor?})`; the counts pass (none for a member: empty `counts`); `logOpen(…, "agent", …)` only for link and owner tokens without `head`, `after` and `noOpen`. Item 48: `readAccess`, shared by `dataJson` and `agentView`, takes one call of the `RollingLimit` after the access checks and answers `rate_limited` past it. |
+| `apps/core/src/do/store.ts` | store | `counts(maxRows: number, maxCollections: number): { counts: Record<CollectionPath, number>; cut: boolean }`: one key-only pass over live documents in path order. Tombstones count toward `maxRows`, so the pass reads at most `maxRows + 1` rows. No schema change. |
+| `apps/core/src/mcp/opens.ts` | mcp | `OPEN_VIAS` gains `agent: true` (it must match `OpenVia`). `link_log` shows it. |
+| `apps/core/src/tokens.ts` | frozen | `parseRef` also accepts `/<id>/<token>/index.md` on the shell host, as the same `Ref`. Token formats do not change. |
+| `apps/core/wrangler.template.jsonc` | frozen | `"ratelimits": [{ "name": "LINK_RATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }]`. `wrangler types` then gives `Env.LINK_RATE: RateLimit`. |
+| `apps/core/src/shell/router.ts` | shell routes | `/<id>/<token>/index.md` → `handleIndexMd`; `isShellPage` → `handleShareUrl` for GET and HEAD (405 as before for others). The catch-all 500 keeps its headers; on the agent routes it adds the text-view profile. |
+| `apps/core/src/shell/page.ts` | shell routes | New `serveShellIndex(request: Request, env: Env, ifNoneMatch: string \| null): Promise<Response>`: ASSETS `/` with only that `If-None-Match` (no `If-Modified-Since`, no `Range`), with the shell headers. `serveShellPage` stays for other callers. |
+| `apps/core/src/shell/data-json.ts` | shell routes | `takeSlot` after `verifyPathToken`; over the limit, or `rate_limited` from the DO: 429 `{"error": "rate_limited"}` with `Retry-After: 60`. |
+| `apps/core/src/publish.ts`, `mcp/tools.ts`, `mcp/deps.ts` | mcp | `McpDeps.agentFeedback: AgentFeedbackDeps`. Publish and edit run `extractForPublish` on a new or changed `index.html` during validation, refuse `notesTemplateError`, get `prev` (`readCached` of the previous `rev`, else the base text on `kartka_edit` with `edits`), and after the commit call `writeCached`, `feedback`, and under `needsOrphanCheck` one `agentView` as the member. The answer gains `agent_view`. Tool descriptions do not change. |
+| `apps/core/src/mcp/guide.ts` | mcp | The base gains the rules of ARCHITECTURE 6, "Pages that agents can read", in at most 600 bytes. The `tools` topic names the `agent_view` codes, says when each key comes, and names the outline of `kartka_read {ref}` (item 48). |
+| `apps/shell/static/index.html` | browser shell | `<meta property="og:title" content="kartka">` in the head; the agents line text becomes "For agents: add index.md to this address for a text view, or data.json for the data as JSON". |
+| `scripts/smoke/smoke.ts` | smoke | Check 4 fetches the link with `?view=app` (Node's fetch has the user agent `node` and sends `Sec-Fetch-Mode: cors` even when told `navigate`, so the bare link gives the text view) and expects the agents line with `index.md`. New checks: a browser user agent without the navigate pair gets the shell; the bare link gives `text/plain` with the text-view profile and `Vary`; `Accept: text/markdown` gives `text/markdown`, and a `Claude-User` agent `text/plain`; `index.md`, `?part=page` and `?part=data` give 200, and `?part=nope` 400; a preview bot gets `<title>` and `og:title` with `no-store`; after `link_revoke` the link and `index.md` give 410, and the bot gets the plain shell. |
+| `scripts/release.ts` | provision and release | No change: its quick check fetches `/`, which is not negotiated. |
+
+**Tests that change.**
+- `apps/core/test/routing.test.ts`: a link page no longer equals `/` byte for byte, because the agents line differs.
+  It must equal `/` with the static line swapped for `agentsLine` of that link. Fetches of link pages that expect
+  the shell send `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`; `SELF.fetch` sends no user agent, which
+  gives the text view. `index.md` joins the route shapes, and one test covers negotiation.
+- `apps/core/test/tokens.test.ts`: `parseRef` takes `…/index.md`, with and without a query.
+- `apps/core/test/artifact.test.ts` and `store.test.ts`: `agentView` and `counts` (13.3).
+- `apps/core/test/mcp-tools.test.ts`, `mcp-units.test.ts`, `mcp-budget.test.ts` and `mcp-helpers.ts`: `agent_view`,
+  the guide rules and the size bound.
+- No change: `apps/core/test/shell/worker.test.ts` and `e2e.test.ts` fetch no link page, so their `FakeStub` needs
+  no `agentView`. `apps/shell/test/dom/shell.test.ts` writes its own agents line (`a`) into its fixture.
+
+**New tests** (each module owns its own). `agent-fixtures.ts` holds the synthetic pages, URLs and data builders
+that the extract and render tests share. `agent-limit.test.ts` covers `limit.ts`, the 429 of `data.json`, and the
+strict count (`RollingLimit`, and through `ArtifactDO` and the Worker: the shared count, a member not counted, the
+rolling window, a revoked link still 410, a reset after the DO leaves memory).
+- `agent-detect.test.ts`: every rule; the request headers of Claude Code, claude.ai, ChatGPT, Gemini and Node;
+  `GoogleAgent-URLContext` against `Google-Agent`; `Accept` q edge cases (`text/markdown;q=0`, `*/*` only, a bad
+  q, `text/*;q=0.9` against `text/markdown;q=0.9`).
+- `agent-extract.test.ts`: the line rules and their examples; skipped elements; entities; island reasons; the
+  caps; notes escaping; the cache key; `loadExtract` with a fake cache and bucket (hit, miss, no object).
+- `agent-render.test.ts`: `mdValue` on every escape; field names with `|` and line breaks; the fence (a nonce of
+  16 hex; notes lines with `#`, `-----`, `   #` and a setext `===` escaped); merge by id (keyed over all rows, half
+  rule, one island only, stubs, `(no document)` against `(not loaded)` across a cut, documents of rows not shown,
+  partly known islands, orphans); every cut line; the 20,000 cap on a 2 MB page with 64 KiB of data.
+- `agent-route.test.ts`: statuses (404 bad token on `index.md`, shell on the share URL; 410; 429 with
+  `Retry-After`; 502; 400 query); the text-view profile on every answer; the content type by `Accept`; `Vary`;
+  HEAD; the agents line; the hint ETag and a 304; the title answer `no-store` with an escaped title (`<`, `"`,
+  `&`) and no backslashes.
+- `agent-feedback.test.ts`: each code's rule at its threshold; `{{` refusal; the trigger; `viewAnswer` (which keys
+  come, `chars` with its two codes, the 20 % rule, an unknown previous extract as a change); the size bound of
+  `agent_view` (2,201 B measured with 300 three-byte characters and 6 warnings, so at most 2,272 B: that plus
+  71 B; a real page with a bad island id of three-byte characters stays under the worst case). After the merge
+  with section 15 two link codes are among the six longest: 2,217 B, so 2,288 B.
+- `mcp-budget.test.ts`: a publish with a 300-character non-ASCII preview and 6 warnings stays under the answer cap
+  (24 KiB since decision 78). 14.2 gives the caps measured after the merge with section 14 and after item 48.
+
+### 13.4 Rules for the agent view
+
+- Never put page or data text into `text/html` on the shell host, except the title through `rewriteShell`.
+- Build every URL from `shellUrl(id, token)` and the validated segments; never from `Host` or page text.
+- Key the extract cache by id, `rev` and `EXTRACT_VERSION` only.
+- No DO schema change, no new R2 object, no change to `rt.js` or the token formats.
+- One DO request per text view and per GET of a preview title; none for the agents line or a preview bot's HEAD.
+- One extract format: the outline of `kartka_read` reads the same cached extract as the text view; never parse
+  the HTML a second way.
+- The strict count lives only in `ArtifactDO` memory; no row and no extra request for it.
+
+---
+
+## 14. MCP protocol optimisation (Q106–Q109, 2026-12-22)
+
+DECISIONS 71–86; ARCHITECTURE 7.1 (the exact inputs and answers) and 16 items 47 and 48 (the outline and the
+minimal `agent_view` of decision 86, built 2026-12-23). The ownership of section 12.2 holds. No Durable Object
+schema change, no migration, no new secret. Token formats, `rt.js`, `data.json`, the WebSocket protocol and the
+viewer do not change: `compat.test.ts` and the shell tests stay green as they are.
+
+### 14.1 Files that change
+
+| File | Change |
+|---|---|
+| `apps/core/src/mcp/tools.ts` | 18 tools (`kartka_trash`, `member`); the new inputs and answers of 7.1; the exact descriptions and server instructions; `kartka_read` with only `ref` answers the outline from `loadExtract` (item 48); `lean()` also drops `propertyNames: {type: "string"}` and an empty `additionalProperties: {}`; the JSON Schemas built once per isolate; `cacheHints` and `capabilities` (`listChanged: false`) in the `McpServer` options; `iso()` with whole seconds |
+| `apps/core/src/mcp/read.ts` (new) | `elide(text)`, `ELISION_MARKER_RE` (the bracket part), `findSnippets(text, find, around, budget)`, `decodeText`, the versioned Cache API key and `readCached`/`primeRead`; `FIND_NONE`, the body of a `find` answer with no match; pure functions, unit-tested. Item 48 adds `outlineText(x: Extract \| null): string` (the body of the `kartka_read {ref}` outline, ARCHITECTURE 7.1) with `OUTLINE_HINT`, `OUTLINE_MISSING` and its caps; it uses `cutText`, `mdValue` and `skipLine` of `agent/render.ts` |
+| `apps/core/src/mcp/result.ts` | `MCP_RESULT_MAX_BYTES` = 24 KiB; `ERROR_HINTS` with the next step, added only to an error without a `reason` (7.1) |
+| `apps/core/src/mcp/opens.ts` | the summary query (`GROUP BY`, `SUM(_sample_interval)`) as `summary(...)` next to `list(...)`; `opensSummaryQuery`, `rowToGroup` (a count as a number or a 64-bit string), `summarize` (the fold, pure) and `OPENS_GROUPS_MAX` (2,000) |
+| `apps/core/src/mcp/guide.ts` | a shorter base, the new topic `limits` (`GUIDE_TOPICS`), the `tools` and `data` topics for the new shapes |
+| `apps/core/src/mcp/deps.ts` | `McpDeps.cache: Cache` (`caches.default` in production) for the read cache |
+| `apps/core/src/publish.ts` | the elision marker guard on `files[].text`, base64 and uploaded text files and `edits[]`; a next step in each `not_found` reason; after a commit, `primeRead` for each inline text file; `uploadsUse` through `deps.defer`; `agent_view` through `viewAnswer` (item 48) |
+| `apps/core/src/access.ts` | `createRemoteJWKSet(url, {cacheMaxAge: 12 h})` |
+| `apps/core/src/do/artifact.ts` | the `dataCollections(caller)` RPC; one ordered `Space` chain handed to `ctx.waitUntil` for create, commit, trash, restore, `addMember` and `removeMember`; a failed batch runs once more |
+| `apps/core/src/do/store.ts` | `Store.counts(maxRows, maxCollections)`, copied verbatim from the agent view work (same signature); the merge kept one copy |
+| `apps/core/src/contracts.ts` | the `dataCollections` type on `ArtifactStub`: `Promise<Ok<{collections: Record<CollectionPath, number>; cut: boolean; seq: number}> \| Denied>`; `OpenGroup` and `OpensReader.summary(artifactId, opts)`; the comment that names `kartka_restore` |
+
+Not changed: `LiveDoc`, `Store.page`, `data.json`, `sub`, `rt.js`, `packages/proto/**`, the viewer, `do/schema.ts`,
+`do/space.ts`, `tokens.ts`, `hosts.ts`.
+
+### 14.2 Tests that change
+
+- `mcp-budget.test.ts`: the tool list cap is the new measured size plus the same 71 B headroom: 12,763 B measured
+  after item 48, so 12,834 B. A second cap holds what the model reads (`TOOLS_VISIBLE_MAX`): name, description and
+  input schema of the 17 tools whose `_meta.ui.visibility` has `model`, 8,504 B measured, so 8,575 B (after the merge
+  with section 15: 12,842 B and 8,583 B, and the guide base 6,508 B; 15.6). A change that drops
+  client-only fields (title, annotations, `_meta`) can no longer hide new description bytes under the wire cap. The guide
+  base cap is 6 KiB: 6,073 B measured after the merge (5,114 B, plus the agent view rules of 959 B, item 46), plus
+  71 B; 6,075 B after item 48. The 20-link publish (a 200-character title and the `agent_view` fixture of 1,820 B) has its own cap,
+  `PUBLISH_MAX`: 7,876 B measured after item 48, so 7,947 B. The server instructions are capped at 400 B (343 B measured); every guide topic at one answer. `data_query` requires
+  only `ref`; its property order stays `ref, collection, where, orderBy, limit, since, cursor`. The 100-file case checks
+  the 24 KiB cap on the publish answer (no file list now), the outline header (8 KiB of files, `files_more`; no
+  text piece repeats the list), the outline of the same version with a body at its cap (18,839 B) and a missing path. Add the worst cases of 7.1: 20 links in a publish, `member` with 20 long emails, the `limits`
+  topic.
+- `mcp-tools.test.ts`, `mcp.test.ts`, `mcp-units.test.ts`, `mcp-viewer.test.ts`, `upload-mcp.test.ts` and
+  `shell/e2e.test.ts`: the new tool names and answer shapes. Item 48: a raw read passes `path`; the outline (its
+  exact body against `outlineText`, the cache hit, each input that gives raw text, a link's `level`, a gone R2
+  object, `around` alone, outline text as a `find` with `FIND_NONE`); `agent_view` on a create, a large change, a
+  small edit and a replace after a cache miss. New cases: elision and the marker guard, `find`,
+  `known_version`, the collections overview, the `link_log` summary (with sampled rows) and `events: true`,
+  `links` in a publish (a failed link next to a successful publish), `limit` or `cursor` without `events`, and
+  `where` without `collection`. Review fixes: `links: []` publishes without links; the marker with `...` or no
+  ellipsis, in base64 and in an uploaded text file; `known_version` with `find` or `offset`; the read cache filled by
+  a publish and `raw: true` cached apart; `ops[i].path` and an `update` of a missing document in `data_write`; the
+  `not_found` reason of `link_revoke`; `restore` once the purge started; reasons without the generic hint.
+- `mcp.test.ts`: `server/discover` lists 2026-07-28 and `listChanged: false`; `tools/list`, `resources/list` and
+  `resources/read` on a modern request carry the cache hint; a 2025-era `tools/list` gets the same tools without it.
+- `artifact.test.ts`: a batch with a failed `Space` call runs once more, in order. `Space` checks after create,
+  commit, trash, restore and members first wait for the
+  background chain: the DO's `spaceChain` field, awaited through `runInDurableObject` (an instance field, so not
+  an RPC method). `mcp-helpers.ts` has the same as `spaceSynced(id)`, and `revOf(id)` reads the rev that answers no
+  longer carry. New order case: a `removeMember` right after a commit never leaves a row.
+- `store.test.ts`: `Store.counts`, the same cases as the agent view work; the merge kept one copy.
+
+### 14.3 Files outside the build that name the old tools or 40 KB
+
+`README.md` (the tool table and "One tool answer | 40 KB"), `scripts/smoke/smoke.ts` (`kartka_delete`,
+`member_add`, `member_remove`), `apps/core/src/contracts.ts` (a comment). The build stage updates them. After the
+merge with section 13, `smoke.ts` also makes its share link in the publish call (`links`), makes a second link with
+`link_create`, and checks `agent_view` and that no answer carries `rev`, `files` or `active`. After item 48 it
+checks the minimal `agent_view` (a preview and one warning on the create, the warning alone on a small edit), reads
+the raw text with `path`, and checks the outline of `kartka_read {ref}`.
+
+### 14.4 Release
+
+After the deploy, reconnect the connector in claude.ai and start new Claude Code sessions: the server keeps no
+aliases for `kartka_delete`, `kartka_restore`, `member_add` and `member_remove` (`docs/DEV.md`, 5).
+
+---
+
+## 15. Links between cards: follow access (2026-12-23)
+
+Decisions Q113–Q114 (DECISIONS 87–88; ARCHITECTURE 4.2, 4.5, 4.11, 5.2, 5.4, 6, 7, 8, 9.10, 9.11, 10.2, 11 and 16
+item 49). The spec stage wrote the docs and the shared types. The build stages implemented the modules below.
+Sections 0 and 12.4 hold where this section says nothing else. `apps/shell` does not change in this branch: the
+shell's navigation between cards is a later stage. The branch was built on section 13 and merged after section 14:
+15.6 lists what the merge changed.
+
+### 15.1 Done by the spec stage (frozen)
+
+`apps/core/src/contracts.ts`, in a new block before `ArtifactRPC`:
+
+```ts
+export const LINKS_MAX = 100;
+export const LINKS_SHOWN_MAX = 20;
+export const LINK_CHECKS_MAX = 10;
+export const FOLLOW_CUT_MS = 60_000;
+export const FOLLOW_RECHECK_MS = 12 * 60 * 60 * 1000;
+export const FOLLOW_TOKEN_MAX = 57;
+export const FOLLOW_CLAIMS_MAX = 4096;
+export const FOLLOW_FANOUT_CONCURRENCY = 10;
+export type Reach = "view" | "data";
+export type FollowRootTag = `l:${string}` | `m:${string}`;
+export type Vouch = {
+  root: "link" | "member";
+  rootId: LinkId | MemberId;
+  level: Level;
+  person: string;
+  publisher: string;      // the edge's voucher (the member of A who added it): B checks that it is a member of B
+  member: string | null;  // owner root: the token's member (owner level when a member of B); link root: null
+  until: number | null;   // link root: expires_at (ms); owner root: null
+};
+export type FollowClaims = { kind: "follow"; from: ArtifactId } & Vouch;
+export type FollowCut = { from: ArtifactId; root?: FollowRootTag; mode: "cut" | "recheck" };
+```
+
+Optional fields, so that the tree type-checks before the build: `CreateInput.links?`, `CreateInput.reach?`,
+`CommitInput.links?`, `CommitInput.reach?`, `AgentView.links?` and `OpenEvent.from?`. An absent `links` means an
+empty list, never "keep", so edges never outlive their version; only an absent `reach` keeps the stored value. The
+build keeps both fields optional: `publish.ts` always sends `links`, and the DO reads an absent `links` as an empty
+list, so a caller that forgets it fails closed. (Required fields would change every test call of `create` and
+`commitVersion`, which the parallel branches also edit.)
+
+`packages/proto/src/ws.ts`: `WS_CLOSE.recheck = 4001`. The shell already reconnects on every code except 4000, so
+it needs no change.
+
+### 15.2 Types and methods that the build stages added
+
+These change shared types whose users must change in the same step, so the spec did not add them (the typecheck
+would fail). Each row names the stage that added it.
+
+| Where | Change | Stage |
+|---|---|---|
+| `ArtifactRPC` | `vouch(root: PathClaims, to: ArtifactId, opts?: { count?: true }): Promise<Ok<{ vouch: Vouch }> \| Err<"not_found"> \| Err<"rate_limited">>` (`opts` and `rate_limited`: the merge, 15.6) | artifact-do |
+| `ArtifactRPC` | `followCut(cut: FollowCut): Promise<void>` | artifact-do |
+| `ArtifactRPC` | `dataJson(caller: LinkClaims \| OwnerClaims \| FollowClaims, …)`; `agentView(caller: LinkClaims \| OwnerClaims \| MemberCaller \| FollowClaims, …)`; both also answer `Err<"rate_limited">` since section 14 | artifact-do |
+| `Caller` | `SocketClaims \| MemberCaller \| FollowClaims`, so `canUpload`, `recordFile` and `forgetFile` take it | artifact-do |
+| `Subject` | `\| { kind: "follow"; from: ArtifactId; root: "link" \| "member"; rootId: string; person: string; level: Level; mid: MemberId; by: string }`: `mid` is B's member row that carried the access, `by` what `docs.by` gets | artifact-do |
+| `ArtifactMeta` | `reach: Reach \| null`. Never spread `ArtifactMeta` into an MCP answer. | artifact-do |
+| `ArtifactRPC` | `commitVersion` answers `Ok<{ meta; previousRev; vouched: ArtifactId[] }>`: the new version's edges whose voucher is the caller (4.11 item 3), ids only, for the link checks | review fix |
+| `OPENS_LAYOUT` | `blobs: [..., "country", "from"]`; `artifact.test.ts` pins the new order | artifact-do |
+| `tokens.ts` | `TokenShape` gains `"follow"`; `Ref` gains `{ kind: "follow"; id: ArtifactId; from: ArtifactId; token: string; root: string; tokenKind: "link" \| "owner" }` (`token` is the whole `<A>~<root>`) | frozen (spec owner), done in the tokens step of the build |
+
+### 15.3 Files and signatures
+
+**`apps/core/src/links.ts`** (new, pure, browser-safe: the shell's later stage imports it as it imports `tokens.ts`):
+
+```ts
+/** A whole `kartka:` link: the href as written, trimmed (ARCHITECTURE 4.11 item 1). */
+export const KARTKA_LINK_RE: RegExp; // /^kartka:([a-z0-9]{12})(?:#([A-Za-z0-9_-]{1,64}))?$/
+/** The edge scan over text files; global. */
+export const KARTKA_LINK_SCAN_RE: RegExp; // /(?<![A-Za-z0-9_.+-])kartka:([a-z0-9]{12})(?![A-Za-z0-9_-])/g
+export function parseKartkaLink(href: string): { id: ArtifactId; row: string | null } | null;
+/** index.html first, then the given order; each id once; without `self`; at most LINKS_MAX. */
+export function scanLinks(texts: readonly VersionText[], self: ArtifactId): ArtifactId[];
+/** The content of a `kartka-reach` meta: "view" | "data" after trim and lower case, else null. */
+export function reachOf(content: string | null): Reach | null;
+/** The URL of target `to` for a viewer who holds `rootToken` of card `from`: B's follow URL, or A's own URL when to === from. */
+export function followUrl(to: ArtifactId, from: ArtifactId, rootToken: string): string;
+```
+
+**`apps/core/src/tokens.ts`** (frozen file; the tokens step):
+
+```ts
+export const FOLLOW_SEP = "~";
+/** `<A>~<root>`: the grammar of 4.11 item 4 only (no MAC). Null for anything else, nested tokens included. */
+export function splitFollowToken(token: string): { from: ArtifactId; root: string; rootKind: "link" | "owner" } | null;
+/** The grammar, from !== b, then verifyPathToken(kLink, from, root, nowSec). */
+export async function verifyFollowToken(
+  kLink: string,
+  b: ArtifactId,
+  token: string,
+  nowSec?: number,
+): Promise<{ from: ArtifactId; root: PathClaims } | null>;
+```
+
+`tokenShape` returns `"follow"` when `splitFollowToken` succeeds; `isPathTokenShape` accepts `"link" | "owner" |
+"follow"`; `verifyPathToken` and `verifySocketToken` keep returning null for `"follow"`. `parseRef` returns the
+`follow` kind for `/<B>/<A>~<root>/`, `…/data.json` and `…/index.md` on the shell host.
+
+**`apps/core/src/shell/follow.ts`** (new, shell routes):
+
+```ts
+export type FollowFailure = "bad" | "rate_limited" | "refused" | "unavailable";
+export type FollowRoot = { ok: true; from: ArtifactId; root: PathClaims } | { ok: false; why: "bad" | "rate_limited" };
+export type FollowResult =
+  | { ok: true; from: ArtifactId; root: PathClaims; claims: FollowClaims }
+  | { ok: false; why: FollowFailure };
+/** The token holds `~`: the route takes the follow branch (a bad grammar then answers "bad"). */
+export function isFollowToken(token: string): boolean;
+/** Steps 1–3: grammar, A !== b, HMAC of the root for A, then one slot of A's link when `slot`. No DO. */
+export async function followRoot(env: Env, b: ArtifactId, token: string, opts: { slot: boolean }): Promise<FollowRoot>;
+/**
+ * Step 4: A's vouch, and the FollowClaims built from its answer. "unavailable": A's DO threw (502). `count` (the
+ * routes that took a slot in step 3): A's strict count takes one call too; past it, "rate_limited" (the merge, 15.6).
+ */
+export async function vouchFollow(env: Env, b: ArtifactId, r: { from: ArtifactId; root: PathClaims }, count: boolean): Promise<FollowResult>;
+/**
+ * followRoot, then vouchFollow. "bad": answer as a bad token of the route. "refused": the same answer for every
+ * reason.
+ */
+export async function followAccess(env: Env, b: ArtifactId, token: string, opts: { slot: boolean }): Promise<FollowResult>;
+/** /ws refused by A: a WebSocketPair that the Worker accepts, `bye revoked`, close 4000, with the kartka.v1 header. */
+export function refusedFollowSocket(): Response;
+```
+
+The routes call `followRoot` and `vouchFollow` on their own where a check comes between them: `data.json` parses
+its query and the text view its `?part=` after the slot and before the DO; `/api` checks the size and the head of the
+body before the DO.
+
+**Changes in existing files.**
+
+| File | Module | Change |
+|---|---|---|
+| `apps/core/src/do/schema.ts` | artifact-do | `ARTIFACT_META` gains `links` (`[id, voucher]` pairs) and `reach`. No migration, no `schemaVersion` change. |
+| `apps/core/src/do/artifact.ts` | artifact-do | `create` and `commitVersion` write `links` and `reach` (only when sent) in the commit's transaction, each only when it changes. Each edge gets its voucher from the DO's own rows (4.11 item 3): kept edges keep theirs, added edges get the author on `create` and the caller on `commitVersion`, and null when the old list was full. `commitVersion` answers `vouched` (the caller's edges, ids only). `readMeta` fills `reach`; `links` is read with its own `SELECT` (`readEdges`; `readLinks` gives the ids only). `vouch` (4.11 item 5 step 4; the edge's voucher in `Vouch.publisher`; every refusal `not_found`). `access` gets `case "follow"` (step 5; every refusal `not_found`). `parseSocketClaims` takes the follow kind: exact keys `from, kind, level, member, person, publisher, root, rootId, until`, each type checked, at most `FOLLOW_CLAIMS_MAX` characters (the other kinds keep their 512). The upgrade of a follow: refusal → `bye revoked` (never `deleted`, even when B does not exist); accept → the attachment and the four tags of 4.11 item 8, and `logOpen` with `from`. `webSocketMessage` and `broadcast` check `recheckAt` (close 4001) after `until`. `followCut`: `cut` sends `bye revoked` by tag (`f:<A>` or `f:<A>:<root>`) and stores `Map<string, number>` entries (pruned past `FOLLOW_CUT_MS` on each use); `recheck` closes with 4001. The fan-out (4.11 item 9) from `revokeLink`, `trash`, `removeMember` (a cut with no root to the edges that the member vouched for, root `m:<mid>` to the rest; a repeat by the author sends the cut with no root again, `trash` and `revokeLink` send theirs again too) and `commitVersion` (a cut to the dropped edges only), in `ctx.waitUntil`, through `env.ARTIFACT`, `FOLLOW_FANOUT_CONCURRENCY` at once, one retry. A commit of B whose `reach` changed closes the sockets tagged `f` with 4001 before its `reload`. `byOf` gives `subject.by` for a follow. `agentView` returns `links`. `dataJson`, `agentView`, `canUpload`, `recordFile` and `forgetFile` take `FollowClaims` (they call `access` or `require` with `follow = true`); every other method answers `not_found` to a follow. `parseFollowClaims` is exported for the tests; `person` is at most `EMAIL_MAX` characters. |
+| `apps/core/src/publish.ts` | mcp | `scanLinks(texts, id)` after the read-back; `reach` from the extract of a new or changed `index.html` (null when that extract is null); both to `create` and `commitVersion`. After the commit, with a new or changed `index.html` only: the link checks of ARCHITECTURE 7 (`getMeta` as the publisher on the first `LINK_CHECKS_MAX` edges that it vouches for: all edges of a new card, else `vouched`; at most 10 at once, each failure skipped) into `linkWarnings`. Since the merge, `agentViewField` adds them before `viewAnswer`, so a link warning alone still gives the minimal `agent_view` (15.6). |
+| `apps/core/src/agent/feedback.ts` | agent view | `AgentWarningCode` gains `unknown_card`, `not_yours`, `not_reachable`, after `inline_media` in `ORDER`, with the three `AGENT_FIX` sentences of ARCHITECTURE 7. New pure `linkWarnings(checks: readonly { id: ArtifactId; state: "unknown" \| "not_yours" \| "not_reachable" \| "ok" }[]): AgentWarning[]` (each code once, `where` the first id), and the merge keeps `ORDER` and `AGENT_WARNINGS_MAX`. A card that is another author's and not reachable gives two entries, so it gets both codes; only `unknown` excludes the others. |
+| `apps/core/src/agent/extract.ts` | agent view | `EXTRACT_VERSION = 2`. A handler for `a[href*="kartka:" i]` adds ` (kartka:<id>[#<row>])` when `parseKartkaLink` takes the raw href (9.10 step 6). The meta handler reads `kartka-reach`; `PublishExtract` gains `reach: Reach \| null`. |
+| `apps/core/src/agent/render.ts` | agent view | `RenderInput` gains `links?: { lines: { id: ArtifactId; url: string }[]; more: number } \| null` and `follow?: boolean` (optional, so the existing callers do not change; absent means none and false). The links section of 9.10 step 11, with its room kept before the body; a follow view gets the note that names the one hop. A URL that holds `~` prints as `<url>` everywhere. The footer of a follow view (9.10 step 4). |
+| `apps/core/src/agent/route.ts` | agent view | `handleShareUrl` and `handleIndexMd` branch on the follow shape: `followRoot` (slot), the query, `vouchFollow`, then `agentView(claims)`; every refusal 404 "Not found."; a bad follow token answers as a bad token (the shell with the agents line on the share URL, 404 "Not found." on `index.md`); the title answer through a follow (HEAD: the HMAC only); `viewUrls(B, token)`; the link URLs with `followUrl` and the root that the viewer holds (A for a follow, else this card). |
+| `apps/core/src/shell/router.ts` | shell routes | The token segment class gains `~` (`[A-Za-z0-9_.~-]{1,200}`) for the share URL, `index.md` and `data.json`. |
+| `apps/core/src/shell/data-json.ts` | shell routes | The follow branch: `followRoot` (slot), the query, `vouchFollow`, then `dataJson(claims)`. "bad" answers as a bad token (text 404 "Not found"); "rate_limited" 429; "refused" and every refusal of B 404 `{"error": "not_found"}`; "unavailable" or a throw 502; `invalid` 400. |
+| `apps/core/src/shell/ws.ts` | shell routes | The follow branch before `verifySocketToken`: "bad" 401; "rate_limited" 429; "refused" `refusedFollowSocket()`; "unavailable" 502; else the upgrade with the follow claims (ASCII JSON: `asciiJson`, exported). The comment of `offeredToken` names `~`. |
+| `apps/core/src/shell/upload.ts` | shell routes | The follow branch: `followRoot` without a slot ("bad" 401), the size and head checks, then `vouchFollow` ("refused" 404 `{"error": "not_found"}`, "unavailable" 502); then the calls with the claims. A media upload calls `vouchFollow` again after the body is read and cleaned, just before `recordFile`, with the same answers. |
+| `apps/core/src/mcp/refs.ts` | mcp | `ownerTarget` takes the id of a follow ref. `linkOrMemberTarget` refuses it: `ToolFailure("invalid", { field: "ref", reason: "a link through another page (with ~) opens only in a browser or by fetch; pass the page id" })`. |
+| `apps/core/src/mcp/opens.ts` | mcp | Reads the sixth blob as `src` (not `from`: an SQL keyword) and adds `blob6` to the tie-breaking `ORDER BY`, which must name every column; `rowToEvent` sets `from` only for a valid artifact id. Since the merge, the summary query (section 14) groups by `blob6` too, and `summarize` keeps a follow's opens apart from direct opens of the same id. `Row.src` is optional: a row from before the sixth blob has none. |
+| `apps/core/src/mcp/secrets.ts` | mcp | The `kartka_link` rule's token class allows `~`, so a follow URL in a published file is a finding. |
+| `apps/core/src/mcp/guide.ts` | mcp | `GUIDE_TOPICS` gains `"links"`. The base gains one bullet in "Page rules" and one line in "More" (ARCHITECTURE 7, about 320 B). The topic text: the rules of 4.11 for authors (with the voucher rule) and the shopping list ↔ recipes example. The `tools` topic names the three new codes. It must not say that the browser opens a linked card: it says that for now only AI chats follow links (through the text view) and that the browser does not yet. The topic was 2,045 B, under the 2,048 B of its test. After the merge (the tool names of section 14, publish with `links` in the example) it is 2,041 B, and its test cap is that plus 71 B: 2,112 B. The shell's later stage rewords it rather than adds to it. |
+| `apps/core/src/mcp/tools.ts` | mcp | `link_log` shows `from`: in each event of `events: true` and in each row of the summary (since the merge). No new tool, no new field in common answers, no new tool description. |
+| `apps/core/test/mcp-budget.test.ts` | mcp | The topic loop takes `GUIDE_TOPICS`, `links` included. After the merge every cap is the measured size plus 71 B (15.6): `TOOLS_LIST_MAX` 12,842 B, `TOOLS_VISIBLE_MAX` 8,583 B, `GUIDE_DEFAULT_MAX` 6,508 B, `GUIDE_TOPIC_MAX` (one cap per topic), `PUBLISH_FILES_MAX` 2,011 B, `OUTLINE_WORST_MAX` 18,910 B; `PUBLISH_MAX` stays 7,947 B. |
+
+### 15.4 Tests
+
+No real domains, emails or tokens: `example.com` hosts, synthetic ids, emails at `example.com`, tokens minted with
+the test keys. `compat.test.ts` and `compat-fixtures.ts` do not change and stay green.
+
+- `apps/core/test/links.test.ts` (new): `scanLinks` (order, index.html first, each id once, self dropped, cap at
+  100, `xkartka:` and a 13th id character refused, `#row` kept out of the id, `kartka&#58;` not an edge, JSON and
+  script text); `parseKartkaLink`; `reachOf`; `followUrl` (A's own URL when the target is A).
+- `apps/core/test/tokens.test.ts`: `tokenShape` and `isPathTokenShape` of follow tokens; `splitFollowToken`
+  (one `~`; two `~`; A = B; a view, content or upload token after `~`; lengths 44, 57 and 58; `%7E`; an id with
+  upper case); `verifyFollowToken` (link root, owner root, expired owner root, a MAC made for B, a MAC made for
+  another A); `parseRef` of follow URLs with `data.json` and `index.md`; the old shapes unchanged.
+- `apps/core/test/artifact.test.ts` (DO):
+  - meta keys: written only on change (row counts), `reach` kept when not sent, a first publish with links; the
+    vouchers: a kept edge keeps its voucher, an added edge gets the committer, an edge that enters a full list
+    gets none;
+  - `vouch`: allowed for a link and an owner root; refused for a revoked link, an expired link, an expired owner
+    token, a removed member, a missing edge, a trashed A, a voucher who left A, `to` = A, a card from before the
+    deploy (no `links`); the voucher is the member who added the edge, never a later committer;
+  - follow access on B: reach none, `view`, `data`; the level `min`; an owner root whose member is or is not a
+    member of B (owner level, or the reach level through the voucher); a voucher who is not a member of B; a
+    trashed B; a B that does not exist (`bye revoked`, not
+    `deleted`); a cut entry before and after 60 s (`ArtifactDO.clock`);
+  - sockets: the attachment and the four tags; `until` → `bye expired`; `recheckAt` → close 4001 without `bye`;
+    `removeMember` on B cuts the follow sockets through `m:<mid>`; a commit of B that changes `reach` → 4001
+    before the `reload`, so a follow socket gets no `reload` and no content token for that version;
+  - `followCut`: `cut` by root and by `from`, `recheck`;
+  - the fan-out from `revokeLink`, `trash`, `removeMember` (a member who vouched for edges), a commit that drops
+    edges, and none from a commit by another member, with a spy on the target stubs and one failed call retried; a
+    repeat of `trash` and of a member removal after both attempts failed sends the cut again (not `m:<mid>`);
+  - `dataJson` and `agentView` with `FollowClaims`; `canUpload` with `data` (allowed) and `view` (`forbidden`);
+  - the opens event with `from` in the sixth blob.
+- `apps/core/test/follow-routes.test.ts` (new, workerd): for the text view (share URL and `index.md`),
+  `data.json`, `/ws` and `/api`: allowed; the edge missing; the reach missing; a revoked root; an expired root; a
+  trashed A; a trashed B; a nested follow token; the wrong owner (the voucher not a member of B; an owner root
+  whose member is not a member of B: the reach level through the voucher, or refused when the voucher is not a
+  member either); an edge that an editor added and the author's later commit kept (refused on every route; the
+  author's own new edge opens); a data write through a `view` reach (the socket `write` gets `forbidden`, the
+  upload 403); a media upload whose root is revoked while its body comes in (404, also after B's cut entry);
+  a bad HMAC; A = B; over the rate limit (429, the slot on A's key); the preview bot's title through a follow; the
+  shell page with the follow agents line. Each refusal is byte-for-byte the same answer on its route. The invariant:
+  a card from before the deploy (no `links`) or a B without `reach` opens nothing, for a link and an owner root, on
+  every route. A missing edge reaches A's DO only. A follow token in a content path or `/up/` is 404; a non-ASCII
+  person reaches B through the ASCII claims header.
+- `apps/core/test/agent-render.test.ts`: the links section (20 lines and the "more" line; the URLs of a follow
+  view through A; A's plain URL; autolinks; the room kept; no section on a data part); the footer of a follow view.
+- `apps/core/test/agent-extract.test.ts`: the `kartka:` href rule; `reach` in `PublishExtract`; the cache key
+  with version 2.
+- `apps/core/test/agent-feedback.test.ts`: `linkWarnings` (each code, the order, the cap of 6, `where`).
+- `apps/core/test/mcp-tools.test.ts`: the publish warnings with fake targets; `links` and `reach` in the commit
+  input; a follow ref refused by `kartka_read`, the data tools, `kartka_show` and `viewer_open`, and taken as the
+  id by the owner tools; `link_log` with `from`. `mcp-units.test.ts`: `opensQuery` and `rowToEvent` with the sixth
+  blob; the secret scan finds a follow URL.
+- `apps/core/test/mcp-budget.test.ts`: as in 15.3.
+- `apps/core/test/shell/e2e.test.ts`, group "links between cards": the flow of ARCHITECTURE 9.11 through the
+  Worker's fetch handler, with every id, token and URL from a server answer (DEV 2).
+
+### 15.5 Rules for links between cards
+
+- No DO schema change: two keys of `meta`, an in-memory map, socket tags and attachment fields. No new secret,
+  key, MCP tool or Space method.
+- The formats of the existing tokens do not change. A follow token is only checked by `verifyFollowToken`.
+- The Worker never touches B's DO before A vouched, and never A's DO before the HMAC and the slot.
+- Every refusal of a follow is the same answer on its route, whatever the reason.
+- Only the Worker builds `FollowClaims`, and only from `vouch`'s answer. B trusts them as it trusts link claims.
+- A follow is a third kind everywhere. `artifact.ts` picks the attachment `id`, `until` and the tag with
+  `kind === "link" ? … : …` today, and a follow `Subject` has a `mid`, so the typecheck does not catch a follow that
+  falls into the member branch. Every such pick handles `follow` on its own, and `artifact.test.ts` checks that a
+  follow socket has no `l:` tag, the member's mid only in `m:<mid>`, and its own `id` and `until`.
+- No token, email or URL in the opens log: the sixth blob holds A's id only.
+- Edges come only from the version's files, never from data. B's links in a view of B through A go through A.
+- `apps/shell` does not change in this branch.
+
+### 15.6 The merge with the MCP optimisation (section 14, 2026-12-23)
+
+The branch was built on section 13; section 14 changed the same files on master. The merge keeps both, and the
+follow token goes through every new code path of section 14 (ARCHITECTURE 16 item 49):
+
+| Where | What the merge did |
+|---|---|
+| `do/artifact.ts`, `shell/follow.ts`, `shell/data-json.ts`, `agent/route.ts` | The strict count (`RollingLimit`, 9.10 step 10) counts a follow against A's link: `vouch(root, to, { count: true })` takes one call of A's count under the key of A's own reads (`l:<linkId>` or `m:<mid>`, the key of the Worker's pre-filter `<A>:l:<linkId>`), right after the root's own checks and before the edge check, so the answer past the limit does not depend on B. The routes that take a slot of A's link pass `count` (data.json, the text view, the preview title's GET, `/ws`); uploads take none. B's `readAccess` counts no follow. Past the limit: 429 with `Retry-After: 60`, as for a link. |
+| `do/artifact.ts` | `commitVersion` answers `{ meta, previousRev, vouched }` and queues its Space calls (`spaceSync`) without an await, after the fan-out of the dropped edges. `trash` runs the fan-out on every call, also on a repeat (4.11 item 9), before the alarm's await; `restore` needs none (the live checks pass again once B's cut entry is gone). `removeMember` runs the member's cut next to its `spaceSync`. |
+| `mcp/tools.ts` | `kartka_trash` (trash and restore) and `member` (add and `remove: true`) call the same DO methods, so they run the fan-outs of 4.11 item 9. `link_log` shows `from` in its events (whole seconds, no `null`) and in its summary rows. |
+| `publish.ts`, `agent/feedback.ts` | The link warnings go into the feedback before `viewAnswer`: the field keeps only what applies (decision 86), and a link warning alone gives `{warnings}`. The publish answer has no `rev` and no file list. |
+| `mcp/guide.ts` | `GUIDE_TOPICS` is `api, data, tools, upload, limits, links`. The base keeps the kartka: link bullet, and the CSP line points to `limits`. The `tools` topic's `agent_view` line is the minimal one with the three link codes. |
+| `mcp/refs.ts` | No change. A follow URL stays refused as a ref of the read and data tools, with a reason that names the next step (pass the page id); the owner tools take its card id. The short hints of decision 82 ("id, open_url or share link") still hold: a follow URL is no share link. |
+| `scripts/smoke/smoke.ts` | A short follow check (DEV 5): a target with the reach meta, a source that links to it with its share link in the same publish, the target's `index.md` through the follow URL (200), a reachable page that the source does not link to (404); every published artifact goes to the trash. |
+
+Tests added by the merge: `follow-routes.test.ts` (the strict count shared by A's reads and follows, 429 on every
+counted route and for a B that A does not link to, none for uploads, a rolling minute; `kartka_trash` and
+`member {remove: true}` through MCP cut the follow sockets on B, and a restore opens B again after the cut entry);
+`mcp-tools.test.ts` (a link warning alone in the minimal `agent_view`; `link_log` events and summary with `from`);
+`mcp-units.test.ts` (the summary keeps `from` apart). Caps measured on the merged tree with the example config:
+tools/list 12,771 B (cap 12,842 B), model-visible 8,512 B (cap 8,583 B), the guide base 6,437 B (cap 6,508 B; over
+the 6 KiB of decision 79, by the links bullet and its topic line), the topics `api` 13,192 B, `data` 3,168 B,
+`tools` 5,062 B, `upload` 1,413 B, `limits` 1,787 B, `links` 2,041 B (each topic capped at its size plus 71 B in
+`GUIDE_TOPIC_MAX`), the 20-link publish 7,876 B (cap 7,947 B), the 100-file publish 1,940 B (cap 2,011 B), the
+`agent_view` worst case 2,217 B (bound 2,288 B), the outline worst case 18,839 B (cap 18,910 B).
+
+## 16. Navigation inside a card, stage 1 (2026-12-23)
+
+Decisions Q110–Q112 (DECISIONS 89–102; ARCHITECTURE 0, 3.2, 3.4, 5.4, 6, 9.1, 9.7, 9.12, 10.1, 10.2, 11, 15 and 16
+item 50). The spec stage wrote the docs and the proto types. The build stage implements the files below. All of them
+except the guide and its tests are in the "browser shell, rt, viewer" module (12.2). That module also owns
+`apps/shell/test/browser/**`, the new `apps/core/test/nav-file.test.ts`, and the `typecheck` line of
+`apps/shell/package.json`. The guide and its tests are in the mcp module. Sections 0 and 12.4 hold where this section
+says nothing else.
+
+### 16.1 Done by the spec stage (frozen)
+
+`packages/proto/src/bridge.ts`, section "Navigation inside a card":
+
+- Constants: `NAV_VERSION` (1), `NAV_STATE_MAX_BYTES` (16,384), `NAV_HASH_MAX` (256), `NAV_HASH_RE`, `NAV_KEY_RE`,
+  `NAV_FILE_RE`, `NAV_FILE_MAX` (256), `NAV_ZOOM_RE`, `NAV_ANCHOR_MAX` (128), `NAV_POS_MAX` (10,000,000),
+  `NAV_ENTRIES_MAX` (50), `NAV_STEP_MAX` (50), `NAV_GATE` (`{mergeMs: 50, burst: 4, burstMs: 1000, gapMs: 1000,
+  windowMs: 30000, windowMax: 10}`), `NAV_POS_IDLE_MS` (150), `NAV_RESTORE_MAX_MS` (3000), `NAV_REVEAL_MAX_MS` (1000).
+- Types:
+
+```ts
+export type NavView = { e: string; h: string; s?: JsonValue };
+export type NavPos = { y: number; a?: string; ay?: number };
+export type NavPushParams =
+  | (NavView & { kind: "view"; p?: string })
+  | { kind: "dialog" }
+  | { kind: "zoom"; z: string };
+export type NavPushResult = { pushed: boolean; i: number };
+export type NavReplaceParams = (NavView & { kind: "view" }) | { kind: "zoom"; z: string };
+export type NavStepParams = { n: number };
+export type NavStateParams = NavView & { i: number; d?: true; z?: string; pos?: NavPos };
+export type NavStart = Omit<NavStateParams, "e" | "d"> & { e?: string };
+export type NavPortInfo = { v: typeof NAV_VERSION; at: NavStart };
+export interface NavMethods {
+  "nav.push": { params: NavPushParams; result: NavPushResult };
+  "nav.replace": { params: NavReplaceParams; result: null };
+  "nav.step": { params: NavStepParams; result: null };
+  "nav.ready": { params: undefined; result: null };
+  "ui.pos": { params: NavPos; result: null };
+}
+export interface NavNotifications { "nav.state": NavStateParams }
+// and, on the existing type:
+export type BridgePortMessage = { kartka: "port"; v: typeof BRIDGE_VERSION; base?: string; nav?: NavPortInfo };
+```
+
+`BridgeHello`, `BRIDGE_VERSION` (1) and the frame name format do not change (ARCHITECTURE 9.12 "Handshake and
+version skew").
+
+**The build stage's first step** (one commit, before the modules): in `bridge.ts`, `interface BridgeMethods extends
+NavMethods` and `interface BridgeNotifications extends NavNotifications`. Then `CHECKS` in
+`apps/shell/src/shell/bridge.ts` gets the five methods (16.2), and `Shell.dispatch` and the viewer route them (16.2),
+so the typecheck stays green. No other proto change: rt and the shell check params with the constants above, and
+`jsonByteLength` (`guards.ts`) measures `s`.
+
+### 16.2 Files and signatures
+
+**`apps/shell/src/shell/nav.ts`** (new; pure except for the injected `HistoryLike`; used by the link shell and the
+viewer):
+
+```ts
+/** The part of window.history and its popstate that the navigator uses. Link: the top window. Chat: MemoryHistory. */
+export interface HistoryLike {
+  readonly state: unknown;
+  readonly length: number;
+  /** The address's fragment, read once at a first open ("" for MemoryHistory). */
+  readonly hash: string;
+  /** `h`: "" or a fragment that matches NAV_HASH_RE. windowHistory makes the URL pathname + search + h of its own
+   *  window; MemoryHistory ignores it. The navigator never passes a URL. */
+  pushState(state: unknown, h: string): void;
+  replaceState(state: unknown, h: string): void;
+  go(delta: number): void;
+  /** Runs `cb` with the new state after each traversal, asynchronously, as popstate does. */
+  onPop(cb: (state: unknown) => void): () => void;
+}
+/** An array of entries and an index. A push drops the entries after the index. */
+export class MemoryHistory implements HistoryLike { constructor(); readonly index: number; }
+/** `history` and `popstate` of a window. */
+export function windowHistory(win: Window): HistoryLike;
+
+export type NavEntry = {
+  kartka: typeof NAV_VERSION; c: ArtifactId; i: number; p?: string;
+  e?: string; h: string; s?: JsonValue; d?: true; z?: string; pos?: NavPos;
+};
+export function isNavEntry(v: unknown, card: ArtifactId): v is NavEntry;
+
+export type GateVerdict = "push" | "merge" | "refuse";
+export class PushGate {
+  constructor(clock: () => number, activation: () => boolean);
+  /** `i`: the current entry; `atLastPush`: the current entry is the one the last allowed push made; `reuse`: the
+   *  push only replaces an entry of this card above `i` (no growth; at most windowMax in windowMs, no gap). */
+  decide(i: number, atLastPush: boolean, reuse?: boolean): GateVerdict;
+}
+/** A fragment of the address that a first open may give the page: a plain key (ARCHITECTURE 9.12 "A first open"). */
+export function isLinkHash(h: string): boolean;
+/** The target index of a step: cur + n clamped to [0, last]; `last` is the highest i this document has seen. */
+export function clampStep(cur: number, last: number, n: number): number;
+
+/** What the navigator asks of the card it serves (the Shell). */
+export type NavCard = {
+  /** Send `nav.state` to the current frame. */
+  state(params: NavStateParams): void;
+  /** Build a new frame for the current entry (another file, or a page-dialog entry after a step back). */
+  remount(): void;
+};
+export type NavDeps = {
+  card: ArtifactId;
+  history: HistoryLike;
+  clock: () => number;
+  /** navigator.userActivation.isActive of the top document (the viewer's document in chat); false when missing. */
+  activation: () => boolean;
+  /** Timers, so tests can drive TOP_WRITE_MS and the 1 s wait for a traversal. */
+  setTimeout(cb: () => void, ms: number): unknown;
+  clearTimeout(t: unknown): void;
+};
+/** At most one top history write per this many ms for `nav.replace` and `ui.pos` (Safari: 100 calls per 30 s). */
+export const TOP_WRITE_MS = 1000;
+/** A traversal that brings no popstate in this time is over (a step the browser ignored), ms. */
+export const POP_WAIT_MS = 1000;
+export class Navigator {
+  constructor(deps: NavDeps);
+  /** Reads `history.state`; writes the first entry when it is not this card's (ARCHITECTURE 9.12 "Entries"). */
+  attach(card: NavCard): void;
+  /** For the next frame: its file, its fragment and the `at` of the port message. */
+  frame(): { p: string | null; h: string; at: NavStart };
+  /** The `at` of the current entry. */
+  start(): NavStart;
+  /** The frame's nav.* and ui.pos calls, already checked by CHECKS. Never throws for params that passed CHECKS. */
+  call<M extends keyof NavMethods>(method: M, params: NavMethods[M]["params"]): Promise<NavMethods[M]["result"]>;
+  /** Steps back once if cur.i > 0 (Esc in the shell page, the viewer's back control). */
+  back(): void;
+  /** Write the current entry with its last position now (pagehide, hidden). */
+  save(): void;
+  readonly canBack: boolean;
+  onChange: () => void;   // canBack changed (the viewer's back control)
+  readonly entry: NavEntry; // a copy of the current entry, for tests
+  detach(): void;
+}
+```
+
+There is no `Navigator.ready()`: the Shell handles `nav.ready` itself, and only the current port's `nav.ready` shows
+the waiting frame. The navigator does one history operation at a time: `nav.push`, `nav.replace` and `nav.step` wait
+in a queue, and a step waits up to `POP_WAIT_MS` for its `popstate`. `ui.pos` applies at once to the entry on screen
+(its write waits for `TOP_WRITE_MS`). A top `pushState` that throws counts as a refused push, so `i` stays true to the
+real history. The shell's keys are `k.<random6>.<n>`, so keys from before a reload do not collide with new ones.
+
+**`apps/shell/src/shell/app.ts`** (Shell):
+- `ShellDeps` gains `nav?: Navigator` and `mountFrame(source, name, opts?: { wait: boolean }): FrameHandle`.
+  `FrameHandle` gains `reveal(): void` (no-op when the frame did not wait).
+- `swapFrame` and `mountPage` mount the new frame with `wait` when a frame is on screen or `at.pos` is set. The old
+  frame stays (and its port keeps draining, as `closePort` does today) until `nav.ready` or `NAV_REVEAL_MAX_MS`, then
+  goes; then `reveal()`. The link frame's `src` is `…/<rev>/<p or index.html><h>`. Chat fetches `<base><p>` and passes
+  `<base><p>` to `chatSrcdoc` as the `<base href>` (the root stays for `index.html`); the port's `base` stays the root.
+- `onWindowMessage` adds `nav: { v: NAV_VERSION, at }` to the port message when `deps.nav` is set.
+- `dispatch` routes `nav.push`, `nav.replace`, `nav.step`, `nav.ready` and `ui.pos` to the navigator (no navigator:
+  `nav.push` answers `{pushed: false, i: 0}`, the others `null`). `onDrainMessage` drops them.
+- `Shell` passes `attach` a `NavCard` object (it does not implement the type): `state` notifies `nav.state` on the
+  current port; `remount` runs `swapFrame` with the latest content. `nav.*` calls from a draining port are dropped.
+- `FrameHandle.reveal` is required. The link host and the viewer share one `waitingFrame` helper (`shell/dom.ts`) and
+  a `MountOptions` type `{wait}`.
+
+**`apps/shell/src/shell/bridge.ts`**: `CHECKS` for the five methods, exact keys (ARCHITECTURE 9.12 "Caps and
+checks"); a state over the cap is `"too_large"`.
+
+**`apps/shell/src/shell/dom.ts`**: `domFrameHost(doc, container)` takes `opts.wait`: the frame gets the class
+`wait`, `inert` and `aria-hidden="true"`, and `reveal()` removes them and moves focus to the frame if the old frame
+had it. `browserActivation(win: Window): () => boolean` reads `navigator.userActivation?.isActive === true`.
+
+**`apps/shell/src/shell.ts`**: builds `new Navigator({ card: id, history: windowHistory(window), … })`; listens for
+`pagehide` and hidden (`save`) and for `keydown` Escape on the shell document (`back`).
+
+**`apps/shell/static/shell.css`**: `.stage { position: relative }`; `.frame.wait { position: absolute; inset: 0;
+opacity: 0; pointer-events: none }`.
+
+**`apps/shell/src/rt/nav.ts`** (new):
+
+```ts
+/**
+ * Wraps History.prototype (pushState, replaceState, back, forward, go, and the state getter),
+ * PopStateEvent.prototype.state and HTMLDialogElement.prototype.showModal, and adds the popstate (first, capture),
+ * hashchange (capture), click (window, bubble), keydown (window, capture), close, scroll, pagehide and
+ * visibilitychange listeners. Runs before any page script. Until `enable` runs, every wrapper calls the native
+ * function and every listener returns at once. `zoom`: rt's photo viewer, whose dialog is not a page dialog.
+ */
+export function installNav(zoom: ZoomControl): NavControl;
+export type NavControl = {
+  /** From Bridge.onPort when the port message has nav.v === NAV_VERSION. `chat`: the frame is about:srcdoc. */
+  enable(bridge: Bridge, nav: NavPortInfo, chat: boolean): void;
+  /** nav.state from the shell. */
+  apply(state: NavStateParams): void;
+  /** Whether a click on this URL stays in the card (same document plus fragment, or another .html file). */
+  classify(url: URL): NavLink | null;   // { kind: "hash"; h } | { kind: "file"; p; h }
+  /** The chat viewer locked (true) or freed (false) the page's scroll: no position goes out or comes back. */
+  lock(locked: boolean): void;
+  /** The zoom's hooks. */
+  zoomOpened(z: string): void;
+  zoomMoved(z: string): void;
+  zoomClosed(): void;
+  stop(): void;
+};
+```
+
+rt's own view keys are `<random8>.<n>`. rt sends `ui.pos` before each `nav.push` and again after a push that made an
+entry. The Esc rule waits for the answer of a `nav.push` that has none yet. A `nav.state` that comes while a
+`nav.push` has no answer is from before that push: rt applies it, but keeps what the waiting push carries (the page's
+new view for a `view` push, the open viewer for a `zoom` push; ARCHITECTURE 9.12 "A state from before a push"). On the fragment path to an empty fragment rt holds back the browser's `popstate`
+(it would show `location.hash` `#k-`) and fires its own after the fragment is gone (ARCHITECTURE 9.12 "Applying an
+entry", step 3).
+
+The review fixes (ARCHITECTURE 9.12) add to `nav.ts`: the mark on a native frame entry (`location.hash =`), with the
+`state` getters of `History.prototype` and `PopStateEvent.prototype` wrapped while rt is installed and given back by
+`stop`; a `hashchange` listener (capture) next to the `popstate` one; `nav.replace` for each native view change; the
+native `back()` on a marked entry (one at a time), never in chat; the Esc rule 6 (`history.state !== null`);
+`ui.pos` before a `#x` link's `location.replace` and before the native `showModal`, and none while a `nav.push` has
+no answer; a `showModal` on an open modal dialog makes no
+entry; page dialogs that a traversal closed are kept with their index and opened again on Forward (`nav.step -1` if
+the dialog is gone); `nav.ready` waits for the zoom of the entry.
+
+**`apps/shell/src/rt/restore.ts`** (new; pure where it can be):
+
+```ts
+/** The first element with an id at the top of the viewport (ARCHITECTURE 9.12 "Scroll and view restore", step 1). */
+export function pickAnchor(doc: Document, win: Window): { a: string; ay: number } | null;
+/** `last`: the last position with an anchor. Under an overlay (no anchor found) with `scrollY` still `last.y`, the
+ *  position keeps `last.a`, with that element's top now. */
+export function currentPos(doc: Document, win: Window, last?: NavPos | null): NavPos;
+/** The scroll target now: the anchor's top back at ay, else y; and whether it is final (the anchor is there, or the
+ *  position has none). */
+export function targetY(pos: NavPos, doc: Document, win: Window): [number, boolean];
+/** Tries on each ResizeObserver change until it lands, the person acts, or NAV_RESTORE_MAX_MS; then `done`. A
+ *  frame with innerHeight 0 (not sized yet, no layout) is not tried: its first size change tries again. */
+export function restorePos(pos: NavPos, done: () => void): () => void;
+/** The wait of a restore and of a hit: the person's first wheel, touch, pointer or key event, or `ms`, ends it and
+ *  calls `done`; `step` runs on each size change of the root and of <body>. Returns the stop and whether it runs. */
+export function waitFor(ms: number, done: () => void, step: () => void): [stop: () => void, live: () => boolean];
+```
+
+**`apps/shell/src/rt/zoom.ts`** (new):
+
+```ts
+/** The photo viewer for img[data-k-zoom] (ARCHITECTURE 9.12). Works without nav: then it makes no entries. */
+export function installZoom(hooks: ZoomHooks): ZoomControl;
+export type ZoomHooks = { opened(z: string): void; moved(z: string): void; closed(): void };
+export type ZoomControl = {
+  show(z: string): boolean; close(): void; readonly open: string | null;
+  owns(d: Element): boolean;   // the viewer's own dialog, not a page dialog
+  stop(): void;
+};
+export function zoomKey(img: HTMLImageElement, doc: Document): string;   // "<index>:<group>"
+```
+
+The zoom's own `<img>` takes the opener's `currentSrc` (or `src` when `currentSrc` is empty). That URL is already
+the proxy URL or a content URL, which is not a key of rt's image map, so rt's image hooks (`rt/images.ts`) pass it
+untouched, and the browser serves it from its memory cache. The zoom never sets `srcset`. It fades in with the Web
+Animations API (no style rule) and closes at once, with no fade.
+
+**`apps/shell/src/rt/runtime.ts`** and **`rt.ts`**: `installZoom(hooks)`, then `installNav(zoom)`, run at the top of rt, before
+`installStorage`; `bridge.onPort` passes `nav` to `enable`. **`apps/shell/src/rt/bridge.ts`**: `onPort(base, nav:
+NavPortInfo | null)`; `receive` routes `nav.state` to `onNavState`. **`apps/shell/src/rt/dom.ts`**:
+`interceptLinks` leaves a link that `classify` takes to rt/nav.ts; external links stay as they are.
+
+**`apps/shell/src/viewer/app.ts`**: a `Navigator` over `MemoryHistory`, made per card in `begin`; the Shell gets it
+as `deps.nav`. `mountFrame(srcdoc, opts)` supports `wait` as the link host does. **`viewer/chrome.ts`**: `Chrome`
+gains `back: HTMLButtonElement` in a `div.bar` above the stage (`<button class="back" type="button"
+aria-label="Back">‹</button>`), hidden while `canBack` is false; `layout()` counts its height, `BACK_BAR_PX` (28,
+`viewer/layout.ts`). `ViewerDeps` gains `activation`. In fullscreen the card is a flex column, so the bar does not
+clip the frame. **`viewer/viewer.css`**: the bar and the waiting frame.
+
+**`apps/core/src/mcp/guide.ts`** (mcp): `GUIDE_TOPICS` gains `"nav"` (the last value). The base gains one block
+before "## Limits", "## Views and Back" (248 bytes, ARCHITECTURE 6), and the line `- "nav": views, Back, the photo
+viewer, scroll.` at the end of "## More" (48 bytes). On the branch the base also had a "Page runtime" example that
+updated the rows in place by id; the merge with section 14 moved it into the topic (tokens first, decision 71), so
+that example keeps `replaceChildren` (16.5). The topic `nav` is this text (3,376 bytes, measured):
+
+```
+# Views, Back and scroll
+
+One history
+- A page shares one Back history with its tab; in Claude chat the card has its own back button.
+  history.pushState, replaceState, back(), forward(), go(n), <a href="#id"> links and links to this page's
+  other .html files join it. Back never leaves the page: at its first entry, history.back() shows the page
+  with no view open.
+- Show a view when you push its entry (pushState fires no popstate). Show and hide views in the popstate
+  handler; a close button calls history.back(). After a reload or a new version the page gets popstate with the
+  saved state.
+- Push one entry per tap; without a recent tap a push only replaces the current entry.
+- The state is small JSON (at most 16 KB). Never put file URLs in it: they change with each new version.
+  Store an index or the path as written, such as "p1.webp".
+- dialog.showModal() adds an entry: Back and Esc close the dialog, and closing it removes the entry.
+  <details>, popovers and dialog.show() add none.
+- Esc closes the top view pushed with a state (not null) when the page leaves the key alone. A page that
+  handles Esc for a view calls history.back() there, or preventDefault() for another use. Close functions
+  must also work on a closed view.
+- At start, read location.hash: it comes from the link, so use it only as a key (getElementById, a lookup),
+  never as HTML or code.
+- Avoid location.hash =, location.href = and navigation.navigate(): after a new version Back cannot close
+  their entries. Keep views in the hash or the state, not in the query or the path.
+
+Photo viewer with no script
+- <img src="p1.webp" alt="Kitchen" data-k-zoom> opens full screen on a tap: pinch or double-tap to zoom,
+  swipe to the next photo, Back, Esc or the close button to close. Images with the same data-k-zoom value
+  form one group, for example data-k-zoom="garden".
+
+Example: your own viewer
+<div id="gallery"><img src="p1.webp" alt="Kitchen"><img src="p2.webp" alt="Garden"></div>
+<div id="viewer" hidden><img id="big" alt=""><button id="close">Close</button></div>
+<script>
+const viewer = document.getElementById("viewer"), big = document.getElementById("big");
+const show = (src) => { if (src) big.src = src; viewer.hidden = !src; };
+document.getElementById("gallery").addEventListener("click", (e) => {
+  const src = e.target.getAttribute("src");
+  if (src) { history.pushState({ photo: src }, "", "#photo"); show(src); }
+});
+addEventListener("popstate", (e) => show(e.state?.photo));
+document.getElementById("close").addEventListener("click", () => history.back());
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) history.back(); });
+</script>
+
+Scroll
+- After a new version, a reload or Back the page comes back at the same place. Let the document scroll,
+  not a box in it (no height: 100vh with overflow: auto).
+- Put ids on rows ("t-" + data id, so no other element matches) and update rows in place by id; do not
+  rebuild a list. The browser then keeps the visible row still when data changes:
+snap.docs.forEach((d, k) => {
+  const id = "t-" + d.id, li = document.getElementById(id) ?? list.appendChild(document.createElement("li"));
+  li.id = id; li.textContent = d.data().title;
+  if (list.children[k] !== li) list.insertBefore(li, list.children[k]);
+});
+while (list.children.length > snap.docs.length) list.lastElementChild.remove();
+```
+
+The viewer example keeps `getAttribute("src")` (the path as written), never `.src` (the resolved URL holds the
+content token and the rev). Its Esc handler calls `history.back()`, so rt's Esc rule sees a history call and does
+not step again. The rows example prefixes the ids (`"t-" + d.id`): a data id such as `"top"` could match another
+element of the page.
+
+### 16.3 Tests
+
+**Unit** (`apps/shell/test/dom/nav-units.test.ts`):
+- `PushGate`: activation; the burst of 4 in 1 s; the fallback (gap 1 s, 10 in 30 s); merge within 50 ms only at
+  the last push's entry; the cap at `i + 1 = 50`; a missing `userActivation`; reuse (open, close, open within the
+  gap without activation gives an entry, at most `windowMax` in `windowMs`).
+- `isLinkHash` at a first open: `#<img src=x onerror=…>`, `#a"b`, `#tab=2` and `#/x` give the base view;
+  `#photo-3`, `#r050.b_1` and a percent-encoded Cyrillic id pass; a page-made `h` such as `#q=1&t=2` still comes
+  back from the entry after a reload.
+- `clampStep`: below 0, above `last`, `|n| > NAV_STEP_MAX` refused by CHECKS first. `last` after a reload is `cur.i`,
+  after a push the new `i`, and a traversal raises it; a forward step never passes it.
+- `isNavEntry`: another card, another `kartka` number, bad fields.
+- `Navigator` over `MemoryHistory`: a fresh start with and without a valid fragment; push, merge, refuse (a view
+  becomes a replace, an overlay changes nothing); a step past the first entry gives the base view; a step to a
+  page-dialog entry on rebuild steps back once; Forward keeps the position from memory; `nav.replace` writes the top
+  state at most once per `TOP_WRITE_MS`, and at once before a push; a top write that throws is kept and written
+  again; `save` on hidden.
+- CHECKS: every method with good params, extra keys, a state of 16,384 and 16,385 bytes, a non-JSON state, a fragment
+  with `:~:` and one of 257 characters, `p` with `..` or `_` first, `z` out of form, `n` of 0, 1.5 and 51, `ui.pos`
+  with `a` and no `ay`.
+- `restore.ts`: `pickAnchor` skips fixed, sticky and dialog content; `targetY` with an anchor that moved, with no
+  anchor, and with `y` past the end.
+- `NAV_FILE_RE` against `ASSET_PATH_RE` (`apps/core/test/nav-file.test.ts`, new; a core test, because only core may
+  import `contracts.ts`): the same verdict on a list of paths that end in `.html` or `.htm`.
+
+**Guide tests** (mcp module): `mcp-units.test.ts` (the base block "Views and Back" holds the essentials in at most
+250 bytes; the `nav` topic has the viewer example with `getAttribute("src")` and no `.src` read, the rows example,
+the rule that Esc closes only a view pushed with a state (not null), the rule to read `location.hash` at start,
+and at most 3,447 bytes, the cap of `GUIDE_TOPIC_MAX`), `mcp-tools.test.ts` (`guide {topic: "nav"}` answers the topic, and the basics name it),
+and `mcp-budget.test.ts`, whose topic loop takes `GUIDE_TOPICS` and caps `nav` in `GUIDE_TOPIC_MAX`. `mcp.test.ts`
+maps `GUIDE_TOPICS` and needs no change.
+
+**DOM** (happy-dom; `apps/shell/test/dom/rt-nav.test.ts`, `shell-nav.test.ts`, `viewer-nav.test.ts`):
+- Without `nav` in the port message every wrapper is native: `pushState` adds a frame entry, a `#x` click is not
+  prevented, Esc does nothing, `showModal` sends nothing. Same before the port arrives.
+- With `nav`: `pushState` sends `nav.push` with the page's fragment and state and calls the native `replaceState`;
+  a bad URL throws and sends nothing; a non-JSON state goes without `s`; `back()` sends `nav.step -1`; `go(0)` stays
+  native; a `#x` click and an `other.html#x` click are prevented and sent; a click with Ctrl, a `target="_blank"` link
+  and a click the page prevented are left alone; `showModal` sends `{kind: "dialog"}`, and its `close` sends `nav.step
+  -1` only when its entry is current.
+- `nav.state`: the same `e` fires nothing; another `e` with a state fires `popstate` (and `hashchange` when the
+  fragment changed); dialogs above `i` close; `z` opens and closes the zoom. On the fragment path to no fragment the
+  page's `popstate` never sees `#k-`: a browser that fires its own during `location.replace` is held back. A
+  `nav.state` that comes while a push has no answer keeps what that push carries: the page's new view, but a page
+  dialog that Back left still closes (`rt-nav.test.ts`); a new zoom, but the view under it still changes
+  (`rt-zoom.test.ts`).
+- Esc: a page handler that calls `history.back()` gives one step; `preventDefault` gives none; an open modal dialog,
+  a focused input and `i = 0` give none; Esc while a `nav.push` has no answer yet steps back once the answer comes;
+  a `#x` link's entry and a `pushState(null, …)` view give none.
+- Native frame entries: `location.hash =` then the page's `back()` calls the native `back()` (no `nav.step`) and
+  the page reads `history.state` and `PopStateEvent.state` as null; after a `back()` the next `location.hash =` is
+  not marked and its `back()` is `nav.step`; `go(-1)` acts as `back()`; a `history.length` that a waiting push may
+  have changed gives no mark; `stop` gives the getters back; in chat no mark (`rt-nav-chat.test.ts`).
+- Position: the `#x` link sends `ui.pos` with the old place before the push, and the scroll after it waits for the
+  push's answer; a dialog and the photo viewer keep the
+  anchor of the entry under them; Forward to a dialog entry opens the dialog again, a removed dialog steps back; a
+  second `showModal` makes no second push; a rebuilt frame sends `nav.ready` only after the zoom opened (no fade) or
+  rt gave up.
+- Chat: `pushState("#x")` in a frame whose base is the content host goes to `about:srcdoc#x`.
+- The shell with the real rt over one bridge (as `bridge-integration.test.ts`): a push, a Back through the fake
+  top history, a frame swap that carries `at` with the state and `pos`, and the old frame removed after `nav.ready`.
+- Version skew in happy-dom: a new shell with a fake old rt (hello only, never `nav.*`) reveals after
+  `NAV_REVEAL_MAX_MS`; a port message without `nav` leaves the new rt native.
+- The viewer: the back control shows after a push and hides at index 0; a click steps back; the bar counts in
+  `size-changed`.
+- `zoom.ts`: open by click, Enter and Space; `role` and labels; focus back to the image; groups; the reduced-motion
+  path sets no transition; no request other than the image (no new `img` with another URL). With
+  `installImageProxy` active, a proxied outside image opens with the same proxy URL.
+
+**Browser probe** (`apps/shell/test/browser/nav-probe.ts`, not run by vitest; `docs/DEV.md` 2). Its own
+`tsconfig.json`, added to the shell's `typecheck`. It starts Chromium from `KARTKA_CHROME` with `--use-mock-keychain
+--password-store=basic`, `--remote-debugging-port=0` and `--user-data-dir` set to a fresh subdirectory of
+`KARTKA_PROBE_DIR` for each run (the probe refuses to start without it, so it never uses a default profile); it stops
+only that process. A shell server serves `static/` with a fake socket injected by
+`Page.addScriptToEvaluateOnNewDocument` (it answers `hello` with `welcome` and the fixture data, `ct` and `reload` on
+demand, and acks writes), and `<meta name="kartka-content-origin">` pointing at a content server that inlines the
+built rt with proto `headStart`. Cases:
+1. A gallery with `data-k-zoom`: tap a photo (CDP `Input.dispatchTouchEvent`), press Back (`history.back()` of the
+   top through CDP, and `Page.navigateToHistoryEntry`). The photo is closed, the card is still there, and the top
+   history length grew by exactly one.
+2. A long list: scroll to a row, send `reload` with a new rev. After the reveal the same row is within 2 px of its old
+   place. The frame's `scrollY` when rt sends `nav.ready` is the target, and every frame that the page painted after
+   the reveal (a scroll sample in a task after each paint, for 1 s) is within 2 px of it: the person never sees the
+   top of the page.
+3. The owner's edit pattern on `car-v11.html` (push on open, close on `popstate`, the close button calls
+   `history.back()`): open the overlay, close it with the button, then with Back, then with Esc; each time one
+   entry goes and the card stays. The same page unchanged (its own Esc calls `close()` directly) also closes and
+   leaves no dead entry.
+4. Regression fixtures with a fake db: `kauf-v3.html` (ticks in `ticks`) and `car-v11.html` (votes in `answers`,
+   photos `ph/<id>.webp`, `target="_blank"` advert links). Each renders the same text with the new rt as with the
+   old one, a write reaches the fake socket, a `_blank` link opens a new target, and the console has no error.
+5. Version skew: the old `shell.js` (`KARTKA_OLD_BUILD`) with the new rt, and the new shell with the old rt. Both load,
+   write, and keep the native behaviour; with the old rt the new frame shows after `NAV_REVEAL_MAX_MS`.
+6. A top reload at a pushed view restores the view and the scroll; Back after it closes the view. The probe reloads
+   after the shell wrote the position (`TOP_WRITE_MS`), and prints whether a top write in `pagehide` reaches the
+   reloaded document (Chromium: no; ARCHITECTURE 9.12 "Save"). It also prints whether that Back came as `popstate`
+   or as a new load of the shell page (ARCHITECTURE 9.12 "Entries").
+
+The fixture pages come from paths the probe takes as arguments (`KARTKA_FIXTURES`); none is committed with a real
+domain, name or token.
+
+The probe prints 17 numbered cases; "probe case N" in ARCHITECTURE 9.12 and 16 item 50 means these numbers. 1: the
+photo viewer (case 1 above, with Esc, the top's `history.back()` and a new version). 2: `pushState` and `popstate`,
+Forward, Esc in the shell page and a `#x` link with `:target`; Back from the link returns to `scrollY` 300. 3: the
+clamp (`back()`, `go(-9)`, `forward()` and a shared fragment stay in the card); a link fragment that is not a plain
+key never reaches the page. 4: the gate (5 pushes without activation give one entry; 5 taps give 4; open, close,
+open within 1 s without activation gives the second open an entry). 5: the restore (case 2 above, a reconnect with a
+new rev and a top reload). 6: another file of the card and Back. 7: a page dialog (`showModal`, Back, Esc,
+`close()`, Forward opens it again). 8: case 6 above. 9 and 10: case 5 above. 11 and 12: case 4 above. 13: case 3
+above. 14: a slow shell page (busy for 300 ms after the step of an Esc): a photo tapped in that time stays open and
+gets its entry (ARCHITECTURE 9.12 "A state from before a push"). 15: with a page before the card in the tab (so an
+exit would show): `#h2` and `#h3` by `location.hash =`, then the page's `back()` twice, pop natively, and on the
+marked `#h2` the page reads `history.state` and the `popstate` state as null, and its own `replaceState` keeps the
+mark; then `location.hash =` and `back()`, three rounds (rounds 1 and 3 pop the frame entry natively), then the
+browser's Back and two more `back()` calls: the tab never leaves the card. 16: at a `#x` link's entry, the page's own overlay
+closes on Esc and the entry stays. 17: a page dialog and a photo in a fixed bar open and close at a row; the entry
+under them keeps the anchor, and a new version lands on the same row. Result on 2026-12-23, Chromium 156 headless:
+17 pass, 0 fail, 0 skipped (`docs/DEV.md` 2). In a scratch copy with the review fixes taken out, cases 2, 3, 4, 7,
+15, 16 and 17 fail.
+
+### 16.4 Rules for navigation
+
+- No server change except `guide.ts`; no DO schema, token or route change. The Worker never sees the fragment.
+- No new `kartka` page method in stage 1. rt and the shell leave a `kartka:` link alone (a tap does nothing in
+  stage 1, ARCHITECTURE 4.11); no `data-k-hit`, live hidden cards or bar between cards. Stage 3 adds them (section
+  17); still with no page method.
+- rt never sets a style attribute or inserts a `<style>`: CSSOM only.
+- Size budgets, minified: `rt.js` +6,000 bytes at most (26,538 today), `shell.js` +5,000 (35,276), the viewer
+  +6,000 (48,991). Measured after the integrate stage: `rt.js` 40,365 (+13,827), `shell.js` 45,050 (+9,774), the
+  viewer 59,698 (+10,707). After the review fixes: `rt.js` 42,503 (+15,965; the fixes +2,138), `shell.js` 45,353
+  (+10,077; +303), the viewer 59,997 (+11,006; +299). All three budgets are missed; nothing was cut and no budget was
+  raised. The owner decides (ARCHITECTURE 16 item 50). The rt size pin in `apps/shell/test/dom/rt.test.ts` is
+  raised from 40,500 to 42,600 bytes, by the measured growth of the fixes.
+- Guide budgets: the base gains one block of at most 250 bytes and one topic line; every other detail goes to the
+  topic `nav`. tools/list grows only by the `"nav"` enum value (`,"nav"`: 6 bytes). The caps are the measured sizes
+  on the merged tree plus 71 B (16.5). On the branch, before the merge with section 14, the base was 7,920 of its
+  8,192-byte cap of that time, with the rows example in it.
+- Every top history call is in a `try`. The shell never builds a top URL from page text other than a fragment that
+  matches `NAV_HASH_RE`. A first open gives the frame the address's fragment only if `isLinkHash` passes.
+
+### 16.5 The merge with the MCP optimisation and links between cards (sections 14 and 15, 2026-12-23)
+
+The branch was built on section 13; sections 14 and 15 changed the same docs and the guide on master. The merge
+keeps both sides (ARCHITECTURE 16 item 50):
+
+| Where | What the merge did |
+|---|---|
+| docs | The branch's decisions 71–84 are 89–102, its ARCHITECTURE 9.11 is 9.12, its rule 15 of 10.2 is rule 16, its item 47 is item 50, and its MODULES section 14 is section 16. Every reference in the docs and in the code comments of the branch follows; master's 71–88, 9.11, item 47 and section 14 keep their numbers. |
+| `mcp/guide.ts` | `GUIDE_TOPICS` is `api, data, tools, upload, limits, links, nav`. The base keeps master's text, with its `replaceChildren` example, and gains the block "Views and Back" (248 B) and the topic line `nav` (48 B): 297 B in all, with the blank line, not the branch's 748 B. The topic `nav` takes the rows example and the rest of the branch's base block (16.2). The topics `links` (other cards, `kartka:ID`) and `nav` (this card: `#id` and its other `.html` files) say each thing once. |
+| `test/mcp-budget.test.ts`, `mcp-units.test.ts`, `mcp-tools.test.ts` | The topic loop of section 14 with `nav` in `GUIDE_TOPIC_MAX`; the block and topic tests of 16.3. |
+| `test/dom/shell-nav.test.ts` | A card opened at a follow address `/<B>/<A>~<root>/` (ARCHITECTURE 4.11), with a link root and with an owner root (`tokenExpiry` reads its `exp`): `parseLocation` takes it, the token goes in the subprotocol list, every entry keeps the follow path and B's id, a `WS_CLOSE.recheck` close reconnects with the frame and the entries kept, and a new version and a reload of the top page come back at the same entry. |
+| `test/dom/rt-nav.test.ts` | A click on `kartka:ID` and `kartka:ID#ROW` sends no `nav.push` or `link.open`. Since section 17 it runs with a port message without `go`, and the click is prevented (17.3, ARCHITECTURE 9.13 item 1). |
+| `test/browser/nav-probe.ts` | `KARTKA_PROBE_TOKEN` runs the cases with another token, a follow token included; the old build is now that of `7578a64` (DEV 2). |
+
+Caps measured on the merged tree with the example config, each the measured size plus 71 B: tools/list 12,777 B
+(cap 12,848 B), model-visible 8,518 B (cap 8,589 B), the guide base 6,734 B (cap 6,805 B), the topics `api`
+13,192 B, `data` 3,168 B, `tools` 5,062 B, `upload` 1,413 B, `limits` 1,787 B and `links` 2,041 B (caps as in 15.6),
+`nav` 3,376 B (cap 3,447 B), the 20-link publish 7,876 B (cap 7,947 B), the 100-file publish 1,940 B (cap
+2,011 B), the outline worst case 18,839 B (cap 18,910 B). Bundles, minified: `rt.js` 42,503 B (the size pin in
+`rt.test.ts` stays 42,600 B), `shell.js` 45,660 B, the viewer 60,449 B. Master alone builds 26,538 B, 35,583 B and
+49,443 B, so the branch adds the same 15,965 B, 10,077 B and 11,006 B as before the merge (16.4).
+
+## 17. Moving between cards, stage 3 (2026-12-23)
+
+Decision Q115 (DECISIONS 103–111; ARCHITECTURE 0, 3.2, 4.11, 6, 9.7, 9.11, 9.12, 9.13, 10.2, 11, 15 and 16 item 51).
+The spec stage wrote the docs and the proto types. The build stage implements the files below. All of them except
+the guide, its tests and `apps/core/test/nav-link.test.ts` are in the "browser shell, rt, viewer" module (12.2); the
+guide and its tests are in the mcp module, and the new core test in the core module. No server file changes: no DO,
+route, token, schema or WebSocket change. Sections 0, 12.4 and 16 hold where this section says nothing else.
+
+### 17.1 Done by the spec stage (frozen)
+
+`packages/proto/src/bridge.ts`, section "Moving between cards", and two changes in section "Navigation inside a
+card":
+
+```ts
+export const NAV_LINK_RE = /^kartka:([a-z0-9]{12})(?:#([A-Za-z0-9_-]{1,64}))?$/;  // = core KARTKA_LINK_RE
+export const NAV_ROW_RE = /^[A-Za-z0-9_-]{1,64}$/;
+export const NAV_TITLE_MAX = 200;       // UTF-16 code units, = core TITLE_MAX
+export const NAV_HIT_WAIT_MS = 5000;
+export const NAV_HIT_MS = 2000;
+export const NAV_GO_MAX_MS = 10_000;
+export type NavGoParams = { id: ArtifactId; row?: string; title?: string };
+export interface NavGoMethods {
+  "nav.go": { params: NavGoParams; result: null };
+}
+// changed:
+export type NavStart = Omit<NavStateParams, "e" | "d"> & { e?: string; hit?: string };
+export type NavPortInfo = { v: typeof NAV_VERSION; at: NavStart; go?: true };
+```
+
+`NAV_VERSION` (1), `BRIDGE_VERSION` (1), `BridgeHello`, `BridgePortMessage` and the frame name do not change.
+`bridge.ts` now imports the type `ArtifactId` from `./ids.ts`.
+
+**The build stage's first step** (one commit, before the modules): `interface BridgeMethods extends NavMethods,
+NavGoMethods`. Then `CHECKS` in `apps/shell/src/shell/bridge.ts` gets `nav.go` (17.2), `Shell.dispatch` routes it to
+`deps.go` (no `go`: `null`), the viewer routes it (17.2), and `onDrainMessage` drops it, so the typecheck stays
+green.
+
+### 17.2 Files and signatures
+
+**`apps/shell/src/shell/bridge.ts`**: `CHECKS["nav.go"]`: an object with exactly the keys `id`, `row`, `title`
+(`row` and `title` optional); `isArtifactId(id)`; `row` matches `NAV_ROW_RE`; `title` a string of at most
+`NAV_TITLE_MAX` code units. Anything else is `"invalid"`.
+
+**`apps/shell/src/paths.ts`** (pure; imports `splitFollowToken`, `tokenShape` and `FOLLOW_SEP` from
+`@kartka/core/tokens`):
+
+```ts
+/**
+ * The path of card `to` for the person who holds the card on screen `cur` (ARCHITECTURE 9.13 item 2):
+ * root card A with token R (link or owner): `/<to>/<A>~<R>/`; a follow card `/<X>/<A>~<R>/`: `/<to>/<A>~<R>/`,
+ * or `/<A>/<R>/` when `to` is A. Null when `to` is `cur.id` or `cur.token` is not a path token.
+ */
+export function cardPath(cur: { id: ArtifactId; token: string }, to: ArtifactId): string | null;
+/** Whether the root token of `token` (itself, or the root of a follow token) is an owner token. */
+export function isOwnerRoot(token: string): boolean;
+/** `/open/<id>` and `#<row>`: the member's own way in (4.10). */
+export function openPath(id: ArtifactId, row?: string): string;
+```
+
+**`apps/shell/src/shell/nav.ts`** (changes):
+
+```ts
+export interface HistoryLike {
+  // …as in 16.2, and:
+  /** `path`: only from cardPath, checked with parseLocation (windowHistory throws on any other). The URL is
+   *  path + the window's own search + h. MemoryHistory ignores it. */
+  pushState(state: unknown, h: string, path?: string): void;
+}
+export type NavEntry = { /* …as in 16.2, and: */ r?: string; b?: string; f?: string };
+/** The run key: 8 of [a-z0-9]. */
+export const NAV_RUN_RE: RegExp;
+export function newRun(random: (n: number) => Uint8Array): string;
+/** `run` absent: any run of `card` passes (a first open and a reload adopt the entry's run). */
+export function isNavEntry(v: unknown, card: ArtifactId, run?: string): v is NavEntry;
+export class PushGate {
+  // …as in 16.2, and:
+  /** A switch (ARCHITECTURE 9.13 item 8): true only with an activation, and fewer than NAV_GATE.burst allowed in
+   *  burstMs. No fallback without a tap (DECISIONS 113): with no activation, or no userActivation, nothing switches.
+   *  No merge, no reuse, no entry cap. An allowed switch counts in this gate's windows. */
+  allow(): boolean;
+}
+export type NavDeps = {
+  // …as in 16.2, and:
+  /** The run of a card that a switch or a rebuild opens; a first open with no entry of this card makes one. */
+  run?: string;
+  /** `b` for every entry of this run (a switch): the label, "" for none. */
+  label?: string;
+  /** `f` for every entry of this run (a switch): the run of the card that it was switched to from. */
+  from?: string;
+  /** The row of a switch: the first entry's `h` is "#" + row, and the first port message's `at` gets `hit` once
+   *  (ARCHITECTURE 9.13 item 6): `start()` gives it and uses it up; `frame()` shows it and does not. A view key
+   *  (`e`) or a position in the entry drops it. */
+  hit?: string;
+  /** A switch target: `attach` reads and writes no top history until `enter`. */
+  hidden?: true;
+  /** The deck drives traversals with `pop`; the navigator adds no `onPop` listener. */
+  deck?: true;
+};
+export class Navigator {
+  // …as in 16.2, and:
+  /** Whether `state` is an entry of this run. */
+  owns(state: unknown): boolean;
+  /** The deck's switch push: push the current entry with `path` and become the card on screen. False when the
+   *  top pushState threw (then nothing changed). */
+  enter(path: string): boolean;
+  /** Before a switch push: write the current entry now, set last = cur.i, stop touching the top history. */
+  park(): void;
+  /** A traversal left this run: stop touching the top history; write nothing. */
+  leave(): void;
+  /** A traversal came to this run (`owns(state)`): become the card on screen and apply it as a popstate. */
+  pop(state: unknown): void;
+  readonly onScreen: boolean;
+  /** `b` of the current entry, or null: the bar's label. */
+  readonly label: string | null;
+  /** `f` of the current entry: the run below this one, when a switch opened it. */
+  readonly from: string | undefined;
+  /** This run's key (the entries' `r`), "" for none. */
+  readonly run: string;
+  /** Runs after each push of the card on screen: the deck stops a kept card whose entries it removed. */
+  onPush: () => void;
+}
+```
+
+While `onScreen` is false the navigator follows ARCHITECTURE 9.13 item 4: `ui.pos` and `nav.replace` stay in memory
+(written at `pop`), `nav.push` answers `{pushed: false, i}` (a view becomes a replace in memory), `nav.step` is
+ignored, `back`, `save` and `detach` write nothing, and `frame` drops `d` in memory instead of the quiet `go(-1)`.
+A push by the card on screen copies `r`, `b` and `f`. Without `deck`, `run`, `label`, `from`, `hit` and `hidden` (the
+viewer, and every test of 16.3), the navigator behaves exactly as in 16.2.
+
+**`apps/shell/src/shell/deck.ts`** (new; the cards of one tab, ARCHITECTURE 9.13):
+
+```ts
+export type DeckCard = {
+  readonly id: ArtifactId;
+  readonly token: string;
+  readonly run: string;
+  readonly shell: Shell;
+  readonly nav: Navigator;
+  readonly box: HTMLElement;
+};
+export type DeckDeps = {
+  doc: Document;
+  stage: HTMLElement;   // #stage
+  history: HistoryLike; // windowHistory(window)
+  location: Pick<Location, "pathname">; // a rebuild reads the path; the note's button assigns through noteView
+  /** Builds a Shell and its Navigator for one card; the deck gives the callbacks below. */
+  makeCard(at: { id: ArtifactId; token: string; run?: string; label?: string; from?: string; hit?: string;
+    hidden: boolean }, hooks: CardHooks): { shell: Shell; nav: Navigator; box: HTMLElement };
+  status(text: string | null): void;              // #status
+  note(n: DeckNote | null): void;                 // #note
+  bar(label: string | null): void;                // #back; null hides it
+  clock: () => number;
+  activation: () => boolean;
+  random: (n: number) => Uint8Array;
+  setTimeout(cb: () => void, ms: number): unknown;
+  clearTimeout(t: unknown): void;
+};
+export type CardHooks = {
+  status(text: string | null, key: StatusKey | null): void;
+  welcome(): void;                       // the first welcome of this card's socket
+  shown(): void;                         // the first frame is ready: nav.ready or NAV_REVEAL_MAX_MS after mount
+  go(params: NavGoParams): void;         // nav.go from this card's current port
+  visible(): boolean;                    // document visible and this card on screen
+};
+export type DeckNote = { text: string; action?: { label: string; path: string } };
+/** The note's words and times (ARCHITECTURE 9.13 item 7). */
+export const DECK_TEXT: { opening: string; notOpen: string; notShared: string; openAsMember: string;
+  cannotOpen: string; back: string };
+export const NOTE_MS = 4000;
+export const NOTE_ACTION_MS = 8000;
+export const OPENING_MS = 300;
+/** The bar's label is cut to this many characters, with "…". */
+export const BAR_LABEL_MAX = 40;
+export class Deck {
+  constructor(deps: DeckDeps);
+  /** The first card, from the address (parseLocation). */
+  start(id: ArtifactId, token: string): void;
+  /** The card on screen. */
+  readonly current: DeckCard | null;
+  /** The live cards: on screen, kept, opening. At most 3, and 2 once the opening card shows. */
+  readonly cards: readonly DeckCard[];
+  /** The bar's button: write the current entry, then history.go(-(i + 1)); one entry more while an opening card
+   *  has its entry (after its welcome, before its reveal). */
+  back(): void;
+  /** Window events: message to every live card; online to every card; visibilitychange to every card (and save
+   *  on hidden); pagehide and the shell page's Esc to the card on screen. */
+  onWindowMessage(e: MessageEvent): void;
+  onOnline(): void;
+  onVisibilityChange(): void;
+  onPageHide(): void;
+  onEscape(): void;
+}
+```
+
+The deck holds one `PushGate` for all switches of the tab (`new PushGate(clock, activation)`, apart from each
+card's own gate). On `nav.go` it drops the call unless it comes from the card on screen and its current port, no
+switch is opening, more than `NAV_GATE.gapMs` passed since the last allowed switch, `cardPath` gives a path, and
+`gate.allow()` is true.
+
+The deck holds the only `onPop` listener. On a traversal it calls `pop` on the live navigator that owns the new
+state and `leave` on the others; if none owns it and `parseLocation(location.pathname)` and `isNavEntry(state, id)`
+pass, it makes a card from the path and the entry (a rebuild); if neither, it does nothing (the card on screen
+keeps the entry, as in 9.12). A traversal while a card is opening stops that card first. Each switch passes the run
+it came from to the new card's navigator (`from`, the entries' `f`), and the deck stops the kept card when the card
+on screen pushes and the kept card's `nav.from` is the run of the card on screen (its entries are gone). The entry
+keeps `f`, so this also holds for a kept card that a reload or a traversal rebuilt. Box classes: `card` always; `wait` while opening (with `inert` and
+`aria-hidden`); `away` when kept (with `inert` and `aria-hidden`).
+
+**`apps/shell/src/shell/app.ts`** (Shell): `ShellDeps` gains `go?: (p: NavGoParams) => void`, `welcome?: () => void`
+and `shown?: () => void`. With `go`, the port message's `nav` gets `go: true`, and `dispatch` routes `nav.go` from
+the current port to it (answer `null` at once). `welcome` runs once, at the first `welcome`. `shown` runs once, when
+the first frame is ready (`nav.ready` of the current port, or `NAV_REVEAL_MAX_MS` after its mount). A Shell without
+these deps behaves as in 16.2. `link.open` opens a window only while `visible()` is true: in the deck, only for the
+card on screen in a visible tab (ARCHITECTURE 9.13 item 8).
+
+**`apps/shell/src/shell/dom.ts`**: `cardBox(doc, stage): HTMLElement` (a `div.card`); `backBar(doc, before:
+Element, onBack: () => void): (label: string | null) => void` (makes `<nav id="back" class="back">` with one
+`<button type="button">`, `textContent` only); `noteView(doc, stage: Element, assign: (path: string) => void): (n:
+DeckNote | null) => void` (makes `<p id="note" class="note" role="status" aria-live="polite">` as the first child of
+the stage, with an optional
+`<button>` that calls `assign(path)`; shell.ts gives `location.assign`). `domFrameHost(doc, box)` takes the card's box; `waitingFrame` stays inside it.
+
+**`apps/shell/src/shell.ts`**: builds the `Deck` with `windowHistory(window)` and `makeCard` (one `Navigator` with
+`deck: true` and one `Shell` with `go`, `welcome`, `shown` and `visible` from the hooks, `mountFrame:
+domFrameHost(document, box)`); wires `message`, `online`, `visibilitychange`, `pagehide` and Esc to the deck;
+`deck.start(loc.id, loc.token)`.
+
+**`apps/shell/static/shell.css`**: `.card { position: relative }`; `.card.wait { position: absolute; inset: 0;
+opacity: 0; pointer-events: none }`; `.card.away { position: absolute; inset: 0; visibility: hidden }`; `.back`
+(one line above the stage, the button left, the label cut with `text-overflow: ellipsis`); `.note` (`position:
+absolute` at the top of the stage, over the card on screen, so no frame moves; a contrast of at least 4.5:1; the
+safe-area inset at its top when neither the status bar nor the bar shows). The order is `#status`, the bar,
+`#stage`, and the note is the first child of `#stage`. The shell CSP keeps `style-src 'self'`: classes only.
+
+**`apps/shell/src/rt/bridge.ts`** (changes): `navInfo` keeps `go: true` when the port message's `nav.go === true`
+(any other value: no `go`), and keeps `at.hit` only when it matches `NAV_ROW_RE` and `at` has no `e` and no `pos`
+(else it drops `hit` and keeps the rest of `at`). Today it rebuilds `{v, at}` and would drop `go`.
+
+**`apps/shell/src/rt/nav.ts`** (changes): `enable` reads `nav.go` and `nav.at.hit`, and runs `showHit` (below) for
+a frame with `hit` where it runs `restorePos` for a frame with `pos` (16.2); `runtime.ts` does not change. The click
+listener of 16.2, before `classify`: an `<a>` or `<area>` whose raw `href` attribute, trimmed, matches
+`NAV_LINK_RE` (ARCHITECTURE 9.13 item 1). A click with `isTrusted` false is prevented and sends nothing. A link to the own card with a row goes on as a `#row` link; without a row it is
+prevented and nothing is sent. Another card: `ui.pos`, `preventDefault`, then `send("nav.go", {id, row?,
+title?})`. Every other click on a `kartka:` link is prevented and sends nothing: with Ctrl, Cmd, Shift or Alt, the
+middle button (the same listener on `auxclick`), `download`, before the port message, or without `go` (a 16.2 port
+message). A click that a page handler prevented, and the right, back and forward buttons, are left alone. A
+second listener on `window`, in the capture phase (`click` and `auxclick`), takes `kartka:` links only: it finds the
+link in `composedPath()`, calls the native `preventDefault()`, puts its own `preventDefault` and `defaultPrevented`
+on the event (they show only the page's cancel), and keeps the link in a `WeakMap`. The bubble listener reads the
+link from there; if it has not run when the dispatch ends (a page handler stopped the propagation), a task after
+the dispatch runs it (the fix stage, ARCHITECTURE 9.13 item 1).
+
+```ts
+/** The page's title for nav.go: white space collapsed, trimmed, cut to NAV_TITLE_MAX; undefined when empty. */
+export function navTitle(doc: Document): string | undefined;
+```
+
+**`apps/shell/src/rt/hit.ts`** (new):
+
+```ts
+/**
+ * Finds the element with id `row` now or within NAV_HIT_WAIT_MS (a MutationObserver on childList, subtree and the
+ * id attribute), scrolls it to the middle of the viewport with no smooth scroll, marks it for NAV_HIT_MS
+ * (data-k-hit and a CSSOM outline, old values and priorities restored; a WAAPI fade only without
+ * prefers-reduced-motion), then calls `done`. The person's first wheel, touch, pointer or key event ends the wait
+ * (restore.ts `waitFor`, which `restorePos` also uses); `done` also runs when the wait ends with no element. A frame
+ * with innerHeight 0 looks for the row again at its first size change. Returns a stop function.
+ */
+export function showHit(doc: Document, row: string, done: () => void): () => void;
+export const HIT_OUTLINE = "3px solid #f5a623";
+export const HIT_OFFSET = "2px";
+export const HIT_FADE_MS = 400;
+```
+
+rt sends `nav.ready` for a frame with `at.hit` only after `showHit` called `done`. A frame without `hit` is as in
+16.2.
+
+**`apps/shell/src/viewer/app.ts`**: the viewer's Shell gets `go`: the gate (`deps.activation` through
+`PushGate.allow`, with no fallback since DECISIONS 113), one request at a time, then `ui/open-link` with
+`openUrl(id)` and `#<row>`; no `welcome` and no
+`shown` (one card). Nothing else in the viewer changes.
+
+**`apps/core/test/nav-link.test.ts`** (new; core module): `NAV_LINK_RE` against `KARTKA_LINK_RE` and
+`parseKartkaLink` on a list of hrefs (good ids with and without rows, an upper-case id, 11 and 13 characters, a row
+of 64 and 65, `kartka://`, a query, white space at both ends), and `NAV_TITLE_MAX === TITLE_MAX`.
+
+**`apps/core/src/mcp/guide.ts`** (mcp): the base bullet of "Page rules" and the topic `links` become the texts below.
+The comment above `LINKS` says that a tap opens the card in place (9.13). No other topic, enum or tool changes.
+
+The base bullet (289 bytes; 308 before):
+
+```
+- Link to your other pages with <a href="kartka:ID"> (kartka:ID#ROW for one row); it holds no token. A link to
+  this page then also opens that page if it has <meta name="kartka-reach" content="view">: a tap opens it in
+  place, Back returns, AI chats read it too. guide {topic: "links"}.
+```
+
+The topic `links` (2,108 bytes with `LINKS_MAX` 100 and `ASSET_ENTRY` `index.html`; 2,041 before; cap 2,112):
+
+```
+# Links between your pages
+
+Write <a href="kartka:ID">Borscht</a>, or kartka:ID#ROW to point at one row (ROW: 1-64 of A-Z a-z 0-9 _ -).
+ID is a page id from kartka_list. Every kartka:ID in the version's text files counts: in HTML, in a JSON island
+value, in a script. At most ${LINKS_MAX} pages count, in the order they first appear. A link holds no token: it
+is safe in a page.
+
+In the browser
+- A tap opens the linked page in place, at the element with id ROW (also one a script adds), marked for 2 s.
+  Back returns to this page as it was.
+- Only <a href> opens pages, not location or window.open.
+- A page they cannot open: a short note, no change. In Claude chat a tap opens the browser.
+
+Who opens a linked page
+- A person with a link to this page opens a linked page through it, at their link's level or lower.
+- The linked page must agree: its ${ASSET_ENTRY} has <meta name="kartka-reach" content="view">, or "data" to also
+  let them change its data and upload files. Without it, links open the page for nobody.
+- The member who adds a link must be able to open the linked page; the link stays theirs while it is in the page.
+  To take it over, publish without it, then add it again.
+- An owner of this page who is also an owner of the linked page opens it with full rights.
+- One step only: from a linked page, a person reaches only this page and the pages that this page links to.
+- Only the current version's links count. link_revoke, kartka_trash, member with remove: true and a publish
+  without the link close the linked pages at once.
+
+Example: a shopping list and recipes
+1. Publish the recipes with <meta name="kartka-reach" content="view"> and id="borscht" on that recipe.
+2. Publish the list with links: [{person: "Alice", level: "data"}]; next to beets put
+   <a href="kartka:r7m2k9q4x1ba#borscht">Borscht</a>. Alice taps it; Back returns her to the list where
+   she was.
+
+kartka_publish and kartka_edit warn in agent_view about links that you added: unknown_card (not a page you can
+open), not_yours (another owner's page: it works only while you can edit it), not_reachable (no kartka-reach meta).
+```
+
+Dropped from the topic to keep it under its cap: "a link added to a page that has 100 opens nothing" (the line
+"At most 100 pages count, in the order they first appear" says it), "For now only their AI chat does (the text view
+lists the URLs); the browser does not yet", and the example's JSON island and its last sentence. ARCHITECTURE 4.11
+keeps every rule.
+
+### 17.3 Tests
+
+**Unit** (`apps/shell/test/dom/deck-units.test.ts`, new):
+- `cardPath`: a link root (`/<B>/<A>~<R>/`), an owner root (`/<B>/<A>~o<mid>.<exp>.<mac>/`), from a follow card to a
+  third card (`/<C>/<A>~<R>/`: still A, one hop), from a follow card to A (`/<A>/<R>/`), to the card on screen
+  (null), a token that is not a path token (null), and the result passes `parseLocation` and `tokenShape` in each
+  case.
+- `isOwnerRoot`: a link token, an owner token, a follow token with each root kind. `openPath` with and without a row.
+- `PushGate.allow` (DECISIONS 113): with an activation up to the burst in `burstMs`, then again after it; with no
+  activation never, after any gap or window; a missing `userActivation` never.
+- `newRun` matches `NAV_RUN_RE`; `isNavEntry` with `run`: another run refused, no `r` is run `""`, `b` of 201 code
+  units refused, an entry of 16.2 (no `r`, no `b`) still passes without `run`; `f` passes only as a run key (not `""`,
+  not an array), and a switch from the run `""` writes no `f`.
+- `Navigator` with `deck`, `hidden`, `run`, `label` and `hit` over `MemoryHistory`: `attach` hidden touches nothing;
+  `enter` pushes one entry with `r`, `b`, `h = "#<row>"`, and the first `start()` gives `at.hit` (the row) once,
+  then never again (`frame()` shows it before and uses nothing up; a view key drops it);
+  `park` writes the position and sets `last`; while not on screen a push is refused, a step ignored, `ui.pos` kept
+  in memory and written at `pop`; `pop` with the same view fires no `nav.state` with another `e`; a push copies `r`
+  and `b`; `from` puts `f` on the first entry and on each push, and a rebuild reads it back from the entry; a
+  `frame` at a dialog entry while hidden drops `d` and calls no `go`.
+- CHECKS `nav.go`: good params; an extra key; a bad id; a row of 65 and one with `.`; a title of 201 code units; a
+  title that is not a string.
+
+**DOM** (happy-dom; `apps/shell/test/dom/rt-go.test.ts`, `rt-hit.test.ts`, `shell-deck.test.ts`,
+`viewer-go.test.ts`, new):
+- rt intercept (`rt-go.test.ts`): with `go`, a click on `kartka:<B>` and `kartka:<B>#row` sends `ui.pos`, then one
+  `nav.go` with the id, the row and the title, and is prevented; ` kartka:<B> ` (white space) works; `KARTKA:…`,
+  `kartka://…`, `kartka:<B>?x`, `kartka:<B>#a.b` and a 13-character id send nothing and are not prevented; a
+  click with `isTrusted` false (happy-dom's default; the other cases set it to true) is prevented and sends nothing;
+  Ctrl, Cmd, Shift, Alt, the middle button (`click` and `auxclick`) and `download` are prevented and send nothing;
+  a click the page prevented and the right, back and forward buttons are left alone, and `auxclick` on other links
+  is not prevented; `target="_blank"` still sends `nav.go`; `<area href>` works; a script-set `href` works; the own
+  card with a row acts as `#row` and without a row sends nothing; `location.assign("kartka:…")` sends nothing.
+  Without `go` (a 16.2 port message, a `go` other than `true`, no `nav`) and before the port message, a `kartka:`
+  click is prevented and sends nothing; after the port message the same tap sends `nav.go`. The 16.5 row of
+  `rt-nav.test.ts` checks the same prevent. A page handler that stops the propagation (on the link, on its row,
+  `stopImmediatePropagation`): the native action is cancelled (`dispatchEvent` answers false), the handler sees
+  `defaultPrevented` false, and `nav.go` comes after the dispatch; a stop and a `preventDefault` (Vue's
+  `@click.stop.prevent`) send nothing; a modified click with a stop sends nothing; a `#row` link and a link to
+  another file under a stop are not cancelled. A link in an open shadow root sends `nav.go`, and the page's
+  `preventDefault` there still counts (happy-dom does not retarget, so probe case 26 checks the shadow root).
+  `navTitle`: white space, 300 characters, empty.
+- Hit (`rt-hit.test.ts`): a row that is there; a row that a script adds after 1 s (found); one that never comes
+  (`done` at 5 s, no mark); the first wheel or key ends the wait; the mark: `data-k-hit` and the outline for 2 s,
+  then the old inline `outline` and its priority back; with `prefers-reduced-motion: reduce` no `animate` call; no
+  style attribute written other than through CSSOM; `nav.ready` only after `done`; a frame with `innerHeight` 0 marks
+  nothing until its first size change (`rt-restore.test.ts` has the same case for a restore).
+- Address builder and switch (`shell-deck.test.ts`, the real Shell and Deck with a fake socket per path, a fake
+  frame host and a fake top history with paths):
+  - From a link root: a `nav.go` gives a socket at `/ws/<B>` with `<A>~<R>` in the subprotocol list; nothing is
+    pushed before `welcome`; after it, exactly one push with path `/<B>/<A>~<R>/#row` and `r`, `b`, `i = 0`.
+  - The same from an owner root; from the follow card B to C (`<A>~<R>` again) and to A (`/<A>/<R>/`); to the card
+    on screen (nothing).
+  - Kept-frame stack: A → B keeps A's box (`away`) and frame; Back shows A's same frame with no new socket and no
+    `nav.state` with another `e`; Forward shows B's same frame; A → B → C stops A (its socket closes, its box goes)
+    and keeps B; Back from C shows B at once; Back again rebuilds A from the path and the entry, at its position; a
+    push on A while B is above stops B; after a top reload on B (a second deck on the same top history) Back
+    rebuilds A, and a push on A still stops B (its entries carry `f`).
+  - Back bar: the deck cleans the title (control and bidi characters and U+200B go, emoji joiners stay, white space
+    collapses; a blank title says "‹ Back").
+  - A `nav.go` while the tab is hidden does nothing (no socket, no card). In chat (`viewer-go.test.ts`) a hidden
+    viewer sends no `ui/open-link`.
+  - Back bar: hidden on the first card; shown on B with the title, cut to 40 with "…", "‹ Back" with no title;
+    `textContent` only (a title with `<b>` shows as text); its click writes the entry, then `go(-(i + 1))` with
+    `i` = 0 and with two views of B open; hidden again on A; a click while the next card has its entry but does not
+    show yet (after `welcome`, before `nav.ready`) calls `go(-2)` and lands on the entry before this card, and the
+    opening card stops.
+  - Errors: `bye revoked` before `welcome` gives the note "This card is not open to you.", no push, B's box gone, A
+    on screen and its status unchanged; `failing` or no `welcome` in `NAV_GO_MAX_MS` gives "Cannot open the card.
+    Try again."; an owner root gives "This card is not open through links." and the button to `/open/<B>#row`
+    (`location.assign` only on its click); "Opening…" after 300 ms, gone at the reveal; the waiting card's
+    "Loading…" never reaches `#status`.
+  - Gate: one gate for the tab; with no activation nothing switches, also after `NAV_GATE.gapMs` and on the new
+    card (DECISIONS 113), and a tap then switches; with activation, the card B that just opened can switch to C
+    after `NAV_GATE.gapMs` (the limit of ARCHITECTURE 15, tested so that a change is seen), and without it cannot; a second `nav.go` while one waits is dropped; a
+    `nav.go` within `NAV_GATE.gapMs` of the last switch is dropped; a `nav.go` from the kept card's port, from a
+    draining port, or from the waiting card is dropped; a `popstate` while B waits stops B with no note.
+  - Sockets and visibility: the kept card's socket stays open; its `visible()` is false, so a content token
+    refresh waits; at Back it gets `onVisibilityChange` and refreshes.
+  - Skew: a page that never sends `nav.ready` (an rt from before 9.12; the 9.12 rt sends it) shows at
+    `NAV_REVEAL_MAX_MS`; with a port message of an old shell (no `go`) the new rt prevents a `kartka:` click and
+    sends nothing (`rt-go.test.ts`).
+  - Safety: no message to any frame and no frame `src` holds a token other than the frame's own content token;
+    `nav.go` answers `null` for a refused and for a good target alike; `link.open` opens a window for the card on
+    screen only, not for the kept card's page and not for a card that is opening.
+- Chat (`viewer-go.test.ts`): `nav.go` with activation sends one `ui/open-link` with `openUrl(B)#row`; a second while
+  the first has no answer sends nothing; without activation nothing, also after the gap, and a tap then sends one; the card's memory
+  history does not change.
+
+**Guide tests** (mcp module, `mcp-tools.test.ts`): the links test ("one bullet in the basics, the topic with the
+example…") flips. The topic contains "A tap opens the linked page in place", "Back returns to this page as it was",
+"Only <a href> opens pages" and "In Claude chat a tap opens the browser"; it no longer contains "the browser does
+not yet." and the `not.toMatch(/\btap|click/i)` check goes; the basics contain "a tap opens it in place, Back
+returns, AI chats read it too." and no longer "not yet in the browser."; every other check stays, and the cap stays
+2,112 B. `mcp-budget.test.ts` needs no new
+cap: the base shrinks by 19 B (6,715 B of its 6,805 B cap).
+
+**Browser probe** (`apps/shell/test/browser/nav-probe.ts`, cases 18 to 26; `docs/DEV.md` 2). The fake socket answers
+per card id and token (DEV 2); fixture cards: the list A (a long list, a text field, links to B with a row, to C, to
+R and to S, and three more links to B for case 26), the recipes B (the row `borscht` added by a script 1.5 s after load, a link to C and one back to A), C,
+a refusing card R and a silent card S.
+18. Tap the link to B (CDP touch) on A scrolled to 2,000 px with a word typed in the field: one new top entry with
+    B's follow path; B shows at the row; Back (the top's `history.back()`) shows A within one frame: the same
+    frame (a marker variable in A's page survives), `scrollY` 2,000 ± 2, the word still in the field, no new socket
+    for A, and the top document's activation is still active at B's push (Chromium's Back skip needs it); the
+    mouse's back button on B lands on A's entry, not past it (headless Chromium has no toolbar; its Back button is
+    checked by hand).
+19. Forward shows B's same frame at its scroll; then the bar's button returns to A, with two views of B open first.
+20. The row: found 1.5 s after load, in the middle of the viewport, `data-k-hit` for about 2 s and then gone; again
+    with `Emulation.setEmulatedMedia` `prefers-reduced-motion: reduce`: `document.getAnimations()` is empty.
+21. A top reload on B: the bar shows; Back brings A back from its entry at its scroll (a rebuild); the probe prints
+    whether Back across paths came as `popstate` or as a new load of the shell page.
+22. Refusals: the link to R leaves A on screen with the note, the top history length and entry unchanged, one box in
+    `#stage`, and the frame on screen at the same place and size while the note shows (the note lies over its top); the link to S gives "Cannot open the card. Try again." after 10 s and pushes nothing; with an owner
+    token for A the note has "Open as member" (not clicked).
+23. A → B → C → Back → Back: C's socket opened with `<A>~<R>`; A stopped when C showed; Back to B is instant; Back to
+    A rebuilds it; from B the link back to A opens `/<A>/<R>/`.
+24. Version skew and the native cases: the old `shell.js` and `rt.js` of `e5bf50c` (`KARTKA_OLD_NAV_BUILD`, a second
+    old tree; cases 9 to 12 keep `KARTKA_OLD_BUILD` at `7578a64`) with the new rt, and the new shell with that old
+    rt, and the old shell with the old rt (the deployed build): with the new rt a tap on a `kartka:` link changes
+    nothing (no entry, no frame, no socket, no error in the console). The old rt leaves the tap native, with the old
+    shell as with the new one: the frame becomes an error page in a new entry, and Back brings the card back; the
+    probe checks that the new shell does the same as the deployed build. Navigation inside the card still works in
+    each. With the new shell and rt, an Alt, Ctrl, Cmd or Shift click and a middle click open no new target, switch
+    nothing and keep A's frame; a `target="_blank"` `kartka:` link opens B in place; the probe prints what
+    `location.assign("kartka:…")` does (measured: an error page in a new entry; Back brings the card back).
+25. The gate: a page script calls `a.click()` on a `kartka:` link 5 times with no tap: no switch; a page script
+    that took the port (`e.ports[0]` of the port message) posts `nav.go` 5 times in 1 s with no tap: no switch and
+    no entry (DECISIONS 113); two taps 200 ms apart: one switch; C posts `nav.go` 1.2 s after it shows, with no new
+    tap: the probe prints whether it switched (the chain of ARCHITECTURE 15, within the tap's activation); in a new
+    tab with no tap at all, A's page posts `nav.go` once: no switch and no entry; then a tap switches to B, and the
+    mouse's back button on B must land on A (its press is itself an activation, so the toolbar's Back stays to
+    verify by hand).
+26. A `kartka:` tap that a page handler keeps from rt's bubble listener (the fix stage): `stopPropagation()` on the
+    link, `cancelBubble = true` on its parent, and a link in an open shadow root. Each tap opens B in place with one
+    entry and B's path; Back shows A's same frame, which never left the card; the page's handlers saw
+    `defaultPrevented` false. A link whose `onclick` returns false opens B too (the limit of ARCHITECTURE 9.13 item
+    1: rt does not see that cancel).
+
+Each case also checks that no frame `src`, no `postMessage` to a page and no top entry's state holds a token other
+than the frame's own content token (the follow token is only in the top path and the socket's subprotocol list).
+
+### 17.4 Rules
+
+- No server change: the title for the bar comes from the page (`nav.go` `title`). If the build finds a server change
+  unavoidable, it stops and says why.
+- No new `kartka` page method and no change to `KARTKA_D_TS` or the `api` topic (71 B of headroom there).
+- rt never sets a style attribute or inserts a `<style>`: CSSOM only. The shell uses classes only (`style-src
+  'self'`).
+- The shell never builds a top path from page text: only `cardPath` (a checked id and the shell's own token) and
+  `openPath` (a checked id and row). Every top history call is in a `try`.
+- One switch at a time; the gate decides at `nav.go`; the push happens at `welcome`; nothing is pushed for a refusal.
+- Size budgets, minified, against `e5bf50c` (`rt.js` 42,503, `shell.js` 45,660, the viewer 60,449): `rt.js` +1,500
+  at most, `shell.js` +5,000, the viewer +800. The rt size pin in `apps/shell/test/dom/rt.test.ts` (42,600) moves to
+  the measured size rounded up to the next 100 bytes, and the build reports the three sizes. If a budget is missed,
+  the build reports it and cuts nothing in the guide or the tests to meet it; the owner decides. Measured by the
+  build stage (`rt.gen.ts` and `viewer.gen.ts` as `build.ts` prints them, `wc -c static/shell.js`): `rt.js` 44,118
+  (+1,615: 115 over the budget; `hit.ts` 0.8 KB, the `kartka:` click 0.5 KB), `shell.js` 50,511 (+4,851), the
+  viewer 59,819 (−630). Measured after the integration stage: `rt.js` 44,157 (+1,654: 154 over the budget; +20 for
+  the wait of a frame with no size, 9.12 "Scroll and view restore", and +19 for `preventDefault` on every `kartka:`
+  click that opens no card, 9.13 item 1, both found by the probe), `shell.js` 50,511 (+4,851), the viewer 59,819
+  (−630). With `#` names only in `Deck` and `Navigator`: `shell.js` 53,326 (+7,666) and the
+  viewer 62,702 (+2,253); with none, `shell.js` 54,412 (+8,752). Measured after the fix stage: `rt.js` 44,556
+  (+2,053: 553 over the budget; +399 for the capture listener that cancels a `kartka:` click whose propagation a
+  page handler stops, 9.13 item 1), `shell.js` 50,657 (+4,997: 3 under the budget; +146 for `link.open` only on
+  screen, the bar's extra step and `f` in the entries), the viewer 59,927 (−522). Measured at the release (after the re-review): `rt.js` 44,556, `shell.js` 50,796 (+5,136:
+  136 over the budget; +139 for the visible-tab check of `nav.go` and the bar title's cleanup), the viewer 59,949
+  (−500; +22 for its visible check). The rt size pin was 44,600. The budgets are the owner's decision (16 item 51).
+  The trim stage (section 18) makes them 43,634, 49,209 and 57,165; the pin is 43,700.
+- Guide budgets: the base does not grow (it shrinks by 19 B); the topic `links` stays at most 2,112 B; tools/list
+  does not change.
+- The 16.2 and 16.3 behaviour holds for one card: every test of section 16 passes unchanged, except the 16.5 row of
+  `rt-nav.test.ts`, which now runs with a 16.2 port message (no `go`) and expects the `kartka:` click prevented
+  (the integration, ARCHITECTURE 9.13 item 1), and the expected port messages and first
+  entries: the port message of the link shell and of the viewer now has `go: true` (`shell.test.ts`,
+  `viewer.test.ts`, `viewer-nav.test.ts`, `viewer-bridge.test.ts`), and the link shell's first entry has `r`
+  (`shell.test.ts`).
+- Private class members in the shell and the viewer (`Shell`, `Navigator`, `PushGate`, `MemoryHistory`,
+  `Connection`, `DocCache`, `Deck`, the viewer's new `go` state) have `#` names: esbuild shortens those and keeps
+  `private` names whole. No test reads them. Since the trim stage (18.2) also the viewer's `Viewer`, `HostRpc`,
+  `ViewSession` and `Theme`. rt has no `#` member (18.1): its classes keep `private`.
+
+## 18. The trim stage (2026-12-23)
+
+The stage of ARCHITECTURE 16 item 52 and decision 112: smaller bundles and a smaller guide base, with no change of
+behaviour. One builder, no new module; the owners of section 12 hold.
+
+### 18.1 Rules
+
+- Every test keeps its assertions. Only these change: the rt size pin (`apps/shell/test/dom/rt.test.ts`, 43,700),
+  `GUIDE_DEFAULT_MAX` (6,214 B) and `GUIDE_TOPIC_MAX.limits` (2,138 B) in `apps/core/test/mcp-budget.test.ts`, each
+  cap the measured size plus 71 B. New tests may come.
+- Nothing that a page can reach changes in rt: the names and members of `Bridge`, `Store`, `DocRef` and the
+  snapshots, the frozen objects, the use of `Object.freeze` at call time. So rt gets no `mangleProps` and keeps
+  `private` in `Bridge` and `Store`.
+- rt keeps its syntax floor: no `#` class member in any rt class, `Local` included. rt had none before this stage;
+  a `#` method needs Safari 15 or Firefox 90 to parse, and rt also runs at top level with no shell before it (the
+  page renders without data), where a parse error would stop all of it. `rt.test.ts` checks the built rt.
+- `MANGLED_PROPS` (`apps/shell/scripts/build-lib.ts`) lists the property names that `shell.js` and the viewer
+  shorten. A name goes on the list only if it lives inside one bundle: not a key of the wire, of `history.state`,
+  of `localStorage`, of `window.name` or of a `postMessage`; not a DOM or JS name; not a word of
+  `packages/proto/src`, `apps/core/src` or rt (`apps/shell/src/rt/` and `rt.ts`: the frame's side of the bridge,
+  built without `mangleProps`); never quoted in `apps/shell/src`. `build.ts` checks the last two at each build
+  (`mangleConflicts` over `MANGLE_SHARED` and `MANGLE_OWN`) and fails with the name; `build-lib.test.ts` also checks
+  the TS lib files. The check does not see an unquoted key of `history.state`, `localStorage`, `window.name` or the
+  chat host's messages inside the shell code: those need the review of each new name. Mangled names differ between
+  builds, so data that one build writes and another reads must never use a listed name. `onPop` and
+  `onWindowMessage` are not on the list: rt has both words.
+- The bundles get a second esbuild minify pass with the same target (es2022). No other minifier.
+- Sizes: `rt.gen.ts` and `viewer.gen.ts` as `build.ts` prints them, `wc -c static/shell.js`; gzip with
+  `gzip -9 -c < file` (from stdin, so no file name in the header).
+
+### 18.2 Files
+
+| File | Change |
+|---|---|
+| `packages/proto/src/data.ts`, `apps/core/src/tokens.ts`, `packages/proto/src/ids.ts` | `PATH_MAX_LENGTH`, `UPLOAD_BYTES_PER_DAY_MAX`, `TOMBSTONE_TTL_MS`, `FILE_MAX_BYTES`, `OWNER_TTL_S`, `CONTENT_TTL_S` and `BASE64URL` are literals with the formula in a comment; `/* @__PURE__ */` on `DELETE_FIELD`'s `Object.freeze` and on the token encoder. A bundle that does not use them drops them. |
+| `packages/proto/src/ids.ts`, `guards.ts`; `apps/shell/src/shell/bridge.ts` | `matches(re)`, one string guard factory: `isArtifactId`, `isLinkId`, `isMemberId`, `isFileId`, `isRevision`, `isPathSegment`, `isNavKey`, `isNavZoom`. Each call carries `/* @__PURE__ */`, so an unused guard goes. |
+| `packages/proto/src/ws.ts`, `guards.ts`; `apps/shell/src/shell/app.ts` | `Infinity` for `Number.POSITIVE_INFINITY`. |
+| `apps/shell/src/rt/nav.ts` | `getters` (both `state` getters, install and `stop`), `replaceView`, `on` (window listeners with the abort signal), `asOwn` (rt's own address changes), `nextKey`, `busy`. `NavControl.classify` goes (no caller). |
+| `apps/shell/src/rt/errors.ts`, `bridge.ts`, `db.ts`, `local.ts` | `rejectWith(code, message?)` for `Promise.reject(new KartkaError(…))`. `Bridge` gets no new member. |
+| `apps/shell/src/rt/base.ts`, `dom.ts`, `local.ts`, `values.ts`, `kv.ts`, `images.ts`, `snap.ts` | `isWeb(u)`, `copyOut(v)`, a table for the five image property setters, one snapshot `metadata` builder. `Local` keeps TS `private` (18.1). |
+| `apps/shell/src/shell/app.ts`, `deck.ts` | `#notify(method, params)`; `Deck#endOpening`. |
+| `apps/shell/src/viewer/app.ts`, `host.ts`, `session.ts`, `theme.ts` | `#` members for every TS `private` one. |
+| `apps/shell/scripts/build-lib.ts`, `build.ts` | `MANGLED_PROPS`, `MANGLE_SHARED`, `MANGLE_OWN`, `mangleRegExp`, `mangleConflicts`; the check, `mangleProps` for `shell.js` and the viewer, and `reminify` (the second pass) for all three bundles. `shell.js` is now written by `build.ts` after the second pass. |
+| `apps/core/src/mcp/guide.ts` | The texts of 18.3. |
+
+### 18.3 The guide texts that change
+
+The base (6,143 B; was 6,715 B). Each line as it now reads:
+- The intro: "An artifact is a static web page (index.html plus optional files). People open it by a personal link on
+  any device. What they enter is saved in its database and shown live to everyone who has it open. You read and
+  write the same data with the data_* tools."
+- `CARD_NOTE`: "…under 500 px tall it shows whole, else its top with an Open fully button. Put what matters first.
+  …" (all its pins hold; 300 B at most).
+- "Nothing to include: the global `kartka` is loaded first in <head>." The runtime example has no alignment spaces
+  before its comments.
+- "Paths: up to 8 segments of A-Z a-z 0-9 _ -. An even count is a document ("tasks/t1"), an odd count a collection.
+  …" (the 1–128 characters of a segment: `api`).
+- "Failures reject with KartkaError; branch on .code: conflict, forbidden, too_large, offline, not_found, invalid,
+  rate_limited, expired, revoked. window.claude.use is kartka.use. All types: guide {topic: "api"}." (every code
+  stays in the base)
+- "## Page rules (the CSP enforces them; a violation just fails)"; "… form submission (handle submit and call
+  preventDefault). …"
+- "Images from other https sites work when the full URL is written in the page's HTML, CSS or JS (a raster-only
+  image proxy). In JS set them by property or setAttribute: one inserted by innerHTML is blocked once (an error
+  event) first." (an SVG from another site does not work: the base still says so)
+- "Never put secrets, API keys or kartka links in a page: everyone with a link can read it. kartka_publish refuses
+  them." (the `tools` topic names `secret_detected`).
+- "## Limits": "index.html is required; at most 100 files and 250 MB per version." and "Inline files ({path, text},
+  {path, base64}): 2 MB each; bigger media (up to 25 MB): guide {topic: "upload"}." The path rule and the line on
+  files opened directly go to `limits`; the `rate_limited` line stays.
+- "## More": `"api": the full kartka.d.ts.`, `"data": versions, conflicts, change feeds, paging, large documents.`,
+  `"upload": photos, videos and big files from your shell.`, `"limits": sizes, file paths, files opened directly,
+  image proxy, daily ceilings, the exact CSP.` (it names each detail that moved there); the `tools`, `links` and
+  `nav` lines stay.
+
+The topic `limits` (2,067 B; was 1,787 B), under "Per version": the path line ends "Paths: up to 256 characters,
+segments of letters, digits and "._-" joined by "/", not starting with "_"."; two new lines: "Opened directly, a file
+that is not HTML, an image, audio or video downloads; loading it from the page works." and "Images from other https
+sites: raster images up to 25 MB, at most 500 URLs per version."
+
+### 18.4 Tests and sizes
+
+- New: `apps/core/test/literals.test.ts` (each literal equals its formula; the base64url alphabet of link and member
+  ids); `MANGLED_PROPS` in `apps/shell/test/scripts/build-lib.test.ts` (no TS lib word, safe for the sources, rt
+  read as shared, the guard's own cases, whole names only); in `apps/shell/test/dom/rt.test.ts`, no `#` member in
+  the built rt; `apps/shell/test/dom/viewer-built.test.ts` (the built viewer document's
+  script under happy-dom with the real rt as the page: the handshake, `viewer_open`, the socket, the frame's port
+  and data both ways). Before this stage no test ran the built viewer.
+- Measured with the example config (bytes, gzip -9 in brackets): `rt.js` 43,634 (16,708), `shell.js` 49,209
+  (17,212), the viewer 57,165 (19,833); before 44,556 (16,755), 50,796 (17,615), 59,949 (20,563). The guide base
+  6,143 (3,041; before 6,715 and 3,260), `limits` 2,067 (944); the other topics as in 17.
+- core 1,028 tests and shell 577 pass; the browser probe passes 26 of 26 (`docs/DEV.md` 2) after each group of
+  cuts and after the review fixes, the skew cases 9, 10 and 24 included.

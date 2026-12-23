@@ -18,6 +18,11 @@ export class KartkaError extends Error implements Page.KartkaError {
   }
 }
 
+/** A promise that rejects with `new KartkaError(code, message)`. */
+export function rejectWith(code: ErrorCode, message?: string): Promise<never> {
+  return Promise.reject(new KartkaError(code, message));
+}
+
 const CODES: ReadonlySet<unknown> = new Set(ERROR_CODES);
 
 export function isErrorCode(v: unknown): v is ErrorCode {

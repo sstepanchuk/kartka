@@ -41,7 +41,7 @@ test`, `pnpm --filter @kartka/shell test`. One file: `cd apps/core && npx vitest
 
 | Package | Runner | What it covers |
 |---|---|---|
-| `@kartka/core` | vitest in workerd (`@cloudflare/vitest-plugin`), loads `apps/core/wrangler.jsonc` | tokens and the compatibility fixtures, store, Artifact/Space DOs, sockets, alarm, the content host, the image proxy, MCP and Access, the discovery documents, the host gate, the hold budget, the shell's code routes (`test/shell/`), query parity, and the end-to-end test |
+| `@kartka/core` | vitest in workerd (`@cloudflare/vitest-plugin`), loads `apps/core/wrangler.jsonc` | tokens and the compatibility fixtures, store, Artifact/Space DOs, sockets, alarm, the content host, the image proxy, MCP and Access, the discovery documents, the host gate, the hold budget, the shell's code routes (`test/shell/`), the agent view (`test/agent-*.test.ts`), query parity, and the end-to-end test |
 | `@kartka/shell`, project `dom` | happy-dom | browser shell, rt, and rt with the real shell over one bridge |
 | `@kartka/shell`, project `node` | node | the build script, `scripts/configure.ts`, and `scripts/provision.ts` and `scripts/release.ts` with the Cloudflare API and wrangler faked (`test/scripts/cf-fake.ts`) |
 
@@ -60,9 +60,9 @@ test`, `pnpm --filter @kartka/shell test`. One file: `cd apps/core && npx vitest
 8. `link_revoke` sends `bye revoked` and close 4000 to both sockets and to a new one. After it, `data.json`,
    uploads and the MCP link ref answer `revoked` (410).
 
-A second test covers members: the author adds an editor by email (`member_add`); the editor's `/open` and socket
-work; the editor leaves (`member_remove` with their own email) and gets `bye revoked`/4000, then 404 on `/open`
-and no row in `kartka_list`; added again and removed by the author, the new socket gets `bye revoked`.
+A second test covers members: the author adds an editor by email (`member`); the editor's `/open` and socket
+work; the editor leaves (`member` with their own email and `remove: true`) and gets `bye revoked`/4000, then 404
+on `/open` and no row in `kartka_list`; added again and removed by the author, the new socket gets `bye revoked`.
 
 The same file checks the shell's rules against the real DO: writes and subs at full `AnswerPacer` speed get no
 4429; random pairs of writes and their `coalesce` give the store the document `applyOp` predicts; a reconnecting
@@ -75,11 +75,123 @@ by a person's link (from `kartka_show`) gives sessions that open `/ws` from a ca
 upload with the session gets CORS headers; a forged, another artifact's or an expired session is 401; a republish
 sends `reload` to every card and the tab; `link_revoke` closes the link's card while the member's cards stay.
 
+A fifth group covers links between cards (ARCHITECTURE 4.11, 9.11). Two recipes are published, only the first with
+the reach meta `view`, then a shopping list that links both. The list's `agent_view` warns `not_reachable` for the
+second recipe. A `data` link to the list is made, and the list's `index.md` gives the follow URL of each recipe.
+Through the list, the first recipe opens on the shell page, `index.md`, `data.json`, `/ws` (welcome at `view`) and
+u.kartka. A socket write gets `forbidden` and an upload 403. The second recipe gives 404 on `index.md` and
+`data.json`, and `bye revoked`/4000 on `/ws`. `link_revoke` on the list sends `bye revoked`/4000 to the open
+recipe socket (the list's fan-out), and every route through the list then gives the same refusal. The route
+matrix (each refusal, the rate limit, the DOs that a request reaches) is in `apps/core/test/follow-routes.test.ts`,
+with the strict count that a follow shares with the reads of the list's link (9.10 step 10) and the cuts of
+`kartka_trash` and `member {remove: true}` through MCP.
+
 Other integration tests: `apps/shell/test/dom/bridge-integration.test.ts` (real rt and real shell),
-`apps/shell/test/dom/viewer-bridge.test.ts` (real rt in the real chat viewer, only the host, socket and fetch faked)
-and `apps/core/test/query-parity.test.ts` (proto `query.ts` against the real `DocStore`).
+`apps/shell/test/dom/viewer-bridge.test.ts` (real rt in the real chat viewer, only the host, socket and fetch faked),
+`apps/shell/test/dom/viewer-built.test.ts` (the same with the built viewer document's own script, so it sees what the
+build does to the code) and `apps/core/test/query-parity.test.ts` (proto `query.ts` against the real `DocStore`).
+
+**The build's own checks** (`apps/shell/scripts/build.ts`, MODULES 18.1). `shell.js` and the viewer shorten the
+property names in `MANGLED_PROPS` (`scripts/build-lib.ts`). If a name of that list becomes a word of
+`packages/proto/src`, `apps/core/src` or rt (`apps/shell/src/rt/` and `rt.ts`, which keep their names), or is quoted
+in `apps/shell/src`, the build stops with "MANGLED_PROPS (scripts/build-lib.ts) names that must not be shortened:"
+and each name with the reason. Take the name off the list (or rename the member); never quote a listed name to work
+around it. `build-lib.test.ts` also fails if a listed name is a word of the TS lib files (a DOM or JS name), and
+`rt.test.ts` fails if the built rt has a `#` class member (rt keeps its syntax floor, MODULES 18.1).
+
+The fuzz test "never lets a page script come before the runtime" in `apps/core/test/content.test.ts` takes about
+3.3 s alone and has a 5 s limit. On a loaded machine the full `pnpm test` can pass that limit (seen on master
+1ae5e72 too). Run the file alone to tell a slow machine from a fault: `cd apps/core && npx vitest run
+test/content.test.ts`.
 
 Test keys are fixed in `apps/core/vitest.config.ts`; they are not secrets.
+
+**Navigation browser probe** (`apps/shell/test/browser/nav-probe.ts`, ARCHITECTURE 9.12, MODULES 16.3). happy-dom
+has no real history, no real `<dialog>` top layer, no scroll and no cross-origin frames, so this probe drives a real
+Chromium through the DevTools protocol. It is not part of `pnpm test`: it needs a local Chromium.
+
+```sh
+pnpm build
+KARTKA_CHROME="<path to a Chrome for Testing or Chromium binary>" KARTKA_PROBE_DIR="<an empty scratch directory>" \
+  node apps/shell/test/browser/nav-probe.ts
+```
+
+- It starts two local HTTP servers: one for the shell page (the built `shell.js` and a fake socket that the probe
+  injects before the page runs) and one for content (fixture pages with rt inlined as the Worker inlines it).
+- It starts the browser with a fresh profile in a new subdirectory of `KARTKA_PROBE_DIR` and with
+  `--use-mock-keychain --password-store=basic`, so it never touches a real profile or the system keychain. Without
+  `KARTKA_PROBE_DIR` it does not start. It stops only the browser that it started, and removes the profile.
+- The skew cases need the old `shell.js` and `rt.js`: the build that open tabs and cached frames keep. Build them
+  from the deployed commit before navigation in a scratch directory, and pass the root of that tree in
+  `KARTKA_OLD_BUILD`. That commit is `7578a64` (links between cards, with follow tokens); the branch ran against
+  `e1e7e88`, which knows no follow token. The probe reads `apps/core/src/generated/rt.gen.ts` and
+  `apps/shell/static/` there. Without it the probe skips those cases and says so.
+
+  ```sh
+  OLD="<scratch directory>/old/tree"; mkdir -p "$OLD"
+  git archive 7578a64 | tar -x -C "$OLD"
+  ln -s "$PWD/node_modules" "$OLD/node_modules"
+  for d in apps/core apps/shell packages/proto; do cp -a "$d/node_modules" "$OLD/$d/"; done
+  (cd "$OLD" && KARTKA_CONFIG=kartka.config.example.json node apps/shell/scripts/build.ts)
+  ```
+
+- The regression cases use real card pages with a fake db. `KARTKA_FIXTURES` is a directory with `kauf-v3.html`,
+  `car-v11.html` and `car-ph/<id>.webp`; they are not committed. Without it the probe skips those cases and says so.
+- `NAV_CASES="1,5"` runs only those cases.
+- `KARTKA_PROBE_TOKEN` replaces the link-shaped token in the shell address. With a follow token, for example
+  `zzz000000001~Lk0Probe.AAAAAAAAAAAAAAAAAAAAAA` (ARCHITECTURE 4.11), every case runs at a follow address
+  `/<B>/<A>~<root>/`: the shell and its navigator must treat it as any card (ARCHITECTURE 9.12). The old build must
+  know follow tokens (`7578a64` does, `e1e7e88` does not).
+- It prints one line for each case and exits with 1 if any case failed. On a failure it also prints what each open
+  tab recorded (top history calls, frames, the tab's history, the page's `popstate` and `hashchange` log).
+- Each tab is in front with focus emulation, as a person's tab would be: a headless tab in the background may not
+  paint, and then input waits. So the focus checks ran under focus emulation.
+- Result on 2026-12-23, Chromium 156 (Chrome for Testing 156.0.8078.4), headless: 17 of 17 cases pass, 0 skipped
+  (with the review fixes; cases 15 to 17 are new). Again on the tree merged with links between cards (ARCHITECTURE
+  16 item 50): 17 of 17 with the old build of `e1e7e88`; cases 9 to 12 also pass with the old build of `7578a64`;
+  with a follow token and the old build of `7578a64`, 17 of 17.
+  The run prints the facts that ARCHITECTURE 9.12 had open for Chromium: Back after a top reload fires `popstate` in
+  the reloaded document; a waiting frame lays out and fires `ResizeObserver`; a tap in the frame activates the top
+  document; a top write in `pagehide` does not reach a reloaded document.
+- **Moving between cards** (ARCHITECTURE 9.13, MODULES 17.3): cases 18 to 26. The fake socket answers per card: it
+  reads the card id from `/ws/<id>` and the token from the subprotocol list, gives `welcome` for the fixture cards
+  (A, B, C), and `bye revoked` for a refusing card R and for a token that does not match the card's address. A
+  silent card S never answers. The content server serves each card's page by its id. The probe checks that every
+  socket opened with the path that ARCHITECTURE 9.13 item 2 gives, and that no frame address or message to a page
+  holds a token. Case 22 waits `NAV_GO_MAX_MS` (10 s) for the silent card. The skew case 24 needs a second old
+  tree, `KARTKA_OLD_NAV_BUILD`, built from `e5bf50c` (navigation inside a card, no `nav.go`) in the same way as
+  `KARTKA_OLD_BUILD`; cases 9 to 12 keep `KARTKA_OLD_BUILD` at `7578a64`. Without it the probe skips case 24 and
+  says so.
+- A tap goes only to a card that shows: the probe waits two animation frames of the top page after each swap of
+  boxes. Chromium sends input to a frame that was hidden only after its next frame is drawn: a tap within about
+  30 ms of the swap was lost (measured in case 19; before this wait, case 18's press of the mouse's back button was
+  lost the same way and the history index did not move). A person cannot tap that fast.
+- The tab also records the browser's own messages (`Log.entryAdded`, errors and warnings) apart from the console,
+  so the fixture comparisons of cases 11 and 12 do not change. Case 24 prints them.
+- Result on 2026-12-23, Chromium 156 (Chrome for Testing 156.0.8078.4), headless, after the integration of stage 3:
+  25 of 25 cases pass with both old trees (`7578a64` and `e5bf50c`); with a follow token 20 of 20 (cases 9 to 12
+  and 24 skip, as they have no old tree there). The run printed these Chromium facts for ARCHITECTURE 9.13: at B's push (at `welcome`) the top document's
+  activation is still active; Back across paths after a top reload comes as `popstate` in the reloaded document; a
+  kept hidden frame keeps its scroll and its typed text; the row of a hit is marked about 2 ms after it comes, for
+  2 s, with one animation, and with none under reduced motion; the activation is still active 1.2 s after B shows,
+  so B's own `nav.go` then switches (the limit of ARCHITECTURE 15); a native `kartka:` tap (the old rt) makes the
+  frame an error page in a new entry, the same with the old and the new shell; Cmd, Shift and the middle button
+  open a new tab at the `kartka:` address unless rt prevents them; the mouse's back button on B (a CDP mouse
+  event) lands on A's entry, not past it. Headless Chromium has no toolbar, so its Back button stays to be checked
+  by hand.
+- Result after the fix stage of stage 3 (same Chromium, with both old trees): 26 of 26 cases pass.
+  New facts: the note over the stage leaves the frame on screen at the same place and size (case 22); 5 `nav.go`
+  posts with no tap in the tab give 1 switch, and the mouse's back button on that B stops at A (its press is itself
+  an activation, case 25); a `kartka:` tap whose propagation the page stops (on the link, or `cancelBubble` on its
+  parent), and one in an open shadow root, open B in place with one entry, and the page's handlers see
+  `defaultPrevented` false; a link whose `onclick` returns false opens B too (case 26).
+- Result after decision 113 (switches need a tap, 2026-12-23; same Chromium): 26 of 26 cases pass. Case 25 now
+  checks that 5 posts with no tap give no switch and no entry, that a post in a new tab with no tap opens nothing,
+  and that after a tapped switch the mouse's back button on B stops at A. A post 1.2 s after a tapped switch still
+  switches (the tap's activation lasts, ARCHITECTURE 15).
+- Case 23 found a race in rt (fixed, ARCHITECTURE 9.12 "Scroll and view restore"): in about 1 run in 3 the rebuilt
+  frame of A ran its scripts before the shell page gave it a size, so rt's restore saw no layout, scrolled to 0 and
+  stopped. After the fix it passed in 11 runs of 11.
 
 ## 3. Local dev
 
@@ -349,10 +461,19 @@ changes nothing. `--dry-run` stops after the plan.
    KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<domain>/mcp)" node scripts/smoke/smoke.ts
    ```
 
-   It publishes a test artifact (an HTML page, a binary file and an uploaded JPEG with fake GPS). It checks MCP
-   and its discovery document, the shell page, two sockets, the content host, the image proxy, a republish,
-   `data.json`, an upload and link revocation. It also checks that the content host serves no shell file. Then it
-   moves the artifact to the trash. The proxy's fetch of an outside image is a SOFT check: if that site fails, the
+   It publishes a test artifact (an HTML page, a binary file and an uploaded JPEG with fake GPS) and makes its share
+   link in the same call. It checks the answer shapes of ARCHITECTURE 7.1 (no `rev`; the minimal `agent_view`: a
+   preview and the `no_description` warning on the create, the warning alone on a small edit; the outline of
+   `kartka_read {ref}`), MCP and its discovery document, the shell page, two sockets, the content host, the image
+   proxy, a republish, `data.json`, the agent view (the bare link from Node, `Accept: text/markdown`, `index.md` and its parts, a
+   preview bot), an upload and link revocation. A short check of links between cards (ARCHITECTURE 4.11) publishes
+   three more pages: a target with the reach meta, a page with the reach meta that nothing links to, and a source
+   that links to the target and makes its share link in the same call. The target's `index.md` through the follow
+   URL `/<target>/<source>~<token>/` must answer 200 with the target's text, and the unlinked page 404 "Not found.".
+   Node's fetch sends `Sec-Fetch-Mode: cors` and the user agent `node`, so the bare link gives it the text view;
+   the shell checks use `?view=app`. One run takes about 13 of the main link's 60 requests per minute, and 2 of the
+   source link's (a follow counts against the link of the source, 9.10 step 10). It also checks that the content
+   host serves no shell file. Then it moves the four artifacts to the trash. The proxy's fetch of an outside image is a SOFT check: if that site fails, the
    line says SOFT and the run still passes. With aliases in the config, it also checks that an `mcp` alias answers
    `/mcp` through Access, and that an `images` alias serves the old proxy URL shape. Against local dev:
    `--shell=http://localhost:8787 --content=http://localhost:8789`. Local runs skip the alias checks.
@@ -399,6 +520,9 @@ Keep the old names when you can: set `worker`, `r2Bucket` and `opensDataset` to 
 - **Changing a DO class or adding a migration.** Change the template and release. Nothing else binds the classes.
 - **Changing the rt runtime.** This changes `RT_VERSION` and therefore the content cache key, so no purge is
   needed.
+- **Renaming or removing an MCP tool** (Q109: `kartka_trash` and `member` replace four tools). The server keeps no
+  aliases. After the release, reconnect the connector in claude.ai and start new Claude Code sessions, so each client
+  loads the new tool list. A client with the old list gets an unknown-tool error.
 - **Without the scripts.** Each step above is a plain API call or `wrangler` command. Never run
   `wrangler r2 bucket lifecycle set --file`: it drops the default multipart rule.
 
@@ -430,6 +554,30 @@ Earlier deploys:
 - **M4, the chat card, 2026-12-21** (item 35). **The rename to kartka** (items 37–38). **Images from other sites and
   agent uploads, 2026-12-22**: smoke 35 of 35 (item 42). **The move to new names, 2026-12-22** (item 44).
 
+### Lessons from the releases of 2026-12-22/23
+
+The deployment's own record (versions, commits, smoke counts, checks of the owner's pages) is kept locally, not in
+the repository.
+
+- **A first smoke run right after a release can fail on content type.** After one release a case got `text/html`
+  where the agent view gives `text/plain`. Manual requests with the same agents got `text/plain`, and a rerun
+  passed. The probable cause: for some seconds, a request can reach a server with the old version. Wait about
+  45 s after a release before the smoke test, and rerun once before you look for a bug.
+- **The Rate Limiting binding is not strict.** It counts on each server apart: 600 requests to one link got no 429
+  live, and a probe Worker refused after 61 only on one isolate. So the strict limit is the in-memory rolling
+  window of the ArtifactDO (`RollingLimit`, 60 a minute for each link or member). The binding stays as a cheap
+  first filter. Live: 60 requests got 200, the next 20 got 429 with `Retry-After: 60`.
+- **CPU, measured live** (GraphQL analytics, 1,491 requests, 0 errors, before the links stage): P50 0.7 ms, P90 2.6 ms,
+  P99 31 ms, P999 58 ms. Publishes are the heaviest.
+- **Live checks between cards in Chromium.** With three test cards (A links to B with a row and to C; B has reach
+  `view`; C has none), checked by link and as the owner through `/open/<A>` (the Access token in the
+  `cf-access-token` header): a tap opens B in place with one entry and the bar; the row is marked (`data-k-hit`) and
+  in view within about 1 s; the bar and the browser's Back return to the same document of A at the same scroll;
+  Forward shows B; a target without reach keeps A and shows a note; the owner's refusal says "This card is not open
+  through links." and its "Open as member" lands on `/open/<C>`. After decision 113 a real tap still switches. Put
+  the test cards in the trash and revoke the test links after each run. Not checked live: the chat path
+  (`ui/open-link` in claude.ai) and any engine but Chromium; the iPhone checklist (section 6) is not done yet.
+
 ## 6. Still to check on the live prototype **[to verify]**
 
 From ARCHITECTURE 13 (P1–P7) and from integration:
@@ -439,7 +587,7 @@ From ARCHITECTURE 13 (P1–P7) and from integration:
   - The browser `Origin` allow-list on `/mcp` (`claude.ai`, `claude.com`) does not refuse real clients.
   - Modern clients send `Mcp-Method` and `Mcp-Name`, which SDK 2.6.0 requires.
 - **P2, browser sign-in.** `/open/<id>` works on a path-scoped Access application with Managed OAuth, for the
-  author and for an editor added with `member_add`. The probe of 2026-12-22 saw a signed-in request reach the
+  author and for an editor added with `member`. The probe of 2026-12-22 saw a signed-in request reach the
   Worker on `/open/*` (ARCHITECTURE 16 item 45). Still to check: a full browser sign-in by an editor.
 - **P3, frame isolation in real browsers.**
   - `document.referrer`, `document.baseURI` and `location.ancestorOrigins` in the frame hold no link token.
@@ -557,11 +705,83 @@ From ARCHITECTURE 13 (P1–P7) and from integration:
 - **Done 2026-12-22: PNG and WebP orientation (Q83).** The owner chose to keep it, and the cleaner now keeps it the
   same way as JPEG. Checked locally on real files with `exiftool`, Pillow, Apple ImageIO and headless Chrome
   (ARCHITECTURE 9.8, 16 item 43). Not deployed yet.
+- **The outline, the minimal `agent_view` and the strict count per link** (ARCHITECTURE 16 item 48). Built
+  2026-12-23, not deployed yet. Still to check: that a burst of more than 60 views or `data.json` reads of one link
+  in a minute now gets 429 on the live Worker (the binding alone let 600 through), and the outline on real pages.
+- **Navigation inside a card (ARCHITECTURE 9.12, 15).** The browser probe covers Chromium on a desktop (section 2:
+  17 of 17 cases pass in Chromium 156, headless). Each item below is **[to verify]** on an iPhone (Safari, and the
+  kartka link as a Home Screen app) and on Android Chrome, and the desktop items also in Firefox:
+  - **Activation first.** Open a card by link, tap a photo with `data-k-zoom`, press Back. The photo closes and the
+    card stays. Then check in the console of the top page that the tap made a pushed entry, not a replace. If iOS
+    does not pass the tap up from the frame, the fallback gate applies: tap two photos within 1 s; the second one
+    then replaces the first. Also open a photo, close it and open the next one within 1 s: the second photo must
+    get an entry too, so one Back closes it and the card stays (the reuse rule, ARCHITECTURE 9.12 "The gate").
+  - **A card with `location.hash =`.** On a card that opens a tab with `location.hash = "#x"` and closes it with a
+    button that calls `history.back()`: open and close the tab three times, then press the browser's Back. The card
+    stays each time, and the tab closes (ARCHITECTURE 9.12 "What rt cannot take over"). Note how many presses of
+    Back then leave the card.
+  - **Swipe-back on iOS.** With a photo or a page dialog open, swipe back from the left edge. One swipe closes one
+    view. With no view open, the swipe leaves the card as before.
+  - **Android back with a dialog.** With a page's modal dialog open in the frame, the system back gesture closes the
+    dialog once, and a second one leaves the card. One press must never close two things.
+  - **A new version mid-scroll.** Scroll a long card halfway, publish a new version from the agent. The card comes
+    back at the same row with no visible jump, and with an open photo still open.
+  - **A reload of the top page.** Same as above with the browser's reload, and after the token refresh (wait for the
+    daily `ct`, or shorten it in a local build). Wait more than 1 s after the last scroll before the reload: in
+    Chromium a reload within 1 s loses that scroll (ARCHITECTURE 9.12 "Save"). Note whether Safari and Firefox keep
+    a write made in `pagehide`.
+  - **Back after a reload.** Open two views, reload, press Back twice. Each press closes one view. Note whether the
+    shell page loads again on Back or gets `popstate` (engines may differ; ARCHITECTURE 9.12 "Entries").
+  - **The waiting frame.** A frame with `opacity: 0` lays out, paints and fires `ResizeObserver`, so the restore
+    finishes before the reveal. Check in Safari and Firefox.
+  - **The chat card.** In Claude (web, Desktop, iOS, Android): open a photo or a pushed view; the back control shows
+    above the frame and closes it; the host's own Back is not touched; a link to another `.html` file of the card
+    opens inside the card. A `#x` link inside an `about:srcdoc` frame scrolls and leaves the frame in place.
+  - **Esc.** On a desktop in Firefox and Safari: Esc closes an open photo and a pushed view, and does nothing on a
+    page that calls `preventDefault()`.
+  - **Safari's history limit.** A page that calls `replaceState` on every scroll does not make Safari log the
+    "too many calls to Location or History APIs" warning from the shell page.
+- **Moving between cards (ARCHITECTURE 9.13, 15).** The browser probe covers Chromium on a desktop (section 2, cases
+  18 to 26). Each item below is **[to verify]** on an iPhone (Safari, and the link as a Home Screen app), on Android
+  Chrome and in desktop Firefox and Safari:
+  - **The tap.** Open the shopping list by a `data` link, scroll to the middle, type a word in a field and do not
+    leave it, tap a `kartka:` link to a recipe. The recipe opens in place at its row, with the mark for 2 s, and the
+    bar "‹ <list title>" shows. Back (the button, the swipe, the bar) returns to the list at the same place, with
+    the word still in the field, at once. Forward shows the recipe again at its place.
+  - **The tap's activation (the risk of DECISIONS 113).** A switch has no fallback: it needs
+    `navigator.userActivation.isActive` of the top page. A tap on a `kartka:` link must open the recipe. If it does
+    nothing on iOS, iOS does not pass the tap up from the frame: record it, and tell the owner (ARCHITECTURE 15
+    names a way out: an "Open" button in the shell's note).
+  - **Back stops at the list.** After the switch, the first Back lands on the list (Chromium skips an entry with no
+    activation on Back; check that no engine skips the list's entry). Also in desktop Chrome with the toolbar's Back
+    button: the probe presses only the mouse's back button. Then, in a new tab with no tap, let a test page that
+    keeps its port (as the probe's fixture does) post `nav.go` itself: nothing must switch.
+  - **A link in a clickable row.** A `kartka:` link inside a row whose own click handler stops the click (a list row
+    that toggles): the tap opens the recipe, the row does not toggle, and the list is not an error page after Back.
+  - **A new tab.** Cmd-click (Ctrl-click on Windows and Linux), Shift-click and a middle click on a `kartka:` link open
+    nothing: no new tab, no error page.
+  - **A hidden card.** After Back, wait one minute with the recipe kept, then go Forward: the recipe is at its scroll
+    place, and data changed meanwhile by someone else shows.
+  - **Back after a reload, across cards.** On the recipe, reload the top page; the bar still shows. Press Back: the
+    list comes back at its place. Note whether the engine fires `popstate` or loads the shell page again.
+  - **A refused card.** Tap a link to a card without the reach meta: a short note, the list stays, Back still leaves
+    the list as before. With the owner's own sign-in (`/open`), the note offers "Open as member".
+  - **Reduced motion.** With reduced motion on, the row's mark shows with no fade.
+  - **The chat card.** In Claude: a tap on a `kartka:` link asks to open the browser; after the confirmation the
+    linked card opens through the member's sign-in.
 - **Accepted limits to watch.** None is a bug today:
-  - A Space sync failure after a committed publish leaves that member's `kartka_list` row stale until the next
-    publish, trash or restore. After `member_add` or `member_remove` the failure is an error, and a retry of
-    the same call repairs the row; an editor can also repair a stale row by removing their own email.
+  - A Space sync failure leaves that member's `kartka_list` row stale until the next publish, trash or restore of the
+    artifact, or a `member` call for that email. Since Q109 every Space sync runs in the background, `member` included:
+    a failed batch runs once more, and a second failure is only logged. A repeat of the same call repairs the row, and
+    an editor can also repair a stale row by removing their own email. Right after an answer, `kartka_list` can lag by
+    a moment.
+  - The file list in a `kartka_read` header (the outline, a binary answer, a stale `known_version`) takes at most
+    8 KiB (about 100 files with paths of up to about 40 characters). Past that, `files_more` counts the files it
+    leaves out, and no call lists them; `kartka_edit` and reads by path still work, and the header's `hint` warns
+    that a full replace deletes the files it does not name (ARCHITECTURE 7.1).
   - A removed member's open page keeps its content token for the current `rev`: up to 24 hours of HTML and
     agent files, no data, socket or new versions (ARCHITECTURE 4.6, 15).
   - A copied content token keeps reading HTML and files for up to 24 hours after its link is revoked
     (ARCHITECTURE 4.3).
+  - The strict count per link lives in the Artifact DO's memory. It starts over when the DO leaves memory, so a
+    slow trickle that lets the DO sleep between calls is not counted across the gap (ARCHITECTURE 9.10 step 10).

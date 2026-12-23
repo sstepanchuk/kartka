@@ -28,22 +28,27 @@ export function shellNotFound(request: Request, status: 404 | 405 = 404): Respon
   return withShellHeaders(res);
 }
 
-/**
- * A fresh request for one asset path: the visitor's URL may carry a token, and only the headers above matter to
- * ASSETS, so neither goes in.
- */
-function assetRequest(request: Request, pathname: string): Request {
+/** The FORWARDED headers of the visitor's request. */
+function forwarded(request: Request): Headers {
   const headers = new Headers();
   for (const h of FORWARDED) {
     const v = request.headers.get(h);
     if (v !== null) headers.set(h, v);
   }
+  return headers;
+}
+
+/**
+ * A fresh request for one asset path: the visitor's URL may carry a token, and only the given headers matter to
+ * ASSETS, so neither goes in.
+ */
+function assetRequest(request: Request, pathname: string, headers: Headers): Request {
   return new Request(new URL(pathname, request.url), { method: request.method, headers });
 }
 
-async function fromAssets(request: Request, env: Env, pathname: string): Promise<Response> {
+async function fromAssets(request: Request, env: Env, pathname: string, headers = forwarded(request)): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return shellNotFound(request, 405);
-  const res = await env.ASSETS.fetch(assetRequest(request, pathname));
+  const res = await env.ASSETS.fetch(assetRequest(request, pathname, headers));
   if (res.status === 404) {
     await res.body?.cancel();
     return shellNotFound(request);
@@ -57,6 +62,17 @@ async function fromAssets(request: Request, env: Env, pathname: string): Promise
  */
 export function serveShellPage(request: Request, env: Env): Promise<Response> {
   return fromAssets(request, env, "/");
+}
+
+/**
+ * The shell for the share URL with the agents line (ARCHITECTURE 9.10 step 8). ASSETS gets only `ifNoneMatch`: the
+ * caller rewrites the body and its ETag, so the visitor's `If-None-Match`, `If-Modified-Since` and `Range` name
+ * another body. Null asks without a condition, so the answer is 200.
+ */
+export function serveShellIndex(request: Request, env: Env, ifNoneMatch: string | null): Promise<Response> {
+  const headers = new Headers();
+  if (ifNoneMatch !== null) headers.set("If-None-Match", ifNoneMatch);
+  return fromAssets(request, env, "/", headers);
 }
 
 /** `/` or one of the shell's own files, as ASSETS has it; 404 for anything it does not hold. */

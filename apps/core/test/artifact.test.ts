@@ -26,9 +26,15 @@ import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "c
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  AGENT_VIEW_COUNT_ROWS_MAX,
+  AGENT_VIEW_COUNTS_MAX,
+  AGENT_VIEW_MAX_BYTES,
   ASSET_MAX_BYTES,
   CLAIMS_HEADER,
   DO_WS_URL,
+  FOLLOW_CLAIMS_MAX,
+  FOLLOW_CUT_MS,
+  FOLLOW_RECHECK_MS,
   MEMBERS_MAX,
   OPENS_LAYOUT,
   PURGE_RETRY_MS,
@@ -41,18 +47,24 @@ import {
   artifactStub,
   assetContentType,
   spaceStub,
+  type AgentView,
   type ArtifactStub,
   type Caller,
   type DataJson,
   type DataJsonOptions,
+  type FollowClaims,
+  type FollowCut,
   type LinkRow,
   type Manifest,
   type MemberCaller,
   type MemberRow,
+  type Reach,
   type ReadCursor,
   type SpaceEntry,
 } from "../src/contracts.ts";
+import { asciiJson } from "../src/shell/ws.ts";
 import { ArtifactDO, BUDGET_FLUSH_ROWS, isManifest, parseSocketClaims } from "../src/do/artifact.ts";
+import { DocStore } from "../src/do/store.ts";
 import { verifyContentToken, unixNow, type SocketClaims } from "../src/tokens.ts";
 
 const AUTHOR = "author@example.com";
@@ -100,8 +112,14 @@ async function addEditor(s: Seeded, email = EDITOR): Promise<MemberRow> {
   return r.member;
 }
 
-/** The artifact's row in someone's Space, if any. */
+/** Waits for the artifact's background Space calls (decision 81): a test that reads a Space calls it first. */
+async function spaceSynced(id: ArtifactId): Promise<void> {
+  await runInDurableObject(env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), (i: ArtifactDO) => i["spaceChain"]);
+}
+
+/** The artifact's row in someone's Space, if any, once its Space calls ran. */
 async function spaceRow(s: Seeded, email: string): Promise<SpaceEntry | undefined> {
+  await spaceSynced(s.id);
   const space = spaceStub(env.SPACE, email);
   return [...(await space.list()), ...(await space.list({ trashed: true }))].find((e) => e.id === s.id);
 }
@@ -212,6 +230,7 @@ describe("create", () => {
     expect(r.meta.manifest.map((e) => e.path)).toEqual(["app.js", "index.html"]);
     expect(r.member).toMatchObject({ email: AUTHOR, role: "author" });
     expect(await stub.getMemberByEmail(AUTHOR)).toEqual(r.member);
+    await spaceSynced(id);
     const space = await spaceStub(env.SPACE, AUTHOR).list();
     expect(space.find((e) => e.id === id)).toEqual({
       id,
@@ -305,6 +324,7 @@ describe("commitVersion", () => {
     expect(await verifyContentToken(env.K_CONTENT, s.id, rev, reload.ct)).toMatchObject({ rev, exp: reload.ctExp / 1000 });
     expect(await verifyContentToken(env.K_CONTENT, s.id, rev, welcome.ct)).toBeNull();
     expect(await verifyContentToken(env.K_CONTENT, s.id, before.meta.rev, reload.ct)).toBeNull();
+    await spaceSynced(s.id);
     for (const [email, role] of [[AUTHOR, "author"], [EDITOR, "editor"]] as const) {
       const e = (await spaceStub(env.SPACE, email).list()).find((x) => x.id === s.id);
       expect(e).toMatchObject({ title: "New title", role, updatedAt: r.meta.updatedAt });
@@ -479,6 +499,7 @@ describe("trash and restore", () => {
     await runInDurableObject(s.raw, async (_i, state) => {
       expect(await state.storage.getAlarm()).toBe(t.trashedAt + TRASH_TTL_MS);
     });
+    await spaceSynced(s.id);
     for (const email of [AUTHOR, EDITOR]) {
       expect((await spaceStub(env.SPACE, email).list({ trashed: true })).find((e) => e.id === s.id)?.trashedAt).toBe(t.trashedAt);
     }
@@ -489,6 +510,7 @@ describe("trash and restore", () => {
     await runInDurableObject(s.raw, async (_i, state) => {
       expect(await state.storage.getAlarm()).toBeNull();
     });
+    await spaceSynced(s.id);
     for (const email of [AUTHOR, EDITOR]) {
       expect((await spaceStub(env.SPACE, email).list()).find((e) => e.id === s.id)?.trashedAt).toBeNull();
     }
@@ -623,6 +645,53 @@ describe("members", () => {
     await s.stub.trash(member(AUTHOR));
     expect(await s.stub.removeMember(member("other@example.com"), "other@example.com")).toEqual({ ok: true, removed: true, left: true });
     expect(await spaceRow(s, "other@example.com")).toBeUndefined();
+  });
+
+  it("Space calls run in the background, in order: a removal right after a commit leaves no row (decision 81)", async () => {
+    const s = await seed();
+    await addEditor(s);
+    // Two calls with no wait in between: the commit queues an upsert per member, the removal queues after them.
+    const c = await s.stub.commitVersion(member(AUTHOR), { baseVersion: 1, rev: newRevision(2), manifest: manifest(), title: "Two" });
+    expect(c.ok).toBe(true);
+    expect(await s.stub.removeMember(member(AUTHOR), EDITOR)).toMatchObject({ ok: true, removed: true });
+    expect(await spaceRow(s, EDITOR)).toBeUndefined();
+    expect(await spaceRow(s, AUTHOR)).toMatchObject({ role: "author", title: "Two" });
+  });
+
+  it("the background chain runs on its own: the Space row lands with no request into the Artifact DO", async () => {
+    const s = await seed();
+    const c = await s.stub.commitVersion(member(AUTHOR), { baseVersion: 1, rev: newRevision(2), manifest: manifest(), title: "Alone" });
+    expect(c.ok).toBe(true);
+    // Poll the Space DO only: runInDurableObject would be a request into the Artifact DO, which could drive the chain.
+    const space = spaceStub(env.SPACE, AUTHOR);
+    let row: SpaceEntry | undefined;
+    for (let i = 0; i < 100 && row?.title !== "Alone"; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      row = (await space.list()).find((e) => e.id === s.id);
+    }
+    expect(row).toMatchObject({ role: "author", title: "Alone" });
+  });
+
+  it("a batch with a failed Space call runs once more, in order; a second failure is logged and the chain goes on", async () => {
+    const s = await seed();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const runs: string[] = [];
+    let flaky = 0;
+    const call = async (name: string, fails: () => boolean): Promise<void> => {
+      runs.push(name);
+      if (fails()) throw new Error(name);
+    };
+    await runInDurableObject(s.raw, async (i: ArtifactDO) => {
+      await i["spaceChain"];
+      i["spaceSync"](s.id, () => [call("ok", () => false), call(`flaky ${++flaky}`, () => flaky === 1)]);
+      i["spaceSync"](s.id, () => [call("down", () => true)]);
+      i["spaceSync"](s.id, () => [call("last", () => false)]);
+      await i["spaceChain"];
+    });
+    // The whole batch runs again (every call can be repeated); the next batch waits for the retry.
+    expect(runs).toEqual(["ok", "flaky 1", "ok", "flaky 2", "down", "down", "last"]);
+    expect(errors.mock.calls.filter((c) => c[0] === "space sync failed")).toHaveLength(1);
+    errors.mockRestore();
   });
 });
 
@@ -1156,9 +1225,10 @@ describe("WebSocket protocol", () => {
     const refused = await connect(s, linkClaims(gone));
     expect(await refused.next()).toEqual({ t: "bye", reason: "revoked" });
     await s.stub.dataJson(ownerClaims(s.author) as never, { country: "DE" });
-    const ws = { indexes: [s.id], blobs: ["ws", "link", link.id, "Bob", "FR"], doubles: [1] };
-    expect(points).toEqual([ws, ws, ws, { indexes: [s.id], blobs: ["data.json", "member", s.author.mid, "author", "DE"], doubles: [1] }]);
-    expect(OPENS_LAYOUT.blobs).toEqual(["via", "subject", "id", "person", "country"]);
+    // A direct open has an empty sixth blob, `from` (4.11 item 10).
+    const ws = { indexes: [s.id], blobs: ["ws", "link", link.id, "Bob", "FR", ""], doubles: [1] };
+    expect(points).toEqual([ws, ws, ws, { indexes: [s.id], blobs: ["data.json", "member", s.author.mid, "author", "DE", ""], doubles: [1] }]);
+    expect(OPENS_LAYOUT.blobs).toEqual(["via", "subject", "id", "person", "country", "from"]);
     for (const x of [c, quiet, again]) x.close();
   });
 
@@ -1205,6 +1275,7 @@ describe("trash alarm", () => {
       const all = [...(await spaceStub(env.SPACE, email).list()), ...(await spaceStub(env.SPACE, email).list({ trashed: true }))];
       expect(all.find((e) => e.id === s.id)).toBeUndefined();
     }
+    await spaceSynced(other.id);
     expect((await spaceStub(env.SPACE, AUTHOR).list()).some((e) => e.id === other.id)).toBe(true);
     const tablesAndRows = (st: DurableObjectState) => ({
       tables: st.storage.sql
@@ -1955,7 +2026,7 @@ describe("view sessions (4.7)", () => {
     v.send({ t: "write", rid: 1, ops: [setOp("t/2", {})] });
     expect(await v.next()).toEqual({ t: "ack", rid: 1, error: "forbidden" });
 
-    const chat = (subject: string, id: string, person: string) => ({ indexes: [s.id], blobs: ["chat", subject, id, person, "FR"], doubles: [1] });
+    const chat = (subject: string, id: string, person: string) => ({ indexes: [s.id], blobs: ["chat", subject, id, person, "FR", ""], doubles: [1] });
     expect(points).toEqual([chat("link", data.id, "Carol"), chat("link", view.id, "Bob"), chat("member", s.author.mid, "author")]);
     for (const c of [d, v, o]) c.close();
   });
@@ -2069,5 +2140,1026 @@ describe("view sessions (4.7)", () => {
     expect(await s.stub.forgetFile(viewLink(data), f.id)).toEqual({ ok: true });
     expect(await s.stub.getFile(member(AUTHOR), f.id)).toEqual({ ok: false, error: "not_found" });
     expect((await s.stub.getFile(member(AUTHOR), g.id)).ok).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+
+describe("agentView (ARCHITECTURE 9.10 step 7)", () => {
+  /** The head fields of `s` as the DO answers them. */
+  async function headOf(s: Seeded): Promise<Omit<AgentView, "level" | "person">> {
+    const m = await s.stub.getMeta(member(AUTHOR));
+    if (!m.ok) throw new Error(m.error);
+    return { id: s.id, title: m.meta.title, version: m.meta.version, rev: m.meta.rev, updatedAt: m.meta.updatedAt };
+  }
+
+  it("levels and person: a link's person, null for an owner token and a member; head has no data", async () => {
+    const s = await seed("Shopping");
+    const head = await headOf(s);
+    const view = await newLink(s, "view", "Alice");
+    const data = await newLink(s, "data", "Carol");
+    const cases: [unknown, AgentView["level"], string | null][] = [
+      [linkClaims(view), "view", "Alice"],
+      [linkClaims(data), "data", "Carol"],
+      [ownerClaims(s.author), "owner", null],
+      [member(AUTHOR), "owner", null],
+    ];
+    for (const [caller, level, person] of cases) {
+      const r = await s.stub.agentView(caller as never, { head: true });
+      expect(r, level).toEqual({ ok: true, body: { ...head, level, person } });
+      const full = await s.stub.agentView(caller as never);
+      expect(full.ok && full.body).toMatchObject({ ...head, level, person, data: { docs: [], counts: {} } });
+    }
+  });
+
+  it("refuses as dataJson does: revoked, expired, removed, trashed for every caller; view sessions and others", async () => {
+    const s = await seed();
+    const view = await newLink(s, "view");
+    const soon = await newLink(s, "data", "Carol", Date.now() + 60_000);
+    const editor = await addEditor(s);
+    const no = (error: string) => ({ ok: false, error });
+
+    await s.stub.revokeLink(member(AUTHOR), view.id);
+    expect(await s.stub.agentView(linkClaims(view) as never)).toEqual(no("revoked"));
+    expect(await s.stub.agentView(linkClaims(view) as never, { head: true })).toEqual(no("revoked"));
+    ArtifactDO.clock = () => Date.now() + 120_000;
+    expect(await s.stub.agentView(linkClaims(soon) as never)).toEqual(no("expired"));
+    ArtifactDO.clock = () => Date.now();
+    expect(await s.stub.agentView(ownerClaims(s.author, unixNow() - 1) as never)).toEqual(no("expired"));
+    await s.stub.removeMember(member(AUTHOR), EDITOR);
+    expect(await s.stub.agentView(ownerClaims(editor) as never)).toEqual(no("revoked"));
+    expect(await s.stub.agentView(member(EDITOR))).toEqual(no("not_found"));
+    expect(await s.stub.agentView({ kind: "link", linkId: "zzzzzzzz" as LinkId })).toEqual(no("not_found"));
+
+    // A view session never gets a text view (4.7); any other kind of caller is invalid.
+    expect(await s.stub.agentView(viewMember(s.author) as never)).toEqual(no("not_found"));
+    for (const caller of [{ kind: "content", rev: "r" }, { kind: "nobody" }, null, "link"]) {
+      expect(await s.stub.agentView(caller as never), JSON.stringify(caller)).toEqual(no("invalid"));
+    }
+    // No artifact at all.
+    expect(await artifactStub(env.ARTIFACT, newArtifactId()).agentView(member(AUTHOR))).toEqual(no("not_found"));
+
+    // The trash is refused for owner tokens and members too, unlike getMeta.
+    const data = await newLink(s, "data", "Dan");
+    expect((await s.stub.trash(member(AUTHOR))).ok).toBe(true);
+    for (const caller of [linkClaims(data), ownerClaims(s.author), member(AUTHOR)]) {
+      expect(await s.stub.agentView(caller as never)).toEqual(no("trashed"));
+      expect(await s.stub.agentView(caller as never, { head: true })).toEqual(no("trashed"));
+    }
+  });
+
+  it("refuses bad options: head with after, an after that is not a document path, a head or noOpen that is not true", async () => {
+    const s = await seed();
+    const caller = ownerClaims(s.author) as never;
+    const bad: unknown[] = [
+      { head: true, after: "a/1" },
+      { after: "a" },
+      { after: "a/1/b" },
+      { after: 5 },
+      { head: false },
+      { head: "yes" },
+      { noOpen: false },
+      { noOpen: 1 },
+      "head",
+      [],
+    ];
+    for (const opts of bad) expect(await s.stub.agentView(caller, opts as never), JSON.stringify(opts)).toEqual({ ok: false, error: "invalid" });
+  });
+
+  it("pages every live document in path order under AGENT_VIEW_MAX_BYTES; a large one is a stub; counts on every page", async () => {
+    const s = await seed();
+    const text = "n".repeat(5000);
+    const notes = Array.from({ length: 30 }, (_, i) => `notes/n${String(i).padStart(2, "0")}`);
+    await s.stub.dataWrite(member(AUTHOR), notes.map((p) => setOp(p, { text })));
+    await s.stub.dataWrite(member(AUTHOR), [setOp("big/b1", { blob: "b".repeat(100_000) }), setOp("a/1", { x: 1 }), setOp("a/2", { x: 2 })]);
+    await s.stub.dataWrite(member(AUTHOR), [setOp("a/3", { x: 3 })]);
+    await s.stub.dataWrite(member(AUTHOR), [{ op: "delete", path: "a/3", ifVersion: 1 }]);
+    const view = linkClaims(await newLink(s, "view")) as never;
+
+    const pages: NonNullable<AgentView["data"]>[] = [];
+    let after: string | undefined;
+    do {
+      const r = await s.stub.agentView(view, after === undefined ? { country: "DE" } : { after, country: "DE" });
+      if (!r.ok) throw new Error(r.error);
+      const d = r.body.data;
+      if (d === undefined) throw new Error("no data");
+      expect(d.docs.reduce((n, x) => n + JSON.stringify(x).length + 1, 0)).toBeLessThanOrEqual(AGENT_VIEW_MAX_BYTES);
+      expect(d.counts).toEqual({ a: 2, big: 1, notes: 30 });
+      expect(d.countsCut).toBeUndefined();
+      expect(d.seq).toBe(4);
+      if (d.more === true) expect(d.after).toBe(d.docs.at(-1)?.path);
+      else expect(d.after).toBeUndefined();
+      pages.push(d);
+      after = d.more === true ? d.after : undefined;
+    } while (after !== undefined);
+
+    expect(pages.length).toBeGreaterThan(2);
+    expect(pages.flatMap((p) => p.docs.map((d) => d.path))).toEqual(["a/1", "a/2", "big/b1", ...notes]);
+    const stub = pages.flatMap((p) => p.docs).find((d) => d.path === "big/b1");
+    expect(stub).toMatchObject({ path: "big/b1", v: 1, truncated: true });
+    expect(stub !== undefined && "size" in stub && stub.size).toBeGreaterThan(100_000);
+    expect(pages[0]?.docs[0]).toMatchObject({ path: "a/1", id: "1", data: { x: 1 }, v: 1 });
+  });
+
+  it("a member (the publish orphan check) gets the same documents and no counts pass", async () => {
+    const s = await seed();
+    await s.stub.dataWrite(member(AUTHOR), [setOp("a/1", { x: 1 }), setOp("a/2", { x: 2 }), setOp("b/1", { y: 1 })]);
+    const link = await s.stub.agentView(linkClaims(await newLink(s, "view")) as never);
+    const own = await s.stub.agentView(member(AUTHOR));
+    if (!link.ok || !own.ok) throw new Error("agentView");
+    expect(link.body.data?.counts).toEqual({ a: 2, b: 1 });
+    expect(own.body.data).toEqual({ ...link.body.data, counts: {} });
+  });
+
+  it("logs one open via agent for a link or owner token without head, after and noOpen; data pages, head and members log none", async () => {
+    const s = await seed();
+    const link = await newLink(s, "data", "Bob");
+    await s.stub.dataWrite(member(AUTHOR), [setOp("a/1", {}), setOp("a/2", {})]);
+    const points = await captureOpens(s);
+    expect((await s.stub.agentView(linkClaims(link) as never, { country: "FR" })).ok).toBe(true);
+    expect((await s.stub.agentView(ownerClaims(s.author) as never, { country: "DE" })).ok).toBe(true);
+    const quiet = [
+      { head: true as const },
+      { after: "a/1" },
+      { after: "a/1", country: "FR" },
+      { noOpen: true as const },
+      { noOpen: true as const, country: "FR" },
+      { after: "a/1", noOpen: true as const },
+    ];
+    for (const opts of quiet) {
+      expect((await s.stub.agentView(linkClaims(link) as never, opts)).ok).toBe(true);
+    }
+    expect((await s.stub.agentView(member(AUTHOR), { country: "DE" })).ok).toBe(true);
+    expect((await s.stub.agentView(member(AUTHOR), { head: true })).ok).toBe(true);
+    // A refused caller logs nothing either.
+    await s.stub.revokeLink(member(AUTHOR), link.id);
+    expect((await s.stub.agentView(linkClaims(link) as never)).ok).toBe(false);
+    expect(points).toEqual([
+      { indexes: [s.id], blobs: ["agent", "link", link.id, "Bob", "FR", ""], doubles: [1] },
+      { indexes: [s.id], blobs: ["agent", "member", s.author.mid, "author", "DE", ""], doubles: [1] },
+    ]);
+  });
+
+  it("head reads no documents; a full view makes one page and one counts pass with the caps; a cut is countsCut", async () => {
+    const calls: string[] = [];
+    const base = ArtifactDO.storeFactory;
+    ArtifactDO.storeFactory = (storage, clock) => {
+      const store = new DocStore(storage, clock);
+      const page = store.page.bind(store);
+      const counts = store.counts.bind(store);
+      store.page = ((query, opts) => {
+        calls.push(`page ${JSON.stringify(query)} ${JSON.stringify(opts)}`);
+        return page(query, opts);
+      }) as DocStore["page"];
+      store.counts = (rows, collections) => {
+        calls.push(`counts ${rows} ${collections}`);
+        return counts(2, collections);
+      };
+      return store;
+    };
+    try {
+      const s = await seed();
+      await s.stub.dataWrite(member(AUTHOR), [setOp("a/1", {}), setOp("a/2", {}), setOp("b/1", {})]);
+      calls.length = 0;
+      expect((await s.stub.agentView(ownerClaims(s.author) as never, { head: true })).ok).toBe(true);
+      expect(calls).toEqual([]);
+      const r = await s.stub.agentView(ownerClaims(s.author) as never);
+      expect(r.ok && r.body.data).toMatchObject({ counts: { a: 2 }, countsCut: true });
+      expect(r.ok && r.body.data?.docs.map((d) => d.path)).toEqual(["a/1", "a/2", "b/1"]);
+      expect(calls).toEqual([`page null {"maxBytes":${AGENT_VIEW_MAX_BYTES}}`, `counts ${AGENT_VIEW_COUNT_ROWS_MAX} ${AGENT_VIEW_COUNTS_MAX}`]);
+      calls.length = 0;
+      await s.stub.agentView(ownerClaims(s.author) as never, { after: "a/1" });
+      expect(calls[0]).toBe(`page null {"maxBytes":${AGENT_VIEW_MAX_BYTES},"cursor":{"by":"path","path":"a/1"}}`);
+    } finally {
+      ArtifactDO.storeFactory = base;
+    }
+  });
+});
+
+describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 items 2 and 3)", () => {
+  const B = "r7m2k9q4x1ba" as ArtifactId;
+  const C = "c0c0c0c0c0c0" as ArtifactId;
+  const KEYS = ["links", "reach"];
+  /** A stored `links` value: each edge with its voucher. */
+  const edges = (...pairs: [ArtifactId, string | null][]) => JSON.stringify(pairs);
+
+  /** The two keys as stored. */
+  async function linkRows(s: Seeded): Promise<Record<string, string>> {
+    return runInDurableObject(s.raw, (_i, st) =>
+      Object.fromEntries(
+        st.storage.sql
+          .exec<{ k: string; v: string }>("SELECT k, v FROM meta WHERE k IN ('links', 'reach')")
+          .toArray()
+          .map((r) => [r.k, r.v]),
+      ),
+    );
+  }
+
+  /**
+   * One commit inside the DO, the writes of the two keys that it made (`INSERT <key>` or `DELETE <key>`), and the
+   * edges that it answers the caller vouches for.
+   */
+  async function commitWrites(
+    s: Seeded,
+    caller: Caller,
+    input: Record<string, unknown>,
+  ): Promise<{ ok: boolean; writes: string[]; vouched?: ArtifactId[] }> {
+    return runInDurableObject(s.raw, async (i: ArtifactDO, st) => {
+      const spy = vi.spyOn(st.storage.sql, "exec");
+      try {
+        const r = await i.commitVersion(caller, input as never);
+        const writes: string[] = [];
+        for (const [query, ...args] of spy.mock.calls) {
+          const m = /^(INSERT INTO|DELETE FROM) meta/.exec(query);
+          if (m && KEYS.includes(String(args[0]))) writes.push(`${m[1] === "DELETE FROM" ? "DELETE" : "INSERT"} ${String(args[0])}`);
+        }
+        return r.ok ? { ok: true, writes, vouched: r.vouched } : { ok: false, writes };
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  }
+
+  const next = async (s: Seeded): Promise<{ baseVersion: number; rev: Revision; manifest: Manifest }> => {
+    const m = await s.stub.getMeta(member(AUTHOR));
+    if (!m.ok) throw new Error(m.error);
+    return { baseVersion: m.meta.version, rev: newRevision(m.meta.version + 1), manifest: manifest() };
+  };
+
+  it("create writes the edges with the author as voucher, and the reach; getMeta and agentView read them", async () => {
+    const id = newArtifactId();
+    const stub = artifactStub(env.ARTIFACT, id);
+    const r = await stub.create({ id, title: "List", author: AUTHOR, rev: newRevision(1), manifest: manifest(), links: [B, C], reach: "view" });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.meta.reach).toBe("view");
+    const s: Seeded = { id, stub, raw: env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), author: r.member };
+    expect(await linkRows(s)).toEqual({ links: edges([B, AUTHOR], [C, AUTHOR]), reach: "view" });
+    const link = await newLink(s, "view");
+    for (const opts of [undefined, { head: true as const }]) {
+      const v = await stub.agentView(linkClaims(link) as never, opts);
+      if (!v.ok) throw new Error(v.error);
+      // The ids only: a voucher never reaches a view.
+      expect(v.body.links).toEqual([B, C]);
+    }
+  });
+
+  it("no edges and no reach: no row; agentView has no links; getMeta's reach is null", async () => {
+    const s = await seed();
+    expect(await linkRows(s)).toEqual({});
+    const m = await s.stub.getMeta(member(AUTHOR));
+    expect(m.ok && m.meta.reach).toBe(null);
+    const v = await s.stub.agentView(member(AUTHOR));
+    expect(v.ok && v.body).not.toHaveProperty("links");
+  });
+
+  it("a commit writes each key only when it changes; an absent reach keeps it, null deletes it, absent links clears them", async () => {
+    const s = await seed();
+    const editor = await addEditor(s);
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: [B], reach: "data" })).toEqual({
+      ok: true,
+      writes: ["INSERT links", "INSERT reach"],
+      vouched: [B],
+    });
+    // The same edges, no reach: nothing to write, and the reach stays.
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: [B] })).toEqual({ ok: true, writes: [], vouched: [B] });
+    expect(await linkRows(s)).toEqual({ links: edges([B, AUTHOR]), reach: "data" });
+    // Another member publishes through an owner token: the edge it adds is its own; the kept edge stays the author's.
+    expect(await commitWrites(s, ownerClaims(editor), { ...(await next(s)), links: [C, B], reach: "data" })).toEqual({
+      ok: true,
+      writes: ["INSERT links"],
+      vouched: [C],
+    });
+    expect(await linkRows(s)).toEqual({ links: edges([C, EDITOR], [B, AUTHOR]), reach: "data" });
+    // reach null: not reachable; absent links: no edges. Edges never outlive their version.
+    expect(await commitWrites(s, member(EDITOR), { ...(await next(s)), reach: null })).toEqual({
+      ok: true,
+      writes: ["DELETE links", "DELETE reach"],
+      vouched: [],
+    });
+    expect(await linkRows(s)).toEqual({});
+    const m = await s.stub.getMeta(member(AUTHOR));
+    expect(m.ok && m.meta.reach).toBe(null);
+    expect(await commitWrites(s, member(EDITOR), { ...(await next(s)), links: [], reach: null })).toEqual({ ok: true, writes: [], vouched: [] });
+    // An edge that was dropped and comes back is new again: the member who adds it vouches for it.
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: [B] })).toMatchObject({ ok: true, vouched: [B] });
+    expect(await linkRows(s)).toEqual({ links: edges([B, AUTHOR]) });
+    // A refused commit writes nothing.
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), baseVersion: 1, links: [B], reach: "view" })).toMatchObject({
+      ok: false,
+      writes: [],
+    });
+  });
+
+  it("refuses bad edges and a bad reach as invalid, on create and on commit", async () => {
+    const s = await seed();
+    const bad: Record<string, unknown>[] = [
+      { links: [s.id] },
+      { links: [B, B] },
+      { links: ["R7M2K9Q4X1BA"] },
+      { links: [B, 12] },
+      { links: "r7m2k9q4x1ba" },
+      { links: Array.from({ length: 101 }, (_, i) => `t${String(i).padStart(11, "0")}`) },
+      { reach: "owner" },
+      { reach: "" },
+      { reach: 1 },
+    ];
+    for (const extra of bad) {
+      expect(await s.stub.commitVersion(member(AUTHOR), { ...(await next(s)), ...extra } as never), JSON.stringify(extra)).toEqual({
+        ok: false,
+        error: "invalid",
+      });
+      const id = newArtifactId();
+      const self = extra["links"] !== undefined && (extra["links"] as unknown[])[0] === s.id ? { links: [id] } : extra;
+      const created = await artifactStub(env.ARTIFACT, id).create({ id, title: "T", author: AUTHOR, rev: newRevision(1), manifest: manifest(), ...self } as never);
+      expect(created, JSON.stringify(self)).toEqual({ ok: false, error: "invalid" });
+    }
+    // At most 100 distinct ids pass.
+    const hundred = Array.from({ length: 100 }, (_, i) => `t${String(i).padStart(11, "0")}`);
+    expect((await s.stub.commitVersion(member(AUTHOR), { ...(await next(s)), links: hundred } as never)).ok).toBe(true);
+  });
+
+  it("an edge added when the old list was full gets no voucher: the old version may have held it past the limit", async () => {
+    const s = await seed();
+    const editor = await addEditor(s);
+    const junk = Array.from({ length: 100 }, (_, i) => `j${String(i).padStart(11, "0")}` as ArtifactId);
+    // The editor's version holds 100 ids and then B: the scan keeps the first 100 only.
+    expect(await commitWrites(s, ownerClaims(editor), { ...(await next(s)), links: junk })).toMatchObject({ ok: true, vouched: junk });
+    // The author drops one of them: B moves into the list, but nobody vouches for it.
+    const shifted = [...junk.slice(1), B];
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: shifted })).toMatchObject({ ok: true, vouched: [] });
+    const stored = JSON.parse((await linkRows(s))["links"] as string) as [string, string | null][];
+    expect(stored.at(-1)).toEqual([B, null]);
+    expect(stored.slice(0, 99).every(([, by]) => by === EDITOR)).toBe(true);
+    expect(await s.stub.vouch(ownerClaims(s.author) as never, B)).toEqual({ ok: false, error: "not_found" });
+    // A version under the limit, then B again: now it is new for certain, and the author vouches for it.
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: junk.slice(1) })).toMatchObject({ ok: true, vouched: [] });
+    expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: shifted })).toMatchObject({ ok: true, vouched: [B] });
+    expect(await s.stub.vouch(ownerClaims(s.author) as never, B)).toMatchObject({ ok: true, vouch: { publisher: AUTHOR } });
+  });
+
+  it("a card from before the deploy has no keys: no edges, not reachable", async () => {
+    const s = await seed();
+    await runInDurableObject(s.raw, (_i, st) => {
+      st.storage.sql.exec("DELETE FROM meta WHERE k IN ('links', 'reach')");
+    });
+    const m = await s.stub.getMeta(member(AUTHOR));
+    expect(m.ok && m.meta.reach).toBe(null);
+    const v = await s.stub.agentView(member(AUTHOR), { head: true });
+    expect(v.ok && v.body).not.toHaveProperty("links");
+    // A broken links row counts as no edges.
+    await runInDurableObject(s.raw, (_i, st) => {
+      st.storage.sql.exec("INSERT INTO meta (k, v) VALUES ('links', '{')");
+    });
+    const w = await s.stub.agentView(member(AUTHOR), { head: true });
+    expect(w.ok && w.body).not.toHaveProperty("links");
+    // Ids without vouchers (the first build's form) count as no edges either: nobody vouches for them.
+    await runInDurableObject(s.raw, (_i, st) => {
+      st.storage.sql.exec("UPDATE meta SET v = ? WHERE k = 'links'", JSON.stringify([B]));
+    });
+    const x = await s.stub.agentView(member(AUTHOR), { head: true });
+    expect(x.ok && x.body).not.toHaveProperty("links");
+    expect(await s.stub.vouch(ownerClaims(s.author) as never, B)).toEqual({ ok: false, error: "not_found" });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Links between cards: follow access (ARCHITECTURE 4.11 items 5 to 10; MODULES 15.4)
+
+describe("links between cards: vouch, follow access, follow sockets, cuts and the fan-out (4.11)", () => {
+  const OWNER2 = "owner2@example.com";
+
+  /** A card with the edges and the opt-in that a publish sends. */
+  async function card(opts: { author?: string; links?: ArtifactId[]; reach?: Reach | null } = {}): Promise<Seeded> {
+    const id = newArtifactId();
+    const stub = artifactStub(env.ARTIFACT, id);
+    const r = await stub.create({
+      id,
+      title: "Card",
+      author: opts.author ?? AUTHOR,
+      rev: newRevision(1),
+      manifest: manifest(),
+      ...(opts.links !== undefined ? { links: opts.links } : {}),
+      ...(opts.reach !== undefined ? { reach: opts.reach } : {}),
+    });
+    if (!r.ok) throw new Error(`card: ${r.error}`);
+    return { id, stub, raw: env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), author: r.member };
+  }
+
+  /** The next commit input of `s` (as `caller`, whose access reads the meta). */
+  async function nextOf(s: Seeded, extra: Record<string, unknown> = {}, by: Caller = member(AUTHOR)): Promise<never> {
+    const m = await s.stub.getMeta(by);
+    if (!m.ok) throw new Error(m.error);
+    return { baseVersion: m.meta.version, rev: newRevision(m.meta.version + 1), manifest: manifest(), ...extra } as never;
+  }
+
+  /** What the Worker sends B after A vouched (shell/follow.ts). Throws when A refuses. */
+  async function vouched(a: Seeded, root: SocketClaims, b: ArtifactId): Promise<FollowClaims> {
+    const r = await a.stub.vouch(root as never, b);
+    if (!r.ok) throw new Error(`vouch: ${r.error}`);
+    return { kind: "follow", from: a.id, ...r.vouch };
+  }
+
+  /** B with `reach`; A, by the same author, links to B; a link of A at `level`. */
+  async function pair(reach: Reach | null = "view", level: "view" | "data" = "data") {
+    const b = await card({ reach });
+    const a = await card({ links: [b.id] });
+    const link = await newLink(a, level, "Alice");
+    return { a, b, link };
+  }
+
+  async function follow(b: Seeded, claims: unknown): Promise<Client> {
+    return new Client(await b.stub.fetch(upgrade(claims)));
+  }
+
+  /** The tags and attachment of every socket of `s` that has `tag`. */
+  async function sockets(s: Seeded, tag?: string): Promise<{ tags: string[]; att: unknown }[]> {
+    return runInDurableObject(s.raw, (_i, st) =>
+      st.getWebSockets(tag).map((ws) => ({ tags: st.getTags(ws), att: ws.deserializeAttachment() as unknown })),
+    );
+  }
+
+  /** Replaces the ARTIFACT namespace that `s`'s instance fans out through; `fail` calls throw first. */
+  async function spyFanOut(s: Seeded, fail = 0): Promise<{ calls: [string, FollowCut][]; done: () => Promise<void> }> {
+    const calls: [string, FollowCut][] = [];
+    let failures = fail;
+    let restore = (): void => {};
+    await runInDurableObject(s.raw, (i: ArtifactDO) => {
+      const e = (i as unknown as { env: { ARTIFACT: unknown } }).env;
+      const real = e.ARTIFACT;
+      e.ARTIFACT = {
+        idFromName: (name: string) => ({ name }),
+        get: (id: { name: string }) => ({
+          followCut: async (cut: FollowCut) => {
+            calls.push([id.name, cut]);
+            if (failures-- > 0) throw new Error("down");
+          },
+        }),
+      };
+      restore = () => {
+        e.ARTIFACT = real;
+      };
+    });
+    // Waits for the fan-out that waitUntil runs, then puts the real namespace back.
+    const done = async (): Promise<void> => {
+      await runInDurableObject(s.raw, async (i: ArtifactDO) => {
+        await Promise.all([...(i as unknown as { fanning: Set<Promise<void>> }).fanning]);
+      });
+      restore();
+    };
+    return { calls, done };
+  }
+
+  /** Waits for the real fan-out of `s` to land. */
+  async function settled(s: Seeded): Promise<void> {
+    await runInDurableObject(s.raw, async (i: ArtifactDO) => {
+      await Promise.all([...(i as unknown as { fanning: Set<Promise<void>> }).fanning]);
+    });
+  }
+
+  describe("vouch (step 4)", () => {
+    it("answers for a link root and an owner root: who the root is, and who vouches for the edge", async () => {
+      const { a, b, link } = await pair();
+      const until = Date.now() + 3_600_000;
+      const timed = await newLink(a, "view", "Bob", until);
+      expect(await a.stub.vouch(linkClaims(link) as never, b.id)).toEqual({
+        ok: true,
+        vouch: { root: "link", rootId: link.id, level: "data", person: "Alice", publisher: AUTHOR, member: null, until: null },
+      });
+      expect(await a.stub.vouch(linkClaims(timed) as never, b.id)).toMatchObject({ ok: true, vouch: { level: "view", until } });
+      expect(await a.stub.vouch(ownerClaims(a.author) as never, b.id)).toEqual({
+        ok: true,
+        vouch: { root: "member", rootId: a.author.mid, level: "owner", person: "author", publisher: AUTHOR, member: AUTHOR, until: null },
+      });
+    });
+
+    it("refuses with not_found for every reason", async () => {
+      const { a, b, link } = await pair();
+      const no = { ok: false, error: "not_found" };
+      const c = await card({ reach: "view" });
+      const revoked = await newLink(a, "data", "Rev");
+      await a.stub.revokeLink(member(AUTHOR), revoked.id);
+      const expiring = await newLink(a, "data", "Exp", Date.now() + 60_000);
+      const editor = await addEditor(a);
+      const editorRoot = ownerClaims(editor);
+      await a.stub.removeMember(member(AUTHOR), EDITOR);
+      const cases: [string, unknown, unknown][] = [
+        ["a revoked link", linkClaims(revoked), b.id],
+        ["an owner token past its exp", ownerClaims(a.author, unixNow() - 1), b.id],
+        ["a removed member's owner token", editorRoot, b.id],
+        ["a card that is not an edge", linkClaims(link), c.id],
+        ["A itself", linkClaims(link), a.id],
+        ["a bad id", linkClaims(link), "NOTANID"],
+        ["a view session as root", viewLink(link), b.id],
+        ["a follow as root", { kind: "follow" }, b.id],
+        ["junk", null, b.id],
+      ];
+      for (const [why, root, to] of cases) expect(await a.stub.vouch(root as never, to as never), why).toEqual(no);
+      ArtifactDO.clock = () => Date.now() + 120_000;
+      expect(await a.stub.vouch(linkClaims(expiring) as never, b.id), "an expired link").toEqual(no);
+      ArtifactDO.clock = () => Date.now();
+      // A in the trash.
+      await a.stub.trash(member(AUTHOR));
+      expect(await a.stub.vouch(linkClaims(link) as never, b.id), "a trashed A").toEqual(no);
+    });
+
+    it("refuses when the edge's voucher left A, and for a card from before the deploy (no links key)", async () => {
+      const b = await card({ reach: "view" });
+      const a = await card();
+      const link = await newLink(a, "data");
+      // Before the deploy: no edges, so nothing is vouched for, whatever A's page says.
+      expect(await a.stub.vouch(linkClaims(link) as never, b.id)).toEqual({ ok: false, error: "not_found" });
+      // An editor publishes the edge, then leaves: the edge has no voucher who is a member.
+      await addEditor(a);
+      expect((await a.stub.commitVersion(member(EDITOR), await nextOf(a, { links: [b.id] }, member(EDITOR)))).ok).toBe(true);
+      expect((await a.stub.vouch(linkClaims(link) as never, b.id)).ok).toBe(true);
+      await a.stub.removeMember(member(EDITOR), EDITOR);
+      expect(await a.stub.vouch(linkClaims(link) as never, b.id)).toEqual({ ok: false, error: "not_found" });
+    });
+
+    it("the voucher is the member who added the edge, never a later committer (4.11 item 13)", async () => {
+      // The author's card P opted in; an editor of A who is no member of P adds an edge to it.
+      const p = await card({ reach: "view" });
+      const q = await card({ reach: "view" });
+      const a = await card();
+      await addEditor(a);
+      const link = await newLink(a, "data");
+      expect((await a.stub.commitVersion(member(EDITOR), await nextOf(a, { links: [p.id] }, member(EDITOR)))).ok).toBe(true);
+      // The author's later commit keeps P and adds Q: P stays the editor's, Q is the author's.
+      const r = await a.stub.commitVersion(member(AUTHOR), await nextOf(a, { links: [p.id, q.id] }));
+      expect(r.ok && r.vouched).toEqual([q.id]);
+      const toP = await vouched(a, linkClaims(link), p.id);
+      expect(toP.publisher).toBe(EDITOR);
+      expect(await p.stub.dataJson(toP)).toEqual({ ok: false, error: "not_found" });
+      const toQ = await vouched(a, linkClaims(link), q.id);
+      expect(toQ.publisher).toBe(AUTHOR);
+      expect((await q.stub.dataJson(toQ)).ok).toBe(true);
+      // The author removes the editor: the edge P has no voucher who is a member, and no later commit takes it over.
+      await a.stub.removeMember(member(AUTHOR), EDITOR);
+      expect(await a.stub.vouch(linkClaims(link) as never, p.id)).toEqual({ ok: false, error: "not_found" });
+      expect((await a.stub.commitVersion(member(AUTHOR), await nextOf(a, { links: [p.id, q.id] }))).ok).toBe(true);
+      expect(await a.stub.vouch(linkClaims(link) as never, p.id)).toEqual({ ok: false, error: "not_found" });
+    });
+  });
+
+  describe("follow access on B (step 5)", () => {
+    it("needs B's reach; the level is the lower of the root's level and the reach", async () => {
+      const levels: [Reach | null, "view" | "data", string | null][] = [
+        [null, "data", null],
+        ["view", "data", "view"],
+        ["view", "view", "view"],
+        ["data", "data", "data"],
+        ["data", "view", "view"],
+      ];
+      for (const [reach, level, want] of levels) {
+        const { a, b, link } = await pair(reach, level);
+        const claims = await vouched(a, linkClaims(link), b.id);
+        const r = await b.stub.dataJson(claims);
+        if (want === null) expect(r, `${reach}/${level}`).toEqual({ ok: false, error: "not_found" });
+        else expect(r.ok && r.body.level, `${reach}/${level}`).toBe(want);
+      }
+    });
+
+    it("an owner root: owner on a card of the same member; the reach level through the voucher otherwise", async () => {
+      // Same author: the member opens their own card, as at /open/<B>.
+      const { a, b } = await pair("view");
+      const own = await vouched(a, ownerClaims(a.author), b.id);
+      const r = await b.stub.agentView(own, { head: true });
+      expect(r.ok && [r.body.level, r.body.person]).toEqual(["owner", null]);
+      // An editor of A who is no member of B: the reach level, through the edge's voucher (a member of B).
+      const editor = await addEditor(a);
+      const viaPublisher = await vouched(a, ownerClaims(editor), b.id);
+      const v = await b.stub.agentView(viaPublisher, { head: true });
+      expect(v.ok && v.body.level).toBe("view");
+      // Deviation 1 (DECISIONS 88): an owner root needs B's reach too.
+      const closed = await card({ reach: null });
+      const a2 = await card({ links: [closed.id] });
+      expect(await closed.stub.agentView(await vouched(a2, ownerClaims(a2.author), closed.id), { head: true })).toEqual({
+        ok: false,
+        error: "not_found",
+      });
+    });
+
+    it("the delegation rule: the edge's voucher must be a member of B", async () => {
+      // B belongs to another owner and opted in; A's author is no member of B.
+      const b = await card({ author: OWNER2, reach: "data" });
+      const a = await card({ links: [b.id] });
+      const link = await newLink(a, "data");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      expect(await b.stub.dataJson(claims)).toEqual({ ok: false, error: "not_found" });
+      expect(await b.stub.agentView(await vouched(a, ownerClaims(a.author), b.id))).toEqual({ ok: false, error: "not_found" });
+      // Once B's author adds the voucher, the same claims open B.
+      expect((await b.stub.addMember(member(OWNER2), AUTHOR)).ok).toBe(true);
+      expect((await b.stub.dataJson(claims)).ok).toBe(true);
+    });
+
+    it("a trashed or unknown B, a fresh cut, an expired root link, A = B and bad claims: not_found, never trashed", async () => {
+      const { a, b, link } = await pair("data");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const no = { ok: false, error: "not_found" };
+      expect(await b.stub.dataJson({ ...claims, from: b.id })).toEqual(no);
+      expect(await b.stub.dataJson({ ...claims, until: Date.now() - 1 })).toEqual(no);
+      for (const bad of [
+        { ...claims, extra: 1 },
+        { ...claims, level: "owner" },
+        { ...claims, member: AUTHOR },
+        { ...claims, publisher: "Author@example.com" },
+        { ...claims, rootId: "x" },
+        { ...claims, person: "" },
+        { ...claims, root: "view" },
+      ]) {
+        expect(await b.stub.dataJson(bad as never), JSON.stringify(bad)).toEqual(no);
+      }
+      const unknown = artifactStub(env.ARTIFACT, newArtifactId());
+      expect(await unknown.dataJson(claims)).toEqual(no);
+      await b.stub.trash(member(AUTHOR));
+      expect(await b.stub.dataJson(claims)).toEqual(no);
+      expect(await b.stub.agentView(claims)).toEqual(no);
+    });
+
+    it("only the follow routes' methods take a follow; every other method answers not_found", async () => {
+      const { a, b } = await pair("data");
+      // Owner level on B: the strongest follow there is.
+      const claims = await vouched(a, ownerClaims(a.author), b.id);
+      expect((await b.stub.dataJson(claims)).ok).toBe(true);
+      const no = { ok: false, error: "not_found" };
+      expect(await b.stub.getMeta(claims)).toEqual(no);
+      expect(await b.stub.resolveAccess(claims)).toEqual(no);
+      expect(await b.stub.createLink(claims, { person: "X", level: "data", expiresAt: null })).toEqual(no);
+      expect(await b.stub.listLinks(claims)).toEqual(no);
+      expect(await b.stub.dataGet(claims, "a/b" as never)).toEqual(no);
+      expect(await b.stub.dataWrite(claims, [setOp("a/b", { x: 1 })])).toEqual(no);
+      expect(await b.stub.listFiles(claims)).toEqual(no);
+      expect(await b.stub.commitVersion(claims, await nextOf(b))).toEqual(no);
+      // The collections overview came with the MCP optimisation, after the follow kind (MODULES 15.6).
+      expect(await b.stub.dataCollections(claims)).toEqual(no);
+    });
+
+    it("uploads: canUpload and recordFile at data, forbidden at view; files.by is the person; forgetFile", async () => {
+      const { a, b, link } = await pair("data");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      expect(await b.stub.canUpload(claims, 10)).toEqual({ ok: true });
+      const fileId = newFileId();
+      const r = await b.stub.recordFile(claims, { id: fileId, name: "a.png", type: "image/png", size: 10 });
+      expect(r.ok && r.file.by).toBe("Alice");
+      expect(await b.stub.forgetFile(claims, fileId)).toEqual({ ok: true });
+      const files = await b.stub.listFiles(member(AUTHOR));
+      expect(files.ok && files.files).toEqual([]);
+      const { a: a2, b: b2, link: viewLinkOfA } = await pair("view", "data");
+      const viewClaims = await vouched(a2, linkClaims(viewLinkOfA), b2.id);
+      expect(await b2.stub.canUpload(viewClaims, 10)).toEqual({ ok: false, error: "forbidden" });
+      expect(await b2.stub.recordFile(viewClaims, { id: newFileId(), name: "a.png", type: "image/png", size: 10 })).toEqual({
+        ok: false,
+        error: "forbidden",
+      });
+    });
+
+    it("dataJson and agentView log the root and `from` in the sixth blob; agentView gives B's own links", async () => {
+      const c = await card({ reach: "view" });
+      const b = await card({ reach: "view", links: [c.id] });
+      const a = await card({ links: [b.id] });
+      const link = await newLink(a, "data", "Bob");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const points = await captureOpens(b);
+      const v = await b.stub.agentView(claims, { country: "FR" });
+      expect(v.ok && [v.body.level, v.body.person, v.body.links]).toEqual(["view", "Bob", [c.id]]);
+      await b.stub.agentView(claims, { noOpen: true });
+      await b.stub.dataJson(claims, { country: "DE" });
+      expect(points).toEqual([
+        { indexes: [b.id], blobs: ["agent", "link", link.id, "Bob", "FR", a.id], doubles: [1] },
+        { indexes: [b.id], blobs: ["data.json", "link", link.id, "Bob", "DE", a.id], doubles: [1] },
+      ]);
+      // A refusal logs nothing.
+      await b.stub.dataJson({ ...claims, from: b.id });
+      expect(points).toHaveLength(2);
+    });
+  });
+
+  describe("follow sockets on B (item 8)", () => {
+    it("the attachment and exactly four tags; welcome at the follow's level; the open logged with from", async () => {
+      const { a, b, link } = await pair("view", "data");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const points = await captureOpens(b);
+      const direct = await connect(b, linkClaims(await newLink(b, "data", "Direct")));
+      const c = await follow(b, claims);
+      expect(c.res.headers.get("Sec-WebSocket-Protocol")).toBe("kartka.v1");
+      const w = await c.hello();
+      expect([w.level, w.person]).toEqual(["view", "Alice"]);
+      const [s] = await sockets(b, "f");
+      expect(s?.tags).toEqual(["f", `f:${a.id}`, `f:${a.id}:l:${link.id}`, `m:${b.author.mid}`]);
+      expect(s?.att).toMatchObject({ kind: "follow", id: link.id, from: a.id, root: "link", level: "view", person: "Alice", by: "Alice", until: null });
+      const att = s?.att as { recheckAt: number };
+      expect(att.recheckAt).toBeGreaterThan(Date.now() + FOLLOW_RECHECK_MS - 60_000);
+      // Never an l: tag: B's own link revocations do not touch it, and B's direct sockets are not follows.
+      expect((await sockets(b)).filter((x) => x.tags.some((t) => t.startsWith("l:")))).toHaveLength(1);
+      expect(points.at(-1)).toEqual({ indexes: [b.id], blobs: ["ws", "link", link.id, "Alice", "FR", a.id], doubles: [1] });
+      // At view, writes are refused.
+      c.send({ t: "write", rid: 1, ops: [setOp("a/b", { x: 1 })] });
+      expect(await c.next()).toMatchObject({ t: "ack", rid: 1, error: "forbidden" });
+      c.close();
+      direct.close();
+    });
+
+    it("an owner-root follow at owner level carries B's own member mid and its email as `by`", async () => {
+      const { a, b } = await pair("data");
+      const c = await follow(b, await vouched(a, ownerClaims(a.author), b.id));
+      expect((await c.hello()).level).toBe("owner");
+      const [s] = await sockets(b, "f");
+      expect(s?.tags).toEqual(["f", `f:${a.id}`, `f:${a.id}:m:${a.author.mid}`, `m:${b.author.mid}`]);
+      expect(s?.att).toMatchObject({ kind: "follow", id: a.author.mid, root: "member", by: AUTHOR, until: null });
+      c.close();
+    });
+
+    it("a refusal is `bye revoked` for every reason, also for a trashed or unknown B", async () => {
+      const { a, b, link } = await pair("view");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const unknown = { stub: artifactStub(env.ARTIFACT, newArtifactId()) } as Seeded;
+      const closed = await card({ reach: null });
+      for (const [why, target, c] of [
+        ["no reach", closed, claims],
+        ["A = B", b, { ...claims, from: b.id }],
+        ["unknown B", unknown, claims],
+      ] as [string, Seeded, unknown][]) {
+        const ws = await follow(target, c);
+        expect(await ws.next(), why).toEqual({ t: "bye", reason: "revoked" });
+        expect(await ws.closed, why).toEqual({ code: WS_CLOSE.bye, reason: "bye" });
+      }
+      // An open follow socket gets `bye deleted` when B goes to the trash, as a direct socket does (4.11 item 9).
+      const open = await follow(b, claims);
+      await open.hello();
+      await b.stub.trash(member(AUTHOR));
+      expect(await open.next()).toEqual({ t: "bye", reason: "deleted" });
+      const ws = await follow(b, claims);
+      expect(await ws.next()).toEqual({ t: "bye", reason: "revoked" });
+    });
+
+    it("until passed: bye expired; recheckAt passed: close 4001 without bye, on a message and on a push", async () => {
+      const { a, b } = await pair("data");
+      const timed = await newLink(a, "data", "Tim", Date.now() + 60_000);
+      const c = await follow(b, await vouched(a, linkClaims(timed), b.id));
+      await c.hello();
+      ArtifactDO.clock = () => Date.now() + 120_000;
+      c.send({ t: "ct_req" });
+      expect(await c.next()).toEqual({ t: "bye", reason: "expired" });
+      ArtifactDO.clock = () => Date.now();
+
+      const link = await newLink(a, "data", "Rec");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const onMessage = await follow(b, claims);
+      const onPush = await follow(b, claims);
+      await onMessage.hello();
+      await onPush.hello();
+      ArtifactDO.clock = () => Date.now() + FOLLOW_RECHECK_MS + 1;
+      onMessage.send({ t: "ct_req" });
+      expect(await onMessage.closed).toEqual({ code: WS_CLOSE.recheck, reason: "recheck" });
+      expect(await onMessage.idle()).toEqual([]);
+      // A write by B's owner pushes `changes`: the follow socket past its time is closed instead.
+      await b.stub.dataWrite(member(AUTHOR), [setOp("a/b", { x: 1 })]);
+      expect(await onPush.closed).toEqual({ code: WS_CLOSE.recheck, reason: "recheck" });
+      expect(await onPush.idle()).toEqual([]);
+    });
+
+    it("B's own removeMember cuts the follow sockets that the removed member carried (tag m:<mid>)", async () => {
+      // A belongs to OWNER2, who is an editor of B: A's links reach B through that membership.
+      const b = await card({ reach: "data" });
+      const a = await card({ author: OWNER2, links: [b.id] });
+      const added = await b.stub.addMember(member(AUTHOR), OWNER2);
+      if (!added.ok) throw new Error(added.error);
+      const r = await a.stub.createLink(member(OWNER2), { person: "Ann", level: "data", expiresAt: null });
+      if (!r.ok) throw new Error(r.error);
+      const c = await follow(b, await vouched(a, linkClaims(r.link), b.id));
+      expect((await c.hello()).level).toBe("data");
+      const [s] = await sockets(b, "f");
+      expect(s?.tags.at(-1)).toBe(`m:${added.member.mid}`);
+      await b.stub.removeMember(member(AUTHOR), OWNER2);
+      expect(await c.next()).toEqual({ t: "bye", reason: "revoked" });
+    });
+
+    it("a commit of B that changes its reach closes the follow sockets with 4001 before the reload; direct sockets only reload", async () => {
+      const { a, b, link } = await pair("view");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const f = await follow(b, claims);
+      const d = await connect(b, linkClaims(await newLink(b, "data", "Direct")));
+      await f.hello();
+      await d.hello();
+      // The same reach: nothing closes.
+      expect((await b.stub.commitVersion(member(AUTHOR), await nextOf(b, { reach: "view" }))).ok).toBe(true);
+      expect((await f.next()).t).toBe("reload");
+      expect((await d.next()).t).toBe("reload");
+      // Another reach: the follow socket closes first, so the reload and its content token never reach it.
+      expect((await b.stub.commitVersion(member(AUTHOR), await nextOf(b, { reach: "data" }))).ok).toBe(true);
+      expect((await d.next()).t).toBe("reload");
+      expect(await f.closed).toEqual({ code: WS_CLOSE.recheck, reason: "recheck" });
+      expect(await f.idle()).toEqual([]);
+      // No reach: the new version is closed to links, and a follow socket gets no reload and no ct for it.
+      const g = await follow(b, claims);
+      await g.hello();
+      expect((await b.stub.commitVersion(member(AUTHOR), await nextOf(b, { reach: null }))).ok).toBe(true);
+      expect((await d.next()).t).toBe("reload");
+      expect(await g.closed).toEqual({ code: WS_CLOSE.recheck, reason: "recheck" });
+      expect(await g.idle()).toEqual([]);
+      expect(await d.idle()).toEqual([]);
+      d.close();
+    });
+
+    it("parses the claims header strictly: ASCII-escaped non-ASCII text, at most FOLLOW_CLAIMS_MAX characters", async () => {
+      const b = await card({ reach: "view" });
+      const a = await card({ links: [b.id] });
+      const r = await a.stub.createLink(member(AUTHOR), { person: "Оля", level: "data", expiresAt: null });
+      if (!r.ok) throw new Error(r.error);
+      const claims = await vouched(a, linkClaims(r.link), b.id);
+      expect(parseSocketClaims(asciiJson(claims))).toEqual(claims);
+      expect(asciiJson(claims)).toMatch(/^[\x20-\x7e]+$/);
+      const c = new Client(await b.stub.fetch(upgrade(asciiJson(claims))));
+      expect((await c.hello()).person).toBe("Оля");
+      c.close();
+      expect(parseSocketClaims(JSON.stringify({ ...claims, person: "x".repeat(FOLLOW_CLAIMS_MAX) }))).toBeNull();
+      expect(parseSocketClaims(JSON.stringify({ ...claims, extra: true }))).toBeNull();
+      // The other kinds keep their 512-character cap.
+      expect(parseSocketClaims(JSON.stringify({ kind: "link", linkId: r.link.id }) + " ".repeat(600))).toBeNull();
+    });
+  });
+
+  describe("followCut (item 9)", () => {
+    it("cut by root: bye revoked to that root's follow sockets and a 60 s refusal of it; others stay", async () => {
+      const { a, b, link } = await pair("data");
+      const other = await newLink(a, "data", "Other");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const otherClaims = await vouched(a, linkClaims(other), b.id);
+      const hit = await follow(b, claims);
+      const kept = await follow(b, otherClaims);
+      await hit.hello();
+      await kept.hello();
+      await b.stub.followCut({ from: a.id, root: `l:${link.id}`, mode: "cut" });
+      expect(await hit.next()).toEqual({ t: "bye", reason: "revoked" });
+      expect(await kept.idle()).toEqual([]);
+      expect(await b.stub.dataJson(claims)).toEqual({ ok: false, error: "not_found" });
+      expect((await b.stub.dataJson(otherClaims)).ok).toBe(true);
+      ArtifactDO.clock = () => Date.now() + FOLLOW_CUT_MS - 1_000;
+      expect(await b.stub.dataJson(claims)).toEqual({ ok: false, error: "not_found" });
+      ArtifactDO.clock = () => Date.now() + FOLLOW_CUT_MS + 1_000;
+      expect((await b.stub.dataJson(claims)).ok).toBe(true);
+      ArtifactDO.clock = () => Date.now();
+      kept.close();
+    });
+
+    it("cut by card: every follow from A; recheck: close 4001 and no refusal after", async () => {
+      const { a, b, link } = await pair("data");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const owner = await vouched(a, ownerClaims(a.author), b.id);
+      const one = await follow(b, claims);
+      const two = await follow(b, owner);
+      await one.hello();
+      await two.hello();
+      await b.stub.followCut({ from: a.id, mode: "recheck" });
+      expect(await one.closed).toEqual({ code: WS_CLOSE.recheck, reason: "recheck" });
+      expect(await two.closed).toEqual({ code: WS_CLOSE.recheck, reason: "recheck" });
+      expect((await b.stub.dataJson(claims)).ok).toBe(true);
+      const three = await follow(b, owner);
+      await three.hello();
+      await b.stub.followCut({ from: a.id, mode: "cut" });
+      expect(await three.next()).toEqual({ t: "bye", reason: "revoked" });
+      expect(await b.stub.dataJson(claims)).toEqual({ ok: false, error: "not_found" });
+      expect(await b.stub.dataJson(owner)).toEqual({ ok: false, error: "not_found" });
+    });
+
+    it("ignores bad input, and changes nothing on a card that does not exist", async () => {
+      const { a, b, link } = await pair("data");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      for (const bad of [null, { from: "x", mode: "cut" }, { from: a.id, root: "x:1", mode: "cut" }, { from: a.id, mode: "other" }]) {
+        await b.stub.followCut(bad as never);
+      }
+      expect((await b.stub.dataJson(claims)).ok).toBe(true);
+      await artifactStub(env.ARTIFACT, newArtifactId()).followCut({ from: a.id, mode: "cut" });
+    });
+  });
+
+  describe("the fan-out from A (item 9)", () => {
+    it("revokeLink, trash, removeMember: a cut to every edge, in waitUntil, with one retry", async () => {
+      const t1 = newArtifactId();
+      const t2 = newArtifactId();
+      const a = await card({ links: [t1, t2] });
+      const link = await newLink(a, "data");
+      const editor = await addEditor(a);
+
+      let spy = await spyFanOut(a, 1);
+      await a.stub.revokeLink(member(AUTHOR), link.id);
+      await spy.done();
+      const revoke = { from: a.id, root: `l:${link.id}`, mode: "cut" };
+      // The first call failed once and was sent again.
+      expect(spy.calls).toEqual([
+        [t1, revoke],
+        [t2, revoke],
+        [t1, revoke],
+      ]);
+
+      spy = await spyFanOut(a);
+      await a.stub.removeMember(member(AUTHOR), EDITOR);
+      await spy.done();
+      expect(spy.calls).toEqual([
+        [t1, { from: a.id, root: `m:${editor.mid}`, mode: "cut" }],
+        [t2, { from: a.id, root: `m:${editor.mid}`, mode: "cut" }],
+      ]);
+
+      spy = await spyFanOut(a);
+      await a.stub.trash(member(AUTHOR));
+      await spy.done();
+      expect(spy.calls).toEqual([
+        [t1, { from: a.id, mode: "cut" }],
+        [t2, { from: a.id, mode: "cut" }],
+      ]);
+    });
+
+    it("a repeat of trash or of a member removal sends the cut again, so it repairs a fan-out that failed", async () => {
+      const [t1, t2, t3] = [newArtifactId(), newArtifactId(), newArtifactId()];
+      const a = await card({ links: [t1, t2] });
+      const editor = await addEditor(a);
+      expect((await a.stub.commitVersion(member(EDITOR), await nextOf(a, { links: [t1, t2, t3] }, member(EDITOR)))).ok).toBe(true);
+      const cut = { from: a.id, mode: "cut" };
+      const ofMid = { from: a.id, root: `m:${editor.mid}`, mode: "cut" };
+
+      // Both attempts to every target fail: 3 targets, 2 attempts each.
+      let spy = await spyFanOut(a, 6);
+      expect(await a.stub.removeMember(member(AUTHOR), EDITOR)).toMatchObject({ ok: true, removed: true });
+      await spy.done();
+      expect(spy.calls).toHaveLength(6);
+      expect(spy.calls).toEqual(expect.arrayContaining([[t1, ofMid], [t2, ofMid], [t3, cut]]));
+      // The author calls again: the cut goes again to the edge that the editor vouched for. The cut of the editor's
+      // own root cannot go again, because its mid is gone.
+      spy = await spyFanOut(a);
+      expect(await a.stub.removeMember(member(AUTHOR), EDITOR)).toMatchObject({ ok: true, removed: false });
+      await spy.done();
+      expect(spy.calls).toEqual([[t3, cut]]);
+      // An email that vouched for nothing: the removal sends nothing.
+      spy = await spyFanOut(a);
+      expect(await a.stub.removeMember(member(AUTHOR), "nobody@example.com")).toMatchObject({ ok: true, removed: false });
+      await spy.done();
+      expect(spy.calls).toEqual([]);
+
+      spy = await spyFanOut(a, 6);
+      await a.stub.trash(member(AUTHOR));
+      await spy.done();
+      expect(spy.calls).toHaveLength(6);
+      // The idempotent second call keeps the first trashedAt and sends the cut to every edge again.
+      spy = await spyFanOut(a);
+      const again = await a.stub.trash(member(AUTHOR));
+      await spy.done();
+      expect(again.ok).toBe(true);
+      expect(spy.calls).toEqual([
+        [t1, cut],
+        [t2, cut],
+        [t3, cut],
+      ]);
+    });
+
+    it("a commit cuts dropped edges only; removing a member cuts every follow on the edges it vouched for", async () => {
+      const [t1, t2, t3, t4] = [newArtifactId(), newArtifactId(), newArtifactId(), newArtifactId()];
+      const a = await card({ links: [t1, t2] });
+      const editor = await addEditor(a);
+      // The same publisher, one edge dropped and one added: a cut to the dropped one only.
+      let spy = await spyFanOut(a);
+      expect((await a.stub.commitVersion(member(AUTHOR), await nextOf(a, { links: [t2, t3] }))).ok).toBe(true);
+      await spy.done();
+      expect(spy.calls).toEqual([[t1, { from: a.id, mode: "cut" }]]);
+      // Another member publishes the same edges and adds one: kept edges keep their voucher, so nothing is sent.
+      spy = await spyFanOut(a);
+      expect((await a.stub.commitVersion(member(EDITOR), await nextOf(a, { links: [t2, t3, t4] }, member(EDITOR)))).ok).toBe(true);
+      await spy.done();
+      expect(spy.calls).toEqual([]);
+      // The editor leaves: every follow ends on the edge it vouched for; on the others only its own root's follows.
+      spy = await spyFanOut(a);
+      await a.stub.removeMember(member(EDITOR), EDITOR);
+      await spy.done();
+      expect(spy.calls).toHaveLength(3);
+      expect(spy.calls).toEqual(
+        expect.arrayContaining([
+          [t4, { from: a.id, mode: "cut" }],
+          [t2, { from: a.id, root: `m:${editor.mid}`, mode: "cut" }],
+          [t3, { from: a.id, root: `m:${editor.mid}`, mode: "cut" }],
+        ]),
+      );
+      // A commit without a links key stores no edges: a cut to each old one.
+      spy = await spyFanOut(a);
+      expect((await a.stub.commitVersion(member(AUTHOR), await nextOf(a))).ok).toBe(true);
+      await spy.done();
+      expect(spy.calls).toEqual([
+        [t2, { from: a.id, mode: "cut" }],
+        [t3, { from: a.id, mode: "cut" }],
+        [t4, { from: a.id, mode: "cut" }],
+      ]);
+      expect(await a.stub.vouch(ownerClaims(a.author) as never, t2)).toEqual({ ok: false, error: "not_found" });
+    });
+
+    it("end to end: a revoked link of A ends its follow socket on B and refuses a new follow (9.11 step 7)", async () => {
+      const { a, b, link } = await pair("view");
+      const claims = await vouched(a, linkClaims(link), b.id);
+      const c = await follow(b, claims);
+      await c.hello();
+      await a.stub.revokeLink(member(AUTHOR), link.id);
+      await settled(a);
+      expect(await c.next()).toEqual({ t: "bye", reason: "revoked" });
+      // Claims that A vouched for just before the revoke: B's cut entry refuses them.
+      expect(await b.stub.dataJson(claims)).toEqual({ ok: false, error: "not_found" });
+      expect(await a.stub.vouch(linkClaims(link) as never, b.id)).toEqual({ ok: false, error: "not_found" });
+    });
   });
 });

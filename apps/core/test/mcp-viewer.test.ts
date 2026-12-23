@@ -92,7 +92,7 @@ describe("kartka_show", () => {
     const c = await client(OWNER);
     const id = await publish(c, "Bin");
     const link = await c.ok("link_create", { ref: id, person: "Bob", level: "view" });
-    await c.ok("kartka_delete", { ref: id });
+    await c.ok("kartka_trash", { ref: id });
     for (const ref of [id, openUrl(id), link["url"] as string]) {
       for (const tool of ["kartka_show", VIEWER_OPEN_TOOL]) {
         const r = await c.call(tool, { ref });
@@ -100,7 +100,7 @@ describe("kartka_show", () => {
         expect(JSON.parse(oneText(r)), `${tool} ${ref}`).toMatchObject({ error: "trashed", hint: expect.any(String) });
       }
     }
-    await c.ok("kartka_restore", { ref: id });
+    await c.ok("kartka_trash", { ref: id, restore: true });
     expect((await c.ok("kartka_show", { ref: id }))["id"]).toBe(id);
   });
 
@@ -184,7 +184,7 @@ describe("tools/list and the viewer resource", () => {
     expect(byName.get(VIEWER_OPEN_TOOL)?.["_meta"]).toEqual({ ui: { visibility: ["app"] } });
     expect(byName.get("kartka_show")).toMatchObject({
       title: "Show artifact",
-      description: "Show an artifact as a live card in this chat. Returns id, title, version, open_url.",
+      description: "Show an artifact as a live card in this chat.",
       annotations: { readOnlyHint: true, destructiveHint: false },
       inputSchema: { type: "object", properties: { ref: { type: "string" } }, required: ["ref"] },
     });

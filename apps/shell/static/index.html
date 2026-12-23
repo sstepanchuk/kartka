@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>kartka</title>
+<meta property="og:title" content="kartka">
 <!-- Absolute paths: the Worker serves this file at /<id>/<token>/ (apps/core/src/shell/page.ts). No inline script or style (CSP).
      Local dev only: <meta name="kartka-content-origin" content="http://localhost:8788"> points the frame at a local
      u.kartka (also allow that origin in frame-src). -->
@@ -15,6 +16,6 @@
 <body>
 <p id="status" class="status" role="status" aria-live="polite">Loading…</p>
 <main id="stage" class="stage"></main>
-<p class="agents">For agents: add data.json to this address to get the data as JSON</p>
+<p class="agents">For agents: add index.md to this address for a text view, or data.json for the data as JSON</p>
 </body>
 </html>

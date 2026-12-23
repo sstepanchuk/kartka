@@ -4,10 +4,14 @@
 // host they replace served; any other host is 404. Per-route behaviour is tested by each module.
 import { createExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
+import { newLinkId } from "@kartka/proto/ids";
 import { afterEach, describe, expect, it } from "vitest";
+import { AGENT_VARY } from "../src/agent/detect.ts";
+import { agentsLine } from "../src/agent/hint.ts";
+import { TEXT_VIEW_HEADERS } from "../src/agent/route.ts";
 import { handleContentHost } from "../src/content.ts";
 import { SHELL_HEADERS, ZONE } from "../src/generated/deploy.gen.ts";
-import { HOST, imageUrl, ORIGIN, setAliasesForTests } from "../src/hosts.ts";
+import { HOST, imageUrl, ORIGIN, setAliasesForTests, shellUrl } from "../src/hosts.ts";
 import { imageMac } from "../src/images/sign.ts";
 import { mintContentToken, mintLinkToken } from "../src/tokens.ts";
 
@@ -30,6 +34,11 @@ function withAliases(): void {
 
 type Got = { status: number; headers: Headers; body: string };
 
+/** What a browser sends on a navigation: the one signal that keeps the shell on a share URL (9.10 step 1). */
+const NAVIGATE = { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" };
+/** The static agents line of `/`; a link page carries its own line instead (9.10 step 8). */
+const STATIC_LINE = "For agents: add index.md to this address for a text view, or data.json for the data as JSON";
+
 async function fetchAt(host: string, path: string, init: RequestInit = {}): Promise<Got> {
   // `manual`: a redirect is an answer to see, not one to follow.
   const res = await exports.default.fetch(new Request(`https://${host}${path}`, { redirect: "manual", ...init }));
@@ -51,6 +60,7 @@ const SHAPES = [
   `/${ID}/${LINK}/`,
   `/${ID}/${LINK}`,
   `/${ID}/${LINK}/data.json`,
+  `/${ID}/${LINK}/index.md`,
   `/ws/${ID}`,
   `/api/${ID}/files`,
   `/up/${"A".repeat(40)}`,
@@ -77,15 +87,44 @@ describe("the shell host (the domain)", () => {
     const index = await fetchAt(HOST.shell, "/");
     expect(index.status).toBe(200);
     expect(index.body).toContain('<script type="module" src="/shell.js"></script>');
-    for (const path of [`/${ID}/${LINK}/`, `/${ID}/${LINK}`, `/${ID}/o${"M".repeat(8)}.1.${"A".repeat(22)}/`]) {
-      const page = await fetchAt(HOST.shell, path);
+    expect(index.body).toContain(STATIC_LINE);
+    const owner = `o${"M".repeat(8)}.1.${"A".repeat(22)}`;
+    for (const [path, token] of [[`/${ID}/${LINK}/`, LINK], [`/${ID}/${LINK}`, LINK], [`/${ID}/${owner}/`, owner]] as const) {
+      const page = await fetchAt(HOST.shell, path, { headers: NAVIGATE });
       expect(page.status, path).toBe(200);
-      expect(page.body, path).toBe(index.body);
+      // The same file; only the agents line names this link's absolute URLs.
+      const share = shellUrl(ID as never, token);
+      expect(page.body, path).toBe(index.body.replace(STATIC_LINE, agentsLine({ share, view: `${share}index.md`, dataJson: `${share}data.json` })));
       expect(page.headers.get("Content-Type"), path).toMatch(/^text\/html/);
+      expect(page.headers.get("Vary"), path).toBe(AGENT_VARY);
       for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(page.headers.get(k), `${path} ${k}`).toBe(v);
     }
-    const head = await fetchAt(HOST.shell, `/${ID}/${LINK}/`, { method: "HEAD" });
+    const head = await fetchAt(HOST.shell, `/${ID}/${LINK}/`, { method: "HEAD", headers: NAVIGATE });
     expect(head.status).toBe(200);
+  });
+
+  it("negotiates /<id>/<token>/: a client without a user agent gets the text view; index.md always does", async () => {
+    // A fresh link, so that no other test's rate-limit key is used. No artifact has this id: the DO says not_found.
+    const token = await mintLinkToken(env.K_LINK, ID as never, newLinkId());
+    for (const [path, init, vary] of [
+      [`/${ID}/${token}/`, {}, AGENT_VARY],
+      [`/${ID}/${token}/`, { headers: { Accept: "text/markdown" } }, AGENT_VARY],
+      [`/${ID}/${token}/index.md`, { headers: NAVIGATE }, "Accept"],
+    ] as const) {
+      const got = await fetchAt(HOST.shell, path, init);
+      expect(got.status, path).toBe(404);
+      expect(got.headers.get("Content-Type"), path).toBe("text/plain; charset=utf-8");
+      expect(got.headers.get("Vary"), path).toBe(vary);
+      for (const [k, v] of Object.entries(TEXT_VIEW_HEADERS)) expect(got.headers.get(k), `${path} ${k}`).toBe(v);
+    }
+    // A bad HMAC: the shell for the share URL, as everyone gets; 404 for index.md, as for data.json. No DO.
+    const forged = `${LINK.slice(0, -2)}${LINK.endsWith("AA") ? "BB" : "AA"}`;
+    const shell = await fetchAt(HOST.shell, `/${ID}/${forged}/`, { headers: { Accept: "text/markdown" } });
+    expect(shell.status).toBe(200);
+    expect(shell.body).toContain(`${shellUrl(ID as never, forged)}index.md`);
+    const md = await fetchAt(HOST.shell, `/${ID}/${forged}/index.md`);
+    expect(md.status).toBe(404);
+    expect(md.headers.get("Content-Security-Policy")).toBe(TEXT_VIEW_HEADERS["Content-Security-Policy"]);
   });
 
   it("serves every file the page links to, with the shell profile, and nothing ASSETS does not hold", async () => {

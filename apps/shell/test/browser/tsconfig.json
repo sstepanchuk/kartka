@@ -1,0 +1,11 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    // The navigation browser probe: a Node script run with Node's own type stripping (docs/DEV.md 2). Page code goes
+    // to the browser as strings, so no DOM types here.
+    "lib": ["es2026"],
+    "types": ["node"],
+    "typeRoots": ["../../node_modules/@types"]
+  },
+  "include": ["./*.ts"]
+}

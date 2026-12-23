@@ -9,14 +9,35 @@
 // because the secret scan and the image list need their text. Every object this pipeline writes carries
 // CLEANED_META; a kept object without it predates the media cleaner, so it is read and cleaned once, one at a time,
 // before it is written again (ARCHITECTURE 15).
+//
+// A new or changed index.html also gets the agent view feedback (ARCHITECTURE 7): one extract pass during the
+// checks, where `{{` in the notes refuses, and the warnings after the commit. They never fail the publish.
+//
+// Links between cards (ARCHITECTURE 4.11, 9.11): every commit sends the version's edges, one regex pass over its
+// text files, and the reach meta of a new or changed index.html. With agent_view, the first edges that the publisher
+// vouches for are checked after the commit (unknown_card, not_yours, not_reachable).
 
 import { UPLOAD_BYTES_PER_DAY_MAX, UPLOAD_FILES_PER_DAY_MAX } from "@kartka/proto/data";
 import { newArtifactId, newRevision, type ArtifactId, type Revision } from "@kartka/proto/ids";
+import { extractView, type Extract, type PublishExtract } from "./agent/extract.ts";
+import {
+  feedback,
+  hasRoom,
+  linkWarnings,
+  needsOrphanCheck,
+  notesTemplateError,
+  orphanWarning,
+  viewAnswer,
+  withWarning,
+  type AgentViewField,
+  type LinkCheck,
+} from "./agent/feedback.ts";
 import {
   ASSET_ENTRY,
   ASSET_MAX_BYTES,
   ASSET_PATH_MAX,
   ASSET_PATH_RE,
+  LINK_CHECKS_MAX,
   MANIFEST_MAX_FILES,
   TITLE_MAX,
   VERSION_MAX_BYTES,
@@ -28,11 +49,14 @@ import {
   type Caller,
   type Manifest,
   type MemberCaller,
+  type Reach,
   type StagedUpload,
   type UploadId,
 } from "./contracts.ts";
 import type { VersionExtras, VersionText } from "./images/types.ts";
+import { scanLinks } from "./links.ts";
 import type { McpDeps } from "./mcp/deps.ts";
+import { ELISION_MARKER_RE, primeRead } from "./mcp/read.ts";
 import { ToolFailure } from "./mcp/result.ts";
 import { FINDINGS_MAX, scanName, scanText, type SecretFinding } from "./mcp/secrets.ts";
 import type { MediaCleaner } from "./media/index.ts";
@@ -101,6 +125,11 @@ export type PublishResult = {
   version: number;
   rev: Revision;
   manifest: Manifest;
+  /**
+   * Only when index.html is new or changed, its extract did not throw, and it has something to say: warnings, or
+   * the preview of a create or of a much changed page part (ARCHITECTURE 7).
+   */
+  agentView?: AgentViewField;
 };
 
 const encoder = new TextEncoder();
@@ -241,6 +270,11 @@ export function checkDataImages(path: string, text: string, clean: MediaCleaner)
   }
 }
 
+/** Why new text that holds kartka_read's elision marker is refused (ARCHITECTURE 7.1). */
+const ELIDED_NEW =
+  "This text holds a marker that kartka_read put in place of a data: URI. Publishing it would lose that data. Change " +
+  "the file with kartka_edit and keep the data: URI out of old and new, or read it with raw: true.";
+
 /**
  * Validates every entry's path and source, decodes inline files, runs the media cleaner over every `base64` file
  * (it detects photos and videos by their bytes and passes anything else unchanged, so no inline file keeps its
@@ -309,6 +343,10 @@ export async function prepareFiles(
       bytes = cleaned.bytes;
     }
     const text = hasText ? (f.text as string) : isTextType(type) ? decoder.decode(bytes) : null;
+    // Text sent as base64 is checked too. A file kartka_edit changed also holds stored text: only its edits are checked (editArtifact).
+    if (text !== null && !checked.has(path) && ELISION_MARKER_RE.test(text)) {
+      throw new ToolFailure("invalid", { path, reason: ELIDED_NEW });
+    }
     if (text !== null && !checked.has(path)) checkDataImages(path, text, clean);
     inline.push({ source: "inline", path, bytes, type, text });
   }
@@ -361,7 +399,15 @@ type VersionFile = { path: string; type: string; size: number; sha256: string; t
 
 type Target =
   | { kind: "new"; title: string }
-  | { kind: "replace"; id: ArtifactId; baseVersion: number; title?: string | undefined; base?: ArtifactMeta | undefined };
+  | {
+      kind: "replace";
+      id: ArtifactId;
+      baseVersion: number;
+      title?: string | undefined;
+      base?: ArtifactMeta | undefined;
+      /** The base text of index.html on a kartka_edit with edits to it: the previous extract on a cache miss. */
+      baseEntry?: string | undefined;
+    };
 
 /** The live meta for an owner-level change of `baseVersion`: `conflict` when it is stale. 1 DO request. */
 async function baseMeta(deps: McpDeps, caller: MemberCaller, id: ArtifactId, baseVersion: number): Promise<ArtifactMeta> {
@@ -539,6 +585,82 @@ function artifactCeiling(): ToolFailure {
   });
 }
 
+/** The publish extract of index.html, or null when it throws: then the field is absent and the publish goes on. */
+async function extractEntry(deps: McpDeps, html: string): Promise<PublishExtract | null> {
+  try {
+    return await deps.agentFeedback.extract(html);
+  } catch (e) {
+    console.error("publish: agent view extract failed:", e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}
+
+/**
+ * The `agent_view` field, after the commit (ARCHITECTURE 7). The new extract goes into the cache under the new rev.
+ * The previous extract comes from the cache of the previous rev, which the publish before put there. On a miss, a
+ * kartka_edit with edits extracts the base text it holds; any other publish goes without it. It is never read from
+ * R2. The cache comes first because a cached extract equals a new pass over the same rev, and a pass over a large
+ * page costs much CPU. Under the orphan_state trigger it costs one agentView request as the member, which logs no
+ * open and makes no counts pass. Nothing here fails the publish: an error drops the warning, or the field. The
+ * field keeps only what has something to say (viewAnswer), so it is often absent. Without a previous extract it
+ * has the preview, as on a create: the server cannot tell how much the page changed.
+ */
+async function agentViewField(
+  deps: McpDeps,
+  caller: MemberCaller,
+  next: PublishExtract,
+  at: { id: ArtifactId; rev: Revision; created: boolean; previousRev: Revision | null; baseEntry: string | undefined },
+  checks: Promise<LinkCheck[]> | null,
+): Promise<AgentViewField | undefined> {
+  try {
+    deps.agentFeedback.writeCached(at.id, at.rev, next.view);
+    let prev: Extract | null = null;
+    if (at.previousRev !== null) prev = await deps.agentFeedback.readCached(at.id, at.previousRev);
+    if (prev === null && at.baseEntry !== undefined) prev = await extractView(at.baseEntry).catch(() => null);
+    let fb = feedback(next, prev);
+    if (needsOrphanCheck(at.created, next.view, prev) && hasRoom(fb, "orphan_state")) {
+      try {
+        const got = await deps.artifact(at.id).agentView(caller);
+        const w = got.ok && got.body.data ? orphanWarning(next.view, prev, got.body.data) : null;
+        if (w) fb = withWarning(fb, w);
+      } catch (e) {
+        console.error("publish: orphan check failed:", e instanceof Error ? e.message : String(e));
+      }
+    }
+    // Before viewAnswer, so a link warning alone still gives the field.
+    if (checks !== null) for (const w of linkWarnings(await checks)) fb = withWarning(fb, w);
+    return viewAnswer(fb);
+  } catch (e) {
+    console.error("publish: agent view feedback failed:", e instanceof Error ? e.message : String(e));
+    return undefined;
+  }
+}
+
+/**
+ * The link checks (ARCHITECTURE 7): getMeta as the publisher on the first LINK_CHECKS_MAX edges that it vouches for,
+ * all at once.
+ * getMeta answers not_found both for a card that does not exist and for one where the publisher is not a member, so
+ * the warnings never tell them apart. A trashed card counts as unknown too. A throw skips that edge; nothing here
+ * fails the publish.
+ */
+async function linkChecks(deps: McpDeps, caller: MemberCaller, links: readonly ArtifactId[]): Promise<LinkCheck[]> {
+  const email = caller.email.trim().toLowerCase();
+  const one = async (id: ArtifactId): Promise<LinkCheck[]> => {
+    try {
+      const got = await deps.artifact(id).getMeta(caller);
+      if (!got.ok || got.meta.trashedAt !== null) return [{ id, state: "unknown" }];
+      const out: LinkCheck[] = [];
+      if (got.meta.author !== email) out.push({ id, state: "not_yours" });
+      if (got.meta.reach === null) out.push({ id, state: "not_reachable" });
+      return out.length > 0 ? out : [{ id, state: "ok" }];
+    } catch (e) {
+      console.error("publish: link check failed:", e instanceof Error ? e.message : String(e));
+      return [];
+    }
+  };
+  return (await Promise.all(links.slice(0, LINK_CHECKS_MAX).map(one))).flat();
+}
+
 /** The pipeline of ARCHITECTURE 9.3 for a prepared file list (prepareFiles), shared by publish and edit. */
 async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Target, files: readonly PreparedFile[]): Promise<PublishResult> {
   const title = target.kind === "new" ? checkTitle(target.title) : target.title === undefined ? undefined : checkTitle(target.title);
@@ -568,6 +690,13 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
   // A failure before the commit gives the leased uploads back at once; when the commit's outcome is unknown (it
   // threw), the lease is left to expire, so an upload is never both live and free.
   let outcomeUnknown = false;
+  // The agent view (ARCHITECTURE 7): the extract of a new or changed index.html, and the rev it replaced.
+  let next: PublishExtract | null = null;
+  let previousRev: Revision | null = null;
+  // The new version's edges that the publisher vouches for (4.11 item 3), for the link checks after the commit: every
+  // edge of a new card; on a commit, the DO's `vouched`. An edge that another member added keeps that member as its
+  // voucher, so a check as this publisher would tell nothing true about it.
+  let vouched: ArtifactId[] = [];
   let result: PublishResult;
   try {
     result = await writeAndCommit();
@@ -582,14 +711,25 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
     throw e;
   }
 
-  // 6. Single use. A failure leaves them `stored` (leased until the lease ends); a second use would only copy them
-  // again.
+  // The files this call wrote are what the agent reads or searches next: their kartka_read text goes in the cache.
+  for (const f of files) if (f.source === "inline" && isTextType(f.type)) primeRead(deps.cache, deps.defer, result.id, result.rev, f.path, f.bytes);
+
+  // 6. Single use, after the answer (7.1). A failure leaves them `stored` (leased until the lease ends); a second
+  // use would only copy them again.
   if (uploadIds.length > 0) {
-    try {
-      await deps.space(caller.email).uploadsUse(uploadIds, deps.now());
-    } catch (e) {
-      console.error("publish: marking uploads used failed:", e instanceof Error ? e.message : String(e));
-    }
+    deps.defer(
+      deps
+        .space(caller.email)
+        .uploadsUse(uploadIds, deps.now())
+        .catch((e: unknown) => console.error("publish: marking uploads used failed:", e instanceof Error ? e.message : String(e))),
+    );
+  }
+  if (next !== null) {
+    const baseEntry = target.kind === "replace" ? target.baseEntry : undefined;
+    // The link checks start first: their DO requests run while the feedback is built.
+    const checks = vouched.length > 0 ? linkChecks(deps, caller, vouched) : null;
+    const fb = await agentViewField(deps, caller, next, { id, rev, created: target.kind === "new", previousRev, baseEntry }, checks);
+    if (fb !== undefined) result.agentView = fb;
   }
   return result;
 
@@ -601,7 +741,7 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
         version.push({ path: f.path, type: f.type, size: f.bytes.byteLength, sha256: f.sha256, text: f.text, source: { kind: "bytes", bytes: f.bytes } });
       } else if (f.source === "upload") {
         const u = staged.get(f.upload);
-        if (!u) throw new ToolFailure("not_found", { path: f.path, upload: f.upload, reason: "no such upload" });
+        if (!u) throw new ToolFailure("not_found", { path: f.path, upload: f.upload, reason: "no such upload: call kartka_upload again" });
         if (u.path !== f.path) {
           throw new ToolFailure("invalid", { path: f.path, upload: f.upload, reason: `this upload was declared for ${u.path}` });
         }
@@ -611,7 +751,7 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
         uploadedBytes += u.size;
       } else {
         const m = base?.manifest.find((e) => e.path === f.path);
-        if (!base || !m || target.kind !== "replace") throw new ToolFailure("not_found", { path: f.path, reason: "keep: no such file in base_version" });
+        if (!base || !m || target.kind !== "replace") throw new ToolFailure("not_found", { path: f.path, reason: "keep: no such file in base_version; kartka_read {ref} lists the files" });
         const missing = () => missingFromBase(deps, caller, id, target.baseVersion, f.path);
         // The path's type today: an extension that gained a type (decision 57) gets it on its next version.
         version.push({
@@ -624,6 +764,15 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
         });
       }
     }
+
+    // Whether index.html is new or changed, told before the read-back below gives kept text files their text. A kept
+    // index.html is unchanged; a sent one is unchanged only when the base manifest is known and has its sha256.
+    const known = base ?? (target.kind === "replace" ? target.base : undefined);
+    const entry = version.find((f) => f.path === ASSET_ENTRY);
+    const entryChanged =
+      entry !== undefined &&
+      files.find((f) => f.path === ASSET_ENTRY)?.source !== "keep" &&
+      (known === undefined || known.manifest.find((m) => m.path === ASSET_ENTRY)?.sha256 !== entry.sha256);
 
     // 2. Checks (7): per file and per version, before any R2 read.
     let total = 0;
@@ -653,14 +802,29 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
       f.text = isTextType(f.type) ? decoder.decode(bytes) : null;
       if (fromUpload) {
         scanFile(f.path, f.type, f.text, bytes, findings);
+        if (f.text !== null && ELISION_MARKER_RE.test(f.text)) throw new ToolFailure("invalid", { path: f.path, reason: ELIDED_NEW });
         if (f.text !== null) checkDataImages(f.path, f.text, deps.clean);
       }
     });
     throwFindings(findings);
 
+    // The agent view extract of a new or changed index.html (ARCHITECTURE 7). `{{` in its notes refuses here,
+    // before any R2 write; everything else only warns, after the commit.
+    if (entry !== undefined && entryChanged && entry.text !== null) {
+      next = await extractEntry(deps, entry.text);
+      const why = next === null ? null : notesTemplateError(next);
+      if (why !== null) throw new ToolFailure("invalid", { path: ASSET_ENTRY, reason: why });
+    }
+
     // 3. The version's extra objects (the image list, 9.9) from every text file, in manifest order.
     const texts: VersionText[] = version.flatMap((f) => (f.text === null || !isTextType(f.type) ? [] : [{ path: f.path, type: f.type, text: f.text }]));
     const extras = deps.versionExtras(texts);
+    // The edges (4.11 item 1) from the same texts: every text file of the version, kept ones included. The reach
+    // (4.11 item 2) only with a new or changed index.html: null when its extract threw (fail closed); else not sent,
+    // and the DO keeps the stored value.
+    const links = scanLinks(texts, id);
+    const linkInput: { links: ArtifactId[]; reach?: Reach | null } = { links };
+    if (entry !== undefined && entryChanged) linkInput.reach = next?.reach ?? null;
 
     // 4. Write, 5. commit. The manifest is built after the write: a kept file cleaned on the way has a new size.
     await writeVersion(deps.bucket, id, rev, version, extras, deps.clean);
@@ -675,11 +839,14 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
       }
     };
     if (target.kind === "new") {
-      const res = await commit(() => deps.artifact(id).create({ id, title: title as string, author: caller.email, rev, manifest, ...uploaded }));
+      const res = await commit(() =>
+        deps.artifact(id).create({ id, title: title as string, author: caller.email, rev, manifest, ...uploaded, ...linkInput }),
+      );
       if (!res.ok) throw res.error === "rate_limited" ? artifactCeiling() : new ToolFailure(res.error);
+      vouched = links;
       return { id, title: res.meta.title, version: res.meta.version, rev, manifest: res.meta.manifest };
     }
-    const input = { baseVersion: target.baseVersion, rev, manifest, ...(title === undefined ? {} : { title }), ...uploaded };
+    const input = { baseVersion: target.baseVersion, rev, manifest, ...(title === undefined ? {} : { title }), ...uploaded, ...linkInput };
     const res = await commit(() => deps.artifact(id).commitVersion(caller, input));
     if (!res.ok) {
       if (res.error === "conflict") throw new ToolFailure("conflict", { version: res.version, base_version: target.baseVersion });
@@ -687,6 +854,8 @@ async function publishVersion(deps: McpDeps, caller: MemberCaller, target: Targe
       throw new ToolFailure(res.error);
     }
     deps.defer(deletePrefix(deps.bucket, assetPrefix(id, res.previousRev)));
+    previousRev = res.previousRev;
+    vouched = res.vouched;
     return { id, title: res.meta.title, version: res.meta.version, rev, manifest: res.meta.manifest };
   }
 }
@@ -711,7 +880,7 @@ export async function publishReplace(
 /** Reads one published file's bytes from R2. */
 export async function readAsset(bucket: R2Bucket, meta: ArtifactMeta, path: string): Promise<Uint8Array> {
   const obj = await bucket.get(assetKey(meta.id, meta.rev, path));
-  if (!obj) throw new ToolFailure("not_found", { path, reason: "file missing from storage" });
+  if (!obj) throw new ToolFailure("not_found", { path, reason: "file missing from storage; read it again" });
   return new Uint8Array(await obj.arrayBuffer());
 }
 
@@ -721,7 +890,9 @@ export function applyEdits(text: string, edits: readonly EditInput[], path: stri
   edits.forEach((e, index) => {
     if (e.old.length === 0) throw new ToolFailure("invalid", { path, index, reason: "old must not be empty" });
     const first = out.indexOf(e.old);
-    if (first < 0) throw new ToolFailure("edit_not_found", { path, index, reason: "old text does not occur" });
+    if (first < 0) {
+      throw new ToolFailure("edit_not_found", { path, index, reason: "old text does not occur; kartka_read {ref, find} shows the current text" });
+    }
     if (out.indexOf(e.old, first + 1) >= 0) {
       let count = 0;
       for (let at = out.indexOf(e.old); at >= 0; at = out.indexOf(e.old, at + 1)) count++;
@@ -769,15 +940,28 @@ export async function editArtifact(
     if (f.keep !== undefined) throw new ToolFailure("invalid", { path: f.path, reason: "kartka_edit keeps every file it does not change; drop keep" });
   }
   if (deletes.includes(ASSET_ENTRY)) throw new ToolFailure("invalid", { path: ASSET_ENTRY, reason: `${ASSET_ENTRY} cannot be deleted` });
+  edits.forEach((e, index) => {
+    if (ELISION_MARKER_RE.test(e.old)) {
+      throw new ToolFailure("invalid", {
+        path: editPath,
+        index,
+        reason:
+          "old holds the elided-data marker from kartka_read, which is not in the stored file. Pick old text without it, " +
+          "or read the file with raw: true.",
+      });
+    }
+    if (ELISION_MARKER_RE.test(e.new)) throw new ToolFailure("invalid", { path: editPath, index, reason: ELIDED_NEW });
+  });
 
   const meta = await baseMeta(deps, caller, id, baseVersion);
   for (const p of deletes) {
-    if (!meta.manifest.some((m) => m.path === p)) throw new ToolFailure("not_found", { path: p, reason: "no such file in this artifact" });
+    if (!meta.manifest.some((m) => m.path === p)) throw new ToolFailure("not_found", { path: p, reason: "no such file in this artifact; kartka_read {ref} lists the files" });
   }
   const inputs: FileInput[] = [...files];
+  let baseEntry: string | undefined;
   if (editPath !== null) {
     const target = meta.manifest.find((m) => m.path === editPath);
-    if (!target) throw new ToolFailure("not_found", { path: editPath, reason: "no such file in this artifact" });
+    if (!target) throw new ToolFailure("not_found", { path: editPath, reason: "no such file in this artifact; kartka_read {ref} lists the files" });
     if (!isTextType(target.type)) throw new ToolFailure("invalid", { path: editPath, reason: "only text files can be edited" });
     let raw: Uint8Array;
     try {
@@ -788,11 +972,13 @@ export async function editArtifact(
       throw e;
     }
     const text = decoder.decode(raw);
+    if (editPath === ASSET_ENTRY) baseEntry = text;
     // Only the text the edits add is new: a photo already in the file does not block a fix elsewhere in it (15).
     for (const e of edits) checkDataImages(editPath, e.new, deps.clean);
     inputs.push({ path: editPath, text: applyEdits(text, edits, editPath) });
   }
   for (const m of meta.manifest) if (!named.has(m.path)) inputs.push({ path: m.path, keep: true });
   const checked = new Set(editPath === null ? [] : [editPath]);
-  return publishVersion(deps, caller, { kind: "replace", id, baseVersion, base: meta }, await prepareFiles(inputs, deps.clean, checked));
+  const target: Target = { kind: "replace", id, baseVersion, base: meta, baseEntry };
+  return publishVersion(deps, caller, target, await prepareFiles(inputs, deps.clean, checked));
 }

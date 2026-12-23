@@ -4,18 +4,22 @@
 //   `/api/<id>/files`, agent uploads on `/up/<token>` and `/<id>/<token>/data.json`. Each checks its token's HMAC,
 //   then reaches the Artifact DO: RPC for data.json and uploads, one fresh upgrade request for the socket
 //   (contracts.ts FORWARD). A bad token never reaches (or creates) a DO.
+// - AI chats and scripts: the share URL negotiates, and `/<id>/<token>/index.md` always gives the text view
+//   (agent/route.ts, 9.10).
 // - Agents and the owner: `/mcp` and `/open/<id>` behind Cloudflare Access (mcp.ts, which re-checks the assertion).
 //   The Access application is scoped to these two paths, so its cookie never reaches any other path here.
 // - Discovery: the OAuth documents under /.well-known/ that Access does not answer on a path-scoped app (wellknown.ts).
 // Anything else is 404 with the shell profile. Never log a token or a full URL: paths carry link and owner tokens.
 
 import { isArtifactId } from "@kartka/proto/ids";
+import { AGENT_VARY } from "../agent/detect.ts";
+import { handleIndexMd, handleShareUrl, INDEX_MD_VARY, TEXT_VIEW_HEADERS } from "../agent/route.ts";
 import { handleMcpPath, isMcpPath } from "../mcp.ts";
 import { cleanMedia } from "../media/index.ts";
 import { handleWellKnown, isWellKnownPath } from "../wellknown.ts";
 import { handleDataJson } from "./data-json.ts";
 import { API_CORS, API_PREFLIGHT, text, withHeaders } from "./http.ts";
-import { serveAsset, serveShellPage, shellNotFound } from "./page.ts";
+import { serveAsset, shellNotFound } from "./page.ts";
 import { handleUp } from "./up.ts";
 import { handleUpload } from "./upload.ts";
 import { handleWs } from "./ws.ts";
@@ -29,10 +33,26 @@ function isApi(segs: string[]): boolean {
   return segs.length === 3 && segs[0] === "api" && segs[2] === "files";
 }
 
-/** `/<id>/<token>/` (or without the last slash): the shell page. The browser code reads both from the address. */
+/**
+ * `/<id>/<token>/` (or without the last slash): the shell page. The browser code reads both from the address. The
+ * token class holds `~` for a follow token (4.11 item 4).
+ */
 function isShellPage(segs: string[]): boolean {
   const n = segs.at(-1) === "" ? segs.length - 1 : segs.length;
-  return n === 2 && isArtifactId(segs[0]) && /^[A-Za-z0-9_.-]{1,200}$/.test(segs[1] ?? "");
+  return n === 2 && isArtifactId(segs[0]) && /^[A-Za-z0-9_.~-]{1,200}$/.test(segs[1] ?? "");
+}
+
+/** `/<id>/<token>/index.md` exactly: the text view (9.10 step 2). */
+function isIndexMd(segs: string[]): boolean {
+  return segs.length === 3 && segs[2] === "index.md";
+}
+
+/** The extra headers of a 500 from the catch below: the profile each route answers with. */
+function errorHeaders(segs: string[]): Readonly<Record<string, string>> {
+  if (isApi(segs)) return API_HEADERS;
+  if (isIndexMd(segs)) return { ...TEXT_VIEW_HEADERS, Vary: INDEX_MD_VARY };
+  if (isShellPage(segs)) return { ...TEXT_VIEW_HEADERS, Vary: AGENT_VARY };
+  return NO_STORE;
 }
 
 async function route(request: Request, env: Env, segs: string[], ctx: ExecutionContext): Promise<Response> {
@@ -49,7 +69,12 @@ async function route(request: Request, env: Env, segs: string[], ctx: ExecutionC
   if (segs.length === 3 && segs[2] === "data.json") {
     return withHeaders(await handleDataJson(request, env, segs[0] ?? "", segs[1] ?? ""), NO_STORE);
   }
-  if (isShellPage(segs)) return serveShellPage(request, env);
+  // /<id>/<token>/index.md exactly: the text view, which sets its whole profile itself.
+  if (isIndexMd(segs)) return handleIndexMd(request, env, ctx, segs[0] ?? "", segs[1] ?? "");
+  if (isShellPage(segs)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return shellNotFound(request, 405);
+    return handleShareUrl(request, env, ctx, segs[0] ?? "", segs[1] ?? "");
+  }
   // `/` and the shell's own files (shell.js, shell.css ...): one segment only, whatever static/ holds.
   if (segs.length === 1) return serveAsset(request, env);
   return shellNotFound(request);
@@ -65,7 +90,8 @@ export async function handleShellHost(request: Request, env: Env, ctx: Execution
   try {
     return await route(request, env, segs, ctx);
   } catch {
-    // Even a bug answers with the code headers; the error itself may hold a URL, so it is not logged.
-    return withHeaders(text(500, "Internal error"), isApi(segs) ? API_HEADERS : NO_STORE);
+    // Even a bug answers with the code headers; the error itself may hold a URL, so it is not logged. The agent
+    // routes catch their own errors; this is only a backstop with their profile.
+    return withHeaders(text(500, "Internal error"), errorHeaders(segs));
   }
 }

@@ -6,15 +6,27 @@
 // - src/viewer.ts + src/viewer/viewer.css -> apps/core/src/generated/viewer.gen.ts (ARCHITECTURE 9.7):
 //   `VIEWER_VERSION` and, as default, one self-contained HTML document (the IIFE and the CSS inlined) that
 //   the Worker serves as the MCP Apps resource ui://kartka/viewer-v1.
+// Each bundle is minified twice; shell.js and the viewer also shorten the property names of MANGLED_PROPS
+// (build-lib.ts, MODULES 18.1).
 // First it runs scripts/configure.ts: apps/core/wrangler.jsonc, static/_headers and core's deploy.gen.ts (the hosts
 // the browser code imports) come from kartka.config.json and kartka.state.json. `--from-wrangler` is passed by
 // wrangler's build hook (apps/core/wrangler.jsonc: the one Worker serves static/ as its assets).
 
 import { build, transform, type BuildOptions } from "esbuild";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { configure } from "../../../scripts/configure.ts";
-import { kartkaDts, escapeInlineScript, VIEWER_MAX_BYTES, viewerDocument } from "./build-lib.ts";
+import {
+  kartkaDts,
+  escapeInlineScript,
+  MANGLE_OWN,
+  MANGLE_SHARED,
+  MANGLED_PROPS,
+  mangleConflicts,
+  mangleRegExp,
+  VIEWER_MAX_BYTES,
+  viewerDocument,
+} from "./build-lib.ts";
 
 const configured = await configure({ fromWrangler: process.argv.includes("--from-wrangler") }).catch((e: unknown) => {
   // A config problem is the person's to fix; print what to fix, not a stack trace.
@@ -36,17 +48,41 @@ const common: BuildOptions = {
   logLevel: "warning",
 };
 
-await build({
+// shell.js and the viewer shorten the property names of MANGLED_PROPS; rt does not (a page reaches its objects).
+// First the check of the list (build-lib.ts): a word of proto, core or rt (the wire, the server, the frame's side of
+// the bridge), or a name quoted in the browser sources, fails the build.
+const sources = async (rel: string): Promise<string[]> => {
+  const path = fileURLToPath(new URL(`../../../${rel}`, import.meta.url));
+  if (rel.endsWith(".ts")) return [await readFile(path, "utf8")];
+  const files = (await readdir(path, { recursive: true })).filter((f) => f.endsWith(".ts") && !f.startsWith("generated"));
+  return Promise.all(files.map((f) => readFile(`${path}/${f}`, "utf8")));
+};
+const texts = async (rels: readonly string[]): Promise<string[]> => (await Promise.all(rels.map(sources))).flat();
+const conflicts = mangleConflicts(MANGLED_PROPS, await texts(MANGLE_SHARED), await texts(MANGLE_OWN));
+if (conflicts.length > 0) throw new Error(`MANGLED_PROPS (scripts/build-lib.ts) names that must not be shortened:\n  ${conflicts.join("\n  ")}`);
+const mangleProps = mangleRegExp(MANGLED_PROPS);
+
+/**
+ * A second minify pass over a bundle (same tool, same syntax floor): the first pass leaves some joins and folds that
+ * only show in its own output, about 50 to 90 bytes a bundle.
+ */
+async function reminify(code: string | undefined, name: string): Promise<string> {
+  if (code === undefined) throw new Error(`${name} build produced no output`);
+  return (await transform(code, { minify: true, target: common.target, legalComments: "none", logLevel: "warning" })).code;
+}
+
+const shell = await build({
   ...common,
   entryPoints: [root("src/shell.ts")],
   format: "esm",
   outfile: root("static/shell.js"),
+  write: false,
+  mangleProps,
 });
+await writeFile(root("static/shell.js"), await reminify(shell.outputFiles?.[0]?.text, "shell.js"));
 
 const rt = await build({ ...common, entryPoints: [root("src/rt.ts")], format: "iife", write: false });
-const source = rt.outputFiles?.[0]?.text;
-if (source === undefined) throw new Error("rt build produced no output");
-const inline = escapeInlineScript(source);
+const inline = escapeInlineScript(await reminify(rt.outputFiles?.[0]?.text, "rt"));
 
 const outDir = fileURLToPath(new URL("../../core/src/generated/", import.meta.url));
 await mkdir(outDir, { recursive: true });
@@ -66,9 +102,8 @@ await writeAtomic(
 );
 
 // The chat viewer: same bundling as rt (an IIFE inlined into a document), and its CSS minified by the same tool.
-const viewer = await build({ ...common, entryPoints: [root("src/viewer.ts")], format: "iife", write: false });
-const viewerJs = viewer.outputFiles?.[0]?.text;
-if (viewerJs === undefined) throw new Error("viewer build produced no output");
+const viewer = await build({ ...common, entryPoints: [root("src/viewer.ts")], format: "iife", write: false, mangleProps });
+const viewerJs = await reminify(viewer.outputFiles?.[0]?.text, "viewer");
 const viewerCss = await transform(await readFile(root("src/viewer/viewer.css"), "utf8"), {
   loader: "css",
   minify: true,

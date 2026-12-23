@@ -173,14 +173,14 @@ Code for `window.claude.use` also works. Agents get the full contract from the `
 
 ## MCP tools
 
-The server has 20 tools. The model cannot call `viewer_open`. Only the card uses it.
+The server has 18 tools. The model cannot call `viewer_open`. Only the card uses it.
 
 | Group | Tools |
 |---|---|
 | Contract | `guide` |
-| Artifacts | `kartka_publish`, `kartka_edit`, `kartka_read`, `kartka_list`, `kartka_delete`, `kartka_restore`, `kartka_show`, `kartka_upload`, `files_list` |
+| Artifacts | `kartka_publish`, `kartka_edit`, `kartka_read`, `kartka_list`, `kartka_trash`, `kartka_show`, `kartka_upload`, `files_list` |
 | Links | `link_create`, `link_list`, `link_revoke`, `link_log` |
-| Editors | `member_add`, `member_remove` |
+| Editors | `member` |
 | Data | `data_get`, `data_query`, `data_write` |
 | Card | `viewer_open` |
 
@@ -195,9 +195,9 @@ The server has 20 tools. The model cannot call `viewer_open`. Only the card uses
 | One uploaded file | 25 MB |
 | Uploads per artifact per UTC day | 1 GB, 10,000 files |
 | One data document | 256 KB |
-| One tool answer | 40 KB; longer reads come in pages |
+| One tool answer | 24 KB; longer reads come in pages |
 
-The `guide` tool gives all the limits.
+The `guide` tool gives all the limits (topic `limits`).
 
 ## Security
 

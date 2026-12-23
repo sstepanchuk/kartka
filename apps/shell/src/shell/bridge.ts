@@ -3,9 +3,21 @@
 // shell acts on it. Error messages are fixed strings: nothing from the request or the shell's state (least of
 // all the link token) is echoed back.
 
+import { matches } from "@kartka/proto/ids";
 import {
   BRIDGE_VERSION,
   LOCAL_MAX_BYTES,
+  NAV_ANCHOR_MAX,
+  NAV_FILE_MAX,
+  NAV_FILE_RE,
+  NAV_HASH_RE,
+  NAV_KEY_RE,
+  NAV_POS_MAX,
+  NAV_ROW_RE,
+  NAV_STATE_MAX_BYTES,
+  NAV_STEP_MAX,
+  NAV_TITLE_MAX,
+  NAV_ZOOM_RE,
   RPC_ERROR,
   type BridgeHello,
   type BridgeMethod,
@@ -23,6 +35,7 @@ import {
   validateQuery,
   validateWriteOps,
 } from "@kartka/proto/guards";
+import { isArtifactId } from "@kartka/proto/ids";
 
 /** A validated request: params have the method's exact shape. */
 export type BridgeCall = { [M in BridgeMethod]: { id: RpcId; method: M; params: BridgeParams<M> } }[BridgeMethod];
@@ -80,6 +93,58 @@ function isLocalChange(c: unknown): boolean {
   );
 }
 
+/** A fragment as the shell keeps it (9.12): "" or NAV_HASH_RE. */
+export function isNavHash(v: unknown): v is string {
+  return v === "" || (typeof v === "string" && NAV_HASH_RE.test(v));
+}
+
+export const isNavKey = /* @__PURE__ */ matches(NAV_KEY_RE);
+
+export function isNavFile(v: unknown): v is string {
+  return typeof v === "string" && v.length <= NAV_FILE_MAX && NAV_FILE_RE.test(v);
+}
+
+export const isNavZoom = /* @__PURE__ */ matches(NAV_ZOOM_RE);
+
+/** `|v| <= NAV_POS_MAX`, and `v >= 0` unless `signed`. */
+function isPx(v: unknown, signed: boolean): boolean {
+  return typeof v === "number" && Number.isFinite(v) && v <= NAV_POS_MAX && v >= (signed ? -NAV_POS_MAX : 0);
+}
+
+/** `ui.pos` and a stored position: `y`, and `a` with `ay` both or neither. */
+export function isNavPos(p: unknown): boolean {
+  if (!isPlainObject(p) || !only(p, "y", "a", "ay") || !isPx(p["y"], false)) return false;
+  const { a, ay } = p;
+  if (a === undefined && ay === undefined) return true;
+  return typeof a === "string" && a.length >= 1 && a.length <= NAV_ANCHOR_MAX && isPx(ay, true);
+}
+
+/** A view's page state (NavView.s): absent, or JSON within NAV_STATE_MAX_BYTES; over it is `too_large`. */
+function navState(s: unknown): boolean | ErrorCode {
+  if (s === undefined) return true;
+  const n = jsonByteLength(s, NAV_STATE_MAX_BYTES);
+  return n < 0 ? false : n > NAV_STATE_MAX_BYTES ? "too_large" : true;
+}
+
+/** `{kind: "view", e, h, s?}` plus `p` for a push; `{kind: "zoom", z}`; and for a push `{kind: "dialog"}`. */
+function navView(push: boolean): Check {
+  return (p) => {
+    if (!isPlainObject(p)) return false;
+    switch (p["kind"]) {
+      case "view":
+        if (!(push ? only(p, "kind", "e", "h", "s", "p") : only(p, "kind", "e", "h", "s"))) return false;
+        if (!isNavKey(p["e"]) || !isNavHash(p["h"]) || (p["p"] !== undefined && !isNavFile(p["p"]))) return false;
+        return navState(p["s"]);
+      case "zoom":
+        return only(p, "kind", "z") && isNavZoom(p["z"]);
+      case "dialog":
+        return push && only(p, "kind");
+      default:
+        return false;
+    }
+  };
+}
+
 const CHECKS: Record<BridgeMethod, Check> = {
   me: none,
   "db.get": obj(["path"], (o) => isDocPath(o["path"])),
@@ -110,6 +175,24 @@ const CHECKS: Record<BridgeMethod, Check> = {
   "ui.resize": obj(
     ["height"],
     (o) => typeof o["height"] === "number" && Number.isFinite(o["height"]) && o["height"] >= 0 && o["height"] <= HEIGHT_MAX,
+  ),
+  // Navigation inside a card (9.12 "Caps and checks"). rt checks first, but a page script can talk to the shell
+  // without rt, so these decide.
+  "nav.push": navView(true),
+  "nav.replace": navView(false),
+  "nav.step": obj(["n"], (o) => {
+    const n = o["n"];
+    return Number.isSafeInteger(n) && n !== 0 && Math.abs(n as number) <= NAV_STEP_MAX;
+  }),
+  "nav.ready": none,
+  "ui.pos": isNavPos,
+  // Moving between cards (9.13): an id and a row in the link grammar, and a title for the back bar. No URL.
+  "nav.go": obj(
+    ["id", "row", "title"],
+    (o) =>
+      isArtifactId(o["id"]) &&
+      (o["row"] === undefined || (typeof o["row"] === "string" && NAV_ROW_RE.test(o["row"]))) &&
+      (o["title"] === undefined || (typeof o["title"] === "string" && o["title"].length <= NAV_TITLE_MAX)),
   ),
 };
 

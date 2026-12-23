@@ -4,13 +4,18 @@
 
 import { isArtifactId, isRevision } from "@kartka/proto/ids";
 
+/** An http or https URL. */
+export function isWeb(u: URL): boolean {
+  return u.protocol === "https:" || u.protocol === "http:";
+}
+
 /** `<origin>/<id>/<ct>/<rev>` when `href` is an http(s) address under such a path, else null. */
 function baseOf(href: string): string | null {
   try {
     const u = new URL(href);
     const seg = u.pathname.split("/");
     const ok = seg.length > 4 && isArtifactId(seg[1]) && (seg[2] ?? "") !== "" && isRevision(seg[3]);
-    return (u.protocol === "https:" || u.protocol === "http:") && ok ? `${u.origin}/${seg[1]}/${seg[2]}/${seg[3]}` : null;
+    return isWeb(u) && ok ? `${u.origin}/${seg[1]}/${seg[2]}/${seg[3]}` : null;
   } catch {
     return null;
   }

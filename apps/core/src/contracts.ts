@@ -28,7 +28,7 @@ import { isDocPath, parentOf, parseWriteId } from "@kartka/proto/guards";
 import type { ArtifactId, Brand, FileId, LinkId, MemberId, Revision } from "@kartka/proto/ids";
 import type { Level, WriteMark } from "@kartka/proto/ws";
 import { CLAIMS_HEADER } from "./internal.ts";
-import type { LinkClaims, OwnerClaims, SocketClaims } from "./tokens.ts";
+import type { LinkClaims, OwnerClaims, PathClaims, SocketClaims } from "./tokens.ts";
 
 export { CLAIMS_HEADER };
 
@@ -74,16 +74,34 @@ export type MemberCaller = { kind: "member"; email: string };
  *   A view session acts exactly as the link or member it was minted for (same rows, same level), after its own
  *   `exp` check; the DO logs its socket with via `chat`.
  * - `MemberCaller`: an Access-verified email (MCP).
+ * - `FollowClaims`: a person who opens this card through another card A (ARCHITECTURE 4.11), after A vouched. Only
+ *   the shell host's routes build it, and only `fetch` (the socket), `dataJson`, `agentView`, `canUpload`,
+ *   `recordFile` and `forgetFile` take it; every other method answers it `not_found`.
  * The DO trusts the proof but still checks its own rows: link revoked or expired, member still present,
  * token `exp` (seconds) still in the future, artifact not trashed.
  */
-export type Caller = SocketClaims | MemberCaller;
+export type Caller = SocketClaims | MemberCaller | FollowClaims;
 
 /** Who the caller turned out to be. `person` is what `kartka.me().person` and `welcome.person` show. */
 export type Subject =
   | { kind: "link"; linkId: LinkId; person: string; level: LinkLevel }
   /** `person` is the local part of the email, so pages never see the full address. */
-  | { kind: "member"; mid: MemberId; email: string; role: MemberRole; person: string; level: "owner" };
+  | { kind: "member"; mid: MemberId; email: string; role: MemberRole; person: string; level: "owner" }
+  /**
+   * A follow (4.11 item 5): the person of A's root (`root`, `rootId`). `mid` is this card's member row that carried
+   * the access: the root's own member (level `owner`), or the edge's voucher (the reach level). `by` is what `docs.by`
+   * and `files.by` get: that member's email when the root's member carried the access, else the person.
+   */
+  | {
+      kind: "follow";
+      from: ArtifactId;
+      root: "link" | "member";
+      rootId: LinkId | MemberId;
+      person: string;
+      level: Level;
+      mid: MemberId;
+      by: string;
+    };
 
 export type Access = Ok<{ level: Level; person: string; subject: Subject }> | Err<AccessError>;
 
@@ -230,6 +248,11 @@ export type ArtifactMeta = {
   createdAt: number;
   updatedAt: number;
   trashedAt: number | null;
+  /**
+   * The current version's opt-in for links from other cards (ARCHITECTURE 4.11 item 2); null: not reachable. Never
+   * spread ArtifactMeta into an MCP answer.
+   */
+  reach: Reach | null;
 };
 
 export const TITLE_MAX = 200;
@@ -335,6 +358,10 @@ export const READ_PAGE_MIN_BYTES = 4 * 1024;
 export const ORDER_KEY_MAX = 128;
 /** One `docs` frame of a `sub` reply. */
 export const SUB_FRAME_MAX_BYTES = 512 * 1024;
+/** Most document keys, tombstones included, that `dataCollections` reads in path order. */
+export const COLLECTIONS_ROWS_MAX = 10_000;
+/** Most collections `dataCollections` counts. */
+export const COLLECTIONS_MAX = 100;
 
 export type StoreWriteOk = Ok<{
   /** One per op, in op order. */
@@ -504,6 +531,13 @@ export interface Store {
    */
   snapshot(level: Level, maxBytes: number): StoreSnapshot;
 
+  /**
+   * Live documents per collection (the parent path of each document) for `agentView` (ARCHITECTURE 9.10 step 7). One
+   * key-only pass in path order. It reads at most `maxRows` keys, tombstones included, and keeps the first
+   * `maxCollections` collections that it meets. `cut`: a cap stopped the pass, so each count is a lower bound.
+   */
+  counts(maxRows: number, maxCollections: number): { counts: Record<CollectionPath, number>; cut: boolean };
+
   /** Run the purge now if due (or always with `force`). Returns how many tombstones went and the floor. */
   purgeTombstones(now: number, force?: boolean): { purged: number; seqFloor: number };
 }
@@ -535,6 +569,10 @@ export type CreateInput = {
   rev: Revision;
   manifest: Manifest;
   uploaded?: UploadedCount;
+  /** The version's edges (ARCHITECTURE 4.11 item 1): at most LINKS_MAX ids, in link order, without `id`. Absent: none. */
+  links?: ArtifactId[];
+  /** From `index.html` (4.11 item 2). Absent or null: not reachable. */
+  reach?: Reach | null;
 };
 
 export type CommitInput = {
@@ -545,6 +583,13 @@ export type CommitInput = {
   manifest: Manifest;
   title?: string;
   uploaded?: UploadedCount;
+  /**
+   * The version's edges (4.11 item 1). The publish always sends them, and they replace the stored list. Absent means
+   * an empty list, never "keep": edges must not outlive their version. Only `reach` keeps its value when absent.
+   */
+  links?: ArtifactId[];
+  /** Sent only when `index.html` is new or changed (4.11 item 2): it replaces the stored value. Absent: keep it. */
+  reach?: Reach | null;
 };
 
 export type DataJsonOptions = {
@@ -579,6 +624,147 @@ export type DataJson = {
   after?: DocPath;
 };
 
+/** Most bytes of document JSON in one agent view (ARCHITECTURE 9.10 step 7). Larger documents come as stubs. */
+export const AGENT_VIEW_MAX_BYTES = 64 * 1024;
+/** Most collections in `AgentViewData.counts`, in path order (ARCHITECTURE 9.10 step 7). */
+export const AGENT_VIEW_COUNTS_MAX = 100;
+/**
+ * Most document keys that the counts pass reads, in path order: it bounds the rows one view reads. Tombstones
+ * count toward it, because a scan reads them too.
+ */
+export const AGENT_VIEW_COUNT_ROWS_MAX = 10_000;
+
+/** Options of `ArtifactRPC.agentView` (ARCHITECTURE 9.10 step 7). */
+export type AgentViewOptions = {
+  /** Only the head fields: no documents, no counts, no open in the log. With `after`: `invalid`. */
+  head?: true;
+  /** A data page: the documents after this path, in path order. `invalid` when it is not a document path. */
+  after?: DocPath;
+  /** No open in the log. The Worker sets it on every data page (`index.md?part=data`, `after`). */
+  noOpen?: true;
+  /** `request.cf.country` for the opens log. */
+  country?: string | null;
+};
+
+/** The data part of an agent view: one `Store.page` in path order, without `whole`. */
+export type AgentViewData = {
+  seq: number;
+  /** Live documents in path order, at most AGENT_VIEW_MAX_BYTES of JSON. A larger document is a stub. */
+  docs: (LiveDoc | DocStub)[];
+  /**
+   * Live documents per collection (the parent path of each document), for the first AGENT_VIEW_COUNTS_MAX
+   * collections, from at most AGENT_VIEW_COUNT_ROWS_MAX document keys in path order. Empty for a member caller:
+   * the orphan check does not read them, so the DO skips the pass.
+   */
+  counts: Record<CollectionPath, number>;
+  /** The counts are incomplete: a cap above was reached, so each count is a lower bound. */
+  countsCut?: true;
+  /** Cut: ask again with `after`. */
+  more?: true;
+  /** With `more`: the last document of this page. */
+  after?: DocPath;
+};
+
+/**
+ * Answer of `agentView`. It holds what the text view needs and nothing more: no manifest, no email, no token.
+ * The token checks are the ones of `dataJson`: a revoked or expired link and the trash answer as data.json does.
+ */
+export type AgentView = {
+  id: ArtifactId;
+  title: string;
+  version: number;
+  /** The version's files under `a/<id>/<rev>/`: the Worker reads `index.html` here and keys the extract cache by it. */
+  rev: Revision;
+  level: Level;
+  /** The link's person. Null for an owner token and for a member. */
+  person: string | null;
+  /** When the current version was published (ms). */
+  updatedAt: number;
+  /** The card's edges (ARCHITECTURE 4.11 item 3), also with `head`. Absent when it has none. */
+  links?: ArtifactId[];
+  /** Absent with `head`. */
+  data?: AgentViewData;
+};
+
+// =========================================================================================================
+// Links between cards: follow access (ARCHITECTURE 4.11, MODULES 15)
+//
+// Card A's published files link to card B (`kartka:<B>`). A person who holds a link or owner token of A opens B
+// through A with the follow token `<A>~<token of A>` in B's path. The Worker checks the HMAC for A, A vouches
+// (`vouch`), and only then B checks itself with `FollowClaims`. These types are frozen by the spec stage; the build
+// stages add `vouch` and `followCut` to ArtifactRPC, FollowClaims to Caller and to the callers of dataJson and
+// agentView, `reach` to ArtifactMeta, and a `follow` kind to Subject (MODULES 15.2).
+
+/** Most edges one version keeps: the first distinct ids in link order (4.11 item 1). */
+export const LINKS_MAX = 100;
+/** Most edges that a text view lists under "Other kartka pages this page links to" (9.10 step 11). */
+export const LINKS_SHOWN_MAX = 20;
+/**
+ * Most edges that a publish checks for the link warnings, one `getMeta` as the publisher each (7), among the edges that
+ * the publisher vouches for.
+ */
+export const LINK_CHECKS_MAX = 10;
+/** A hard cut keeps B from accepting matching follows for this long; in memory only (4.11 item 9). */
+export const FOLLOW_CUT_MS = 60_000;
+/** A follow socket closes with WS_CLOSE.recheck this long after it opened, so that A vouches again (4.11 item 8). */
+export const FOLLOW_RECHECK_MS = 12 * 60 * 60 * 1000;
+/** Longest follow token: 12 (A) + 1 (`~`) + 44 (an owner token with an 11-digit exp). The shortest is 44. */
+export const FOLLOW_TOKEN_MAX = 57;
+/**
+ * Longest claims header of a follow socket: ASCII JSON, non-ASCII characters as \uXXXX (4.11 item 6). Two emails of
+ * up to 254 bytes and a person of up to 64 characters fit even when every one of their characters is escaped.
+ */
+export const FOLLOW_CLAIMS_MAX = 4096;
+/** Fan-out calls that A's DO makes at once (4.11 item 9). */
+export const FOLLOW_FANOUT_CONCURRENCY = 10;
+
+/** B's opt-in, from `<meta name="kartka-reach" content="view|data">` in its `index.html` (4.11 item 2). */
+export type Reach = "view" | "data";
+
+/** A root token of card A, as B's socket tags and cut entries name it: `l:<linkId>` or `m:<mid>`. */
+export type FollowRootTag = `l:${string}` | `m:${string}`;
+
+/**
+ * A's answer to `vouch(root, to)` (4.11 item 5 step 4): the root passed A's checks, `to` is in A's edges, and that
+ * edge's voucher is still a member of A. Its emails come from A's own rows, never from `person`.
+ */
+export type Vouch = {
+  /** The kind of A's token: a link, or an owner token (a member of A). */
+  root: "link" | "member";
+  /** A's linkId or mid. */
+  rootId: LinkId | MemberId;
+  /** The root's level on A. */
+  level: Level;
+  /** The link's person, or the local part of the member's email (as `Subject.person`). */
+  person: string;
+  /**
+   * The email of the edge's voucher: the member of A who published the version that added the edge to `to` (the
+   * `links` meta row). B checks that it is a member of B: the delegation rule.
+   */
+  publisher: string;
+  /** Owner root: the email of the token's member (A's `members` row of its mid). Link root: null. */
+  member: string | null;
+  /** Link root: the link's `expires_at` (ms) or null. Owner root: null, as for a direct owner socket. */
+  until: number | null;
+};
+
+/**
+ * Who calls B after A vouched. Only the Worker builds it, from `vouch`'s answer and the id A of the follow token.
+ * B's checks (4.11 item 5 step 5): B not trashed; no fresh cut for `from` or `from` + root; `reach` set. Then
+ * `member` a member of B: level `owner`; else `publisher` (the edge's voucher) a member of B: level
+ * `min(level, reach)` (an owner root counts as above `data`, so it gets the reach); else refused. Every refusal is
+ * `not_found`.
+ */
+export type FollowClaims = { kind: "follow"; from: ArtifactId } & Vouch;
+
+/**
+ * A's fan-out to one target B (4.11 item 9). `root` absent: every follow from `from`.
+ * - `cut`: `bye revoked` to the matching follow sockets, and a cut entry that refuses matching follows for
+ *   FOLLOW_CUT_MS.
+ * - `recheck`: close the matching sockets with WS_CLOSE.recheck; the shell reconnects and A vouches again.
+ */
+export type FollowCut = { from: ArtifactId; root?: FollowRootTag; mode: "cut" | "recheck" };
+
 export interface ArtifactRPC {
   // --- lifecycle -------------------------------------------------------------------------------------
 
@@ -596,20 +782,22 @@ export interface ArtifactRPC {
    * Later publishes. Members only. `conflict` when baseVersion is not current (the caller deletes its
    * uploaded rev prefix). On success: version + 1, sockets get `reload` with a content token for the new rev,
    * every member's Space entry is updated, and `previousRev` is returned so the caller deletes it in `waitUntil`.
-   * `uploaded` counts toward the day's upload ceiling exactly as in `create` (`rate_limited` past it).
+   * `uploaded` counts toward the day's upload ceiling exactly as in `create` (`rate_limited` past it). `vouched`:
+   * the new version's edges whose voucher is the caller (ARCHITECTURE 4.11 item 3), in link order, for the link
+   * checks; it holds ids only, never a voucher.
    */
   commitVersion(
     caller: Caller,
     input: CommitInput,
   ): Promise<
-    | Ok<{ meta: ArtifactMeta; previousRev: Revision }>
+    | Ok<{ meta: ArtifactMeta; previousRev: Revision; vouched: ArtifactId[] }>
     | { ok: false; error: "conflict"; version: number; rev: Revision }
     | Denied
     | Invalid
     | Err<"rate_limited">
   >;
 
-  /** Meta plus the caller's access. Members can read a trashed artifact's meta (for `kartka_restore`). */
+  /** Meta plus the caller's access. Members can read a trashed artifact's meta (`kartka_read` shows `trashed_at`). */
   getMeta(caller: Caller): Promise<Ok<{ meta: ArtifactMeta; access: Access & { ok: true } }> | Denied>;
 
   /** Who the caller is and at what level, after checking rows, expiry and the trash. */
@@ -687,6 +875,13 @@ export interface ArtifactRPC {
   ): Promise<Ok<StorePage> | Denied | Invalid>;
 
   /**
+   * `data_query {ref}` without a collection (ARCHITECTURE 7.1): live documents per collection path, nested ones too,
+   * from `Store.counts(COLLECTIONS_ROWS_MAX, COLLECTIONS_MAX)`, with the access of `dataQuery`. `cut`: the counts are
+   * lower bounds. `seq` is currentSeq().
+   */
+  dataCollections(caller: Caller): Promise<Ok<{ collections: Record<CollectionPath, number>; cut: boolean; seq: number }> | Denied>;
+
+  /**
    * Level `data` or `owner`. Applies with `requireIfVersion: true`, then sends `changes` to every socket
    * (unless `replayed`). Validates the payload itself: a bad ops array or `writeId` (parseMcpWriteId) is
    * `Invalid`, more than OPS_PER_WRITE_MAX ops is `too_large` (both without index/path); per-op failures are
@@ -699,8 +894,30 @@ export interface ArtifactRPC {
     opts?: { writeId?: string },
   ): Promise<StoreWriteResult | Denied | Invalid | Err<"too_large">>;
 
-  /** data.json for a link or owner token (8, 9.4). Read-only; writes one opens-log event (via `data.json`). */
-  dataJson(caller: LinkClaims | OwnerClaims, opts?: DataJsonOptions): Promise<Ok<{ body: DataJson }> | Denied | Invalid>;
+  /**
+   * data.json for a link or owner token (8, 9.4), or a follow (4.11). Read-only; writes one opens-log event (via
+   * `data.json`). `rate_limited` past the strict count per link or member, which it shares with `agentView` (9.10
+   * step 10); a follow takes none here (card A's `vouch` counts it). A follow is refused with `not_found` for every
+   * reason.
+   */
+  dataJson(
+    caller: LinkClaims | OwnerClaims | FollowClaims,
+    opts?: DataJsonOptions,
+  ): Promise<Ok<{ body: DataJson }> | Denied | Invalid | Err<"rate_limited">>;
+
+  /**
+   * The text view's one DO call (9.10 step 7). Read-only. The checks are those of `dataJson`, so the trash is refused
+   * for every caller. A member caller is for the publish orphan check only. `head`: the head fields only, with no
+   * document read, no counts and no open. Else `data` holds one `Store.page` in path order of at most
+   * AGENT_VIEW_MAX_BYTES, from the start or after `after`, and the counts (none for a member). One opens-log event
+   * (via `agent`) only for a link or owner token, or a follow, without `head`, `after` and `noOpen`. A link or owner
+   * token takes one call of the strict count, `head` too (`rate_limited` past it); a member and a follow take none
+   * (card A's `vouch` counts a follow). A follow (4.11) is refused with `not_found` for every reason.
+   */
+  agentView(
+    caller: LinkClaims | OwnerClaims | MemberCaller | FollowClaims,
+    opts?: AgentViewOptions,
+  ): Promise<Ok<{ body: AgentView }> | Denied | Invalid | Err<"rate_limited">>;
 
   // --- files (9.5) -----------------------------------------------------------------------------------
 
@@ -731,6 +948,29 @@ export interface ArtifactRPC {
 
   /** `not_found` for an unknown file id. */
   getFile(caller: Caller, fileId: FileId): Promise<Ok<{ file: FileRow }> | Denied>;
+
+  // --- links between cards (ARCHITECTURE 4.11) --------------------------------------------------------
+
+  /**
+   * Card A's answer to a follow to card `to` (4.11 item 5 step 4), after the Worker checked the root's MAC for A:
+   * A exists and is not in the trash; the root (a link or owner token of A) passes A's own checks; `to` is in A's
+   * `links`; that edge's voucher is still a member of A. Every refusal is `not_found`. No storage write and no log.
+   * `count` (the routes that take a slot of A's link): once the root passes A's own checks, one call of A's strict
+   * count of that link or member (9.10 step 10), shared with A's own data.json and text views; past it,
+   * `rate_limited`, for any `to`.
+   */
+  vouch(
+    root: PathClaims,
+    to: ArtifactId,
+    opts?: { count?: true },
+  ): Promise<Ok<{ vouch: Vouch }> | Err<"not_found"> | Err<"rate_limited">>;
+
+  /**
+   * A's fan-out to this card (4.11 item 9). `cut`: `bye revoked` to the follow sockets from `from` (and `root`), and
+   * a cut entry that refuses such follows for FOLLOW_CUT_MS. `recheck`: close them with WS_CLOSE.recheck. In memory
+   * only; a card with no such sockets, or no artifact at all, only keeps the cut entry.
+   */
+  followCut(cut: FollowCut): Promise<void>;
 
   // --- WebSocket --------------------------------------------------------------------------------------
 
@@ -994,28 +1234,35 @@ export type UpgradeMeta = { country: string | null };
 // Opens log (decision 21): Workers Analytics Engine dataset `opensDataset` (kartka.config.json), binding OPENS
 // of the Worker.
 // Only ArtifactDO writes it: once per accepted socket (via `ws`, or `chat` when the socket came with a view session,
-// so every reconnect is another event) and once per `dataJson` (via `data.json`). `chat` keeps an owner's look at a
-// person's link in Claude apart from that person opening it (4.7).
+// so every reconnect is another event), once per `dataJson` (via `data.json`), and once per text view (via `agent`:
+// `agentView` for a link or owner token without `head`, `after` and `noOpen`, 9.10 step 7). `chat` keeps an owner's
+// look at a person's link in Claude apart from that person opening it (4.7).
 // Never write tokens, emails or URLs into it.
 
-export type OpenVia = "ws" | "chat" | "data.json";
+export type OpenVia = "ws" | "chat" | "data.json" | "agent";
 
 export type OpenEvent = {
   /** Epoch ms (the AE `timestamp`). */
   at: number;
   via: OpenVia;
   subject: "link" | "member";
-  /** linkId or mid. */
+  /** linkId or mid. For an open through another card (`from`), the id of that card's link or member. */
   id: string;
   person: string;
   country: string | null;
+  /**
+   * The card that the person came through (ARCHITECTURE 4.11 item 10); absent for a direct open. The build stage
+   * adds it as a sixth blob to OPENS_LAYOUT ("" for a direct open), so old rows read as direct opens.
+   */
+  from?: ArtifactId;
 };
 
 /**
- * writeDataPoint layout: `indexes: [artifactId]`, `blobs` in this order (country "" when unknown),
- * `doubles: [1]`. Readers select blob1..blob5 accordingly and use SUM(_sample_interval) for counts.
+ * writeDataPoint layout: `indexes: [artifactId]`, `blobs` in this order (country "" when unknown; from "" for a direct
+ * open, else the id of the card the person came through, 4.11 item 10), `doubles: [1]`. Readers select blob1..blob6
+ * accordingly and use SUM(_sample_interval) for counts. Rows from before blob6 read it as "": direct opens.
  */
-export const OPENS_LAYOUT = { index: "artifactId", blobs: ["via", "subject", "id", "person", "country"] } as const;
+export const OPENS_LAYOUT = { index: "artifactId", blobs: ["via", "subject", "id", "person", "country", "from"] } as const;
 
 /**
  * Reads the opens log for `link_log` (MCP module). Production implementation queries ANALYTICS_SQL
@@ -1034,9 +1281,20 @@ export type OpensQuery = {
   limit?: number;
 };
 
+/** The opens of one subject through one via from one country: one row of the link_log summary query (7.1). */
+export type OpenGroup = Omit<OpenEvent, "at"> & {
+  /** SUM(_sample_interval): a sampled row counts as the opens it stands for. */
+  opens: number;
+  /** Epoch ms of the first and the last open. */
+  first: number;
+  last: number;
+};
+
 export interface OpensReader {
   /** Newest first, ties in a fixed order over every column, so `before` + `offset` pages deterministically. */
   list(artifactId: ArtifactId, opts?: OpensQuery): Promise<OpenEvent[]>;
+  /** One group per (subject, id, person, via, country), newest `last` first, at most OPENS_GROUPS_MAX of them. */
+  summary(artifactId: ArtifactId, opts?: Pick<OpensQuery, "id" | "since">): Promise<OpenGroup[]>;
 }
 
 // =========================================================================================================

@@ -12,9 +12,15 @@ body {
 [hidden] { display: none !important; }
 
 .card { position: relative; overflow: hidden; }
-.stage { display: block; }
+.stage { display: block; position: relative; }
 /* No background of its own: a page that sets none looks as it does by link. */
 .frame { display: block; width: 100%; border: 0; }
+/* A new frame restoring its scroll place on top of the old one (9.12): it lays out and paints, unseen. */
+.frame.wait { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+
+/* The back bar while a view inside the card is open (9.12): 28 px above the frame, inline and in fullscreen. */
+.bar { height: 28px; box-sizing: border-box; display: flex; align-items: center; padding: 0 4px; }
+.bar .back { height: 24px; padding: 0 10px; line-height: 1; font-size: 18px; border: 0; background: transparent; }
 
 /* Loading line and fallback card lie over the stage; the card's height decides what shows. */
 .line, .fallback {
@@ -50,5 +56,7 @@ button {
 .fade button { pointer-events: auto; }
 button:focus-visible { outline: 2px solid var(--color-ring-primary, Highlight); outline-offset: 2px; }
 
-/* Fullscreen: the frame fills the view and the page scrolls itself. */
+/* Fullscreen: the frame fills the view below the bar and the page scrolls itself. */
 html.full, html.full body, html.full .card, html.full .stage, html.full .frame { height: 100%; }
+html.full .card { display: flex; flex-direction: column; }
+html.full .stage { flex: 1 1 auto; min-height: 0; height: auto; }

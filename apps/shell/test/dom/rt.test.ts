@@ -505,6 +505,17 @@ describe("bundle", () => {
   it("is inline-safe and small", () => {
     expect(rtSource).not.toMatch(/<\/script/i);
     expect(rtSource).not.toContain("<!--");
-    expect(rtSource.length).toBeLessThan(32_000);
+    // 26,538 bytes before navigation inside a card; 40,365 with it, 42,503 with the review fixes (native frame
+    // entries, the overlay anchor, the dialog on Forward, the zoom before nav.ready; ARCHITECTURE 9.12, MODULES 16.4);
+    // 44,118 with moving between cards (the kartka: link tap, the row mark; ARCHITECTURE 9.13, MODULES 17.4);
+    // 44,556 with the capture of a kartka: click that a page handler stops (9.13 item 1); 43,634 after the trim stage
+    // (shared helpers, literal constants, a second minify pass; ARCHITECTURE 16 item 52).
+    expect(rtSource.length).toBeLessThan(43_700);
+  });
+
+  it("has no private class member, as before the trim stage", () => {
+    // A `#` member needs Safari 15 or Firefox 90 to parse. rt also runs at top level, with no shell before it (the
+    // page renders without data), so a newer syntax would stop the whole runtime there (ARCHITECTURE 16 item 52).
+    expect(rtSource).not.toMatch(/\.#[A-Za-z_$]/);
   });
 });

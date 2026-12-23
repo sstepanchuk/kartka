@@ -1,30 +1,68 @@
 // Page side of the bridge (proto bridge.ts): hello to the parent, take one port from the parent only, then
-// JSON-RPC over that port. The port message tells the mode: only the chat viewer sends a `base` (9.7 step 7).
+// JSON-RPC over that port. The port message tells the mode: only the chat viewer sends a `base` (9.7 step 7), and
+// only a shell or viewer that supports navigation inside a card sends `nav` (9.12).
 
 import {
   BRIDGE_VERSION,
+  NAV_HASH_RE,
+  NAV_KEY_RE,
+  NAV_ROW_RE,
+  NAV_VERSION,
   type BridgeHello,
-  type BridgeMethod,
-  type BridgeParams,
-  type BridgeResult,
+  type BridgeMethods,
   type DbSnapshotParams,
+  type NavMethods,
+  type NavPortInfo,
+  type NavStateParams,
   type PageToShell,
 } from "@kartka/proto/bridge";
 import { isPlainObject } from "@kartka/proto/guards";
 import { portBase } from "./base.ts";
-import { KartkaError, fromRpcError } from "./errors.ts";
+import { KartkaError, fromRpcError, rejectWith } from "./errors.ts";
 
 /** How long a framed page waits for the shell's port before it runs without data. */
 export const HANDSHAKE_TIMEOUT_MS = 10_000;
 
 type Call = { resolve: (v: unknown) => void; reject: (e: KartkaError) => void };
 
+// rt's methods. Proto keeps the navigation methods apart until the shell routes them (MODULES 16.1); the
+// intersection stays right after they merge into BridgeMethods.
+type Methods = BridgeMethods & NavMethods;
+type Method = keyof Methods;
+
+/**
+ * The `nav` of a port message when it has this rt's version, else null. The parent that handed over the port is the
+ * shell, so rt checks only what it builds a URL or a key from: `i`, `h` and `e`. nav.ts checks `z` before use. `go`
+ * (9.13) stays only as `true`; `hit` only as a row (NAV_ROW_RE) in an `at` with no `e` and no `pos`.
+ */
+function navInfo(v: unknown): NavPortInfo | null {
+  const at = isPlainObject(v) && v["v"] === NAV_VERSION ? v["at"] : null;
+  if (!isPlainObject(at)) return null;
+  const { i, e, h } = at;
+  const ok =
+    Number.isSafeInteger(i) &&
+    (i as number) >= 0 &&
+    (e === undefined || (typeof e === "string" && NAV_KEY_RE.test(e))) &&
+    (h === "" || (typeof h === "string" && NAV_HASH_RE.test(h)));
+  if (!ok) return null;
+  const hit = at["hit"];
+  if (hit !== undefined && !(typeof hit === "string" && NAV_ROW_RE.test(hit) && e === undefined && at["pos"] === undefined)) delete at["hit"];
+  const info: NavPortInfo = { v: NAV_VERSION, at: at as NavPortInfo["at"] };
+  if ((v as Record<string, unknown>)["go"] === true) info.go = true;
+  return info;
+}
+
 export class Bridge {
   /** True once the port is in, false when there is no shell (top level, or no answer in time). */
   readonly ready: Promise<boolean>;
   onSnapshot: (p: DbSnapshotParams) => void = () => {};
-  /** Runs when the port arrives, before calls queued until then go out: the runtime picks its chat behaviour here. */
-  onPort: (base: string | null) => void = () => {};
+  /**
+   * Runs when the port arrives, before calls queued until then go out: the runtime picks its chat behaviour here.
+   * `nav` is null unless the shell or viewer supports navigation inside a card (9.12).
+   */
+  onPort: (base: string | null, nav: NavPortInfo | null) => void = () => {};
+  /** `nav.state` from the shell (9.12). */
+  onNavState: (p: NavStateParams) => void = () => {};
   /** `ui.scroll` from the chat viewer (Q67). */
   onScroll: (enabled: boolean) => void = () => {};
 
@@ -54,8 +92,8 @@ export class Bridge {
     parent.postMessage(hello, "*");
   }
 
-  call<M extends BridgeMethod>(method: M, params?: BridgeParams<M>): Promise<BridgeResult<M>> {
-    if (this.none) return Promise.reject(new KartkaError("offline"));
+  call<M extends Method>(method: M, params?: Methods[M]["params"]): Promise<Methods[M]["result"]> {
+    if (this.none) return rejectWith("offline");
     const id = this.nextId++;
     // No `params` key at all when there are none: the shell's validator rejects unknown shapes.
     const msg = (params === undefined ? { jsonrpc: "2.0", id, method } : { jsonrpc: "2.0", id, method, params }) as PageToShell;
@@ -72,7 +110,7 @@ export class Bridge {
   }
 
   /** Drops calls of `method` still waiting for the port; fire-and-forget only, so they settle with null. */
-  unqueue(method: BridgeMethod): void {
+  unqueue(method: Method): void {
     const keep: PageToShell[] = [];
     for (const msg of this.queue) {
       if (msg.method !== method) {
@@ -87,8 +125,8 @@ export class Bridge {
     this.queue = keep;
   }
 
-  /** Fire and forget: link.open, ui.resize. */
-  send<M extends BridgeMethod>(method: M, params: BridgeParams<M>): void {
+  /** Fire and forget: link.open, ui.resize, nav.*, ui.pos. */
+  send<M extends Method>(method: M, params: Methods[M]["params"]): void {
     this.call(method, params).catch(() => {});
   }
 
@@ -108,7 +146,7 @@ export class Bridge {
     clearTimeout(this.timer);
     this.port = port;
     this.portBase = portBase(d["base"]);
-    this.onPort(this.portBase);
+    this.onPort(this.portBase, navInfo(d["nav"]));
     port.onmessage = (m) => this.receive(m.data);
     for (const msg of this.queue) port.postMessage(msg);
     this.queue = [];
@@ -138,6 +176,8 @@ export class Bridge {
       this.onSnapshot(m["params"] as DbSnapshotParams);
     } else if (m["method"] === "ui.scroll" && isPlainObject(m["params"]) && typeof m["params"]["enabled"] === "boolean") {
       this.onScroll(m["params"]["enabled"]);
+    } else if (m["method"] === "nav.state" && isPlainObject(m["params"])) {
+      this.onNavState(m["params"] as NavStateParams);
     }
   }
 }

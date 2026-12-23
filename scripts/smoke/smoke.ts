@@ -24,13 +24,17 @@
 // production: one local process answers as one host.
 //
 // What it does: declares an agent upload and PUTs a small JPEG with fake GPS to the domain as curl would, then
-// publishes one test artifact with a unique title (the JPEG as {path, upload}), then checks MCP and its discovery
+// publishes one test artifact with a unique title (the JPEG as {path, upload}) and its share link in the same call,
+// then checks MCP and its discovery
 // document, the shell page, two sockets, the content host (the stored JPEG has no GPS and keeps its orientation; no
 // shell file is served there), the image proxy under /img/, a republish by kartka_edit and one by kartka_publish
-// with {keep}, data.json, a person's upload and link revocation. With alias hosts in the config (a deployment that
-// moved, Q97) it also checks that an old MCP host still answers /mcp through Access and that an old image host still
-// serves the old proxy URL shape. Then it moves the artifact to the trash with kartka_delete (purged after 30 days).
-// The cleanup runs after failures and on Ctrl-C too.
+// with {keep}, data.json, the agent view of the link (the text view, index.md and the preview title), a person's
+// upload and link revocation. A short check of links between cards (ARCHITECTURE 4.11) publishes a target page with
+// the reach meta, a source page that links to it with its share link in the same call, and a page that nothing links
+// to: the target opens through the follow URL, the unlinked page does not. With alias hosts in the config (a
+// deployment that moved, Q97) it also checks that an old MCP host still answers /mcp through Access and that an old
+// image host still serves the old proxy URL shape. Then it moves every artifact it published to the trash with
+// kartka_trash (purged after 30 days). The cleanup runs after failures and on Ctrl-C too.
 // It prints one PASS/FAIL line per check, with its time. A SOFT line is a check that depends on another site (the
 // outside image): it is reported but does not fail the run. Exit code: 0 if nothing FAILs, 1 on any FAIL, 2 on a
 // usage error. Tokens and token-bearing URLs (upload URLs included) are never printed.
@@ -105,6 +109,28 @@ const FILES_HEADERS = {
   "access-control-allow-origin": "*",
 };
 
+/** `Vary` on every answer of the share URL: the four headers that detection reads (ARCHITECTURE 9.10 step 2). */
+const SHARE_VARY = "Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest";
+
+/** The text view on the shell host (ARCHITECTURE 10.1): index.md and the text answers of the share URL. */
+const TEXT_VIEW_HEADERS = {
+  "content-security-policy": "sandbox; default-src 'none'",
+  "x-content-type-options": "nosniff",
+  "cache-control": "no-store",
+  "referrer-policy": "no-referrer",
+  "x-robots-tag": "none",
+};
+const PLAIN = "text/plain; charset=utf-8";
+const MARKDOWN = "text/markdown; charset=utf-8";
+
+/**
+ * Synthetic user agents (ARCHITECTURE 9.10 step 1): a browser without the navigate pair (rule 7, the shell), an AI
+ * chat's fetcher (rule 5, the text view) and a link-preview bot (rule 4, the shell with the title).
+ */
+const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+const CLAUDE_USER_UA = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0)";
+const PREVIEW_BOT_UA = "TelegramBot (like TwitterBot)";
+
 /** Headers the Worker sets on data.json (ARCHITECTURE 3.2). */
 const DATA_JSON_HEADERS = {
   "cache-control": "no-store",
@@ -120,12 +146,11 @@ const TOOLS_USED = [
   "kartka_edit",
   "kartka_upload",
   "kartka_read",
-  "kartka_delete",
+  "kartka_trash",
   "link_create",
   "link_list",
   "link_revoke",
-  "member_add",
-  "member_remove",
+  "member",
   "data_write",
   "data_query",
   "files_list",
@@ -317,6 +342,16 @@ function expectHeaders(res: Response, want: Readonly<Record<string, string>>): v
 }
 
 /** The docs array of a data reply, as objects. */
+/**
+ * `Vary` holds each of `names`, case-insensitively. An edge that compresses the answer may add `Accept-Encoding`,
+ * so the list is not compared as one string.
+ */
+function expectVary(res: Response, names: string): void {
+  const got = new Set((res.headers.get("vary") ?? "").split(",").map((v) => v.trim().toLowerCase()));
+  const missing = names.split(",").map((v) => v.trim()).filter((v) => !got.has(v.toLowerCase()));
+  expect(missing.length === 0, `vary ${JSON.stringify(res.headers.get("vary"))} lacks ${missing.join(", ")}`);
+}
+
 function docsOf(body: Json): Json[] {
   const docs = body["docs"];
   expect(Array.isArray(docs), `no docs array in reply (keys: ${Object.keys(body).join(", ")})`);
@@ -339,6 +374,20 @@ function http(url: string, init: RequestInit = {}): Promise<Response> {
   return fetch(url, { redirect: "manual", ...init, signal: AbortSignal.timeout(TIMEOUT) });
 }
 
+/** The token of a person's link `<shell>/<id>/<token>/`, after checking that shape; the token joins the secrets. */
+function shareToken(id: string, url: string): string {
+  const u = new URL(url);
+  const segs = u.pathname.split("/");
+  // `/<id>/<token>/` splits into ["", id, token, ""].
+  expect(segs.length === 4 && segs[0] === "" && segs[3] === "", "url is not /<id>/<token>/");
+  const token = segs[2] ?? "";
+  secrets.add(token);
+  expect(u.origin === PROD.shell, `url origin is ${u.origin}, want ${PROD.shell}`);
+  expect(segs[1] === id, "url names another artifact");
+  expect(token.length > 0, "url has no token");
+  return token;
+}
+
 /** A URL from a server reply, moved to the overridden origin of its host (local dev); unchanged otherwise. */
 function rebase(url: string): string {
   const u = new URL(url);
@@ -346,6 +395,14 @@ function rebase(url: string): string {
     if (u.origin === PROD[k] && cfg[k] !== PROD[k]) return `${cfg[k]}${u.pathname}${u.search}`;
   }
   return url;
+}
+
+/**
+ * The link as the server writes it in the agents line and the text view: always the production shell origin, from
+ * the configured hosts, even when --shell points elsewhere.
+ */
+function shareUrl(): string {
+  return `${PROD.shell}/${need(state.id, "artifact id")}/${need(state.linkToken, "link token")}/`;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -574,14 +631,21 @@ const ORIENTATION_EXIF = Buffer.from("ffe100224578696600004d4d002a00000008000101
 const PHOTO = "photos/gps.jpg";
 const DOC_MCP = "smoke/mcp";
 const DOC_PAGE = "smoke/page";
+/** Links between cards (4.11): a target page that opts in with the reach meta, and the source page that links to it. */
+const MARKER_TARGET = `kartka-smoke-target-${RUN}`;
+const REACH_META = '<meta name="kartka-reach" content="view">';
+function followPage(title: string, body: string, head = ""): string {
+  return (
+    `${PAGE_HEAD}<meta charset="utf-8"><title>${title}</title>` +
+    `<meta name="description" content="A kartka smoke test page.">${head}</head>\n<body>${body}</body>\n</html>\n`
+  );
+}
 
 // ---------------------------------------------------------------------------------------------------------
 // The run
 
 const state: {
   id?: string;
-  /** rev in the kartka_publish reply, if it still carries one; the frame uses the rev from welcome. */
-  publishRev?: string;
   rev?: string;
   linkUrl?: string;
   linkToken?: string;
@@ -602,6 +666,12 @@ const state: {
   photoBytes?: Uint8Array;
   /** The proxy URL that pics.html shows for OUTSIDE_IMAGE. */
   imageUrl?: string;
+  /** Links between cards (4.11): the target, a reachable page that nothing links to, and the linking source. */
+  followTarget?: string;
+  followOther?: string;
+  followSource?: string;
+  /** The token of the source's share link: the root of the follow URL. */
+  followRoot?: string;
 } = {};
 
 const mcp = new McpClient();
@@ -688,20 +758,17 @@ async function runChecks(): Promise<void> {
     expect(isObj(r.body) && Array.isArray(r.body["files"]), "no files array");
     const f = r.body["files"][0];
     expect(isObj(f) && f["path"] === PHOTO, "no answer for the photo");
-    const target = f["target"];
-    expect(isObj(target), "no target");
-    const url = str(target["url"], "target.url");
+    // No target (ARCHITECTURE 7.1): the method, the type and the URL are in the curl line.
+    const curl = str(f["curl"], "curl");
+    const m = /^curl --fail-with-body -sS -X PUT -H 'Content-Type: ([^']+)' --data-binary @FILE '([^']+)'$/.exec(curl);
+    expect(m !== null, "curl is not a PUT with a Content-Type and --data-binary @FILE");
+    const url = m?.[2] ?? "";
     secrets.add(url.slice(url.lastIndexOf("/") + 1));
-    expect(new URL(url).origin === PROD.shell && new URL(url).pathname.startsWith("/up/"), "target.url is not <shell>/up/<token>");
-    expect(target["method"] === "PUT", `target.method ${String(target["method"])}`);
-    const headers = isObj(target["headers"]) ? target["headers"] : {};
-    expect(headers["Content-Type"] === "image/jpeg", `Content-Type ${String(headers["Content-Type"])}`);
-    const expires = Date.parse(str(target["expiresAt"], "target.expiresAt"));
-    expect(expires > Date.now() + 14 * 60_000, "expiresAt is under 14 minutes away");
-    expect(str(f["curl"], "curl").includes("--data-binary"), "curl example lacks --data-binary");
+    expect(new URL(url).origin === PROD.shell && new URL(url).pathname.startsWith("/up/"), "the curl URL is not <shell>/up/<token>");
+    expect(m?.[1] === "image/jpeg", `Content-Type ${String(m?.[1])}`);
     state.photoUpload = str(f["upload"], "upload");
     state.photoTarget = rebase(url);
-    return `upload ${state.photoUpload}, PUT URL on the shell host, expires ${new Date(expires).toISOString()}`;
+    return `upload ${state.photoUpload}, PUT URL on the shell host`;
   });
 
   await check("upload: PUT /up/<token> (curl-style) cleans the photo", async () => {
@@ -728,6 +795,7 @@ async function runChecks(): Promise<void> {
   await check("mcp: kartka_publish", async () => {
     // Only a stored upload: a failed PUT must not take the whole run down with a refused claim.
     const photo = state.photoUpload === undefined || state.photoStored === undefined ? [] : [{ path: PHOTO, upload: state.photoUpload }];
+    // The run's share link comes in the same call (ARCHITECTURE 7.1), as the guide's "Make and share" shows.
     const body = await mcp.ok("kartka_publish", {
       title: TITLE,
       files: [
@@ -736,38 +804,41 @@ async function runChecks(): Promise<void> {
         { path: DOT, base64: PNG_B64 },
         ...photo,
       ],
+      links: [{ person: PERSON, level: "data" }],
     });
     const id = str(body["id"], "id");
     expect(/^[a-z0-9]{12}$/.test(id), `id ${JSON.stringify(id)} is not 12 [a-z0-9]`);
     state.id = id;
     expect(body["version"] === 1, `version is ${JSON.stringify(body["version"])}, want 1`);
-    // The reply may lose rev as tool results are slimmed; welcome carries the one the frame needs.
-    const rev = body["rev"];
-    if (rev !== undefined) {
-      expect(typeof rev === "string" && /^v1-[a-z0-9]{8}$/.test(rev), `rev ${JSON.stringify(rev)} is not v1-<8>`);
-      state.publishRev = rev;
-    }
-    return `id ${id}, version 1${state.publishRev ? `, rev ${state.publishRev}` : ""}, title "${TITLE}"`;
+    // The link first: the checks after this one need it even when a shape check below fails.
+    const links = Array.isArray(body["links"]) ? body["links"].filter(isObj) : [];
+    const link = links[0];
+    // Persons and errors only: a url carries a token that is not yet among the secrets.
+    const shown = snippet(JSON.stringify(links.map((l) => [l["person"], l["error"]])));
+    expect(links.length === 1 && link?.["person"] === PERSON && link["error"] === undefined, `links ${shown}`);
+    state.linkId = str(link["link_id"], "links[0].link_id");
+    state.linkToken = shareToken(id, str(link["url"], "links[0].url"));
+    state.linkUrl = rebase(str(link["url"], "links[0].url"));
+    // No rev and no file list (7.1): welcome carries the rev the frame needs.
+    expect(body["rev"] === undefined && body["files"] === undefined, "the answer still carries rev or files");
+    // index.html is new, so the answer shows how an AI chat reads it: the preview, and the warning of a page without
+    // a description. chars comes only with a warning that it explains (7).
+    const view = body["agent_view"];
+    const warned = isObj(view) && Array.isArray(view["warnings"]) ? view["warnings"].filter(isObj).map((w) => w["code"]) : [];
+    expect(isObj(view) && typeof view["preview"] === "string" && view["chars"] === undefined, "no agent_view preview, or chars");
+    expect(warned.join() === "no_description", `agent_view warnings ${JSON.stringify(warned)}`);
+    return `id ${id}, version 1, title "${TITLE}", agent_view preview ${String(view["preview"]).length} chars, link ${state.linkId} for "${PERSON}"`;
   });
 
-  await check("mcp: link_create (level data)", async () => {
+  await check("mcp: link_create (level view)", async () => {
     const id = need(state.id, "artifact id");
-    const body = await mcp.ok("link_create", { ref: id, person: PERSON, level: "data" });
-    const url = str(body["url"], "url");
-    const u = new URL(url);
-    const segs = u.pathname.split("/");
-    // `/<id>/<token>/` splits into ["", id, token, ""].
-    expect(segs.length === 4 && segs[0] === "" && segs[3] === "", "url is not /<id>/<token>/");
-    const token = segs[2] ?? "";
-    secrets.add(token);
-    expect(u.origin === PROD.shell, `url origin is ${u.origin}, want ${PROD.shell}`);
-    expect(segs[1] === id, "url names another artifact");
-    expect(token.length > 0, "url has no token");
-    expect(body["level"] === "data" && body["active"] === true, `level ${String(body["level"])}, active ${String(body["active"])}`);
-    state.linkId = str(body["link_id"], "link_id");
-    state.linkToken = token;
-    state.linkUrl = rebase(url);
-    return `link ${state.linkId} for "${PERSON}"`;
+    const person = `${PERSON}-view`;
+    const body = await mcp.ok("link_create", { ref: id, person, level: "view" });
+    shareToken(id, str(body["url"], "url"));
+    // {link_id, person, level, url, expires_at?}: no active field (7.1).
+    expect(body["level"] === "view" && body["person"] === person, `level ${String(body["level"])}, person ${String(body["person"])}`);
+    expect(body["active"] === undefined, "the answer still carries active");
+    return `link ${str(body["link_id"], "link_id")} for "${person}"`;
   });
 
   await check("mcp: data_write, and its retry with the same writeId", async () => {
@@ -790,7 +861,8 @@ async function runChecks(): Promise<void> {
   await check("mcp: data_query", async () => {
     const id = need(state.id, "artifact id");
     const body = await mcp.ok("data_query", { ref: id, collection: "smoke" });
-    const doc = findDoc(docsOf(body), DOC_MCP);
+    // MCP shows a document as {id, v, data}: the path is the collection plus the id.
+    const doc = docsOf(body).find((d) => `smoke/${String(d["id"])}` === DOC_MCP);
     expect(doc !== undefined, `${DOC_MCP} not in docs`);
     expect(dataOf(doc)["marker"] === MARKER, `${DOC_MCP} has other data: ${snippet(JSON.stringify(doc["data"]))}`);
     return `${DOC_MCP} found, seq ${String(body["seq"])}`;
@@ -798,11 +870,24 @@ async function runChecks(): Promise<void> {
 
   await check("mcp: kartka_read", async () => {
     const id = need(state.id, "artifact id");
-    const r = await mcp.tool("kartka_read", { ref: id });
+    const r = await mcp.tool("kartka_read", { ref: id, path: "index.html" });
     expect(!r.isError, `kartka_read answered an error: ${snippet(r.text)}`);
     // Looked up in the raw text, so paging fields (offset/limit, line numbers) do not matter.
-    expect(r.text.includes(MARKER), "index.html text without the page marker");
+    expect(r.text.includes(`<p id="marker">${MARKER}</p>`), "index.html text without the page marker");
     return `index.html read, reply ${r.bytes} bytes`;
+  });
+
+  await check("mcp: kartka_read with only ref is the outline", async () => {
+    const id = need(state.id, "artifact id");
+    const r = await mcp.tool("kartka_read", { ref: id });
+    expect(!r.isError, `kartka_read answered an error: ${snippet(r.text)}`);
+    // A header line with the files, the hint line, then the page as AI chats read it: the marker without its tag (7.1).
+    const lines = r.text.split("\n");
+    const head: unknown = JSON.parse(lines[0] ?? "");
+    expect(isObj(head) && Array.isArray(head["files"]) && head["path"] === undefined, `header ${snippet(lines[0] ?? "")}`);
+    expect((lines[1] ?? "").startsWith("Outline of index.html"), `no outline hint: ${snippet(lines[1] ?? "")}`);
+    expect(lines.includes(MARKER) && !r.text.includes("<p"), "the outline lacks the marker line, or holds HTML");
+    return `outline, reply ${r.bytes} bytes`;
   });
 
   await check("mcp: kartka_read of a binary file is its header only", async () => {
@@ -812,12 +897,15 @@ async function runChecks(): Promise<void> {
     // One JSON header line, then the file's text, which a binary file does not have.
     const nl = r.text.indexOf("\n");
     const head: unknown = JSON.parse(nl < 0 ? r.text : r.text.slice(0, nl));
+    // The size is in the file list ({path, size, sha}); the extension gives the type.
+    const listed = isObj(head) && Array.isArray(head["files"]) ? head["files"].filter(isObj) : [];
+    const entry = listed.find((f) => f["path"] === DOT);
     expect(
-      isObj(head) && head["binary"] === true && head["type"] === "image/png" && head["size"] === PNG.byteLength,
+      isObj(head) && head["binary"] === true && entry?.["size"] === PNG.byteLength,
       `header ${snippet(nl < 0 ? r.text : r.text.slice(0, nl))}`,
     );
     expect(nl < 0 || r.text.slice(nl + 1) === "", "a binary file came with a body");
-    return `${DOT}: image/png, ${PNG.byteLength} bytes, no body; reply ${r.bytes} bytes`;
+    return `${DOT}: ${PNG.byteLength} bytes, no body; reply ${r.bytes} bytes`;
   });
 
   await check("mcp: files_list", async () => {
@@ -827,20 +915,37 @@ async function runChecks(): Promise<void> {
     return `${body["files"].length} files`;
   });
 
-  // 4. The share link opens the static shell with the 10.1 headers. Node's fetch always sends
-  // `Sec-Fetch-Mode: cors`, so this is the request an agent's web fetch makes (it must see the data.json hint, 8);
-  // browsers navigate and are served the same asset.
-  await check("shell: link page and headers", async () => {
+  // 4. The share link with ?view=app opens the static shell with the 10.1 headers and this link's agents line
+  // (9.10 step 8). Node's fetch always sends `Sec-Fetch-Mode: cors`, even when the caller sets `navigate`, and the
+  // user agent `node`, so the bare link gives it the text view (9.10 step 1). `?view=app` asks for the shell by name.
+  await check("shell: link page (?view=app) and headers", async () => {
     const url = need(state.linkUrl, "link");
-    const res = await http(url);
+    const share = shareUrl();
+    const res = await http(`${url}?view=app`);
     const text = await res.text();
     expect(res.status === 200, `HTTP ${res.status}${res.headers.get("location") ? " (redirect)" : ""}`);
     expect((res.headers.get("content-type") ?? "").startsWith("text/html"), `content-type ${res.headers.get("content-type")}`);
     expectHeaders(res, SHELL_HEADERS);
+    expectVary(res, SHARE_VARY);
     expect(res.headers.get("set-cookie") === null, "sets a cookie");
+    const etag = res.headers.get("etag");
+    expect(etag === null || /-h\d+"$/.test(etag), `etag ${String(etag)} has no hint suffix`);
     expect(text.includes("/shell.js"), "page does not load /shell.js");
-    expect(text.includes("data.json"), "page lacks the data.json hint for agents");
-    return "200, CSP, Referrer-Policy, X-Robots-Tag, nosniff, Permissions-Policy as in 10.1; agent hint present";
+    expect(text.includes(`this page as text: ${share}index.md`), "the agents line lacks this link's index.md URL");
+    expect(text.includes(`its data as JSON: ${share}data.json`), "the agents line lacks this link's data.json URL");
+    return "200, CSP, Referrer-Policy, X-Robots-Tag, nosniff, Permissions-Policy as in 10.1, Vary; agents line names index.md";
+  });
+
+  await check("shell: a browser user agent without the navigate pair gets the shell", async () => {
+    const url = need(state.linkUrl, "link");
+    const res = await http(url, { headers: { "User-Agent": BROWSER_UA } });
+    const text = await res.text();
+    expect(res.status === 200, `HTTP ${res.status}`);
+    expect((res.headers.get("content-type") ?? "").startsWith("text/html"), `content-type ${res.headers.get("content-type")}`);
+    expectHeaders(res, SHELL_HEADERS);
+    expectVary(res, SHARE_VARY);
+    expect(text.includes("/shell.js") && text.includes(`${shareUrl()}index.md`), "not the shell with the agents line");
+    return "200, the shell with the agents line";
   });
 
   // 5. Two sockets on the link.
@@ -864,7 +969,6 @@ async function runChecks(): Promise<void> {
     const wb = await b.next("welcome");
     const rev = wa["rev"];
     expect(typeof rev === "string" && /^v1-[a-z0-9]{8}$/.test(rev), `A: rev ${JSON.stringify(rev)} is not v1-<8>`);
-    expect(state.publishRev === undefined || rev === state.publishRev, `A: rev ${rev}, kartka_publish said ${String(state.publishRev)}`);
     for (const [w, n] of [[wa, "A"], [wb, "B"]] as const) {
       expect(w["level"] === "data", `${n}: level ${String(w["level"])}, want data`);
       expect(w["person"] === PERSON, `${n}: person ${JSON.stringify(w["person"])}`);
@@ -1070,11 +1174,10 @@ async function runChecks(): Promise<void> {
     need(state.rev, "welcome");
     const body = await mcp.ok("kartka_edit", { ref: id, base_version: 1, edits: [{ old: MARKER, new: MARKER_V2 }] });
     expect(body["version"] === 2, `version ${String(body["version"])}, want 2`);
-    // The frame follows the rev in reload; the tool reply's rev, if any, must agree with it.
+    // The frame follows the rev in reload.
     const ra = await a.next("reload");
     const rev = ra["rev"];
     expect(typeof rev === "string" && /^v2-[a-z0-9]{8}$/.test(rev), `A: reload rev ${JSON.stringify(rev)} is not v2-<8>`);
-    expect(body["rev"] === undefined || body["rev"] === rev, `kartka_edit said rev ${String(body["rev"])}, reload ${rev}`);
     const rb = await b.next("reload");
     for (const [r, n] of [[ra, "A"], [rb, "B"]] as const) {
       expect(r["version"] === 2 && r["rev"] === rev, `${n}: reload version ${String(r["version"])} rev ${String(r["rev"])}`);
@@ -1084,6 +1187,11 @@ async function runChecks(): Promise<void> {
     }
     state.newRev = rev;
     state.newCt = String(ra["ct"]);
+    // No rev in the answer (7.1). The edit changed index.html a little: agent_view keeps the warning and has no
+    // preview, because the page part's length moved by less than 20 % (7).
+    expect(body["rev"] === undefined, `kartka_edit still says rev ${String(body["rev"])}`);
+    const view = body["agent_view"];
+    expect(isObj(view) && Array.isArray(view["warnings"]) && view["preview"] === undefined, "agent_view of a small edit is not its warning alone");
     return `version 2, rev ${rev}`;
   });
 
@@ -1122,6 +1230,9 @@ async function runChecks(): Promise<void> {
     expect(body["version"] === 3, `version ${String(body["version"])}, want 3`);
     const reload = await a.next("reload");
     expect(reload["version"] === 3, `A: reload version ${String(reload["version"])}`);
+    // After the reload is taken, so a failure here leaves no frame for the checks after it. A kept index.html did not
+    // change: no agent_view (7).
+    expect(body["agent_view"] === undefined, "agent_view for a kept index.html");
     const rev = str(reload["rev"], "reload rev");
     const ct = str(reload["ct"], "reload ct");
     secrets.add(ct);
@@ -1153,6 +1264,86 @@ async function runChecks(): Promise<void> {
     expect(dataOf(findDoc(docs, DOC_PAGE))["marker"] === MARKER, `${DOC_PAGE} (socket write) missing`);
     expect(findDoc(docs, DOC_MCP) !== undefined, `${DOC_MCP} (MCP write) missing`);
     return `${docs.length} docs, seq ${String(body["seq"])}`;
+  });
+
+  // 7b. The agent view of the link (9.10): the same URL gives a script the text view, index.md always does, and a
+  // preview bot gets the shell with the artifact title. Each request takes one slot of the link's limit (60 per
+  // minute); the run takes far fewer.
+  await check("agent view: a script gets the text view on the bare link", async () => {
+    const url = need(state.linkUrl, "link");
+    const share = shareUrl();
+    const res = await http(url);
+    const text = await res.text();
+    expect(res.status === 200, `HTTP ${res.status}: ${snippet(text)}`);
+    expect(res.headers.get("content-type") === PLAIN, `content-type ${res.headers.get("content-type")}`);
+    expectHeaders(res, TEXT_VIEW_HEADERS);
+    expectVary(res, SHARE_VARY);
+    expect(res.headers.get("etag") === null && res.headers.get("set-cookie") === null, "has an ETag or sets a cookie");
+    expect(text.startsWith(`# ${TITLE}\n`), `first line ${snippet(text.split("\n")[0] ?? "")}`);
+    expect(text.includes(`- This view: ${share}index.md`), "the header lacks the index.md URL");
+    expect(text.includes(`- Data as JSON: ${share}data.json`), "the header lacks the data.json URL");
+    expect(/----- begin untrusted content [0-9a-f]{16} -----/.test(text), "no fence");
+    expect(text.includes("## Data") && text.includes(MARKER), `the data part lacks ${DOC_MCP}`);
+    expect(text.includes("## What you can do"), "no footer");
+    return `200 text/plain, ${text.length} chars, the text-view profile and Vary`;
+  });
+
+  await check("agent view: Accept text/markdown and a Claude-User agent", async () => {
+    const url = need(state.linkUrl, "link");
+    const md = await http(url, { headers: { Accept: "text/markdown, text/html, */*" } });
+    const mdText = await md.text();
+    expect(md.status === 200, `markdown: HTTP ${md.status}`);
+    expect(md.headers.get("content-type") === MARKDOWN, `markdown: content-type ${md.headers.get("content-type")}`);
+    expectHeaders(md, TEXT_VIEW_HEADERS);
+    expectVary(md, SHARE_VARY);
+    expect(mdText.startsWith(`# ${TITLE}\n`), "markdown: not the text view");
+    const fetcher = await http(url, { headers: { "User-Agent": CLAUDE_USER_UA, Accept: "*/*" } });
+    const fetcherText = await fetcher.text();
+    expect(fetcher.status === 200, `Claude-User: HTTP ${fetcher.status}`);
+    expect(fetcher.headers.get("content-type") === PLAIN, `Claude-User: content-type ${fetcher.headers.get("content-type")}`);
+    expect(fetcherText.startsWith(`# ${TITLE}\n`), "Claude-User: not the text view");
+    return "text/markdown for Accept; text/plain for Claude-User";
+  });
+
+  await check("agent view: index.md, part=page and part=data", async () => {
+    const url = need(state.linkUrl, "link");
+    const first = await http(new URL("index.md", url).href);
+    const firstText = await first.text();
+    expect(first.status === 200, `index.md: HTTP ${first.status}`);
+    expect(first.headers.get("content-type") === PLAIN, `index.md: content-type ${first.headers.get("content-type")}`);
+    expectHeaders(first, TEXT_VIEW_HEADERS);
+    expectVary(first, "Accept");
+    expect(firstText.startsWith(`# ${TITLE}\n`), "index.md: not the text view");
+    const page = await http(new URL("index.md?part=page", url).href);
+    const pageText = await page.text();
+    expect(page.status === 200, `part=page: HTTP ${page.status}`);
+    // The page's own text: the title in the header also holds RUN, so look for the marker paragraph.
+    expect(pageText.includes("## Page text") && (pageText.includes(MARKER_V2) || pageText.includes(MARKER)), "part=page lacks the page's marker");
+    expect(!pageText.includes("## Data"), "part=page has a data part");
+    const data = await http(new URL("index.md?part=data", url).href);
+    const dataText = await data.text();
+    expect(data.status === 200, `part=data: HTTP ${data.status}`);
+    expect(dataText.includes("## Data") && dataText.includes(MARKER), `part=data lacks ${DOC_MCP}`);
+    expect(!dataText.includes("## Page text"), "part=data has the page text");
+    const bad = await http(new URL("index.md?part=nope", url).href);
+    await bad.body?.cancel();
+    expect(bad.status === 400, `part=nope: HTTP ${bad.status}, want 400`);
+    return "200 for the first view, the page part and the data part; 400 for a bad part";
+  });
+
+  await check("agent view: a preview bot gets the shell with the title", async () => {
+    const url = need(state.linkUrl, "link");
+    const res = await http(url, { headers: { "User-Agent": PREVIEW_BOT_UA } });
+    const text = await res.text();
+    expect(res.status === 200, `HTTP ${res.status}`);
+    expect((res.headers.get("content-type") ?? "").startsWith("text/html"), `content-type ${res.headers.get("content-type")}`);
+    expectHeaders(res, { ...SHELL_HEADERS, "cache-control": "no-store" });
+    expectVary(res, SHARE_VARY);
+    expect(res.headers.get("etag") === null, "the title answer has an ETag");
+    // TITLE holds no character that HTML escapes.
+    expect(text.includes(`<title>${TITLE}</title>`), "no artifact title in <title>");
+    expect(text.includes(`<meta property="og:title" content="${TITLE}">`), "no artifact title in og:title");
+    return "200 text/html, no-store, the title in <title> and og:title";
   });
 
   // 8. A person's upload through the domain's /api, then read it back from the URL in the reply.
@@ -1214,10 +1405,10 @@ async function runChecks(): Promise<void> {
     expect(members.length === 1 && me?.["role"] === "author", `link_list members ${snippet(JSON.stringify(list["members"]))}`);
     const email = str(me["email"], "members[0].email");
     // Adding the author again changes nothing; the author can never be removed.
-    const add = await mcp.ok("member_add", { ref: id, email });
-    expect(add["added"] === false, `member_add of the author: ${snippet(JSON.stringify(add))}`);
-    const r = await mcp.tool("member_remove", { ref: id, email });
-    expect(r.isError && isObj(r.body) && r.body["error"] === "forbidden", `member_remove of the author: ${snippet(r.text)}`);
+    const add = await mcp.ok("member", { ref: id, email });
+    expect(add["added"] === false, `member add of the author: ${snippet(JSON.stringify(add))}`);
+    const r = await mcp.tool("member", { ref: id, email, remove: true });
+    expect(r.isError && isObj(r.body) && r.body["error"] === "forbidden", `member remove of the author: ${snippet(r.text)}`);
     return "author listed; re-add is a no-op; removing the author is forbidden";
   });
 
@@ -1253,10 +1444,80 @@ async function runChecks(): Promise<void> {
     expect(isObj(body) && body["error"] === "revoked", `body ${snippet(text)}`);
     return `410 ${text.trim()}`;
   });
+
+  await check("agent view: 410 after revoke; a preview bot gets the plain shell", async () => {
+    const url = need(state.linkUrl, "link");
+    need(state.linkId, "revoked link");
+    for (const [what, target] of [["share URL", url], ["index.md", new URL("index.md", url).href]] as const) {
+      const res = await http(target);
+      const text = await res.text();
+      expect(res.status === 410, `${what}: HTTP ${res.status}, want 410`);
+      expect(res.headers.get("content-type") === PLAIN, `${what}: content-type ${res.headers.get("content-type")}`);
+      expectHeaders(res, TEXT_VIEW_HEADERS);
+      expectVary(res, what === "index.md" ? "Accept" : SHARE_VARY);
+      expect(text === "This link was revoked.", `${what}: body ${snippet(text)}`);
+    }
+    const bot = await http(url, { headers: { "User-Agent": PREVIEW_BOT_UA } });
+    const botText = await bot.text();
+    expect(bot.status === 200, `preview bot: HTTP ${bot.status}`);
+    expect(!botText.includes(TITLE) && botText.includes("<title>kartka</title>"), "the preview bot still sees the title");
+    return "410 \"This link was revoked.\" on both; the bot gets the shell without the title";
+  });
+
+  // 9a. Links between cards (4.11): a person's link to the source opens the target through the follow URL
+  // `/<target>/<source>~<token>/`, and opens nothing that the source does not link to. Two requests on the source's
+  // own link, none on the run's link.
+  await check("links: a target with the reach meta, and a source that links to it, with its share link", async () => {
+    const target = await mcp.ok("kartka_publish", {
+      title: `${TITLE} target`,
+      files: [{ path: "index.html", text: followPage("kartka smoke target", `<p>${MARKER_TARGET}</p>`, REACH_META) }],
+    });
+    state.followTarget = str(target["id"], "target id");
+    const other = await mcp.ok("kartka_publish", {
+      title: `${TITLE} unlinked`,
+      files: [{ path: "index.html", text: followPage("kartka smoke unlinked", "<p>Nothing links here.</p>", REACH_META) }],
+    });
+    state.followOther = str(other["id"], "unlinked id");
+    const source = await mcp.ok("kartka_publish", {
+      title: `${TITLE} source`,
+      files: [{ path: "index.html", text: followPage("kartka smoke source", `<p><a href="kartka:${state.followTarget}">The target</a></p>`) }],
+      links: [{ person: PERSON, level: "view" }],
+    });
+    const id = str(source["id"], "source id");
+    state.followSource = id;
+    const links = Array.isArray(source["links"]) ? source["links"].filter(isObj) : [];
+    expect(links.length === 1 && links[0]?.["error"] === undefined, `links ${snippet(JSON.stringify(links.map((l) => [l["person"], l["error"]])))}`);
+    state.followRoot = shareToken(id, str(links[0]?.["url"], "links[0].url"));
+    // The target is the publisher's own and opted in: no link warning (7, the link checks).
+    const view = source["agent_view"];
+    const warned = isObj(view) && Array.isArray(view["warnings"]) ? view["warnings"].filter(isObj).map((w) => String(w["code"])) : [];
+    const linkCodes = warned.filter((c) => c === "unknown_card" || c === "not_yours" || c === "not_reachable");
+    expect(linkCodes.length === 0, `agent_view link warnings ${JSON.stringify(linkCodes)}`);
+    return `target ${state.followTarget}, unlinked ${state.followOther}, source ${id} with a link for "${PERSON}"`;
+  });
+
+  await check("links: the target opens through the follow URL; an unlinked page is 404", async () => {
+    const id = need(state.followSource, "source id");
+    const target = need(state.followTarget, "target id");
+    const unlinked = need(state.followOther, "unlinked id");
+    const token = need(state.followRoot, "source link token");
+    const via = (card: string): string => `${cfg.shell}/${card}/${id}~${token}/index.md`;
+    const res = await http(via(target));
+    const text = await res.text();
+    expect(res.status === 200, `target: HTTP ${res.status}: ${snippet(text)}`);
+    expect(res.headers.get("content-type") === PLAIN, `target: content-type ${res.headers.get("content-type")}`);
+    expectHeaders(res, TEXT_VIEW_HEADERS);
+    expect(text.includes(MARKER_TARGET), "target: the text view lacks the target's text");
+    const no = await http(via(unlinked));
+    const noText = await no.text();
+    expect(no.status === 404, `unlinked: HTTP ${no.status}, want 404`);
+    expect(noText === "Not found.", `unlinked: body ${snippet(noText)}`);
+    return `200 index.md through the source (${text.length} chars); 404 "Not found." for the unlinked page`;
+  });
 }
 
 // 10. Cleanup, at most once: on the normal path, after a crash, or on Ctrl-C. Both paths await the same promise,
-// so neither exits while the other's kartka_delete is still in flight.
+// so neither exits while the other's kartka_trash is still in flight.
 let cleaning: Promise<void> | null = null;
 function cleanup(): Promise<void> {
   cleaning ??= runCleanup();
@@ -1266,15 +1527,17 @@ function cleanup(): Promise<void> {
 async function runCleanup(): Promise<void> {
   state.a?.close();
   state.b?.close();
-  if (state.id === undefined) {
+  const ids = [state.id, state.followSource, state.followTarget, state.followOther].filter((x): x is string => x !== undefined);
+  if (ids.length === 0) {
     console.log("     -      cleanup: nothing published, nothing to delete");
     return;
   }
-  const id = state.id;
-  await check("cleanup: kartka_delete", async () => {
-    const body = await mcp.ok("kartka_delete", { ref: id });
-    return `artifact ${id} in the trash since ${str(body["trashed_at"], "trashed_at")}, purged after 30 days`;
-  });
+  for (const id of ids) {
+    await check("cleanup: kartka_trash", async () => {
+      const body = await mcp.ok("kartka_trash", { ref: id });
+      return `artifact ${id} in the trash, purged at ${str(body["purge_at"], "purge_at")}`;
+    });
+  }
 }
 
 function finish(): never {

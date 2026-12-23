@@ -191,7 +191,8 @@ describe("rt inside the chat viewer, over the real bridge", () => {
     expect(v.host.notes("ui/notifications/initialized")).toHaveLength(1);
     expect(s.url).toBe(`wss://${HOST.shell}/ws/${ID}`);
     expect(s.protocols).toEqual(["kartka.v1", SESSION]);
-    expect(port).toEqual({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT("ct1", "v1-aaaaaaaa") });
+    // The viewer declares navigation (9.12): the card's first entry, which rt fills with its view; and `go` (9.13).
+    expect(port).toEqual({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT("ct1", "v1-aaaaaaaa"), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
     expect(await rt.kartka.me()).toEqual({ level: "data", person: "Alice" });
     // Inline: rt locked the page's scrolling on the viewer's word.
     expect(overflow()).toBe("hidden");
@@ -280,17 +281,23 @@ describe("rt inside the chat viewer, over the real bridge", () => {
     await tick();
     expect(v.fetch).toHaveBeenCalledTimes(2);
     expect(v.fetch.mock.calls[1]?.[0]).toBe(`${CONTENT("ct2", "v2-bbbbbbbb")}index.html`);
+    // The new frame waits on top of the old one until its rt is ready (9.12).
     const frames = v.iframes();
-    expect(frames).toHaveLength(1);
-    expect(frames[0]?.srcdoc).toContain("<title>v2</title>");
-    expect(frames[0]?.srcdoc).toContain(`<base href="${CONTENT("ct2", "v2-bbbbbbbb")}">`);
+    expect(frames).toHaveLength(2);
+    expect(frames[1]?.srcdoc).toContain("<title>v2</title>");
+    expect(frames[1]?.srcdoc).toContain(`<base href="${CONTENT("ct2", "v2-bbbbbbbb")}">`);
+    expect(frames[1]?.classList.contains("wait")).toBe(true);
     // The card keeps its last height while the new page has not reported yet.
     expect(v.cardHeight()).toBe("320px");
 
     first.rt.stop();
     const second = await attachPage(v);
-    expect(second.port).toEqual({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT("ct2", "v2-bbbbbbbb") });
+    expect(second.port).toMatchObject({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT("ct2", "v2-bbbbbbbb"), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
     expect(await second.rt.kartka.me()).toEqual({ level: "data", person: "Alice" });
+    // rt applies its start entry after the page's scripts, then says nav.ready: the old frame goes.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(v.iframes()).toEqual([frames[1]]);
+    expect(frames[1]?.classList.contains("wait")).toBe(false);
     await layout.grow(200);
     expect(v.cardHeight()).toBe("200px");
   });

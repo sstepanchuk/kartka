@@ -188,6 +188,11 @@ export const WS_CLOSE = {
   invalid: 4400,
   /** Over `SOCKET_RATE.write` in one window (below). Reconnect with backoff. */
   rateLimited: 4429,
+  /**
+   * A socket opened through another card (a follow, ARCHITECTURE 4.11) must have its access checked again: no
+   * `bye` comes first. Reconnect with the normal backoff; the new open runs every check again.
+   */
+  recheck: 4001,
 } as const;
 
 export type WsCloseCode = (typeof WS_CLOSE)[keyof typeof WS_CLOSE];
@@ -211,7 +216,7 @@ export type RateLimit = { readonly messages: number; readonly units: number };
 /** The limits per socket per window, by client message; the DO checks these same numbers. */
 export const SOCKET_RATE: { readonly write: RateLimit; readonly sub: RateLimit } = {
   write: { messages: WRITES_PER_SECOND_MAX, units: OPS_PER_SECOND_MAX },
-  sub: { messages: SUBS_PER_SECOND_MAX, units: Number.POSITIVE_INFINITY },
+  sub: { messages: SUBS_PER_SECOND_MAX, units: Infinity },
 };
 
 /**
@@ -240,7 +245,7 @@ export class AnswerPacer {
   wait(now: number, units = 0): number {
     let count = 0;
     let used = 0;
-    let freeAt = Number.POSITIVE_INFINITY;
+    let freeAt = Infinity;
     for (const [id, h] of this.held) {
       if (h.answeredAt !== null && now - h.answeredAt >= RATE_WINDOW_MS) {
         this.held.delete(id);
@@ -251,7 +256,7 @@ export class AnswerPacer {
       if (h.answeredAt !== null) freeAt = Math.min(freeAt, h.answeredAt + RATE_WINDOW_MS);
     }
     if (count + 1 <= this.limit.messages && used + units <= this.limit.units) return 0;
-    return freeAt === Number.POSITIVE_INFINITY ? freeAt : freeAt - now;
+    return freeAt === Infinity ? freeAt : freeAt - now;
   }
 
   /** A message with request id `id` went out. */

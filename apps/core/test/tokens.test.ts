@@ -7,6 +7,7 @@ import {
   OWNER_TTL_S,
   VIEW_TTL_S,
   base64url,
+  FOLLOW_SEP,
   isPathTokenShape,
   mintContentToken,
   mintLinkToken,
@@ -16,9 +17,11 @@ import {
   newLinkId,
   newMemberId,
   parseRef,
+  splitFollowToken,
   timingSafeEqual,
   tokenShape,
   verifyContentToken,
+  verifyFollowToken,
   verifyLinkToken,
   verifyOwnerToken,
   verifyPathToken,
@@ -26,6 +29,7 @@ import {
   verifyViewToken,
 } from "../src/tokens.ts";
 import { HOST, ORIGIN, setAliasesForTests } from "../src/hosts.ts";
+import { FOLLOW_TOKEN_MAX } from "../src/contracts.ts";
 
 const K = "k".repeat(32) + "-primary";
 const K2 = "k".repeat(32) + "-other";
@@ -331,6 +335,8 @@ describe("parseRef", () => {
     });
     expect(parseRef(`${ORIGIN.shell}/${A}/${link}`)).toMatchObject({ kind: "link", token: link });
     expect(parseRef(`${ORIGIN.shell}/${A}/${link}/data.json?since=4`)).toMatchObject({ kind: "link" });
+    expect(parseRef(`${ORIGIN.shell}/${A}/${link}/index.md`)).toEqual({ kind: "link", id: A, token: link, tokenKind: "link" });
+    expect(parseRef(`${ORIGIN.shell}/${A}/${owner}/index.md?part=data`)).toMatchObject({ kind: "link", tokenKind: "owner" });
     expect(parseRef(`${ORIGIN.shell}/${A}/${link}/#x`)).toMatchObject({ kind: "link" });
     expect(parseRef(`https://${HOST.shell.toUpperCase()}/${A}/${owner}/`)).toMatchObject({ kind: "link", tokenKind: "owner" });
     expect(parseRef(`${ORIGIN.shell}/open/${A}`)).toEqual({ kind: "open", id: A });
@@ -373,6 +379,8 @@ describe("parseRef", () => {
       `https://user@${HOST.shell}/${A}/${link}/`,
       `${ORIGIN.shell}/${A}/`,
       `${ORIGIN.shell}/${A}/${link}/index.html`,
+      `${ORIGIN.shell}/${A}/${link}/index.md/x`,
+      `${ORIGIN.shell}/${A}/${link}/data.json/x`,
       `${ORIGIN.shell}/${A}/${content}/`,
       `${ORIGIN.shell}/${A}/${view}/`,
       `${ORIGIN.shell}//${A}/${link}/`,
@@ -386,5 +394,106 @@ describe("parseRef", () => {
     ]) {
       expect(parseRef(bad), bad).toBeNull();
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Follow tokens (ARCHITECTURE 4.11 item 4): `<A>~<root>` in the path of card B, the root a link or owner token of A.
+
+describe("follow token", () => {
+  it("has its own shape; every old shape stays as it was", async () => {
+    const link = await mintLinkToken(K, A, LINK);
+    const owner = (await mintOwnerToken(K, A, MID, NOW)).token;
+    expect(FOLLOW_SEP).toBe("~");
+    expect(tokenShape(`${A}~${link}`)).toBe("follow");
+    expect(tokenShape(`${A}~${owner}`)).toBe("follow");
+    expect(isPathTokenShape(tokenShape(`${A}~${link}`))).toBe(true);
+    // The old kinds hold no `~`, so their shapes and checks do not change.
+    expect([tokenShape(link), tokenShape(owner)]).toEqual(["link", "owner"]);
+    expect(await verifyPathToken(K, A, `${A}~${link}`, NOW)).toBeNull();
+    expect(await verifySocketToken({ link: K, view: KV }, B, `${A}~${link}`, NOW)).toBeNull();
+  });
+
+  it("splitFollowToken: one `~` after a 12-character id, then a link or owner root; nothing else", async () => {
+    const link = await mintLinkToken(K, A, LINK);
+    const owner = (await mintOwnerToken(K, A, MID, NOW)).token;
+    const content = (await mintContentToken(K, A, REV, NOW)).token;
+    const view = (await mintViewToken(KV, A, { kind: "link", linkId: LINK }, NOW)).token;
+    expect(splitFollowToken(`${A}~${link}`)).toEqual({ from: A, root: link, rootKind: "link" });
+    expect(splitFollowToken(`${A}~${owner}`)).toEqual({ from: A, root: owner, rootKind: "owner" });
+    for (const bad of [
+      link,
+      `${A}~`,
+      `~${link}`,
+      `${A}~~${link}`,
+      // A follow token inside a follow token: one hop only.
+      `${B}~${A}~${link}`,
+      `${A}~${content}`,
+      `${A}~${view}`,
+      `${A}~x`,
+      `${A.toUpperCase()}~${link}`,
+      `${A.slice(1)}~${link}`,
+      `${A}x~${link}`,
+      `${A}%7E${link}`,
+      `${A}~${link}~`,
+      ` ${A}~${link}`,
+    ]) {
+      expect(splitFollowToken(bad), bad).toBeNull();
+      expect(tokenShape(bad), bad).not.toBe("follow");
+    }
+  });
+
+  it("is 44 characters with a link root and 47 to 57 with an owner root (FOLLOW_TOKEN_MAX)", async () => {
+    const link = `${A}~${await mintLinkToken(K, A, LINK)}`;
+    expect(link.length).toBe(44);
+    const shortest = `${A}~o${MID}.1.${"A".repeat(22)}`;
+    const longest = `${A}~o${MID}.${"9".repeat(11)}.${"A".repeat(22)}`;
+    expect([shortest.length, longest.length]).toEqual([47, FOLLOW_TOKEN_MAX]);
+    expect(FOLLOW_TOKEN_MAX).toBe(57);
+    expect(tokenShape(shortest)).toBe("follow");
+    expect(tokenShape(longest)).toBe("follow");
+    // One more digit in exp: 58 characters, no token.
+    expect(tokenShape(`${A}~o${MID}.${"9".repeat(12)}.${"A".repeat(22)}`)).toBeNull();
+    expect(tokenShape(`${A}~${"A".repeat(200)}`)).toBeNull();
+  });
+
+  it("verifyFollowToken: the root's MAC for A, an owner root's exp, and A different from the path's card", async () => {
+    const link = await mintLinkToken(K, A, LINK);
+    const owner = await mintOwnerToken(K, A, MID, NOW);
+    const C = "ccc111ccc222" as ArtifactId;
+    expect(await verifyFollowToken(K, B, `${A}~${link}`, NOW)).toEqual({ from: A, root: { kind: "link", linkId: LINK } });
+    expect(await verifyFollowToken(K, B, `${A}~${owner.token}`, NOW)).toEqual({
+      from: A,
+      root: { kind: "owner", mid: MID, exp: owner.exp },
+    });
+    // An owner root past its exp.
+    expect(await verifyFollowToken(K, B, `${A}~${owner.token}`, owner.exp)).toBeNull();
+    // A MAC made for B (the path's card) or for another card C, under A's id.
+    expect(await verifyFollowToken(K, B, `${A}~${await mintLinkToken(K, B, LINK)}`, NOW)).toBeNull();
+    expect(await verifyFollowToken(K, B, `${A}~${await mintLinkToken(K, C, LINK)}`, NOW)).toBeNull();
+    // Another key, A = B, a bad path id, a nested token.
+    expect(await verifyFollowToken(K2, B, `${A}~${link}`, NOW)).toBeNull();
+    expect(await verifyFollowToken(K, A, `${A}~${link}`, NOW)).toBeNull();
+    expect(await verifyFollowToken(K, "NOTANID", `${A}~${link}`, NOW)).toBeNull();
+    expect(await verifyFollowToken(K, C, `${B}~${A}~${link}`, NOW)).toBeNull();
+  });
+
+  it("parseRef: a follow URL is its own kind, with data.json and index.md; A = B is no ref", async () => {
+    const link = await mintLinkToken(K, A, LINK);
+    const owner = (await mintOwnerToken(K, A, MID, NOW)).token;
+    const token = `${A}~${link}`;
+    expect(parseRef(`${ORIGIN.shell}/${B}/${token}/`)).toEqual({ kind: "follow", id: B, from: A, token, root: link, tokenKind: "link" });
+    expect(parseRef(`${ORIGIN.shell}/${B}/${token}/data.json?since=3`)).toMatchObject({ kind: "follow", id: B, from: A });
+    expect(parseRef(`${ORIGIN.shell}/${B}/${A}~${owner}/index.md`)).toMatchObject({ kind: "follow", tokenKind: "owner", root: owner });
+    for (const bad of [
+      `${ORIGIN.shell}/${A}/${token}/`,
+      `${ORIGIN.shell}/${B}/${B}~${A}~${link}/`,
+      `${ORIGIN.shell}/${B}/${A}%7E${link}/`,
+      `${ORIGIN.shell}/${B}/${token}/index.html`,
+    ]) {
+      expect(parseRef(bad), bad).toBeNull();
+    }
+    // The old forms parse exactly as before.
+    expect(parseRef(`${ORIGIN.shell}/${A}/${link}/`)).toEqual({ kind: "link", id: A, token: link, tokenKind: "link" });
   });
 });

@@ -12,7 +12,7 @@ import type { JsonPrimitive, Query, WhereOp, WriteOp } from "@kartka/proto/data"
 import { newDocId } from "@kartka/proto/ids";
 import type { Page } from "@kartka/proto";
 import type { Bridge } from "./bridge.ts";
-import { KartkaError, isErrorCode } from "./errors.ts";
+import { KartkaError, isErrorCode, rejectWith } from "./errors.ts";
 import { docSnapshot, querySnapshot } from "./snap.ts";
 
 type Snap = Page.DocumentSnapshot | Page.QuerySnapshot;
@@ -57,10 +57,10 @@ export class Store {
       // Clone first: the page may change its object later, and the check must see what is sent.
       clean = structuredClone(op);
     } catch {
-      return Promise.reject(new KartkaError("invalid"));
+      return rejectWith("invalid");
     }
     const bad = validateWriteOps([clean]);
-    if (bad !== null) return Promise.reject(new KartkaError(bad));
+    if (bad !== null) return rejectWith(bad);
     return this.bridge.call("db.write", { ops: [clean] }).then(() => undefined);
   }
 

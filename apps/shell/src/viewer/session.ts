@@ -62,31 +62,31 @@ export class NoSession extends Error {
 type Held = { session: string; deadline: number };
 
 export class ViewSession {
-  private held: Held | null = null;
-  private inflight: Promise<string> | null = null;
-  private failures = 0;
-  private ended = false;
-  private readonly id: ArtifactId;
-  private readonly call: () => Promise<unknown>;
-  private readonly now: () => number;
-  private readonly on: SessionEvents;
+  #held: Held | null = null;
+  #inflight: Promise<string> | null = null;
+  #failures = 0;
+  #ended = false;
+  readonly #id: ArtifactId;
+  readonly #call: () => Promise<unknown>;
+  readonly #now: () => number;
+  readonly #on: SessionEvents;
 
   /** `call` sends `tools/call viewer_open` and resolves with its CallToolResult (rejects on transport errors). */
   constructor(id: ArtifactId, call: () => Promise<unknown>, now: () => number, on: SessionEvents) {
-    this.id = id;
-    this.call = call;
-    this.now = now;
-    this.on = on;
+    this.#id = id;
+    this.#call = call;
+    this.#now = now;
+    this.#on = on;
   }
 
   get(): Promise<string> {
-    if (this.ended) return Promise.reject(new NoSession());
-    const held = this.held;
-    if (held !== null && held.deadline - this.now() >= VIEW_REFRESH_MARGIN_MS) return Promise.resolve(held.session);
-    this.inflight ??= this.open().finally(() => {
-      this.inflight = null;
+    if (this.#ended) return Promise.reject(new NoSession());
+    const held = this.#held;
+    if (held !== null && held.deadline - this.#now() >= VIEW_REFRESH_MARGIN_MS) return Promise.resolve(held.session);
+    this.#inflight ??= this.#open().finally(() => {
+      this.#inflight = null;
     });
-    return this.inflight;
+    return this.#inflight;
   }
 
   /**
@@ -94,38 +94,38 @@ export class ViewSession {
    * asks `viewer_open` again rather than offer it once more (a key change, a clock far off).
    */
   forget(): void {
-    this.held = null;
+    this.#held = null;
   }
 
-  private async open(): Promise<string> {
+  async #open(): Promise<string> {
     // Before the call: the session cannot be older than this, whatever the device clock says of the server's.
-    const asked = this.now();
+    const asked = this.#now();
     let raw: unknown;
     try {
-      raw = await this.call();
+      raw = await this.#call();
     } catch {
-      return this.attemptFailed();
+      return this.#attemptFailed();
     }
-    const outcome = readViewerOpen(raw, this.id);
+    const outcome = readViewerOpen(raw, this.#id);
     if (!outcome.ok) {
-      this.held = null;
-      if (!outcome.final) return this.attemptFailed();
-      this.ended = true;
-      this.on.final(outcome.code);
+      this.#held = null;
+      if (!outcome.final) return this.#attemptFailed();
+      this.#ended = true;
+      this.#on.final(outcome.code);
       throw new NoSession();
     }
-    this.failures = 0;
+    this.#failures = 0;
     const r = outcome.result;
     // `exp` is server time. A device clock behind the server's would keep a dead session past `exp`, so the
     // deadline is also at most the lifetime from our own clock (the smaller one is always safe).
-    this.held = { session: r.session, deadline: Math.min(r.exp, asked + VIEW_TTL_S * 1000) };
-    this.on.opened(r);
+    this.#held = { session: r.session, deadline: Math.min(r.exp, asked + VIEW_TTL_S * 1000) };
+    this.#on.opened(r);
     return r.session;
   }
 
-  private attemptFailed(): never {
-    this.failures++;
-    this.on.failed(this.failures);
+  #attemptFailed(): never {
+    this.#failures++;
+    this.#on.failed(this.#failures);
     throw new NoSession();
   }
 }

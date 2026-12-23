@@ -59,14 +59,21 @@ export class FakeFrame implements FrameHandle {
   readonly name: string;
   readonly window = new FakeWindow();
   removed = false;
+  /** Mounted with `wait` (9.12) and not yet revealed. */
+  waiting: boolean;
 
-  constructor(src: string, name = "") {
+  constructor(src: string, name = "", wait = false) {
     this.src = src;
     this.name = name;
+    this.waiting = wait;
   }
 
   remove(): void {
     this.removed = true;
+  }
+
+  reveal(): void {
+    this.waiting = false;
   }
 }
 
@@ -207,8 +214,8 @@ export function harness(over: Partial<ShellDeps> = {}, storage = new Map<string,
       sockets.push(s);
       return s;
     },
-    mountFrame: (src, name) => {
-      const f = new FakeFrame(src, name);
+    mountFrame: (src, name, opts) => {
+      const f = new FakeFrame(src, name, opts?.wait === true);
       frames.push(f);
       return f;
     },

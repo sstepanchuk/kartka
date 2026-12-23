@@ -43,6 +43,14 @@ export const ARTIFACT_META = {
    * migration from re-creating tables, so a dead link costs reads, never writes.
    */
   gone: "gone",
+  /**
+   * The current version's edges (ARCHITECTURE 4.11 item 3): a JSON array of at most LINKS_MAX `[id, voucher]` pairs,
+   * the voucher being the email of the member who published the version that added the edge, or null. Absent: none.
+   * Written by `create` and `commitVersion` with the version, only when it changes.
+   */
+  links: "links",
+  /** The card's opt-in for links from other cards (4.11 item 2): `view` or `data`. Absent: not reachable. */
+  reach: "reach",
 } as const;
 
 export type ArtifactMetaKey = (typeof ARTIFACT_META)[keyof typeof ARTIFACT_META];

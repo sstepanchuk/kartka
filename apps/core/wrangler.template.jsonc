@@ -49,6 +49,9 @@
   // Reads the opens log for link_log without an API token. Remote-only (no local implementation): tests run
   // with remoteBindings: false and inject a fake OpensReader instead.
   "analytics": { "binding": "ANALYTICS_SQL", "remote": true },
+  // One limit per link for data.json and the text view (Q104); a preview title's GET shares it (ARCHITECTURE 9.10 step 10).
+  // src/agent/limit.ts keys it and repeats limit and period. The namespace id is any number unique in the account.
+  "ratelimits": [{ "name": "LINK_RATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
   // Typed by `wrangler types`; values come from .dev.vars locally and `pnpm provision` in production.
   "secrets": { "required": ["K_LINK", "K_CONTENT", "K_VIEW", "K_IMAGE"] },
   "vars": {

@@ -39,25 +39,21 @@ export const FILE_ID_RE = /^[a-z0-9]{16}$/;
 /** `v<version>-<nonce>`: version 1 to 999999999 without leading zeros, nonce `[a-z0-9]{8}`. */
 export const REVISION_RE = /^v[1-9][0-9]{0,8}-[a-z0-9]{8}$/;
 
-export function isArtifactId(v: unknown): v is ArtifactId {
-  return typeof v === "string" && ARTIFACT_ID_RE.test(v);
-}
+/** A string guard for one pattern. */
+export const matches =
+  <T extends string>(re: RegExp) =>
+  (v: unknown): v is T =>
+    typeof v === "string" && re.test(v);
 
-export function isLinkId(v: unknown): v is LinkId {
-  return typeof v === "string" && LINK_ID_RE.test(v);
-}
+export const isArtifactId = /* @__PURE__ */ matches<ArtifactId>(ARTIFACT_ID_RE);
 
-export function isMemberId(v: unknown): v is MemberId {
-  return typeof v === "string" && MID_RE.test(v);
-}
+export const isLinkId = /* @__PURE__ */ matches<LinkId>(LINK_ID_RE);
 
-export function isFileId(v: unknown): v is FileId {
-  return typeof v === "string" && FILE_ID_RE.test(v);
-}
+export const isMemberId = /* @__PURE__ */ matches<MemberId>(MID_RE);
 
-export function isRevision(v: unknown): v is Revision {
-  return typeof v === "string" && REVISION_RE.test(v);
-}
+export const isFileId = /* @__PURE__ */ matches<FileId>(FILE_ID_RE);
+
+export const isRevision = /* @__PURE__ */ matches<Revision>(REVISION_RE);
 
 /** The version a revision belongs to. Assumes `isRevision(rev)`. */
 export function revisionVersion(rev: Revision): number {
@@ -66,7 +62,7 @@ export function revisionVersion(rev: Revision): number {
 
 const LOWER_ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789";
 const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-const BASE64URL = `${ALNUM}-_`;
+const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"; // ALNUM + "-_", a literal so that a bundle that does not use it drops it
 
 // Rejection sampling keeps every symbol equally likely when 256 is not a multiple of the alphabet size.
 function randomString(alphabet: string, length: number): string {

@@ -46,8 +46,8 @@ export type PendingWrite = {
 export type ViewDoc = { path: DocPath; data: JsonObject; v: number; pending: boolean; key: string };
 
 export class DocCache {
-  private readonly confirmed = new Map<DocPath, LiveDoc>();
-  private omitted = new Set<CollectionPath>();
+  readonly #confirmed = new Map<DocPath, LiveDoc>();
+  #omitted = new Set<CollectionPath>();
   /** Highest seq seen; sent as `hello.since` on reconnect. */
   seq = 0;
   /** A full snapshot has arrived at least once. */
@@ -56,41 +56,41 @@ export class DocCache {
 
   /** Full `welcome` (first, or `reset`): replaces every confirmed document; the outbox stays. */
   replaceAll(docs: DocSnapshot[], seq: number, omitted: CollectionPath[]): void {
-    this.confirmed.clear();
-    for (const d of docs) this.put(d);
-    this.omitted = new Set(omitted);
+    this.#confirmed.clear();
+    for (const d of docs) this.#put(d);
+    this.#omitted = new Set(omitted);
     this.seq = seq;
     this.ready = true;
   }
 
   /** `changes`, or a `welcome` with a usable `since`. */
   applyChanges(docs: DocSnapshot[], seq: number): void {
-    for (const d of docs) this.put(d);
+    for (const d of docs) this.#put(d);
     this.seq = Math.max(this.seq, seq);
   }
 
   /** `docs` reply to `sub`: the whole collection, now complete. */
   loadCollection(collection: CollectionPath, docs: DocSnapshot[], seq: number): void {
-    for (const path of [...this.confirmed.keys()]) if (isChildOf(path, collection)) this.confirmed.delete(path);
-    for (const d of docs) this.put(d);
-    this.omitted.delete(collection);
+    for (const path of [...this.#confirmed.keys()]) if (isChildOf(path, collection)) this.#confirmed.delete(path);
+    for (const d of docs) this.#put(d);
+    this.#omitted.delete(collection);
     this.seq = Math.max(this.seq, seq);
   }
 
   /** Every document of the collection is in the cache. */
   isLoaded(collection: CollectionPath): boolean {
-    return this.ready && !this.omitted.has(collection);
+    return this.ready && !this.#omitted.has(collection);
   }
 
   /** The server's copy after a conflict (`null`: it does not exist). */
   putCurrent(path: DocPath, current: DocSnapshot | null): void {
-    if (current === null) this.confirmed.delete(path);
-    else this.put(current);
+    if (current === null) this.#confirmed.delete(path);
+    else this.#put(current);
   }
 
-  private put(d: DocSnapshot): void {
-    if (d.deleted === true) this.confirmed.delete(d.path);
-    else this.confirmed.set(d.path, d);
+  #put(d: DocSnapshot): void {
+    if (d.deleted === true) this.#confirmed.delete(d.path);
+    else this.#confirmed.set(d.path, d);
   }
 
   /** Move an acknowledged write into the confirmed state; the `ack` carries only versions, not bodies. */
@@ -98,10 +98,10 @@ export class DocCache {
     ops.forEach((op, i) => {
       const r = results[i];
       if (r === undefined) return;
-      const next = applyOp(this.confirmed.get(op.path)?.data ?? null, op);
+      const next = applyOp(this.#confirmed.get(op.path)?.data ?? null, op);
       // `not_found`: the base lives in a collection this cache has not loaded; nothing to keep.
-      if (next === "not_found" || next === null) this.confirmed.delete(op.path);
-      else this.confirmed.set(op.path, { path: op.path, id: docIdOf(op.path), data: next, v: r.v, seq: r.seq });
+      if (next === "not_found" || next === null) this.#confirmed.delete(op.path);
+      else this.#confirmed.set(op.path, { path: op.path, id: docIdOf(op.path), data: next, v: r.v, seq: r.seq });
       this.seq = Math.max(this.seq, r.seq);
     });
   }
@@ -119,7 +119,7 @@ export class DocCache {
 
   /** One document as reads see it, or null. */
   view(path: DocPath): ViewDoc | null {
-    const base = this.confirmed.get(path);
+    const base = this.#confirmed.get(path);
     let data: JsonObject | null = base?.data ?? null;
     let key = String(base?.seq ?? 0);
     let pending = false;
@@ -143,7 +143,7 @@ export class DocCache {
   /** Direct children of a collection as reads see them, unordered. */
   children(collection: CollectionPath): ViewDoc[] {
     const paths = new Set<DocPath>();
-    for (const path of this.confirmed.keys()) if (isChildOf(path, collection)) paths.add(path);
+    for (const path of this.#confirmed.keys()) if (isChildOf(path, collection)) paths.add(path);
     for (const w of this.outbox) for (const op of w.ops) if (parentOf(op.path) === collection) paths.add(op.path);
     const out: ViewDoc[] = [];
     for (const path of paths) {

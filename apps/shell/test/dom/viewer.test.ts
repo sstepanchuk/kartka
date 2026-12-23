@@ -114,7 +114,8 @@ function mount(o: { fetch?: Fetch } = {}) {
       v.welcome();
       await tick();
     },
-    iframe: () => document.querySelector<HTMLIFrameElement>("iframe.frame"),
+    /** The newest frame: a new one may wait on top of the old one (9.12). */
+    iframe: () => [...document.querySelectorAll<HTMLIFrameElement>("iframe.frame")].at(-1) ?? null,
     /** The page's bridge hello from the current frame; returns the port message and the page's end. */
     hello: () => {
       const win = v.iframe()?.contentWindow;
@@ -559,7 +560,8 @@ describe("the page frame (9.7 steps 5-7)", () => {
     expect(doc).toContain(`img-src ${ORIGIN.content} data: blob:;`);
     expect(doc).not.toContain(SESSION);
     const { message, origin } = v.hello();
-    expect(message).toEqual({ kartka: "port", v: 1, base: CONTENT() });
+    // The viewer declares navigation (9.12): the card's first entry; and `go` (9.13).
+    expect(message).toEqual({ kartka: "port", v: 1, base: CONTENT(), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
     expect(origin).toBe("*");
   });
 
@@ -636,10 +638,16 @@ describe("the page frame (9.7 steps 5-7)", () => {
     await tick();
     const second = v.iframe()!;
     expect(second).not.toBe(first);
+    // The new frame waits, unseen, on top of the old one until its rt is ready (9.12).
+    expect(first?.isConnected).toBe(true);
+    expect(second.classList.contains("wait")).toBe(true);
+    expect(second.getAttribute("srcdoc")).toContain(`<base href="${CONTENT("ct2", "v2-bbbbbbbb")}">`);
+    const fresh = v.hello();
+    expect(fresh.message).toEqual({ kartka: "port", v: 1, base: CONTENT("ct2", "v2-bbbbbbbb"), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
+    expect(await fresh.page.call("nav.ready")).toMatchObject({ result: null });
     expect(first?.isConnected).toBe(false);
     expect(document.querySelectorAll("iframe")).toHaveLength(1);
-    expect(second.getAttribute("srcdoc")).toContain(`<base href="${CONTENT("ct2", "v2-bbbbbbbb")}">`);
-    expect(v.hello().message).toEqual({ kartka: "port", v: 1, base: CONTENT("ct2", "v2-bbbbbbbb") });
+    expect(second.classList.contains("wait")).toBe(false);
     // The old page's port only drains its last writes: it gets no more answers.
     await expect(old.page.call("local.load")).rejects.toThrow("no response");
   });

@@ -32,9 +32,9 @@ import { aliasRole, HOST } from "./hosts.ts";
 export { newArtifactId, newFileId, newLinkId, newMemberId } from "@kartka/proto/ids";
 
 /** Owner token lifetime (4.4). */
-export const OWNER_TTL_S = 12 * 60 * 60;
+export const OWNER_TTL_S = 43_200; // 12 * 60 * 60, a literal so that the browser bundles drop it (a test checks it)
 /** Content token lifetime (4.3). */
-export const CONTENT_TTL_S = 24 * 60 * 60;
+export const CONTENT_TTL_S = 86_400; // 24 * 60 * 60
 /** View session lifetime (4.7): enough to open a socket; an open socket lives on without it. */
 export const VIEW_TTL_S = 10 * 60;
 
@@ -79,7 +79,7 @@ export function unixNow(): number {
 // ---------------------------------------------------------------------------------------------------------
 // Primitives
 
-const encoder = new TextEncoder();
+const encoder = /* @__PURE__ */ new TextEncoder();
 // Keyed by the secret itself, so a rotated or wrong key never hits a stale entry. Lives for the isolate.
 const keyCache = new Map<string, Promise<CryptoKey>>();
 
@@ -258,10 +258,17 @@ export async function verifyViewToken(
 // ---------------------------------------------------------------------------------------------------------
 // Which token is which, and the checks each surface uses.
 
-export type TokenShape = "link" | "owner" | "content" | "view";
+export type TokenShape = "link" | "owner" | "content" | "view" | "follow";
 
 /** Which kind a token looks like, from field count and field shape only (no MAC check). */
 export function tokenShape(token: string): TokenShape | null {
+  // Only a follow token holds `~` (4.11 item 4); every other kind keeps exactly its old shape.
+  if (token.includes(FOLLOW_SEP)) return splitFollowToken(token) === null ? null : "follow";
+  return baseShape(token);
+}
+
+/** The shape of a token without `~`: the four kinds from before follow tokens, unchanged. */
+function baseShape(token: string): Exclude<TokenShape, "follow"> | null {
   const parts = token.split(".");
   const head = parts[0] ?? "";
   if (parts.length === 2) {
@@ -277,16 +284,17 @@ export function tokenShape(token: string): TokenShape | null {
 }
 
 /**
- * Whether a token shape may stand in an address: a link or owner token, the same two that `verifyPathToken` takes.
- * The link shell and `parseRef` use it, so a content token or a view session never turns into an address (4.7).
+ * Whether a token shape may stand in an address: a link or owner token, the same two that `verifyPathToken` takes,
+ * or a follow token (4.11 item 4), which each route checks on its own branch with `verifyFollowToken`. The link
+ * shell and `parseRef` use it, so a content token or a view session never turns into an address (4.7).
  */
-export function isPathTokenShape(shape: TokenShape | null): shape is "link" | "owner" {
-  return shape === "link" || shape === "owner";
+export function isPathTokenShape(shape: TokenShape | null): shape is "link" | "owner" | "follow" {
+  return shape === "link" || shape === "owner" || shape === "follow";
 }
 
 /**
- * Checks a token from a URL path: data.json and an MCP `ref` (link or owner). Content tokens and view sessions are
- * never accepted here (`isPathTokenShape`).
+ * Checks a token from a URL path: data.json and an MCP `ref` (link or owner). Content tokens, view sessions and
+ * follow tokens are never accepted here: a follow token goes through `verifyFollowToken`.
  */
 export async function verifyPathToken(
   kLink: string,
@@ -316,13 +324,62 @@ export async function verifySocketToken(
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// Follow token (4.11 item 4): `<A>~<root>`, in the path of another card B. It is no new kind of MAC: `root` is a link
+// or owner token of card A, unchanged, and only A's own check (`verifyPathToken` for A) proves it. Then A's DO
+// vouches that B is one of its edges, and only after that B's DO is asked. The root holds no `~`, so a follow token
+// inside a follow token fails the grammar (one hop). The grammar bounds the length: 44 characters with a link root,
+// 47 to 57 with an owner root (contracts.ts FOLLOW_TOKEN_MAX). `~` is unreserved in URLs (RFC 3986) and a token
+// character in `Sec-WebSocket-Protocol`; `%7E` is not decoded, so such a segment is no token.
+
+/** Between A's id and A's token in a follow token. No other token holds it. */
+export const FOLLOW_SEP = "~";
+
+const FOLLOW_RE = /^([a-z0-9]{12})~([A-Za-z0-9_.-]+)$/;
+
+/** The parts of a follow token, by the grammar only (no MAC check, no check against the path's id). */
+export type FollowParts = { from: ArtifactId; root: string; rootKind: "link" | "owner" };
+
+/** `<A>~<root>` with a link- or owner-shaped root of card A, else null (nested follow tokens too). */
+export function splitFollowToken(token: string): FollowParts | null {
+  const m = FOLLOW_RE.exec(token);
+  if (m === null) return null;
+  const from = m[1] ?? "";
+  const root = m[2] ?? "";
+  const shape = baseShape(root);
+  if (!isArtifactId(from) || (shape !== "link" && shape !== "owner")) return null;
+  return { from, root, rootKind: shape };
+}
+
+/**
+ * A follow token presented in the path of card `b`: the grammar, A ≠ B, then the root's MAC for A and an owner
+ * root's `exp` (`verifyPathToken` with A's id). Null for any failure. It proves only that the root is A's token:
+ * A's DO still decides (`vouch`), then B's.
+ */
+export async function verifyFollowToken(
+  kLink: string,
+  b: string,
+  token: string,
+  now: number = unixNow(),
+): Promise<{ from: ArtifactId; root: PathClaims } | null> {
+  const parts = splitFollowToken(token);
+  if (parts === null || !isArtifactId(b) || parts.from === b) return null;
+  const root = await verifyPathToken(kLink, parts.from, parts.root, now);
+  return root === null ? null : { from: parts.from, root };
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // References (7: `ref` takes an artifact id or any of its URLs). Syntax only: tokens are not verified here.
 
 export type Ref =
   /** A bare artifact id. */
   | { kind: "id"; id: ArtifactId }
-  /** `https://<shell host>/<id>/<token>/` with a link- or owner-shaped token. */
+  /** `https://<shell host>/<id>/<token>/`, `…/data.json` or `…/index.md`, with a link- or owner-shaped token. */
   | { kind: "link"; id: ArtifactId; token: string; tokenKind: "link" | "owner" }
+  /**
+   * The same URLs with a follow token `<from>~<root>` (4.11 item 4): card `id` through card `from`. `token` is the
+   * whole segment. MCP takes only the id from it, for the owner tools, and refuses it everywhere else (4.5).
+   */
+  | { kind: "follow"; id: ArtifactId; from: ArtifactId; token: string; root: string; tokenKind: "link" | "owner" }
   /** `https://<domain>/open/<id>`, or the same path on an mcp alias host (old open_url values in chat history). */
   | { kind: "open"; id: ArtifactId };
 
@@ -347,13 +404,17 @@ export function parseRef(input: string): Ref | null {
   const open = segs.length === 2 && segs[0] === "open" && isArtifactId(segs[1]) ? segs[1] : null;
   if (url.hostname === HOST.shell) {
     if (open !== null) return { kind: "open", id: open };
-    // `/<id>/<token>` or `/<id>/<token>/data.json`
-    if (segs.length === 3 && segs[2] !== "data.json") return null;
+    // `/<id>/<token>`, `/<id>/<token>/data.json` or `/<id>/<token>/index.md` (the text view, 9.10)
+    if (segs.length === 3 && segs[2] !== "data.json" && segs[2] !== "index.md") return null;
     if (segs.length !== 2 && segs.length !== 3) return null;
     const [id, token] = segs as [string, string];
     const shape = tokenShape(token);
     if (!isArtifactId(id) || !isPathTokenShape(shape)) return null;
-    return { kind: "link", id, token, tokenKind: shape };
+    if (shape !== "follow") return { kind: "link", id, token, tokenKind: shape };
+    const f = splitFollowToken(token);
+    // A follow token never names its own path's card (4.11 item 4).
+    if (f === null || f.from === id) return null;
+    return { kind: "follow", id, from: f.from, token, root: f.root, tokenKind: f.rootKind };
   }
 
   if (aliasRole(url.hostname) === "mcp") return open === null ? null : { kind: "open", id: open };

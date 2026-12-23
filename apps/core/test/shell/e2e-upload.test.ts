@@ -7,6 +7,7 @@
 
 import type { MediaCleaner } from "../../src/media/index.ts";
 import { mintContentToken } from "../../src/tokens.ts";
+import { artifactStub } from "../../src/contracts.ts";
 import { ORIGIN } from "../../src/hosts.ts";
 import { env as baseEnv, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -107,22 +108,30 @@ function jpeg(n: number, fill: number): Uint8Array {
   return b;
 }
 
-type Target = { fileId: string; url: string; method: string; headers: Record<string, string>; expiresAt: string };
-type Answer = { path: string; upload: string; target: Target; curl: string };
+type Answer = { path: string; upload: string; curl: string };
 
-/** What the agent's curl does with an answer's target. */
+/** The request the agent's curl line makes (7.1: the URL and the type are only in curl). */
+function curlRequest(a: Answer, bytes: Uint8Array): Request {
+  const m = /^curl --fail-with-body -sS -X PUT -H 'Content-Type: ([^']+)' --data-binary @FILE '([^']+)'$/.exec(a.curl);
+  if (!m?.[1] || !m[2]) throw new Error(`unexpected curl: ${a.curl}`);
+  return new Request(m[2], { method: "PUT", body: bytes, headers: { "Content-Type": m[1], "Content-Length": String(bytes.byteLength) } });
+}
+
+/** What the agent's curl does with an answer. */
 async function putFile(a: Answer, bytes: Uint8Array): Promise<Response> {
-  const req = new Request(a.target.url, {
-    method: a.target.method,
-    body: bytes,
-    headers: { ...a.target.headers, "Content-Length": String(bytes.byteLength) },
-  });
-  return handleUp(req, env, cleaner);
+  return handleUp(curlRequest(a, bytes), env, cleaner);
 }
 
 async function declare(jwt: string, files: Record<string, Uint8Array>, ref?: string): Promise<Answer[]> {
   const list = await Promise.all(Object.entries(files).map(async ([path, b]) => ({ path, size: b.byteLength, sha256: await sha256(b) })));
   return (await ok(jwt, "kartka_upload", { ...(ref !== undefined ? { ref } : {}), files: list }))["files"] as Answer[];
+}
+
+/** The live rev, read from the DO: publish and edit answers no longer carry it (7.1). */
+async function revOf(id: string, email: string): Promise<string> {
+  const got = await artifactStub(env.ARTIFACT, id as never).getMeta({ kind: "member", email });
+  if (!got.ok) throw new Error(`getMeta: ${got.error}`);
+  return got.meta.rev;
 }
 
 /** A file of the live version on u.kartka, with a content token minted for that rev (the shell's own key). */
@@ -140,11 +149,7 @@ describe("end to end: kartka_upload -> PUT /up -> kartka_publish {upload} -> u.k
     // 1. Declare: one URL per file on the shell host, for 15 minutes.
     const answers = await declare(jwt, { "photos/cat.jpg": photo, "notes.txt": notes });
     expect(answers.map((a) => a.path)).toEqual(["photos/cat.jpg", "notes.txt"]);
-    for (const a of answers) {
-      expect(a.target.url.startsWith(`${ORIGIN.shell}/up/`)).toBe(true);
-      expect(a.target.fileId).toBe(a.upload);
-      expect(Date.parse(a.target.expiresAt) - Date.now()).toBeGreaterThan(14 * 60_000);
-    }
+    for (const a of answers) expect(curlRequest(a, photo).url.startsWith(`${ORIGIN.shell}/up/`)).toBe(true);
     const [cat, txt] = answers as [Answer, Answer];
 
     // 2. PUT: the reply describes the stored (cleaned) bytes.
@@ -153,9 +158,7 @@ describe("end to end: kartka_upload -> PUT /up -> kartka_publish {upload} -> u.k
     const cleaned = photo.slice(0, -4);
     expect(await put.json()).toEqual({ upload: cat.upload, path: "photos/cat.jpg", size: cleaned.byteLength, sha256: await sha256(cleaned), type: "image/jpeg", cleaned: true });
     // Text goes through the Worker's own route too (no cleaner needed for it).
-    const viaRouter = await exports.default.fetch(
-      new Request(txt.target.url, { method: "PUT", body: notes, headers: { ...txt.target.headers, "Content-Length": String(notes.byteLength) } }),
-    );
+    const viaRouter = await exports.default.fetch(curlRequest(txt, notes));
     expect(viaRouter.status).toBe(200);
     expect(await viaRouter.json()).toMatchObject({ upload: txt.upload, size: notes.byteLength, cleaned: false });
 
@@ -166,11 +169,13 @@ describe("end to end: kartka_upload -> PUT /up -> kartka_publish {upload} -> u.k
       files: [{ path: "index.html", text: page }, { path: "photos/cat.jpg", upload: cat.upload }, { path: "notes.txt", upload: txt.upload }],
     });
     const id = String(pub["id"]);
-    const rev = String(pub["rev"]);
-    expect(pub["files"]).toEqual([
-      { path: "index.html", size: enc.encode(page).byteLength, type: "text/html; charset=utf-8" },
-      { path: "notes.txt", size: notes.byteLength, type: "text/plain; charset=utf-8" },
-      { path: "photos/cat.jpg", size: cleaned.byteLength, type: "image/jpeg" },
+    const rev = await revOf(id, OWNER);
+    // The answer does not list the files (7.1); a binary file's read header does, each with its size and sha.
+    const listed = (await ok(jwt, "kartka_read", { ref: id, path: "photos/cat.jpg" }))["files"] as { path: string; size: number }[];
+    expect(listed.map(({ path, size }) => ({ path, size }))).toEqual([
+      { path: "index.html", size: enc.encode(page).byteLength },
+      { path: "notes.txt", size: notes.byteLength },
+      { path: "photos/cat.jpg", size: cleaned.byteLength },
     ]);
 
     // 4. u.kartka serves exactly the stored bytes.
@@ -185,7 +190,10 @@ describe("end to end: kartka_upload -> PUT /up -> kartka_publish {upload} -> u.k
     const again = await putFile(cat, photo);
     expect(again.status).toBe(404);
     await again.arrayBuffer();
-    const reuse = await tool(jwt, "kartka_publish", { title: "Again", files: [{ path: "index.html", text: page }, { path: "photos/cat.jpg", upload: cat.upload }] });
+    // The Worker marks the uploads used after the answer (7.1); until then the first publish still holds them.
+    const reused = () => tool(jwt, "kartka_publish", { title: "Again", files: [{ path: "index.html", text: page }, { path: "photos/cat.jpg", upload: cat.upload }] });
+    let reuse = await reused();
+    for (let i = 0; i < 50 && reuse.body["error"] === "conflict"; i++) reuse = await reused();
     expect(reuse).toMatchObject({ isError: true, body: { error: "invalid", upload: cat.upload } });
 
     // 6. kartka_edit: a second upload bound to this artifact, and a delete, in one version.
@@ -200,8 +208,9 @@ describe("end to end: kartka_upload -> PUT /up -> kartka_publish {upload} -> u.k
       delete: ["notes.txt"],
     });
     expect(edited).toMatchObject({ id, version: 2 });
-    const rev2 = String(edited["rev"]);
-    expect((edited["files"] as { path: string }[]).map((f) => f.path)).toEqual(["index.html", "photos/cat.jpg", "photos/dog.jpg"]);
+    const rev2 = await revOf(id, OWNER);
+    const files2 = (await ok(jwt, "kartka_read", { ref: id, path: "photos/dog.jpg" }))["files"] as { path: string }[];
+    expect(files2.map((f) => f.path)).toEqual(["index.html", "photos/cat.jpg", "photos/dog.jpg"]);
     expect(new Uint8Array(await (await content(id, rev2, "photos/dog.jpg")).arrayBuffer())).toEqual(dog.slice(0, -4));
     expect(new Uint8Array(await (await content(id, rev2, "photos/cat.jpg")).arrayBuffer())).toEqual(cleaned);
     const gone = await content(id, rev2, "notes.txt");
@@ -231,9 +240,7 @@ function base64(b: Uint8Array): string {
 
 /** The agent's curl, through the shell Worker's router (the real cleaner). */
 async function curlPut(a: Answer, b: Uint8Array): Promise<Response> {
-  return exports.default.fetch(
-    new Request(a.target.url, { method: "PUT", body: b, headers: { ...a.target.headers, "Content-Length": String(b.byteLength) } }),
-  );
+  return exports.default.fetch(curlRequest(a, b));
 }
 
 /** A person's upload from the page, through the shell Worker's router. */
@@ -292,7 +299,7 @@ describe("end to end: location and camera metadata never reach storage (decision
       ],
     });
     const id = String(pub["id"]);
-    const rev = String(pub["rev"]);
+    const rev = await revOf(id, "media@example.com");
     for (const [path, want] of [
       ["photos/gps.jpg", GPS_JPEG_CLEAN],
       ["clips/gps.mp4", GPS_MP4.c],

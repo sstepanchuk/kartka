@@ -7,10 +7,11 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 export type Structured = Record<string, unknown>;
 
 /**
- * Largest result, in UTF-8 bytes of its text. Claude Code warns past 10k tokens and moves a result past 25k
- * tokens or 50,000 characters out of the conversation; 40 KiB of JSON is about 10k tokens.
+ * Largest result, in UTF-8 bytes of its text (Q107, ARCHITECTURE 7.1): about 10k tokens of JSON at 2.4 bytes per
+ * token. Claude Code warns past 10k tokens and moves a result past 25k tokens or 50,000 characters out of the
+ * conversation.
  */
-export const MCP_RESULT_MAX_BYTES = 40 * 1024;
+export const MCP_RESULT_MAX_BYTES = 24 * 1024;
 /** Largest error: Claude Code keeps only both ends of error text over about 11,000 characters. */
 export const MCP_ERROR_MAX_BYTES = 10_000;
 
@@ -60,15 +61,15 @@ export class ToolFailure extends Error {
   }
 }
 
-/** Short hints for the model, keyed by error code. */
+/** Short hints for the model, keyed by error code, each with the next step (7.1). */
 export const ERROR_HINTS: Readonly<Record<string, string>> = {
-  not_found: "No such artifact, link, document or file, or you are not a member of it.",
-  revoked: "That link or membership was revoked.",
-  expired: "That link or token has expired.",
-  trashed: "The artifact is in the trash; kartka_restore brings it back.",
+  not_found: "No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.",
+  revoked: "That link or membership was revoked. Ask the owner for a new link.",
+  expired: "That link or token has expired. Ask the owner for a new link.",
+  trashed: "The artifact is in the trash; kartka_trash {ref, restore: true} brings it back.",
   forbidden: "Your access level does not allow this.",
   invalid: "An argument is malformed; fix it and retry.",
-  too_large: "Over a size or count limit.",
+  too_large: 'Over a size or count limit. guide {topic: "limits"} lists the limits.',
   conflict: "Someone changed it first; re-read, then retry with the current version.",
   exists: "An artifact with this id already exists.",
   rate_limited:
@@ -76,7 +77,8 @@ export const ERROR_HINTS: Readonly<Record<string, string>> = {
   unsupported_media: "Convert the file (HEIC to JPEG at full size) or send another one.",
 };
 
+/** The error's hint goes only where no `reason` names the next step already (7.1): a generic hint would repeat it or contradict it. */
 export function failCode(error: string, details: Structured = {}): CallToolResult {
   const hint = ERROR_HINTS[error];
-  return fail(error, hint === undefined ? details : { ...details, hint });
+  return fail(error, hint === undefined || details["reason"] !== undefined ? details : { ...details, hint });
 }

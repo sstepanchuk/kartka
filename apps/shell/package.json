@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
-    "typecheck": "node scripts/build.ts && tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/dom/tsconfig.json && tsc --noEmit -p ../../scripts/smoke/tsconfig.json",
+    "typecheck": "node scripts/build.ts && tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/dom/tsconfig.json && tsc --noEmit -p test/browser/tsconfig.json && tsc --noEmit -p ../../scripts/smoke/tsconfig.json",
     "test": "node scripts/build.ts && vitest run"
   },
   "dependencies": {

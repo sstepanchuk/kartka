@@ -5,16 +5,16 @@
 import { isPlainObject } from "@kartka/proto/guards";
 
 export class Theme {
-  private fontsAdded = false;
-  private readonly doc: Document;
+  #fontsAdded = false;
+  readonly #doc: Document;
 
   constructor(doc: Document) {
-    this.doc = doc;
+    this.#doc = doc;
   }
 
   /** `ctx` is the merged host context; safe to call again after each `host-context-changed`. */
   apply(ctx: Record<string, unknown>): void {
-    const root = this.doc.documentElement;
+    const root = this.#doc.documentElement;
     const theme = ctx["theme"];
     if (theme === "light" || theme === "dark") root.style.colorScheme = theme;
     const styles = isPlainObject(ctx["styles"]) ? ctx["styles"] : {};
@@ -27,12 +27,12 @@ export class Theme {
     }
     const css = isPlainObject(styles["css"]) ? styles["css"] : {};
     const fonts = css["fonts"];
-    if (typeof fonts === "string" && fonts !== "" && !this.fontsAdded) {
+    if (typeof fonts === "string" && fonts !== "" && !this.#fontsAdded) {
       // Once: font faces do not change while a card is mounted.
-      const style = this.doc.createElement("style");
+      const style = this.#doc.createElement("style");
       style.textContent = fonts;
-      this.doc.head.append(style);
-      this.fontsAdded = true;
+      this.#doc.head.append(style);
+      this.#fontsAdded = true;
     }
   }
 }

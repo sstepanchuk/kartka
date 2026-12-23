@@ -5,6 +5,7 @@ import type { JsonValue } from "@kartka/proto/data";
 import { isPathSegment } from "@kartka/proto/guards";
 import type { Page } from "@kartka/proto";
 import { KartkaError } from "./errors.ts";
+import { copyOut } from "./values.ts";
 
 export const KV_COLLECTION = "kv";
 
@@ -18,7 +19,7 @@ export function createKv(db: Page.Db): Page.KvStore {
     async get(key: string): Promise<JsonValue | undefined> {
       const v = (await ref(key).get()).data()?.value;
       // Snapshots are frozen; a KV read hands out a value the page may change.
-      return typeof v === "object" && v !== null ? structuredClone(v) : v;
+      return copyOut(v);
     },
     set: async (key: string, value: JsonValue) => ref(key).set({ value }),
     delete: async (key: string) => ref(key).delete(),

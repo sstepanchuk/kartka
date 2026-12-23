@@ -47,3 +47,63 @@ export function viewerDocument(css: string, script: string): string {
     "</body>\n</html>\n"
   );
 }
+
+/**
+ * Property names that the build shortens in shell.js and the viewer (esbuild `mangleProps`, MODULES 18.1): members
+ * and fields that live inside one bundle only. Not in rt: a page reaches rt's objects, so their names stay. A name
+ * here must never cross a bundle or a build: no wire, storage or history key, no DOM or JS name, no word of proto,
+ * core or rt, no quoted use. `mangleConflicts` checks the words and the quotes at each build (MANGLE_SHARED and
+ * MANGLE_OWN); build-lib.test.ts also checks the TS lib files. The other rules need a review: a new name goes here
+ * only after it.
+ */
+export const MANGLED_PROPS: readonly string[] = [
+  "applyChanges", "canBack", "cannotConnect", "cannotOpen", "contentBase", "hasPending", "healthy", "holdUntil",
+  "loadCollection", "makeCard", "mountFrame", "notOpen", "notShared", "nudge", "onChange", "onEscape", "onMessage",
+  "onOnline", "onPageHide", "onPush", "onScreen", "onSecurityViolation", "onStatus", "onVisibilityChange",
+  "onWindowResize", "openAsMember", "park", "putCurrent", "remount", "setScroll", "uploadUrl", "waiters", "welcomed",
+  "wsUrl",
+];
+
+/**
+ * The sources (from the repository root; a directory means its .ts files, without `generated/`) whose words no list
+ * name may be: proto and core name the wire, storage and server fields, and rt is the frame's side of the bridge,
+ * built without `mangleProps`. A listed name in rt could be a field that the shell posts to the frame or reads from
+ * it; mangled on one side only, it would arrive as another name.
+ */
+export const MANGLE_SHARED: readonly string[] = [
+  "packages/proto/src",
+  "apps/core/src",
+  "apps/shell/src/rt",
+  "apps/shell/src/rt.ts",
+];
+
+/** The sources in which no list name may be quoted: esbuild does not rename a quoted name. */
+export const MANGLE_OWN: readonly string[] = ["apps/shell/src"];
+
+/** The `mangleProps` pattern for a name list: whole names only. */
+export function mangleRegExp(names: readonly string[]): RegExp {
+  return new RegExp(`^(?:${names.join("|")})$`);
+}
+
+/**
+ * Why each list name may not be shortened, if any: it is a word of `shared` (the texts of MANGLE_SHARED: proto, core
+ * and rt), or it is quoted ("x", 'x' or `x`) in a code line of `own` (the texts of MANGLE_OWN, the browser sources),
+ * which esbuild would not rename with the rest. Empty when the list is safe. It does not see an unquoted key of data
+ * that leaves the bundle by another way (history.state, localStorage, window.name, the chat host's messages): the
+ * review of MANGLED_PROPS covers those.
+ */
+export function mangleConflicts(names: readonly string[], shared: readonly string[], own: readonly string[]): string[] {
+  const words = new Set<string>();
+  for (const text of shared) for (const m of text.matchAll(/[A-Za-z_$][\w$]*/g)) words.add(m[0]);
+  const out: string[] = [];
+  for (const n of names) {
+    if (!/^[A-Za-z_$][\w$]*$/.test(n)) out.push(`${n}: not a name`);
+    else if (words.has(n)) out.push(`${n}: a word of proto, core or rt`);
+    else {
+      const quoted = new RegExp(`["'\`]${n}["'\`]`);
+      const code = (line: string): boolean => !/^\s*(\/\/|\*|\/\*)/.test(line);
+      if (own.some((text) => text.split("\n").some((l) => code(l) && quoted.test(l)))) out.push(`${n}: quoted in the browser sources`);
+    }
+  }
+  return out;
+}

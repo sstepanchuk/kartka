@@ -1,8 +1,11 @@
-// The viewer's own DOM (ARCHITECTURE 9.7): the card, the stage for the page's frame, the loading line, the fade with
-// the "Open fully" button, and the fallback card. Text only through textContent (10.2 rule 1).
+// The viewer's own DOM (ARCHITECTURE 9.7): the card, the back bar (9.12), the stage for the page's frame, the loading
+// line, the fade with the "Open fully" button, and the fallback card. Text only through textContent (10.2 rule 1).
 
 export type Chrome = {
   card: HTMLDivElement;
+  /** Above the stage while a view inside the card is open (9.12): one "‹" button that steps back. */
+  bar: HTMLDivElement;
+  back: HTMLButtonElement;
   stage: HTMLDivElement;
   line: HTMLDivElement;
   fade: HTMLDivElement;
@@ -24,6 +27,12 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls: s
 
 export function buildChrome(doc: Document): Chrome {
   const card = el(doc, "div", "card");
+  const bar = el(doc, "div", "bar");
+  const back = el(doc, "button", "back", "‹");
+  back.type = "button";
+  back.setAttribute("aria-label", "Back");
+  bar.append(back);
+  bar.hidden = true;
   const stage = el(doc, "div", "stage");
   const line = el(doc, "div", "line", LOADING);
   line.setAttribute("role", "status");
@@ -41,9 +50,9 @@ export function buildChrome(doc: Document): Chrome {
   fallback.append(text, open);
   fade.hidden = true;
   fallback.hidden = true;
-  card.append(stage, line, fade, fallback);
+  card.append(bar, stage, line, fade, fallback);
   doc.body.append(card);
-  return { card, stage, line, fade, more, fallback, title, reason, open };
+  return { card, bar, back, stage, line, fade, more, fallback, title, reason, open };
 }
 
 /**

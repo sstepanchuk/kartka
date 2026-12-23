@@ -1115,6 +1115,77 @@ describe("snapshot", () => {
   });
 });
 
+describe("counts (agent view, ARCHITECTURE 9.10 step 7)", () => {
+  it("counts live documents per parent path in path order; nested collections count on their own", async () => {
+    await withStore(({ store }) => {
+      expect(store.counts(100, 10)).toEqual({ counts: {}, cut: false });
+      ok(store.applyWrite([set("b/1", {}), set("a/2", {}), set("a/1", {}), set("a/1/sub/x", {}), set("c/1", {}), set("c/2", {})], "ann"));
+      ok(store.applyWrite([del("c/1"), del("c/2")], "ann"));
+      const r = store.counts(100, 10);
+      expect(r).toEqual({ counts: { a: 2, "a/1/sub": 1, b: 1 }, cut: false });
+      // Path order: "a/1/sub/x" sorts between "a/1" and "a/2", so its collection is met second. Keys keep that
+      // order only for names that are not integers: JS puts integer-like keys ("10") first, so readers sort.
+      expect(Object.keys(r.counts)).toEqual(["a", "a/1/sub", "b"]);
+    });
+  });
+
+  it("stops at maxRows keys, tombstones included; exactly maxRows keys is not a cut", async () => {
+    await withStore(({ store }) => {
+      ok(store.applyWrite([set("t/1", {}), set("t/2", {}), set("t/3", {}), set("u/1", {})], "ann"));
+      expect(store.counts(4, 10)).toEqual({ counts: { t: 3, u: 1 }, cut: false });
+      expect(store.counts(3, 10)).toEqual({ counts: { t: 3 }, cut: true });
+      ok(store.applyWrite([del("t/1"), del("t/2")], "ann"));
+      // Two tombstones and t/3 fill three keys: u/1 is not read.
+      expect(store.counts(3, 10)).toEqual({ counts: { t: 1 }, cut: true });
+      expect(store.counts(4, 10)).toEqual({ counts: { t: 1, u: 1 }, cut: false });
+    });
+  });
+
+  it("keeps the first maxCollections collections and stops at the next one", async () => {
+    await withStore(({ store }) => {
+      ok(store.applyWrite([set("a/1", {}), set("a/2", {}), set("b/1", {}), set("c/1", {}), set("c/2", {})], "ann"));
+      expect(store.counts(100, 2)).toEqual({ counts: { a: 2, b: 1 }, cut: true });
+      expect(store.counts(100, 3)).toEqual({ counts: { a: 2, b: 1, c: 2 }, cut: false });
+    });
+  });
+
+  it("names like __proto__ and constructor are own keys", async () => {
+    await withStore(({ store }) => {
+      ok(store.applyWrite([set("__proto__/x", {}), set("constructor/y", {}), set("toString/z", {}), set("toString/zz", {})], "ann"));
+      const { counts } = store.counts(100, 10);
+      expect(Object.getPrototypeOf(counts)).toBe(Object.prototype);
+      expect(Object.entries(counts)).toEqual([
+        ["__proto__", 1],
+        ["constructor", 1],
+        ["toString", 2],
+      ]);
+    });
+  });
+
+  it("reads keys only, at most maxRows + 1 rows, and never a body", async () => {
+    await withStore(({ storage, clock }) => {
+      const cursors: SqlStorageCursor<Record<string, SqlStorageValue>>[] = [];
+      const sql = new Proxy(storage.sql, {
+        get(target, prop) {
+          if (prop !== "exec") return Reflect.get(target, prop, target);
+          return (query: string, ...bindings: unknown[]) => {
+            const c = target.exec(query, ...bindings);
+            cursors.push(c);
+            return c;
+          };
+        },
+      });
+      const store = new DocStore({ sql, transactionSync: (f) => storage.transactionSync(f) }, () => clock.now);
+      const big = "x".repeat(4000);
+      ok(store.applyWrite(Array.from({ length: 30 }, (_, i) => set(`r/${String(i).padStart(2, "0")}`, { big })), "ann"));
+      cursors.length = 0;
+      expect(store.counts(10, 100)).toEqual({ counts: { r: 10 }, cut: true });
+      expect(cursors).toHaveLength(1);
+      expect(cursors[0]?.rowsRead).toBeLessThanOrEqual(11);
+    });
+  });
+});
+
 describe("page (agent reads: keyset cursors, stubs, cuts inside a write)", () => {
   type Page = ReturnType<DocStore["page"]>;
   /** Every page of a read; each one's docs plus left within maxBytes. */

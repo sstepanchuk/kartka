@@ -1,4 +1,5 @@
-// Wires the runtime: bridge, globals (`kartka`, `claude`), storage shims, links and frame height.
+// Wires the runtime: bridge, globals (`kartka`, `claude`), storage shims, navigation and the photo viewer, links and
+// frame height.
 
 import type { Page } from "@kartka/proto";
 import { Bridge, HANDSHAKE_TIMEOUT_MS } from "./bridge.ts";
@@ -7,6 +8,8 @@ import { interceptLinks, observeContentHeight, observeHeight, scrollControl } fr
 import { createFiles } from "./files.ts";
 import { createKv } from "./kv.ts";
 import { Local, createLocalStore, installStorage } from "./local.ts";
+import { installNav, type NavControl } from "./nav.ts";
+import { installZoom } from "./zoom.ts";
 
 declare global {
   interface Window {
@@ -25,6 +28,15 @@ const NO_SHELL_ME: Page.Me = Object.freeze({ level: "view", person: "" });
  * Returns a teardown for tests; in a page rt lives as long as the document.
  */
 export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOUT_MS): Runtime {
+  // Before any page script: the history and dialog wrappers, native until a port with `nav` arrives (9.12), and
+  // the photo viewer, which works with or without it. Its click listener goes before the link listener below.
+  let nav: NavControl | null = null;
+  const zoom = installZoom({
+    opened: (z) => nav?.zoomOpened(z),
+    moved: (z) => nav?.zoomMoved(z),
+    closed: () => nav?.zoomClosed(),
+  });
+  nav = installNav(zoom);
   const bridge = new Bridge(parent, timeoutMs);
   const local = new Local(parent === null ? null : bridge);
   // Synchronously, before any page script can touch the throwing originals.
@@ -81,13 +93,19 @@ export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOU
   let stopHeight = observeHeight(resize);
   // Only the chat viewer's port carries a base (9.7): it sizes the card from the content height, so switch to that
   // measure, and a height taken the link way before the port came must not reach it.
-  bridge.onPort = (base) => {
+  bridge.onPort = (base, info) => {
+    if (info !== null) nav.enable(bridge, info, base !== null);
     if (base === null) return;
     stopHeight();
     bridge.unqueue("ui.resize");
     stopHeight = observeContentHeight(resize);
   };
-  bridge.onScroll = scrollControl();
+  bridge.onNavState = (st) => nav.apply(st);
+  const scroll = scrollControl();
+  bridge.onScroll = (enabled) => {
+    nav.lock(!enabled);
+    scroll(enabled);
+  };
 
   return {
     kartka,
@@ -96,6 +114,8 @@ export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOU
       bridge.stop();
       stopLinks();
       stopHeight();
+      nav.stop();
+      zoom.stop();
     },
   };
 }

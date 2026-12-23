@@ -107,22 +107,22 @@ export type ConnectionEvents = {
 };
 
 export class Connection {
-  private socket: SocketLike | null = null;
-  private isOpen = false;
-  private stopped = false;
+  #socket: SocketLike | null = null;
+  #isOpen = false;
+  #stopped = false;
   /** Not retrying until `nudge` (a link that never worked). */
-  private parked = false;
+  #parked = false;
   /** Waiting for the provider's subprotocols: an attempt is under way without a socket yet. */
-  private acquiring = false;
-  private attempt = 0;
-  private retryTimer: ReturnType<typeof setTimeout> | undefined;
-  private pingTimer: ReturnType<typeof setInterval> | undefined;
+  #acquiring = false;
+  #attempt = 0;
+  #retryTimer: ReturnType<typeof setTimeout> | undefined;
+  #pingTimer: ReturnType<typeof setInterval> | undefined;
 
-  private readonly url: string;
-  private readonly protocols: Protocols;
-  private readonly factory: SocketFactory;
-  private readonly on: ConnectionEvents;
-  private readonly random: () => number;
+  readonly #url: string;
+  readonly #protocols: Protocols;
+  readonly #factory: SocketFactory;
+  readonly #on: ConnectionEvents;
+  readonly #random: () => number;
 
   constructor(
     url: string,
@@ -131,123 +131,123 @@ export class Connection {
     on: ConnectionEvents,
     random: () => number = Math.random,
   ) {
-    this.url = url;
-    this.protocols = protocols;
-    this.factory = factory;
-    this.on = on;
-    this.random = random;
+    this.#url = url;
+    this.#protocols = protocols;
+    this.#factory = factory;
+    this.#on = on;
+    this.#random = random;
   }
 
   get open(): boolean {
-    return this.isOpen;
+    return this.#isOpen;
   }
 
   start(): void {
-    if (this.stopped || this.socket !== null || this.acquiring) return;
-    clearTimeout(this.retryTimer);
-    this.retryTimer = undefined;
-    const p = this.protocols;
+    if (this.#stopped || this.#socket !== null || this.#acquiring) return;
+    clearTimeout(this.#retryTimer);
+    this.#retryTimer = undefined;
+    const p = this.#protocols;
     // Link: synchronous, as the socket opened before chat mode existed.
-    if (Array.isArray(p)) return this.connect(p);
-    this.acquiring = true;
+    if (Array.isArray(p)) return this.#connect(p);
+    this.#acquiring = true;
     p().then(
       (protocols) => {
-        this.acquiring = false;
-        if (!this.stopped) this.connect(protocols);
+        this.#acquiring = false;
+        if (!this.#stopped) this.#connect(protocols);
       },
       () => {
-        this.acquiring = false;
-        if (!this.stopped) this.retry();
+        this.#acquiring = false;
+        if (!this.#stopped) this.#retry();
       },
     );
   }
 
-  private connect(protocols: string[]): void {
+  #connect(protocols: string[]): void {
     let socket: SocketLike | null = null;
-    const current = (): boolean => socket !== null && socket === this.socket;
-    socket = this.factory(this.url, protocols, {
+    const current = (): boolean => socket !== null && socket === this.#socket;
+    socket = this.#factory(this.#url, protocols, {
       open: () => {
         if (!current()) return;
-        this.isOpen = true;
-        this.pingTimer = setInterval(() => this.sendRaw(PING), PING_INTERVAL_MS);
-        this.on.open();
+        this.#isOpen = true;
+        this.#pingTimer = setInterval(() => this.#sendRaw(PING), PING_INTERVAL_MS);
+        this.#on.open();
       },
       message: (data) => {
         if (!current() || data === PONG) return;
         const msg = parseServerMessage(data);
-        if (msg !== null) this.on.message(msg);
+        if (msg !== null) this.#on.message(msg);
       },
       close: (code) => {
         if (!current()) return;
-        this.dropSocket();
-        if (this.stopped) return;
+        this.#dropSocket();
+        if (this.#stopped) return;
         if (code === WS_CLOSE.bye) {
-          this.stopped = true;
-          this.on.closed();
+          this.#stopped = true;
+          this.#on.closed();
           return;
         }
-        this.retry();
+        this.#retry();
       },
     });
-    this.socket = socket;
+    this.#socket = socket;
   }
 
   /** One failed attempt: the next one after the backoff. */
-  private retry(): void {
-    this.retryTimer = setTimeout(() => this.start(), backoffDelay(this.attempt, this.random));
-    this.attempt++;
+  #retry(): void {
+    this.#retryTimer = setTimeout(() => this.start(), backoffDelay(this.#attempt, this.#random));
+    this.#attempt++;
     // After scheduling, so the handler may `park` instead.
-    this.on.down(this.attempt);
+    this.#on.down(this.#attempt);
   }
 
   /** A `welcome` arrived: the link works, so the next drop starts the backoff from the beginning. */
   healthy(): void {
-    this.attempt = 0;
+    this.#attempt = 0;
   }
 
   /** Retry now instead of waiting (the browser came back online, the tab became visible). */
   nudge(): void {
-    if (this.stopped || this.socket !== null || (this.retryTimer === undefined && !this.parked)) return;
-    this.parked = false;
+    if (this.#stopped || this.#socket !== null || (this.#retryTimer === undefined && !this.#parked)) return;
+    this.#parked = false;
     this.start();
   }
 
   /** Stop retrying after a drop until the next `nudge`. */
   park(): void {
-    if (this.stopped || this.socket !== null) return;
-    clearTimeout(this.retryTimer);
-    this.retryTimer = undefined;
-    this.parked = true;
+    if (this.#stopped || this.#socket !== null) return;
+    clearTimeout(this.#retryTimer);
+    this.#retryTimer = undefined;
+    this.#parked = true;
   }
 
   send(msg: ClientMessage): boolean {
-    return this.sendRaw(JSON.stringify(msg));
+    return this.#sendRaw(JSON.stringify(msg));
   }
 
   /** For good: after `bye`. */
   stop(): void {
-    this.stopped = true;
-    clearTimeout(this.retryTimer);
-    this.retryTimer = undefined;
-    const socket = this.socket;
-    this.dropSocket();
+    this.#stopped = true;
+    clearTimeout(this.#retryTimer);
+    this.#retryTimer = undefined;
+    const socket = this.#socket;
+    this.#dropSocket();
     socket?.close(1000);
   }
 
-  private sendRaw(data: string): boolean {
-    if (!this.isOpen || this.socket === null) return false;
+  #sendRaw(data: string): boolean {
+    if (!this.#isOpen || this.#socket === null) return false;
     try {
-      this.socket.send(data);
+      this.#socket.send(data);
       return true;
     } catch {
       return false;
     }
   }
 
-  private dropSocket(): void {
-    clearInterval(this.pingTimer);
-    this.pingTimer = undefined;
-    this.socket = null;
-    this.isOpen = false;
+  #dropSocket(): void {
+    clearInterval(this.#pingTimer);
+    this.#pingTimer = undefined;
+    this.#socket = null;
+    this.#isOpen = false;
   }
 }

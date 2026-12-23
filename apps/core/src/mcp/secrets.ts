@@ -44,10 +44,11 @@ const RULES: readonly Rule[] = [
     re: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|ftp|https?):\/\/[^\s:@/'"]+:[^\s@/'"]+@/,
     why: "a URL with a password in it",
   },
-  // Our own capability URLs: a page that embeds one hands that person's (or the owner's) access to every viewer.
+  // Our own capability URLs: a page that embeds one hands that person's (or the owner's) access to every viewer. The
+  // token class takes `~` too: a follow URL `/<B>/<A>~<token of A>/` (ARCHITECTURE 4.11) carries a token of card A.
   {
     kind: "kartka_link",
-    re: new RegExp(`(?<![A-Za-z0-9.-])${hostRe(HOST.shell)}\\/[a-z0-9]{12}\\/[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_.-]{10,}`),
+    re: new RegExp(`(?<![A-Za-z0-9.-])${hostRe(HOST.shell)}\\/[a-z0-9]{12}\\/[A-Za-z0-9_~-]{8,}\\.[A-Za-z0-9_.-]{10,}`),
     why: "a kartka link with its access token; never put links or owner tokens into a page",
   },
   {

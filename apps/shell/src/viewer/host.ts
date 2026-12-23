@@ -47,13 +47,13 @@ const METHOD_NOT_FOUND = -32601;
 const INTERNAL_ERROR = -32603;
 
 export class HostRpc {
-  private readonly pending = new Map<number, Pending>();
-  private readonly host: HostTarget;
-  private readonly on: HostHandlers;
+  readonly #pending = new Map<number, Pending>();
+  readonly #host: HostTarget;
+  readonly #on: HostHandlers;
 
   constructor(host: HostTarget, on: HostHandlers) {
-    this.host = host;
-    this.on = on;
+    this.#host = host;
+    this.#on = on;
   }
 
   /**
@@ -68,21 +68,21 @@ export class HostRpc {
     late?: (result: unknown) => void,
   ): Promise<unknown> {
     let id = randomRequestId();
-    while (this.pending.has(id)) id = randomRequestId();
+    while (this.#pending.has(id)) id = randomRequestId();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         // `late`: a slow host's answer still counts after the timeout (a cold WebView answering ui/initialize).
-        if (late === undefined) this.pending.delete(id);
-        else this.pending.set(id, { resolve: late, reject: () => {}, timer: undefined });
+        if (late === undefined) this.#pending.delete(id);
+        else this.#pending.set(id, { resolve: late, reject: () => {}, timer: undefined });
         reject(new HostTimeout(method));
       }, timeoutMs);
-      this.pending.set(id, { resolve, reject, timer });
-      this.post({ jsonrpc: "2.0", id, method, params });
+      this.#pending.set(id, { resolve, reject, timer });
+      this.#post({ jsonrpc: "2.0", id, method, params });
     });
   }
 
   notify(method: string, params?: Record<string, unknown>): void {
-    this.post(params === undefined ? { jsonrpc: "2.0", method } : { jsonrpc: "2.0", method, params });
+    this.#post(params === undefined ? { jsonrpc: "2.0", method } : { jsonrpc: "2.0", method, params });
   }
 
   /** One message from window.parent. Anything that is not JSON-RPC 2.0 is dropped unread. */
@@ -92,14 +92,14 @@ export class HostRpc {
     const hasId = typeof id === "number" || typeof id === "string";
     const method = data["method"];
     if (typeof method === "string") {
-      if (hasId) this.answer(id, method, data["params"]);
-      else this.on.notification(method, data["params"]);
+      if (hasId) this.#answer(id, method, data["params"]);
+      else this.#on.notification(method, data["params"]);
       return;
     }
     if (typeof id !== "number") return;
-    const p = this.pending.get(id);
+    const p = this.#pending.get(id);
     if (p === undefined) return;
-    this.pending.delete(id);
+    this.#pending.delete(id);
     clearTimeout(p.timer);
     const error = data["error"];
     if (error !== undefined) {
@@ -108,21 +108,21 @@ export class HostRpc {
     } else p.resolve(data["result"]);
   }
 
-  private answer(id: number | string, method: string, params: unknown): void {
+  #answer(id: number | string, method: string, params: unknown): void {
     let result: unknown;
     try {
-      result = this.on.request(method, params);
+      result = this.#on.request(method, params);
     } catch {
-      this.post({ jsonrpc: "2.0", id, error: { code: INTERNAL_ERROR, message: "Internal error" } });
+      this.#post({ jsonrpc: "2.0", id, error: { code: INTERNAL_ERROR, message: "Internal error" } });
       return;
     }
-    if (result === undefined) this.post({ jsonrpc: "2.0", id, error: { code: METHOD_NOT_FOUND, message: "Method not found" } });
-    else this.post({ jsonrpc: "2.0", id, result });
+    if (result === undefined) this.#post({ jsonrpc: "2.0", id, error: { code: METHOD_NOT_FOUND, message: "Method not found" } });
+    else this.#post({ jsonrpc: "2.0", id, result });
   }
 
-  private post(message: Record<string, unknown>): void {
+  #post(message: Record<string, unknown>): void {
     // "*": the host's origin is not known to the viewer; nothing it sends here is secret from the host.
-    this.host.postMessage(message, "*");
+    this.#host.postMessage(message, "*");
   }
 }
 

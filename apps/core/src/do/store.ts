@@ -509,6 +509,32 @@ export class DocStore implements Store {
     }
     return { docs, omitted, seq: this.seq };
   }
+
+  counts(maxRows: number, maxCollections: number): { counts: Record<CollectionPath, number>; cut: boolean } {
+    // A primary-key scan. `path` and `deleted` come before `data` in the row, so no body page is read. The LIMIT
+    // counts tombstones too, so the pass never reads more than maxRows + 1 rows.
+    const read = this.sql.exec<{ path: string; deleted: number }>("SELECT path, deleted FROM docs ORDER BY path LIMIT ?1", maxRows + 1);
+    // A Map, then fromEntries: `__proto__` and `constructor` are valid collection names.
+    const counts = new Map<CollectionPath, number>();
+    let rows = 0;
+    let cut = false;
+    for (const r of read) {
+      if (rows === maxRows) {
+        cut = true;
+        break;
+      }
+      rows += 1;
+      if (r.deleted !== 0) continue;
+      const c = parentOf(r.path);
+      const n = counts.get(c);
+      if (n === undefined && counts.size === maxCollections) {
+        cut = true;
+        break;
+      }
+      counts.set(c, (n ?? 0) + 1);
+    }
+    return { counts: Object.fromEntries(counts), cut };
+  }
 }
 
 DocStore satisfies StoreConstructor;

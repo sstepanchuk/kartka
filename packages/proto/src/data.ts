@@ -13,7 +13,7 @@ export type JsonObject = { [key: string]: JsonValue };
  */
 export type DeleteSentinel = { readonly __delete__: true };
 
-export const DELETE_FIELD: DeleteSentinel = Object.freeze({ __delete__: true });
+export const DELETE_FIELD: DeleteSentinel = /* @__PURE__ */ Object.freeze({ __delete__: true });
 
 /** A value inside an `update` patch: nested objects merge, everything else (arrays included) replaces. */
 export type PatchValue = JsonPrimitive | JsonValue[] | PatchObject | DeleteSentinel;
@@ -41,8 +41,11 @@ export type FieldPath = string;
 
 export const SEGMENT_MAX_LENGTH = 128;
 export const PATH_MAX_SEGMENTS = 8;
-/** Longest string that can still be a valid path: 8 segments of 128 chars and 7 slashes. */
-export const PATH_MAX_LENGTH = PATH_MAX_SEGMENTS * (SEGMENT_MAX_LENGTH + 1) - 1;
+/**
+ * Longest string that can still be a valid path: 8 segments of 128 chars and 7 slashes, PATH_MAX_SEGMENTS *
+ * (SEGMENT_MAX_LENGTH + 1) - 1. Written as a literal so that a bundle that does not use it drops it; a test checks it.
+ */
+export const PATH_MAX_LENGTH = 1031;
 export const PATH_SEGMENT_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 // ---------------------------------------------------------------------------------------------------------
@@ -80,7 +83,7 @@ export const ROWS_PER_DAY_MAX = 1_000_000;
  * Bytes people may upload per artifact per UTC day; past it, past UPLOAD_FILES_PER_DAY_MAX, or past ROWS_PER_DAY_MAX
  * (a file is one row), an upload gets `rate_limited` before any R2 write.
  */
-export const UPLOAD_BYTES_PER_DAY_MAX = 1024 * 1024 * 1024;
+export const UPLOAD_BYTES_PER_DAY_MAX = 1_073_741_824; // 1024 * 1024 * 1024 (literals: see PATH_MAX_LENGTH)
 /**
  * Files people may upload per artifact per UTC day. Each file costs an R2 Class A write, 4.5 times a row, so the
  * row ceiling alone would let a broken page upload a million tiny files a day.
@@ -95,9 +98,9 @@ export const SUBS_PER_SECOND_MAX = 20;
  */
 export const WRITE_COALESCE_MS = 300;
 /** Tombstones of deleted documents are kept this long (ARCHITECTURE 5.1). */
-export const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const TOMBSTONE_TTL_MS = 2_592_000_000; // 30 * 24 * 60 * 60 * 1000
 /** Uploaded file size (decision 28). */
-export const FILE_MAX_BYTES = 25 * 1024 * 1024;
+export const FILE_MAX_BYTES = 26_214_400; // 25 * 1024 * 1024
 /** Longest side of an image after browser-side compression (decision 29). */
 export const IMAGE_MAX_PX = 2048;
 

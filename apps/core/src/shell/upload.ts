@@ -9,9 +9,14 @@
 // first (canUpload, which writes nothing), so a link that may not upload never makes the shell hold or clean a
 // body, and the shared hold budget (hold.ts) keeps parallel uploads within the isolate's memory. A media upload
 // costs two DO requests; a refusal by the cleaner (HEIC, a broken file) costs one and no R2 write.
+// A follow token `<A>~<root>` (4.11 item 7) is checked for A's MAC with the token, takes no slot (as a link), and A
+// vouches after the size checks, just before the first request to this card's DO: one more DO request. A media
+// upload asks A once more after the body is read, just before the record: two more DO requests in all. A bad
+// follow token is 401, any refusal by A or B 404, level `view` 403.
 // CORS for the chat viewer is the router's (router.ts).
 
 import { artifactStub, fileKey, HTTP_STATUS, type Caller } from "../contracts.ts";
+import { followRoot, isFollowToken, vouchFollow } from "./follow.ts";
 import { contentFileUrl } from "../hosts.ts";
 import { cleanMedia, needsCleaning } from "../media/index.ts";
 import { mintContentToken, verifySocketToken } from "../tokens.ts";
@@ -121,8 +126,10 @@ export async function handleUpload(request: Request, env: Env, id: string, ctx?:
   if (request.method !== "POST") return text(405, "Method not allowed");
   if (!isArtifactId(id)) return text(404, "Not found");
   const token = bearerToken(request.headers.get("Authorization"));
-  const claims = await verifySocketToken({ link: env.K_LINK, view: env.K_VIEW }, id, token);
-  if (!claims) return text(401, "Unauthorized");
+  // A follow (4.11 item 7): A's MAC here; A's vouch after the size checks, just before this card's DO.
+  const follow = isFollowToken(token) ? await followRoot(env, id, token, { slot: false }) : null;
+  let claims: Caller | null = follow === null ? await verifySocketToken({ link: env.K_LINK, view: env.K_VIEW }, id, token) : null;
+  if (follow === null ? claims === null : !follow.ok) return text(401, "Unauthorized");
 
   const lengthText = request.headers.get("Content-Length");
   if (lengthText === null) return json(411, { error: "invalid" });
@@ -136,6 +143,15 @@ export async function handleUpload(request: Request, env: Env, id: string, ctx?:
   // Mismatches visible in the head are refused before the DO.
   if (head.byteLength > length) return overrun(reader, head.byteLength);
   if (ended && head.byteLength < length) return json(400, { error: "invalid" });
+  if (follow?.ok === true) {
+    const f = await vouchFollow(env, id, follow, false);
+    if (!f.ok) {
+      await reader.cancel().catch(() => {});
+      return f.why === "unavailable" ? json(502, { error: "unavailable" }) : json(404, { error: "not_found" });
+    }
+    claims = f.claims;
+  }
+  if (claims === null) return text(401, "Unauthorized");
   const name = decodeFileName(request.headers.get(FILE_NAME_HEADER));
   const type = sniffType(head.subarray(0, SNIFF_BYTES), name);
   const stub = artifactStub(env.ARTIFACT, id);
@@ -165,6 +181,13 @@ export async function handleUpload(request: Request, env: Env, id: string, ctx?:
     if (whole instanceof Response) return whole;
     const result = cleanMedia(whole, type);
     if (!result.ok) return json(415, { error: "invalid", reason: result.reason });
+    if (follow?.ok === true) {
+      // The body may take long, and this card cannot see A's rows: A vouches again just before the record, so a
+      // revoke, a trash or a dropped edge on A in the meantime refuses it (4.11 item 7).
+      const again = await vouchFollow(env, id, follow, false);
+      if (!again.ok) return again.why === "unavailable" ? json(502, { error: "unavailable" }) : json(404, { error: "not_found" });
+      claims = again.claims;
+    }
     return await store(env, ctx, stub, claims, id, { name, type, length }, head, reader, result.bytes);
   } finally {
     release();

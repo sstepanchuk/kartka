@@ -1,10 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { kartkaDts, escapeInlineScript } from "../../scripts/build-lib.ts";
+import {
+  kartkaDts,
+  escapeInlineScript,
+  MANGLE_OWN,
+  MANGLE_SHARED,
+  MANGLED_PROPS,
+  mangleConflicts,
+  mangleRegExp,
+} from "../../scripts/build-lib.ts";
 
 // What the HTML tokenizer would see: the script ends at the first "</script" (any case) and "<!--" opens the
 // escaped states. Neither may survive escaping.
@@ -107,5 +116,67 @@ describe("kartkaDts", () => {
     const r = checkPage(`void kartka.use("nope"); void kartka.me().then((m) => m.level === "admin");`);
     expect(r.ok).toBe(false);
     expect(r.out).toMatch(/nope/);
+  });
+});
+
+describe("MANGLED_PROPS", () => {
+  /** The TS lib directory: in the typescript package, or (TypeScript 7) in its platform package next to it. */
+  function tsLibDir(): string {
+    const ts = dirname(realpathSync(createRequire(import.meta.url).resolve("typescript/package.json")));
+    const scoped = join(ts, "..", "@typescript");
+    const dirs = [join(ts, "lib"), ...(existsSync(scoped) ? readdirSync(scoped).map((d) => join(scoped, d, "lib")) : [])];
+    const dir = dirs.find((d) => existsSync(join(d, "lib.dom.d.ts")));
+    if (dir === undefined) throw new Error(`no lib.dom.d.ts in ${dirs.join(", ")}`);
+    return dir;
+  }
+
+  it("names no property of the DOM or JS: not a word of any TS lib file", () => {
+    const dir = tsLibDir();
+    const words = new Set<string>();
+    for (const f of readdirSync(dir).filter((f) => f.endsWith(".d.ts"))) {
+      for (const m of readFileSync(join(dir, f), "utf8").matchAll(/[A-Za-z_$][\w$]*/g)) words.add(m[0]);
+    }
+    expect(words.has("addEventListener")).toBe(true);
+    expect(MANGLED_PROPS.filter((n) => words.has(n))).toEqual([]);
+  });
+
+  /** The texts of MANGLE_SHARED or MANGLE_OWN, read as build.ts reads them. */
+  function texts(rels: readonly string[]): string[] {
+    return rels.flatMap((rel) => {
+      const path = fileURLToPath(new URL(`../../../../${rel}`, import.meta.url));
+      if (rel.endsWith(".ts")) return [readFileSync(path, "utf8")];
+      return readdirSync(path, { recursive: true, encoding: "utf8" })
+        .filter((f) => f.endsWith(".ts") && !f.startsWith("generated"))
+        .map((f) => readFileSync(join(path, f), "utf8"));
+    });
+  }
+
+  it("is safe for the sources as they are, as the build checks", () => {
+    expect(mangleConflicts(MANGLED_PROPS, texts(MANGLE_SHARED), texts(MANGLE_OWN))).toEqual([]);
+  });
+
+  it("reads rt as shared: a name of the frame's side of the bridge is never shortened in the shell", () => {
+    expect(MANGLE_SHARED).toEqual(expect.arrayContaining(["packages/proto/src", "apps/core/src", "apps/shell/src/rt", "apps/shell/src/rt.ts"]));
+    const rt = texts(["apps/shell/src/rt"]);
+    expect(rt.length).toBeGreaterThan(10);
+    // rt's Bridge listens with `onWindowMessage`, so the name may not be on the list, though the shell has one too.
+    expect(mangleConflicts(["onWindowMessage"], rt, [])).toEqual(["onWindowMessage: a word of proto, core or rt"]);
+  });
+
+  it("mangleConflicts refuses a shared word and a quoted use, not a comment", () => {
+    const shared = ["export type Hello = { park: number };"];
+    const own = ['const a = x["nudge"];', "// see 'remount'", "const b = `healthy`;", "c.waiters = [];"];
+    expect(mangleConflicts(["park", "nudge", "remount", "healthy", "waiters"], shared, own)).toEqual([
+      "park: a word of proto, core or rt",
+      "nudge: quoted in the browser sources",
+      "healthy: quoted in the browser sources",
+    ]);
+    expect(mangleConflicts(["a-b"], [], [])).toEqual(["a-b: not a name"]);
+  });
+
+  it("mangleRegExp matches whole names only", () => {
+    const re = mangleRegExp(["park", "onPop"]);
+    expect(["park", "onPop"].every((n) => re.test(n))).toBe(true);
+    expect(["parked", "xpark", "onPopstate", "onpop"].some((n) => re.test(n))).toBe(false);
   });
 });

@@ -109,7 +109,7 @@ describe("transport", () => {
     const msg = await readRpc(res);
     const tools = (msg["result"] as { tools: Record<string, unknown>[] }).tools;
     expect(tools.map((t) => t["name"])).toEqual([...TOOL_NAMES]);
-    expect(TOOL_NAMES).toHaveLength(20);
+    expect(TOOL_NAMES).toHaveLength(18);
     expect(TOOL_NAMES.slice(-2)).toEqual(["kartka_show", "viewer_open"]);
     // kartka_upload right after kartka_edit (MODULES 11.2).
     expect(TOOL_NAMES.indexOf("kartka_upload")).toBe(TOOL_NAMES.indexOf("kartka_edit") + 1);
@@ -129,7 +129,10 @@ describe("transport", () => {
     }
     const byName = new Map(tools.map((t) => [t["name"], t["annotations"] as Record<string, unknown>]));
     expect(byName.get("kartka_read")?.["readOnlyHint"]).toBe(true);
-    expect(byName.get("kartka_delete")?.["destructiveHint"]).toBe(true);
+    // The merged tools (Q109): each mode ends access or undoes, and a repeat changes nothing more.
+    for (const name of ["kartka_trash", "member"]) {
+      expect(byName.get(name), name).toEqual({ readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false });
+    }
     expect(byName.get("data_write")?.["readOnlyHint"]).toBe(false);
     expect(byName.get("kartka_upload")).toMatchObject({ readOnlyHint: false, destructiveHint: false });
   });
@@ -195,6 +198,53 @@ describe("transport", () => {
     const result = msg["result"] as { content: { type: string; text: string }[]; structuredContent?: unknown };
     expect(result.content[0]?.text).toContain("kartka_publish");
     expect(result.structuredContent).toBeUndefined();
+  });
+
+  it("2026-07-28: server/discover and the lists carry the 5-minute cache hint; the lists never change (7.1)", async () => {
+    const modern = "2026-07-28";
+    const ask = async (method: string, params: Record<string, unknown> = {}, name?: string) => {
+      const req = new Request(MCP_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          "MCP-Protocol-Version": modern,
+          "Mcp-Method": method,
+          ...(name !== undefined ? { "Mcp-Name": name } : {}),
+          "Cf-Access-Jwt-Assertion": jwt,
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method,
+          params: {
+            ...params,
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": modern,
+              "io.modelcontextprotocol/clientCapabilities": {},
+              "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+            },
+          },
+        }),
+      });
+      const res = await handleMcpRequest(req, ACCESS_ENV, realDeps());
+      expect(res.status, method).toBe(200);
+      return (await readRpc(res))["result"] as Record<string, unknown>;
+    };
+    const hint = { ttlMs: 300_000, cacheScope: "private" };
+    const discover = await ask("server/discover");
+    expect(discover["supportedVersions"]).toContain(modern);
+    expect(discover).toMatchObject({ ...hint, capabilities: { tools: { listChanged: false }, resources: { listChanged: false } } });
+    expect(discover["instructions"]).toContain("ref: an artifact id, its open_url, or a person's share link");
+    const tools = await ask("tools/list");
+    expect(tools).toMatchObject(hint);
+    expect((tools["tools"] as unknown[]).length).toBe(TOOL_NAMES.length);
+    expect(await ask("resources/list")).toMatchObject(hint);
+    expect(await ask("resources/read", { uri: "ui://kartka/viewer-v1" }, "ui://kartka/viewer-v1")).toMatchObject(hint);
+    // A 2025-era client gets the same list without the 2026-07-28 cache fields.
+    const legacy = (await readRpc(await handleMcpRequest(rpcRequest(jwt, "tools/list", {}), ACCESS_ENV, realDeps())))["result"];
+    expect(Object.keys(legacy as object)).toEqual(["tools"]);
+    expect(JSON.stringify((legacy as { tools: unknown }).tools)).toBe(JSON.stringify(tools["tools"]));
   });
 
   it("refuses foreign browser origins and allows claude.ai and none", async () => {
@@ -359,7 +409,7 @@ describe("owner routes", () => {
     }
   });
 
-  it("/invite/... is 404 without touching a DO: members are added by email (member_add)", async () => {
+  it("/invite/... is 404 without touching a DO: members are added by email (member)", async () => {
     const token = await mintLinkToken(env.K_LINK, id, "Inv1te00" as never);
     const throwing = realDeps({
       artifact: () => {

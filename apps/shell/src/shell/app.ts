@@ -8,18 +8,32 @@
 // The chat viewer (9.7) runs this same class with `chat` in its deps. It differs only where 9.7 steps 5-9 say: a
 // view session per connect and upload instead of a fixed token, a srcdoc frame from fetched HTML, the content base
 // in the port message, the page height to the card, and `ui.scroll`. The session never reaches the frame either.
+//
+// With a navigator in its deps (9.12) the Shell builds each frame for the current history entry (file, fragment,
+// state, position), declares `nav` in the port message, and lets a new frame wait on top of the old one until it has
+// restored the position. Without one it behaves as before navigation existed.
+//
+// With `go` (9.13) the port message also declares `nav.go`, and a tap on a `kartka:` link reaches the deck (the link
+// shell) or the viewer through it. `welcome` and `shown` tell the deck when a card that it opens can take the screen.
 
 import {
   applyLocalChanges,
   BRIDGE_VERSION,
   RPC_ERROR,
   type BridgeNotification,
+  type BridgeNotificationName,
+  type BridgeNotifications,
   type BridgeResponse,
   LOCAL_MAX_BYTES,
   LOCAL_NAME_PREFIX,
+  NAV_REVEAL_MAX_MS,
+  NAV_VERSION,
+  type BridgePortMessage,
   type LocalChange,
   type LocalMap,
   type Me,
+  type NavGoParams,
+  type NavStart,
   type RpcId,
   type SnapshotMetadata,
   type StateParams,
@@ -56,6 +70,7 @@ import { encodeFileName, FILE_NAME_HEADER, socketProtocols, tokenExpiry } from "
 import { parseCall, rpcFailure, isBridgeHello, type BridgeCall } from "./bridge.ts";
 import { bridgeCurrent, DocCache, toBridgeDoc, type AppError, type PendingWrite, type ViewDoc, type WriteWaiter } from "./cache.ts";
 import { Connection, type SocketFactory } from "./conn.ts";
+import type { Navigator } from "./nav.ts";
 
 /** Refresh the content token when less than this is left and the tab is visible (4.3). */
 export const CT_REFRESH_MS = 60 * 60 * 1000;
@@ -95,8 +110,17 @@ export type StatusKey = keyof typeof TEXT;
 /** What the bridge needs of the frame's window. */
 export type FrameWindow = { postMessage(message: unknown, targetOrigin: string, transfer: Transferable[]): void };
 
-/** A mounted frame. `window` is read at message time: it is the identity the handshake checks. */
-export type FrameHandle = { readonly window: FrameWindow | null; remove(): void };
+/**
+ * A mounted frame. `window` is read at message time: it is the identity the handshake checks. `reveal` shows a frame
+ * that was mounted with `wait` (9.12); it does nothing for one that was not.
+ */
+export type FrameHandle = { readonly window: FrameWindow | null; remove(): void; reveal(): void };
+
+/**
+ * `wait`: mount the frame invisible and inert on top of the frame on screen, which goes inert, until `reveal` (9.12
+ * "Scroll and view restore", step 4).
+ */
+export type MountOptions = { wait: boolean };
 
 /** What the chat viewer adds (9.7). */
 export type ShellChat = {
@@ -127,13 +151,15 @@ export type ShellDeps = {
    * the frame's window.name, which rt reads synchronously at parse time (rt/local.ts; empty in chat, where rt keeps
    * the local map in memory only).
    */
-  mountFrame(source: string, name: string): FrameHandle;
+  mountFrame(source: string, name: string, opts?: MountOptions): FrameHandle;
   /** `null` hides the status bar. `key` names the text for the chat viewer, which shows its own words. */
   status(text: string | null, key: StatusKey | null): void;
   /** The device's local map store (link: localStorage), or the card's memory (chat). */
   storage: Pick<Storage, "getItem" | "setItem"> | null;
   fetch(url: string, init: RequestInit): Promise<Response>;
+  /** `link.open`, only while `visible()`. */
   openWindow(url: string): void;
+  /** The tab is visible and, between cards (9.13), this card is the one on screen. */
   visible(): boolean;
   /** Wall clock (epoch ms): token expiry. */
   now?: () => number;
@@ -142,6 +168,14 @@ export type ShellDeps = {
   random?: () => number;
   /** Present only in the chat viewer. */
   chat?: ShellChat;
+  /** Navigation inside the card (9.12): by link over the tab's history, in chat over the viewer's memory stack. */
+  nav?: Navigator;
+  /** `nav.go` from the current port (9.13), already checked; the page gets `null` at once. Also declares `go`. */
+  go?: (p: NavGoParams) => void;
+  /** Once, at the first `welcome`, before the first frame mounts. */
+  welcome?: () => void;
+  /** Once, when the first frame is ready: its `nav.ready`, or NAV_REVEAL_MAX_MS after it mounted. */
+  shown?: () => void;
 };
 
 type Terminal = ByeReason | "closed" | "invalid";
@@ -196,90 +230,100 @@ export function uploadErrorCode(status: number, body: unknown): ErrorCode {
 
 export class Shell {
   readonly cache = new DocCache();
-  private readonly conn: Connection;
-  private readonly now: () => number;
-  private readonly clock: () => number;
+  readonly #conn: Connection;
+  readonly #now: () => number;
+  readonly #clock: () => number;
 
-  private me: Me | null = null;
+  #me: Me | null = null;
   /** `welcome` arrived on the current socket. */
-  private live = false;
-  private sentSince = false;
-  private everWelcomed = false;
-  private terminal: Terminal | null = null;
+  #live = false;
+  #sentSince = false;
+  #everWelcomed = false;
+  #terminal: Terminal | null = null;
 
   /** Newest token and rev from `welcome`, `reload` or `ct`. */
-  private latest: Content | null = null;
-  private frame: FrameHandle | null = null;
+  #latest: Content | null = null;
+  #frame: FrameHandle | null = null;
+  /** The frame on screen while `frame` waits for its restore (9.12); it goes at `nav.ready` or NAV_REVEAL_MAX_MS. */
+  #leaving: FrameHandle | null = null;
+  #revealTimer: ReturnType<typeof setTimeout> | undefined;
+  /** `deps.shown`: armed at the first mount, null once it ran. */
+  #shownTimer: ReturnType<typeof setTimeout> | null | undefined;
   /** What the mounted frame was loaded with. */
-  private frameContent: Content | null = null;
-  private ctRequested = false;
-  private ctTimer: ReturnType<typeof setTimeout> | undefined;
+  #frameContent: Content | null = null;
+  #ctRequested = false;
+  #ctTimer: ReturnType<typeof setTimeout> | undefined;
   /** Chat: the content base the mounted frame was built for; it rides in the port message. */
-  private frameBase: string | null = null;
-  /** Chat: the page HTML being fetched, until it is mounted or given up. */
-  private pageLoad: Content | null = null;
+  #frameBase: string | null = null;
+  /** Chat: the page HTML being fetched, until it is mounted or given up, and its file (null: index.html). */
+  #pageLoad: Content | null = null;
+  #pageFile: string | null = null;
   /** Chat: bumped by every load, drop and end, so an older fetch in flight mounts nothing. */
-  private pageGen = 0;
-  private pageTimer: ReturnType<typeof setTimeout> | undefined;
+  #pageGen = 0;
+  #pageTimer: ReturnType<typeof setTimeout> | undefined;
   /** Chat: whether the page may scroll (Q67); null until the viewer says, and by link always. */
-  private scroll: boolean | null = null;
+  #scroll: boolean | null = null;
 
-  private port: MessagePort | null = null;
-  private portGen = 0;
-  private readonly subs = new Map<number, Sub>();
-  private lastState = "";
+  #port: MessagePort | null = null;
+  #portGen = 0;
+  readonly #subs = new Map<number, Sub>();
+  #lastState = "";
 
-  private nextRid = 1;
+  #nextRid = 1;
   /** This tab's `wid` client (proto ws.ts). */
-  private readonly cid = newWriteClient();
-  private readonly loading = new Map<CollectionPath, { rid: number | null; waiters: Waiter[] }>();
+  readonly #cid = newWriteClient();
+  readonly #loading = new Map<CollectionPath, { rid: number | null; waiters: Waiter[] }>();
   /** `docs` frames of a `sub` reply that said `more`, by rid, until the last one. */
-  private readonly partial = new Map<number, DocSnapshot[]>();
-  private readyWaiters: Waiter[] = [];
+  readonly #partial = new Map<number, DocSnapshot[]>();
+  #readyWaiters: Waiter[] = [];
   /** `write` and `sub` stay within the DO's per-socket limits for any network delay (proto ws.ts). */
-  private readonly writePace = new AnswerPacer(SOCKET_RATE.write);
-  private readonly subPace = new AnswerPacer(SOCKET_RATE.sub);
-  private flushTimer: ReturnType<typeof setTimeout> | undefined;
-  private subTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly #writePace = new AnswerPacer(SOCKET_RATE.write);
+  readonly #subPace = new AnswerPacer(SOCKET_RATE.sub);
+  #flushTimer: ReturnType<typeof setTimeout> | undefined;
+  #subTimer: ReturnType<typeof setTimeout> | undefined;
   /** Source of outbox stamps (cache.ts PendingWrite). */
-  private stamps = 0;
+  #stamps = 0;
 
-  private readonly deps: ShellDeps;
+  readonly #deps: ShellDeps;
 
   constructor(deps: ShellDeps) {
-    this.deps = deps;
-    this.now = deps.now ?? Date.now;
-    this.clock = deps.clock ?? (() => performance.now());
+    this.#deps = deps;
+    this.#now = deps.now ?? Date.now;
+    this.#clock = deps.clock ?? (() => performance.now());
     const chat = deps.chat;
-    this.conn = new Connection(
+    this.#conn = new Connection(
       deps.wsUrl,
       // Chat: a session read before every attempt, so a reconnect never offers an expired one (9.7 step 9).
       chat === undefined ? socketProtocols(deps.token) : async () => socketProtocols(await chat.session()),
       deps.socket,
       {
-        open: () => this.onOpen(),
-        message: (m) => this.onMessage(m),
-        down: (n) => this.onDown(n),
-        closed: () => this.end("closed"),
+        open: () => this.#onOpen(),
+        message: (m) => this.#onMessage(m),
+        down: (n) => this.#onDown(n),
+        closed: () => this.#end("closed"),
       },
       deps.random,
     );
   }
 
   start(): void {
-    if (this.deps.chat === undefined) {
+    if (this.#deps.chat === undefined) {
       // A mangled link would otherwise retry forever: the Worker's 401 looks like any dropped connection. Only a
       // link or owner token belongs in an address; a view session pasted there must not open a tab (4.7).
-      if (!isPathTokenShape(tokenShape(this.deps.token))) return this.end("invalid");
-      if (this.tokenExpired()) return this.end("expired");
+      if (!isPathTokenShape(tokenShape(this.#deps.token))) return this.#end("invalid");
+      if (this.#tokenExpired()) return this.#end("expired");
     }
-    this.say("loading");
-    this.conn.start();
+    this.#deps.nav?.attach({
+      state: (params) => this.#notify("nav.state", params),
+      remount: () => this.#swapFrame(),
+    });
+    this.#say("loading");
+    this.#conn.start();
   }
 
   /** For good and quietly: the chat viewer's teardown, or a final answer that it shows itself (9.7). */
   stop(): void {
-    this.end("closed", false);
+    this.#end("closed", false);
   }
 
   /**
@@ -287,27 +331,27 @@ export class Shell {
    * frame's rt starts unlocked.
    */
   setScroll(enabled: boolean): void {
-    this.scroll = enabled;
-    this.notify({ jsonrpc: "2.0", method: "ui.scroll", params: { enabled } });
+    this.#scroll = enabled;
+    this.#notify("ui.scroll", { enabled });
   }
 
   /**
    * An owner token (12 h) past its `exp`: the Worker answers 401, which a browser reports as a plain drop. Link only:
    * an expired view session is never terminal, the next attempt gets a new one (9.7 step 9).
    */
-  private tokenExpired(): boolean {
-    if (this.deps.chat !== undefined) return false;
-    const exp = tokenExpiry(this.deps.token);
-    return exp !== null && exp <= this.now();
+  #tokenExpired(): boolean {
+    if (this.#deps.chat !== undefined) return false;
+    const exp = tokenExpiry(this.#deps.token);
+    return exp !== null && exp <= this.#now();
   }
 
   /** Current level and person once `welcome` arrived (tests, status). */
   get who(): Me | null {
-    return this.me;
+    return this.#me;
   }
 
   get ended(): Terminal | null {
-    return this.terminal;
+    return this.#terminal;
   }
 
   // -------------------------------------------------------------------------------------------------------
@@ -315,88 +359,92 @@ export class Shell {
 
   /** `message` on window: only the frame's own window may start the bridge (9.1 step 5). */
   onWindowMessage(event: { source: unknown; data: unknown }): void {
-    const win = this.frame?.window ?? null;
-    if (win === null || event.source !== win || this.terminal !== null) return;
+    const win = this.#frame?.window ?? null;
+    if (win === null || event.source !== win || this.#terminal !== null) return;
     if (!isBridgeHello(event.data)) return;
     // A new hello from the same window is the page reloading itself: the old port and its subscriptions go.
-    this.closePort();
+    this.#closePort();
     const channel = new MessageChannel();
-    const gen = ++this.portGen;
-    this.port = channel.port1;
-    this.port.onmessage = (e: MessageEvent) => this.onPortMessage(gen, e.data);
+    const gen = ++this.#portGen;
+    this.#port = channel.port1;
+    this.#port.onmessage = (e: MessageEvent) => this.#onPortMessage(gen, e.data);
+    const message: BridgePortMessage = { kartka: "port", v: BRIDGE_VERSION };
     // Chat: the srcdoc frame has no address of its own, so it learns its content base here (9.7 step 7).
-    const base = this.frameBase;
-    win.postMessage(base === null ? { kartka: "port", v: BRIDGE_VERSION } : { kartka: "port", v: BRIDGE_VERSION, base }, "*", [
-      channel.port2,
-    ]);
-    if (this.scroll !== null) this.notify({ jsonrpc: "2.0", method: "ui.scroll", params: { enabled: this.scroll } });
-    this.lastState = "";
-    this.pushState();
+    if (this.#frameBase !== null) message.base = this.#frameBase;
+    // Navigation (9.12): the entry this document starts at, as it is now (a page that reloads itself starts anew).
+    if (this.#deps.nav !== undefined) {
+      message.nav = { v: NAV_VERSION, at: this.#deps.nav.start() };
+      if (this.#deps.go !== undefined) message.nav.go = true;
+    }
+    win.postMessage(message, "*", [channel.port2]);
+    if (this.#scroll !== null) this.#notify("ui.scroll", { enabled: this.#scroll });
+    this.#lastState = "";
+    this.#pushState();
   }
 
   onVisibilityChange(): void {
-    if (!this.deps.visible()) {
+    if (!this.#deps.visible()) {
       // A hidden tab may be frozen or discarded next: writes waiting for later ones to join them go now.
       for (const w of this.cache.outbox) w.holdUntil = null;
-      return this.flushOutbox();
+      return this.#flushOutbox();
     }
-    this.conn.nudge();
-    this.checkCt();
+    this.#conn.nudge();
+    this.#checkCt();
     // Chat: a page whose HTML did not load tries again when the person is back (9.7 step 10, still trying).
-    if (this.deps.chat !== undefined && this.live && this.frame === null && this.pageLoad === null) this.swapFrame();
+    if (this.#deps.chat !== undefined && this.#live && this.#frame === null && this.#pageLoad === null) this.#swapFrame();
   }
 
   onOnline(): void {
-    this.conn.nudge();
+    this.#conn.nudge();
   }
 
   // -------------------------------------------------------------------------------------------------------
   // Socket
 
-  private onOpen(): void {
-    this.ctRequested = false;
-    this.sentSince = this.cache.ready;
-    this.conn.send(this.sentSince ? { t: "hello", since: this.cache.seq } : { t: "hello" });
+  #onOpen(): void {
+    this.#ctRequested = false;
+    this.#sentSince = this.cache.ready;
+    this.#conn.send(this.#sentSince ? { t: "hello", since: this.cache.seq } : { t: "hello" });
   }
 
-  private onMessage(msg: ServerMessage): void {
-    if (this.terminal !== null) return;
+  #onMessage(msg: ServerMessage): void {
+    if (this.#terminal !== null) return;
     switch (msg.t) {
       case "welcome":
-        return this.onWelcome(msg);
+        return this.#onWelcome(msg);
       case "ack": {
-        this.writePace.answered(msg.rid, this.clock());
+        this.#writePace.answered(msg.rid, this.#clock());
         const w = this.cache.take(msg.rid);
-        if (w !== undefined) this.settle(w, msg);
+        if (w !== undefined) this.#settle(w, msg);
         // The answer frees pacing, and a write held behind this one (a conditional write to the same document) may go.
-        this.flushOutbox();
-        return this.changed();
+        this.#flushOutbox();
+        return this.#changed();
       }
       case "changes":
         this.cache.applyChanges(msg.docs, msg.seq);
-        return this.changed();
+        return this.#changed();
       case "docs": {
-        this.subPace.answered(msg.rid, this.clock());
-        this.onDocs(msg);
+        this.#subPace.answered(msg.rid, this.#clock());
+        this.#onDocs(msg);
         // The answer frees pacing for collections still waiting.
-        return this.flushSubs();
+        return this.#flushSubs();
       }
       case "ct":
-        this.latest = { rev: msg.rev, ct: msg.ct, exp: msg.exp };
-        this.ctRequested = false;
+        this.#latest = { rev: msg.rev, ct: msg.ct, exp: msg.exp };
+        this.#ctRequested = false;
         // Swaps only if the frame still needs it: a `reload` since the request may have brought a token already.
-        return this.checkCt();
+        return this.#checkCt();
       case "reload":
         // The old token cannot open the new rev; the message carries one that can.
-        this.latest = { rev: msg.rev, ct: msg.ct, exp: msg.ctExp };
-        return this.swapFrame();
+        this.#latest = { rev: msg.rev, ct: msg.ct, exp: msg.ctExp };
+        return this.#swapFrame();
       case "bye":
-        return this.end(msg.reason);
+        return this.#end(msg.reason);
     }
   }
 
   /** Resolves or rejects every page call a write answers. */
-  private settle(w: PendingWrite, msg: AckMessage): void {
+  #settle(w: PendingWrite, msg: AckMessage): void {
     if (msg.error !== undefined) {
       const failure: AppError = { code: msg.error };
       if (msg.path !== undefined) failure.path = msg.path;
@@ -412,16 +460,16 @@ export class Shell {
     for (const x of w.waiters) x.resolve(msg.results);
   }
 
-  private onDocs(msg: Extract<ServerMessage, { t: "docs" }>): void {
+  #onDocs(msg: Extract<ServerMessage, { t: "docs" }>): void {
     if (msg.error === undefined && msg.more === true) {
-      const held = this.partial.get(msg.rid) ?? [];
+      const held = this.#partial.get(msg.rid) ?? [];
       for (const d of msg.docs) held.push(d);
-      this.partial.set(msg.rid, held);
+      this.#partial.set(msg.rid, held);
       return;
     }
-    const entry = this.loading.get(msg.collection);
-    const earlier = this.partial.get(msg.rid) ?? [];
-    this.partial.delete(msg.rid);
+    const entry = this.#loading.get(msg.collection);
+    const earlier = this.#partial.get(msg.rid) ?? [];
+    this.#partial.delete(msg.rid);
     if (msg.error !== undefined) {
       if (entry === undefined || entry.rid !== msg.rid) return;
       // A limit, not a refusal: the DO counted the request, and the pacer sends it again when the window allows.
@@ -429,137 +477,198 @@ export class Shell {
         entry.rid = null;
         return;
       }
-      this.loading.delete(msg.collection);
+      this.#loading.delete(msg.collection);
       for (const w of entry.waiters) w.reject(appError(msg.error));
-      for (const [sid, sub] of this.subs) {
+      for (const [sid, sub] of this.#subs) {
         if (targetCollection(sub.target) !== msg.collection) continue;
-        this.subs.delete(sid);
-        this.notify({ jsonrpc: "2.0", method: "db.snapshot", params: { sid, error: msg.error } });
+        this.#subs.delete(sid);
+        this.#notify("db.snapshot", { sid, error: msg.error });
       }
       return;
     }
     this.cache.loadCollection(msg.collection, earlier.length > 0 ? [...earlier, ...msg.docs] : msg.docs, msg.seq);
     if (entry !== undefined) {
-      this.loading.delete(msg.collection);
+      this.#loading.delete(msg.collection);
       for (const w of entry.waiters) w.resolve();
     }
-    this.changed();
+    this.#changed();
   }
 
-  private onWelcome(msg: WelcomeMessage): void {
-    this.me = { level: msg.level, person: msg.person };
-    if (msg.reset === true || !this.sentSince) this.cache.replaceAll(msg.docs, msg.seq, msg.omitted ?? []);
+  #onWelcome(msg: WelcomeMessage): void {
+    const first = !this.#everWelcomed;
+    this.#me = { level: msg.level, person: msg.person };
+    if (msg.reset === true || !this.#sentSince) this.cache.replaceAll(msg.docs, msg.seq, msg.omitted ?? []);
     else this.cache.applyChanges(msg.docs, msg.seq);
-    this.latest = { rev: msg.rev, ct: msg.ct, exp: msg.ctExp };
-    this.live = true;
-    this.everWelcomed = true;
-    this.conn.healthy();
-    this.say(null);
+    this.#latest = { rev: msg.rev, ct: msg.ct, exp: msg.ctExp };
+    this.#live = true;
+    this.#everWelcomed = true;
+    this.#conn.healthy();
+    this.#say(null);
+    // The deck pushes the card's entry here (9.13 item 3, step 5), before its frame mounts; it may also stop it.
+    if (first) this.#deps.welcome?.();
+    if (this.#terminal !== null) return;
 
-    if (this.frame === null || msg.rev !== this.frameContent?.rev) {
+    if (this.#frame === null || msg.rev !== this.#frameContent?.rev) {
       // First open, or a publish happened while offline.
-      this.swapFrame();
+      this.#swapFrame();
     } else {
-      this.checkCt();
+      this.#checkCt();
     }
 
     // Collections asked for on the old socket, and omitted ones that subscriptions still need.
-    for (const sub of this.subs.values()) {
+    for (const sub of this.#subs.values()) {
       const c = targetCollection(sub.target);
-      if (!this.cache.isLoaded(c) && !this.loading.has(c)) this.loading.set(c, { rid: null, waiters: [] });
+      if (!this.cache.isLoaded(c) && !this.#loading.has(c)) this.#loading.set(c, { rid: null, waiters: [] });
     }
-    this.flushSubs();
+    this.#flushSubs();
 
     for (const w of this.cache.outbox) w.sent = false;
-    this.flushOutbox();
+    this.#flushOutbox();
 
-    const waiters = this.readyWaiters;
-    this.readyWaiters = [];
+    const waiters = this.#readyWaiters;
+    this.#readyWaiters = [];
     for (const w of waiters) w.resolve();
-    this.changed();
+    this.#changed();
   }
 
-  private onDown(failures: number): void {
-    if (this.tokenExpired()) return this.end("expired");
+  #onDown(failures: number): void {
+    if (this.#tokenExpired()) return this.#end("expired");
     // Chat: the Worker's 401 for a dead session looks like any drop, so offering the same one again could fail for
     // good (9.7 step 9). Not at the first failures: a short outage should not cost a `viewer_open` per attempt.
-    if (!this.live && failures >= SESSION_DROP_AFTER) this.deps.chat?.refused();
-    this.live = false;
+    if (!this.#live && failures >= SESSION_DROP_AFTER) this.#deps.chat?.refused();
+    this.#live = false;
     for (const w of this.cache.outbox) w.sent = false;
-    for (const entry of this.loading.values()) entry.rid = null;
-    this.partial.clear();
+    for (const entry of this.#loading.values()) entry.rid = null;
+    this.#partial.clear();
     // The DO counts per socket; the next one starts afresh.
-    this.writePace.reset();
-    this.subPace.reset();
-    clearTimeout(this.flushTimer);
-    this.flushTimer = undefined;
-    clearTimeout(this.subTimer);
-    this.subTimer = undefined;
-    const failing = !this.everWelcomed && failures >= FAILING_AFTER;
+    this.#writePace.reset();
+    this.#subPace.reset();
+    clearTimeout(this.#flushTimer);
+    this.#flushTimer = undefined;
+    clearTimeout(this.#subTimer);
+    this.#subTimer = undefined;
+    const failing = !this.#everWelcomed && failures >= FAILING_AFTER;
     // A link that never connected is likely bad (a 401 looks like any drop), and a hidden tab left open for days
     // must not retry a revoked link around the clock: stop retrying, try again when the person comes back to the
     // tab or the browser comes online. A visible tab first rides out a short outage; one whose link once worked
     // keeps retrying (capped backoff).
-    const hidden = failures >= FAILING_AFTER && !this.deps.visible();
-    if (hidden || (!this.everWelcomed && failures >= PARK_AFTER)) this.conn.park();
-    this.say(failing ? "failing" : "offline");
-    this.changed();
+    const hidden = failures >= FAILING_AFTER && !this.#deps.visible();
+    if (hidden || (!this.#everWelcomed && failures >= PARK_AFTER)) this.#conn.park();
+    this.#say(failing ? "failing" : "offline");
+    this.#changed();
   }
 
   /** For good: `bye`, or close code 4000. The frame goes, nothing reconnects (5.4). */
-  private end(reason: Terminal, report = true): void {
-    if (this.terminal !== null) return;
-    this.terminal = reason;
-    this.live = false;
-    this.conn.stop();
-    clearTimeout(this.ctTimer);
-    clearTimeout(this.flushTimer);
-    clearTimeout(this.subTimer);
-    clearTimeout(this.pageTimer);
-    this.dropFrame();
+  #end(reason: Terminal, report = true): void {
+    if (this.#terminal !== null) return;
+    this.#terminal = reason;
+    this.#live = false;
+    this.#conn.stop();
+    clearTimeout(this.#ctTimer);
+    clearTimeout(this.#flushTimer);
+    clearTimeout(this.#subTimer);
+    clearTimeout(this.#pageTimer);
+    clearTimeout(this.#shownTimer ?? undefined);
+    this.#dropFrame();
+    this.#deps.nav?.detach();
     const error = appError(TERMINAL_CODE[reason]);
     for (const w of this.cache.outbox.splice(0)) for (const x of w.waiters) x.reject(error);
-    for (const entry of this.loading.values()) for (const w of entry.waiters) w.reject(error);
-    this.loading.clear();
-    for (const w of this.readyWaiters.splice(0)) w.reject(error);
-    if (report) this.say(reason);
+    for (const entry of this.#loading.values()) for (const w of entry.waiters) w.reject(error);
+    this.#loading.clear();
+    for (const w of this.#readyWaiters.splice(0)) w.reject(error);
+    if (report) this.#say(reason);
   }
 
-  private say(key: StatusKey | null): void {
-    this.deps.status(key === null ? null : TEXT[key], key);
+  #say(key: StatusKey | null): void {
+    this.#deps.status(key === null ? null : TEXT[key], key);
   }
 
   // -------------------------------------------------------------------------------------------------------
   // Frame and content token
 
-  /** Mounts a frame with the latest rev and token. The page holds no writes, so the old frame just goes. */
-  private swapFrame(): void {
-    if (this.terminal !== null || this.latest === null) return;
-    if (this.deps.chat !== undefined) return this.loadPage(this.latest);
-    this.closePort();
-    this.frame?.remove();
-    const { id, contentBase } = this.deps;
-    const c = (this.frameContent = this.latest);
-    this.frame = this.deps.mountFrame(`${contentBase}/${id}/${c.ct}/${c.rev}/index.html`, this.frameName());
-    this.armCt(c);
+  /**
+   * Mounts a frame with the latest rev and token, for the current history entry: its file and fragment (9.12). The
+   * page holds no writes, so the old frame just goes, at once or once the new one has restored its position.
+   */
+  #swapFrame(): void {
+    if (this.#terminal !== null || this.#latest === null) return;
+    if (this.#deps.chat !== undefined) return this.#loadPage(this.#latest);
+    this.#closePort();
+    const { id, contentBase } = this.#deps;
+    const f = this.#deps.nav?.frame() ?? null;
+    const c = (this.#frameContent = this.#latest);
+    const src = `${contentBase}/${id}/${c.ct}/${c.rev}/${f?.p ?? "index.html"}${f?.h ?? ""}`;
+    const name = this.#frameName();
+    this.#replaceFrame((opts) => this.#deps.mountFrame(src, name, opts), f?.at ?? null);
+    this.#armCt(c);
+  }
+
+  /**
+   * Puts the next frame in place of the one on screen. With a navigator, a frame that replaces one on screen, or a
+   * first frame with a position to restore, waits for `nav.ready` (at most NAV_REVEAL_MAX_MS) on top of the old one,
+   * which stays visible and inert. A frame that never showed goes at once when another one comes. Without a
+   * navigator (or `at`) the old frame goes at once, as before.
+   */
+  #replaceFrame(mount: (opts?: MountOptions) => FrameHandle, at: NavStart | null): void {
+    if (this.#shownTimer === undefined && this.#deps.shown !== undefined) {
+      this.#shownTimer = setTimeout(() => this.#showFirst(), NAV_REVEAL_MAX_MS);
+    }
+    const wait = at !== null && (this.#frame !== null || this.#leaving !== null || at.pos !== undefined);
+    if (!wait) {
+      this.#dropLeaving();
+      this.#frame?.remove();
+      this.#frame = mount();
+      return;
+    }
+    if (this.#leaving === null) this.#leaving = this.#frame;
+    else this.#frame?.remove();
+    this.#frame = mount({ wait: true });
+    clearTimeout(this.#revealTimer);
+    this.#revealTimer = setTimeout(() => this.#reveal(), NAV_REVEAL_MAX_MS);
+  }
+
+  /** `nav.ready` from the current frame, or NAV_REVEAL_MAX_MS passed (an old rt never sends it): the new frame shows. */
+  #reveal(): void {
+    clearTimeout(this.#revealTimer);
+    this.#revealTimer = undefined;
+    // Shown first, so the host can see whether the old frame had the focus.
+    this.#frame?.reveal();
+    this.#dropLeaving();
+  }
+
+  /** `deps.shown`, once. */
+  #showFirst(): void {
+    if (this.#shownTimer === null) return;
+    clearTimeout(this.#shownTimer);
+    this.#shownTimer = null;
+    this.#deps.shown?.();
+  }
+
+  #dropLeaving(): void {
+    clearTimeout(this.#revealTimer);
+    this.#revealTimer = undefined;
+    this.#leaving?.remove();
+    this.#leaving = null;
   }
 
   /** The frame's token gets refreshed a minute before it expires, should the tab stay visible that long (4.3). */
-  private armCt(c: Content): void {
-    clearTimeout(this.ctTimer);
-    const wait = Math.max(0, c.exp - this.now() - CT_EXPIRY_MARGIN_MS);
-    this.ctTimer = setTimeout(() => this.checkCt(), wait);
+  #armCt(c: Content): void {
+    clearTimeout(this.#ctTimer);
+    const wait = Math.max(0, c.exp - this.#now() - CT_EXPIRY_MARGIN_MS);
+    this.#ctTimer = setTimeout(() => this.#checkCt(), wait);
   }
 
   /** The frame and its port go; nothing else changes. */
-  private dropFrame(): void {
-    this.pageGen++;
-    this.pageLoad = null;
-    this.closePort();
-    this.frame?.remove();
-    this.frame = null;
-    this.frameContent = null;
-    this.frameBase = null;
+  #dropFrame(): void {
+    this.#pageGen++;
+    this.#pageLoad = null;
+    this.#pageFile = null;
+    this.#closePort();
+    this.#dropLeaving();
+    this.#frame?.remove();
+    this.#frame = null;
+    this.#frameContent = null;
+    this.#frameBase = null;
   }
 
   /**
@@ -567,60 +676,67 @@ export class Shell {
    * rt. The old frame stays until the new HTML is in. A failure is tried once more after PAGE_RETRY_MS; then the
    * frame goes and the card says so, until a later `welcome` or `reload` loads it again.
    */
-  private loadPage(c: Content): void {
+  #loadPage(c: Content): void {
+    // The current history entry's file (9.12); the root's index.html without a navigator.
+    const file = this.#deps.nav?.frame().p ?? null;
     // A reconnect's `welcome` for the rev already on its way (with a newer token) does not start it again.
-    if (this.pageLoad !== null && this.pageLoad.rev === c.rev) return;
-    clearTimeout(this.pageTimer);
-    this.pageLoad = c;
-    const gen = ++this.pageGen;
-    const base = `${this.deps.contentBase}/${this.deps.id}/${c.ct}/${c.rev}/`;
+    if (this.#pageLoad !== null && this.#pageLoad.rev === c.rev && this.#pageFile === file) return;
+    clearTimeout(this.#pageTimer);
+    this.#pageLoad = c;
+    this.#pageFile = file;
+    const gen = ++this.#pageGen;
+    const base = `${this.#deps.contentBase}/${this.#deps.id}/${c.ct}/${c.rev}/`;
     const attempt = async (last: boolean): Promise<void> => {
-      const html = await this.fetchPage(`${base}index.html`);
-      if (gen !== this.pageGen || this.terminal !== null) return;
+      const html = await this.#fetchPage(`${base}${file ?? "index.html"}`);
+      if (gen !== this.#pageGen || this.#terminal !== null) return;
       if (html !== null) {
-        this.pageLoad = null;
-        return this.mountPage(c, base, html);
+        this.#pageLoad = null;
+        this.#pageFile = null;
+        return this.#mountPage(c, base, file, html);
       }
       if (!last) {
-        this.pageTimer = setTimeout(() => void attempt(true), PAGE_RETRY_MS);
+        this.#pageTimer = setTimeout(() => void attempt(true), PAGE_RETRY_MS);
         return;
       }
-      this.dropFrame();
-      this.say("unloadable");
+      this.#dropFrame();
+      this.#say("unloadable");
     };
     void attempt(false);
   }
 
   /** A simple CORS GET (no preflight): no credentials, no referrer, no custom headers; u.kartka sends ACAO * (8). */
-  private async fetchPage(url: string): Promise<string | null> {
+  async #fetchPage(url: string): Promise<string | null> {
     try {
-      const res = await this.deps.fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+      const res = await this.#deps.fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
       return res.status === 200 ? await res.text() : null;
     } catch {
       return null;
     }
   }
 
-  private mountPage(c: Content, base: string, html: string): void {
-    this.closePort();
-    this.frame?.remove();
-    this.frameContent = c;
-    this.frameBase = base;
-    const doc = chatSrcdoc(html, base, { content: this.deps.contentBase, shell: ORIGIN.shell });
-    this.frame = this.deps.mountFrame(doc, "");
-    this.armCt(c);
+  /**
+   * The port's base stays the card's root; another file's `<base href>` is its own address, so its relative URLs
+   * resolve from its own folder and rt knows which file it is (9.12 "The chat viewer").
+   */
+  #mountPage(c: Content, base: string, file: string | null, html: string): void {
+    this.#closePort();
+    this.#frameContent = c;
+    this.#frameBase = base;
+    const doc = chatSrcdoc(html, `${base}${file ?? ""}`, { content: this.#deps.contentBase, shell: ORIGIN.shell });
+    this.#replaceFrame((opts) => this.#deps.mountFrame(doc, "", opts), this.#deps.nav?.start() ?? null);
+    this.#armCt(c);
   }
 
   /** 4.3: a visible tab whose frame token has under an hour left gets a fresh token and a reloaded frame. */
-  private checkCt(): void {
-    if (this.terminal !== null || this.frameContent === null || !this.deps.visible()) return;
-    const now = this.now();
-    if (this.frameContent.exp - now >= CT_REFRESH_MS) return;
-    if (this.latest !== null && this.latest.ct !== this.frameContent.ct && this.latest.exp - now >= CT_REFRESH_MS) {
+  #checkCt(): void {
+    if (this.#terminal !== null || this.#frameContent === null || !this.#deps.visible()) return;
+    const now = this.#now();
+    if (this.#frameContent.exp - now >= CT_REFRESH_MS) return;
+    if (this.#latest !== null && this.#latest.ct !== this.#frameContent.ct && this.#latest.exp - now >= CT_REFRESH_MS) {
       // A reconnect or the answer to `ct_req` already brought a fresh token.
-      return this.swapFrame();
+      return this.#swapFrame();
     }
-    if (!this.ctRequested && this.live && this.conn.send({ t: "ct_req" })) this.ctRequested = true;
+    if (!this.#ctRequested && this.#live && this.#conn.send({ t: "ct_req" })) this.#ctRequested = true;
   }
 
   // -------------------------------------------------------------------------------------------------------
@@ -632,53 +748,53 @@ export class Shell {
    * (which comes over window.postMessage, not ordered with the port). Not closed: closing would drop that queue, and
    * the port goes away by itself with the old document.
    */
-  private closePort(): void {
-    const old = this.port;
-    this.port = null;
-    this.portGen++;
-    this.subs.clear();
-    if (old !== null) old.onmessage = (e: MessageEvent) => this.onDrainMessage(e.data);
+  #closePort(): void {
+    const old = this.#port;
+    this.#port = null;
+    this.#portGen++;
+    this.#subs.clear();
+    if (old !== null) old.onmessage = (e: MessageEvent) => this.#onDrainMessage(e.data);
   }
 
-  private onDrainMessage(data: unknown): void {
-    if (this.terminal !== null) return;
+  #onDrainMessage(data: unknown): void {
+    if (this.#terminal !== null) return;
     const parsed = parseCall(data);
     if (!parsed.ok) return;
     const call = parsed.call;
-    if (call.method === "db.write") this.write(call.params.ops).catch(() => {});
+    if (call.method === "db.write") this.#write(call.params.ops).catch(() => {});
     else if (call.method === "local.update") {
       try {
-        this.updateLocal(call.params.changes);
+        this.#updateLocal(call.params.changes);
       } catch {
         // Nobody is left to tell.
       }
     }
   }
 
-  private post(gen: number, message: BridgeResponse | BridgeNotification): void {
-    if (gen !== this.portGen || this.port === null) return;
-    this.port.postMessage(message);
+  #post(gen: number, message: BridgeResponse | BridgeNotification): void {
+    if (gen !== this.#portGen || this.#port === null) return;
+    this.#port.postMessage(message);
   }
 
-  private notify(message: BridgeNotification): void {
-    this.post(this.portGen, message);
+  #notify<N extends BridgeNotificationName>(method: N, params: BridgeNotifications[N]): void {
+    this.#post(this.#portGen, { jsonrpc: "2.0", method, params } as BridgeNotification);
   }
 
-  private onPortMessage(gen: number, data: unknown): void {
-    if (gen !== this.portGen) return;
+  #onPortMessage(gen: number, data: unknown): void {
+    if (gen !== this.#portGen) return;
     const parsed = parseCall(data);
     if (!parsed.ok) {
-      this.post(gen, parsed.failure);
+      this.#post(gen, parsed.failure);
       return;
     }
     const { id } = parsed.call;
-    this.dispatch(parsed.call).then(
-      (result) => this.post(gen, { jsonrpc: "2.0", id, result } as BridgeResponse),
-      (e: unknown) => this.post(gen, this.failureFor(id, e)),
+    this.#dispatch(parsed.call).then(
+      (result) => this.#post(gen, { jsonrpc: "2.0", id, result } as BridgeResponse),
+      (e: unknown) => this.#post(gen, this.#failureFor(id, e)),
     );
   }
 
-  private failureFor(id: RpcId, e: unknown): BridgeResponse {
+  #failureFor(id: RpcId, e: unknown): BridgeResponse {
     if (!isAppError(e)) return rpcFailure(id, RPC_ERROR.internalError, "Internal error");
     const failure = rpcFailure(id, RPC_ERROR.app, e.code, e.code);
     if (failure.error.data !== undefined) {
@@ -689,50 +805,69 @@ export class Shell {
   }
 
   /** One handler per method; params are already schema-checked by parseCall. */
-  private async dispatch(call: BridgeCall): Promise<unknown> {
+  async #dispatch(call: BridgeCall): Promise<unknown> {
     switch (call.method) {
       case "me":
-        await this.ready();
-        return this.me;
+        await this.#ready();
+        return this.#me;
       case "db.get": {
         const { path } = call.params;
-        await this.ensureLoaded(parentOf(path));
+        await this.#ensureLoaded(parentOf(path));
         const doc = this.cache.view(path);
-        return { doc: doc === null ? null : toBridgeDoc(doc), metadata: this.docMetadata(path) };
+        return { doc: doc === null ? null : toBridgeDoc(doc), metadata: this.#docMetadata(path) };
       }
       case "db.query": {
-        await this.ensureLoaded(call.params.collection);
-        const view = this.queryView(call.params);
+        await this.#ensureLoaded(call.params.collection);
+        const view = this.#queryView(call.params);
         return { docs: view.docs.map(toBridgeDoc), metadata: view.metadata };
       }
       case "db.write":
-        return this.write(call.params.ops);
+        return this.#write(call.params.ops);
       case "db.subscribe": {
         const { sid, target } = call.params;
-        if (this.subs.has(sid)) throw appError("invalid");
-        this.subs.set(sid, { target, key: null });
+        if (this.#subs.has(sid)) throw appError("invalid");
+        this.#subs.set(sid, { target, key: null });
         const c = targetCollection(target);
-        if (this.cache.ready && !this.cache.isLoaded(c)) this.requestCollection(c);
-        this.refreshSubs();
+        if (this.cache.ready && !this.cache.isLoaded(c)) this.#requestCollection(c);
+        this.#refreshSubs();
         return null;
       }
       case "db.unsubscribe":
-        this.subs.delete(call.params.sid);
+        this.#subs.delete(call.params.sid);
         return null;
       case "files.upload":
-        return this.upload(call.params.blob, call.params.name, call.params.type);
+        return this.#upload(call.params.blob, call.params.name, call.params.type);
       case "local.load":
-        return { map: this.loadLocal() };
+        return { map: this.#loadLocal() };
       case "local.update":
-        this.updateLocal(call.params.changes);
+        this.#updateLocal(call.params.changes);
         return null;
       case "link.open":
-        // Only http(s) passed the schema; noopener/noreferrer are the caller's job (shell.ts).
-        this.deps.openWindow(call.params.url);
+        // Only http(s) passed the schema; noopener/noreferrer are the caller's job (shell.ts). Only the card on screen
+        // in a visible tab: a kept or opening card's page must not spend the person's tap on another card (9.13 item 8).
+        if (this.#deps.visible()) this.#deps.openWindow(call.params.url);
         return null;
       case "ui.resize":
         // By link the frame fills the viewport and scrolls itself; only the chat card sizes itself to it (9.7).
-        this.deps.chat?.resize(call.params.height);
+        this.#deps.chat?.resize(call.params.height);
+        return null;
+      // Navigation inside the card (9.12). Without a navigator nothing changes and a push makes no entry.
+      case "nav.push":
+        return this.#deps.nav === undefined ? { pushed: false, i: 0 } : this.#deps.nav.call("nav.push", call.params);
+      case "nav.replace":
+        return this.#deps.nav?.call("nav.replace", call.params) ?? null;
+      case "nav.step":
+        return this.#deps.nav?.call("nav.step", call.params) ?? null;
+      case "ui.pos":
+        return this.#deps.nav?.call("ui.pos", call.params) ?? null;
+      case "nav.ready":
+        // Only the current port gets here: the frame that waits has restored its position.
+        if (this.#leaving !== null || this.#revealTimer !== undefined) this.#reveal();
+        this.#showFirst();
+        return null;
+      case "nav.go":
+        // Only the current port gets here (a draining port drops it). The answer never depends on the target.
+        this.#deps.go?.(call.params);
         return null;
     }
   }
@@ -740,58 +875,58 @@ export class Shell {
   // -------------------------------------------------------------------------------------------------------
   // Data
 
-  private ready(): Promise<void> {
-    if (this.terminal !== null) return Promise.reject(appError(TERMINAL_CODE[this.terminal]));
-    if (this.cache.ready && this.me !== null) return Promise.resolve();
-    return new Promise((resolve, reject) => this.readyWaiters.push({ resolve, reject }));
+  #ready(): Promise<void> {
+    if (this.#terminal !== null) return Promise.reject(appError(TERMINAL_CODE[this.#terminal]));
+    if (this.cache.ready && this.#me !== null) return Promise.resolve();
+    return new Promise((resolve, reject) => this.#readyWaiters.push({ resolve, reject }));
   }
 
   /** Waits for the first `welcome`, then for the collection's `docs` if `welcome` left it out. */
-  private async ensureLoaded(collection: CollectionPath): Promise<void> {
-    await this.ready();
+  async #ensureLoaded(collection: CollectionPath): Promise<void> {
+    await this.#ready();
     if (this.cache.isLoaded(collection)) return;
     await new Promise<void>((resolve, reject) => {
-      const entry = this.loading.get(collection) ?? { rid: null, waiters: [] };
+      const entry = this.#loading.get(collection) ?? { rid: null, waiters: [] };
       entry.waiters.push({ resolve, reject });
-      this.loading.set(collection, entry);
-      this.requestCollection(collection);
+      this.#loading.set(collection, entry);
+      this.#requestCollection(collection);
     });
   }
 
   /** Asks for a collection once per socket; `flushSubs` sends it. */
-  private requestCollection(collection: CollectionPath): void {
-    if (!this.loading.has(collection)) this.loading.set(collection, { rid: null, waiters: [] });
-    this.flushSubs();
+  #requestCollection(collection: CollectionPath): void {
+    if (!this.#loading.has(collection)) this.#loading.set(collection, { rid: null, waiters: [] });
+    this.#flushSubs();
   }
 
   /** Sends `sub` for every collection still waiting for one, as the pacer allows. */
-  private flushSubs(): void {
-    if (!this.live) return;
-    clearTimeout(this.subTimer);
-    this.subTimer = undefined;
-    const now = this.clock();
-    for (const [collection, entry] of this.loading) {
+  #flushSubs(): void {
+    if (!this.#live) return;
+    clearTimeout(this.#subTimer);
+    this.#subTimer = undefined;
+    const now = this.#clock();
+    for (const [collection, entry] of this.#loading) {
       if (entry.rid !== null) continue;
-      const wait = this.subPace.wait(now);
+      const wait = this.#subPace.wait(now);
       // Infinity: every sub in the window is still unanswered; its answer calls this again.
       if (wait > 0) {
-        if (wait !== Number.POSITIVE_INFINITY) this.subTimer = setTimeout(() => this.flushSubs(), wait);
+        if (wait !== Infinity) this.#subTimer = setTimeout(() => this.#flushSubs(), wait);
         return;
       }
-      const rid = this.nextRid++;
-      if (!this.conn.send({ t: "sub", rid, collection })) return;
+      const rid = this.#nextRid++;
+      if (!this.#conn.send({ t: "sub", rid, collection })) return;
       entry.rid = rid;
-      this.subPace.sent(rid);
+      this.#subPace.sent(rid);
     }
   }
 
-  private async write(ops: WriteOp[]): Promise<{ results: WriteResult[] }> {
-    await this.ready();
-    if (this.me?.level === "view") throw appError("forbidden");
+  async #write(ops: WriteOp[]): Promise<{ results: WriteResult[] }> {
+    await this.#ready();
+    if (this.#me?.level === "view") throw appError("forbidden");
     const results = await new Promise<WriteResult[]>((resolve, reject) => {
-      this.enqueue(ops, { resolve, reject });
-      this.flushOutbox();
-      this.changed();
+      this.#enqueue(ops, { resolve, reject });
+      this.#flushOutbox();
+      this.#changed();
     });
     return { results };
   }
@@ -805,10 +940,10 @@ export class Shell {
    * hidden tab holds nothing: pages save on visibilitychange or pagehide, and a hidden tab may be frozen or closed
    * before a timer fires.
    */
-  private enqueue(ops: WriteOp[], waiter: WriteWaiter): void {
-    const now = this.clock();
+  #enqueue(ops: WriteOp[], waiter: WriteWaiter): void {
+    const now = this.#clock();
     const op = ops.length === 1 ? ops[0] : undefined;
-    const holds = op !== undefined && op.ifVersion === undefined && op.op !== "delete" && this.deps.visible();
+    const holds = op !== undefined && op.ifVersion === undefined && op.op !== "delete" && this.#deps.visible();
     if (op !== undefined && holds) {
       // A held write has one op; coalesce refuses another document's.
       const last = this.cache.outbox.at(-1);
@@ -816,7 +951,7 @@ export class Shell {
         const joined = coalesce(last.ops[0]!, op);
         if (joined !== null) {
           last.ops = [joined];
-          last.stamp = ++this.stamps;
+          last.stamp = ++this.#stamps;
           last.waiters.push(waiter);
           return;
         }
@@ -825,11 +960,11 @@ export class Shell {
       for (const w of this.cache.outbox) w.holdUntil = null;
     }
     this.cache.outbox.push({
-      rid: this.nextRid++,
+      rid: this.#nextRid++,
       ops,
       holdUntil: holds ? now + WRITE_COALESCE_MS : null,
       sent: false,
-      stamp: ++this.stamps,
+      stamp: ++this.#stamps,
       waiters: [waiter],
     });
   }
@@ -843,11 +978,11 @@ export class Shell {
    * does everything after it. Otherwise, if the conditional write was refused and its ack lost, the later write's
    * mark on the document would make the resend look applied (`replayed`) instead of being refused again.
    */
-  private flushOutbox(): void {
-    if (!this.live) return;
-    clearTimeout(this.flushTimer);
-    this.flushTimer = undefined;
-    const now = this.clock();
+  #flushOutbox(): void {
+    if (!this.#live) return;
+    clearTimeout(this.#flushTimer);
+    this.#flushTimer = undefined;
+    const now = this.#clock();
     const guarded = new Set<DocPath>();
     for (const w of this.cache.outbox) {
       const held = w.ops.some((op) => guarded.has(op.path));
@@ -855,88 +990,88 @@ export class Shell {
       if (w.sent) continue;
       if (held) return;
       let wait = w.holdUntil === null ? 0 : w.holdUntil - now;
-      if (wait <= 0) wait = this.writePace.wait(now, w.ops.length);
+      if (wait <= 0) wait = this.#writePace.wait(now, w.ops.length);
       // Infinity: every write in the window is still unacknowledged; the next ack calls this again.
       if (wait > 0) {
-        if (wait !== Number.POSITIVE_INFINITY) this.flushTimer = setTimeout(() => this.flushOutbox(), wait);
+        if (wait !== Infinity) this.#flushTimer = setTimeout(() => this.#flushOutbox(), wait);
         return;
       }
       // From here on nothing joins it: its wid may reach the DO.
       w.holdUntil = null;
-      if (!this.conn.send({ t: "write", rid: w.rid, ops: w.ops, wid: `${this.cid}.${w.rid}` })) return;
+      if (!this.#conn.send({ t: "write", rid: w.rid, ops: w.ops, wid: `${this.#cid}.${w.rid}` })) return;
       w.sent = true;
-      this.writePace.sent(w.rid, w.ops.length);
+      this.#writePace.sent(w.rid, w.ops.length);
     }
   }
 
-  private docMetadata(path: DocPath): SnapshotMetadata {
+  #docMetadata(path: DocPath): SnapshotMetadata {
     return {
-      fromCache: !this.live || !this.cache.isLoaded(parentOf(path)),
+      fromCache: !this.#live || !this.cache.isLoaded(parentOf(path)),
       hasPendingWrites: this.cache.hasPending((p) => p === path),
     };
   }
 
-  private queryView(query: Query): View {
+  #queryView(query: Query): View {
     const c = query.collection;
     return {
       docs: runQuery(this.cache.children(c), query),
       metadata: {
-        fromCache: !this.live || !this.cache.isLoaded(c),
+        fromCache: !this.#live || !this.cache.isLoaded(c),
         hasPendingWrites: this.cache.hasPending((p) => parentOf(p) === c),
       },
     };
   }
 
-  private viewFor(target: SubscribeTarget): View | null {
+  #viewFor(target: SubscribeTarget): View | null {
     if (!this.cache.ready) return null;
     // While online, an unloaded collection waits for its `docs`; offline, the cache is all there is.
-    if (this.live && !this.cache.isLoaded(targetCollection(target))) return null;
-    if (target.kind === "query") return this.queryView(target.query);
+    if (this.#live && !this.cache.isLoaded(targetCollection(target))) return null;
+    if (target.kind === "query") return this.#queryView(target.query);
     const doc = this.cache.view(target.path);
-    return { docs: doc === null ? [] : [doc], metadata: this.docMetadata(target.path) };
+    return { docs: doc === null ? [] : [doc], metadata: this.#docMetadata(target.path) };
   }
 
   /**
    * Server-side snapshot semantics: every subscription gets a snapshot whenever its result or metadata changes. Only
    * the result crosses the bridge, and the comparison uses each document's key, not its body.
    */
-  private refreshSubs(): void {
-    for (const [sid, sub] of this.subs) {
-      const view = this.viewFor(sub.target);
+  #refreshSubs(): void {
+    for (const [sid, sub] of this.#subs) {
+      const view = this.#viewFor(sub.target);
       if (view === null) continue;
       const m = view.metadata;
       const key = `${Number(m.fromCache)}${Number(m.hasPendingWrites)} ${view.docs.map((d) => `${d.path}@${d.key}`).join(" ")}`;
       if (key === sub.key) continue;
       sub.key = key;
-      this.notify({ jsonrpc: "2.0", method: "db.snapshot", params: { sid, docs: view.docs.map(toBridgeDoc), metadata: m } });
+      this.#notify("db.snapshot", { sid, docs: view.docs.map(toBridgeDoc), metadata: m });
     }
   }
 
-  private pushState(): void {
-    const state: StateParams = { online: this.live, pending: this.cache.outbox.length };
+  #pushState(): void {
+    const state: StateParams = { online: this.#live, pending: this.cache.outbox.length };
     const key = JSON.stringify(state);
-    if (key === this.lastState) return;
-    this.lastState = key;
-    this.notify({ jsonrpc: "2.0", method: "state", params: state });
+    if (key === this.#lastState) return;
+    this.#lastState = key;
+    this.#notify("state", state);
   }
 
-  private changed(): void {
-    this.refreshSubs();
-    this.pushState();
+  #changed(): void {
+    this.#refreshSubs();
+    this.#pushState();
   }
 
   // -------------------------------------------------------------------------------------------------------
   // Files, local map
 
-  private async upload(blob: Blob, name: string, type: string): Promise<{ id: string }> {
-    await this.ready();
-    if (this.me?.level === "view") throw appError("forbidden");
+  async #upload(blob: Blob, name: string, type: string): Promise<{ id: string }> {
+    await this.#ready();
+    if (this.#me?.level === "view") throw appError("forbidden");
     if (blob.size > FILE_MAX_BYTES) throw appError("too_large");
     if (blob.size === 0) throw appError("invalid");
-    const token = await this.uploadToken();
+    const token = await this.#uploadToken();
     let res: Response;
     try {
-      res = await this.deps.fetch(this.deps.uploadUrl, {
+      res = await this.#deps.fetch(this.#deps.uploadUrl, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -957,7 +1092,7 @@ export class Shell {
       body = null;
     }
     if (!res.ok) {
-      if (res.status === 401) this.deps.chat?.refused();
+      if (res.status === 401) this.#deps.chat?.refused();
       throw appError(uploadErrorCode(res.status, body));
     }
     const id = isPlainObject(body) ? body["id"] : undefined;
@@ -967,9 +1102,9 @@ export class Shell {
   }
 
   /** The link token, or in chat a session with at least a minute left (9.7 step 7). */
-  private async uploadToken(): Promise<string> {
-    const chat = this.deps.chat;
-    if (chat === undefined) return this.deps.token;
+  async #uploadToken(): Promise<string> {
+    const chat = this.#deps.chat;
+    if (chat === undefined) return this.#deps.token;
     try {
       return await chat.session();
     } catch {
@@ -981,18 +1116,18 @@ export class Shell {
    * The stored local map as rt's window.name mirror (`kartka-local:<id>:<json>`), so a page that reads localStorage
    * while it parses sees stored values on a fresh frame, before `local.load` can answer. It is the page's own data.
    */
-  private frameName(): string {
-    return `${LOCAL_NAME_PREFIX}${this.deps.id}:${JSON.stringify(this.loadLocal())}`;
+  #frameName(): string {
+    return `${LOCAL_NAME_PREFIX}${this.#deps.id}:${JSON.stringify(this.#loadLocal())}`;
   }
 
   /** The pre-kartka name on purpose: people's browsers already hold their local maps under it. */
-  private localKey(): string {
-    return `art:local:${this.deps.id}`;
+  #localKey(): string {
+    return `art:local:${this.#deps.id}`;
   }
 
-  private loadLocal(): LocalMap {
+  #loadLocal(): LocalMap {
     try {
-      const text = this.deps.storage?.getItem(this.localKey()) ?? null;
+      const text = this.#deps.storage?.getItem(this.#localKey()) ?? null;
       if (text === null) return {};
       const map: unknown = JSON.parse(text);
       return isPlainObject(map) ? (map as LocalMap) : {};
@@ -1002,12 +1137,12 @@ export class Shell {
   }
 
   /** Read, change, write: keys the changes do not name stay as another tab of this artifact left them. */
-  private updateLocal(changes: LocalChange[]): void {
-    if (this.deps.storage === null) return;
-    const map = applyLocalChanges(this.loadLocal(), changes);
+  #updateLocal(changes: LocalChange[]): void {
+    if (this.#deps.storage === null) return;
+    const map = applyLocalChanges(this.#loadLocal(), changes);
     if (jsonByteLength(map, LOCAL_MAX_BYTES) > LOCAL_MAX_BYTES) throw appError("too_large");
     try {
-      this.deps.storage.setItem(this.localKey(), JSON.stringify(map));
+      this.#deps.storage.setItem(this.#localKey(), JSON.stringify(map));
     } catch {
       // Quota exceeded or storage disabled.
       throw appError("too_large");

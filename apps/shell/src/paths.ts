@@ -1,5 +1,6 @@
 // Pure helpers of the browser shell and its tests (no DOM, no Workers APIs).
 
+import { FOLLOW_SEP, splitFollowToken, tokenShape } from "@kartka/core/tokens";
 import { isArtifactId, WS_SUBPROTOCOL, type ArtifactId } from "@kartka/proto";
 
 /** `/<id>/<token>/` from the address bar; null for any other path. */
@@ -9,6 +10,36 @@ export function parseLocation(pathname: string): { id: ArtifactId; token: string
   if (segs.length !== 2) return null;
   const [id, token] = segs as [string, string];
   return isArtifactId(id) && token !== "" ? { id, token } : null;
+}
+
+/** The root card and its link or owner token behind `token` (itself, or the root of a follow token); null for others. */
+function rootOf(id: ArtifactId, token: string): { a: ArtifactId; r: string } | null {
+  const shape = tokenShape(token);
+  if (shape === "link" || shape === "owner") return { a: id, r: token };
+  const f = shape === "follow" ? splitFollowToken(token) : null;
+  return f === null ? null : { a: f.from, r: f.root };
+}
+
+/**
+ * The path of card `to` for the person who holds the card on screen `cur` (ARCHITECTURE 9.13 item 2):
+ * root card A with token R (link or owner): `/<to>/<A>~<R>/`; a follow card `/<X>/<A>~<R>/`: `/<to>/<A>~<R>/`,
+ * or `/<A>/<R>/` when `to` is A. Null when `to` is `cur.id` or `cur.token` is not a path token.
+ */
+export function cardPath(cur: { id: ArtifactId; token: string }, to: ArtifactId): string | null {
+  const root = rootOf(cur.id, cur.token);
+  if (root === null || !isArtifactId(to) || to === cur.id) return null;
+  return to === root.a ? `/${to}/${root.r}/` : `/${to}/${root.a}${FOLLOW_SEP}${root.r}/`;
+}
+
+/** Whether the root token of `token` (itself, or the root of a follow token) is an owner token. */
+export function isOwnerRoot(token: string): boolean {
+  const shape = tokenShape(token);
+  return shape === "owner" || (shape === "follow" && splitFollowToken(token)?.rootKind === "owner");
+}
+
+/** `/open/<id>` and `#<row>`: the member's own way in (4.10). */
+export function openPath(id: ArtifactId, row?: string): string {
+  return `/open/${id}${row === undefined ? "" : `#${row}`}`;
 }
 
 /** Subprotocol list for the socket: the token travels here, never in the URL (5.4). */

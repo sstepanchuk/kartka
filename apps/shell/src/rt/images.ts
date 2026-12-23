@@ -83,19 +83,21 @@ export function installImageProxy(map: ImageMap): () => void {
     Object.defineProperty(proto, prop, next);
     undo.push(() => Object.defineProperty(proto, prop, d));
   };
-  const setter = (proto: object | undefined, prop: string, attr: string): void =>
-    patch(proto, prop, (set) =>
+  // The property setters of the image attributes: each property has the name of its attribute.
+  for (const [el, prop] of [
+    [HTMLImageElement, "src"],
+    [HTMLImageElement, "srcset"],
+    [HTMLSourceElement, "srcset"],
+    [HTMLVideoElement, "poster"],
+    [HTMLInputElement, "src"],
+  ] as const) {
+    patch(el.prototype, prop, (set) =>
       function (this: Element, v: unknown) {
-        const r = sink(this, attr);
+        const r = sink(this, prop);
         set.call(this, r ? r(String(v)) : v);
       },
     );
-
-  setter(HTMLImageElement.prototype, "src", "src");
-  setter(HTMLImageElement.prototype, "srcset", "srcset");
-  setter(HTMLSourceElement.prototype, "srcset", "srcset");
-  setter(HTMLVideoElement.prototype, "poster", "poster");
-  setter(HTMLInputElement.prototype, "src", "src");
+  }
 
   // The observer writes through the original, so its own fixes are not rewritten twice.
   const setAttributeNS = Element.prototype.setAttributeNS;

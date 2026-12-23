@@ -4,6 +4,9 @@
 import { isPlainObject } from "@kartka/proto/guards";
 import { CARD_INLINE_MAX_PX } from "@kartka/proto/viewer";
 
+/** The back bar above the frame while a view inside the card is open (9.12). It takes this much of c. */
+export const BACK_BAR_PX = 28;
+
 /** c: the smallest of 500, the host's `containerDimensions.maxHeight` and a fixed `containerDimensions.height`. */
 export function inlineCap(dims: unknown): number {
   let c = CARD_INLINE_MAX_PX;

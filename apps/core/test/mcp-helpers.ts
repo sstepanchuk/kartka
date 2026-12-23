@@ -1,13 +1,18 @@
 // Shared helpers for the mcp module tests: a local Access key pair, signed assertions, a tiny MCP client over
 // handleMcpRequest, and deps wired to the real DOs and R2 with a fake opens log.
 
+import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 import { setAccessKeysForTests } from "../src/access.ts";
-import { artifactStub, spaceStub, type OpenEvent, type OpensQuery, type OpensReader } from "../src/contracts.ts";
+import { extractForPublish, type Extract } from "../src/agent/extract.ts";
+import type { AgentFeedbackDeps } from "../src/agent/feedback.ts";
+import { artifactStub, spaceStub, type OpenEvent, type OpenGroup, type OpensQuery, type OpensReader } from "../src/contracts.ts";
 import { tokenKeys } from "../src/env.ts";
 import type { VersionExtras } from "../src/images/types.ts";
+import type { ArtifactDO } from "../src/do/artifact.ts";
 import type { McpDeps } from "../src/mcp/deps.ts";
+import { OPENS_GROUPS_MAX } from "../src/mcp/opens.ts";
 import type { MediaCleaner } from "../src/media/index.ts";
 import { handleMcpRequest } from "../src/mcp.ts";
 import { ACCESS } from "../src/generated/deploy.gen.ts";
@@ -50,7 +55,10 @@ export class FakeOpens implements OpensReader {
   calls: { artifactId: string; opts: unknown }[] = [];
   async list(artifactId: string, opts: OpensQuery = {}): Promise<OpenEvent[]> {
     this.calls.push({ artifactId, opts });
-    const cols = (e: OpenEvent): string[] => [e.via, e.subject, e.id, e.person, e.country ?? ""];
+    return this.select(opts);
+  }
+  private select(opts: OpensQuery): OpenEvent[] {
+    const cols = (e: OpenEvent): string[] => [e.via, e.subject, e.id, e.person, e.country ?? "", e.from ?? ""];
     const sorted = this.events
       .filter((e) => opts.id === undefined || e.id === opts.id)
       .filter((e) => opts.since === undefined || Math.floor(e.at / 1000) >= Math.floor(opts.since / 1000))
@@ -62,6 +70,24 @@ export class FakeOpens implements OpensReader {
       });
     const from = opts.offset ?? 0;
     return sorted.slice(from, from + (opts.limit ?? 100));
+  }
+  /** The summary query in memory: one group per (subject, id, person, via, country, from), each event one open. */
+  async summary(artifactId: string, opts: Pick<OpensQuery, "id" | "since"> = {}): Promise<OpenGroup[]> {
+    this.calls.push({ artifactId, opts: { summary: true, ...opts } });
+    const groups = new Map<string, OpenGroup>();
+    for (const e of this.select({ ...opts, limit: Number.MAX_SAFE_INTEGER })) {
+      const key = [e.subject, e.id, e.person, e.via, e.country ?? "", e.from ?? ""].join("\u0000");
+      const g = groups.get(key);
+      if (g === undefined) {
+        const { at, ...rest } = e;
+        groups.set(key, { ...rest, opens: 1, first: at, last: at });
+      } else {
+        g.opens += 1;
+        g.first = Math.min(g.first, e.at);
+        g.last = Math.max(g.last, e.at);
+      }
+    }
+    return [...groups.values()].sort((a, b) => b.last - a.last).slice(0, OPENS_GROUPS_MAX);
   }
 }
 
@@ -75,17 +101,32 @@ export const keepAllCleaner: MediaCleaner = (bytes) => ({ ok: true, bytes, forma
 /** An extras double that makes none. */
 export const noExtras: VersionExtras = () => [];
 
+/** The extract cache in memory (`<id>/<rev>` keys), with the real publish extractor: tests see hits and misses. */
+export function memoryFeedback(): AgentFeedbackDeps & { cache: Map<string, Extract> } {
+  const cache = new Map<string, Extract>();
+  return {
+    cache,
+    extract: extractForPublish,
+    readCached: async (id, rev) => cache.get(`${id}/${rev}`) ?? null,
+    writeCached: (id, rev, x) => {
+      cache.set(`${id}/${rev}`, x);
+    },
+  };
+}
+
 /** Deps on the real DOs and R2; `deferred` collects background work so tests can await it. */
 export function realDeps(overrides: Partial<McpDeps> = {}): McpDeps & { deferred: Promise<unknown>[]; opensFake: FakeOpens } {
   const deferred: Promise<unknown>[] = [];
   const opensFake = new FakeOpens();
   return {
+    agentFeedback: memoryFeedback(),
     artifact: (id) => artifactStub(env.ARTIFACT, id),
     space: (email) => spaceStub(env.SPACE, email),
     spaceId: (email) => env.SPACE.idFromName(email.trim().toLowerCase()).toString(),
     clean: keepAllCleaner,
     versionExtras: noExtras,
     bucket: env.BUCKET,
+    cache: caches.default,
     opens: opensFake,
     now: () => Date.now(),
     keys: tokenKeys(env),
@@ -96,6 +137,21 @@ export function realDeps(overrides: Partial<McpDeps> = {}): McpDeps & { deferred
     deferred,
     opensFake,
   };
+}
+
+/**
+ * Waits for an artifact's background Space calls (decision 81): kartka_list can lag a write by a moment, so a test
+ * that lists right after a publish, trash, restore or member change calls this first.
+ */
+export async function spaceSynced(id: string): Promise<void> {
+  await runInDurableObject(env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), (i: ArtifactDO) => i["spaceChain"]);
+}
+
+/** An artifact's live rev, read from its DO: publish and edit answers do not carry it (7.1). */
+export async function revOf(id: string): Promise<string> {
+  return runInDurableObject(env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), (_i, st) =>
+    st.storage.sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'rev'").one().v,
+  );
 }
 
 let nextId = 1;

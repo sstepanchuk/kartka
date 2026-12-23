@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TEXT } from "../../src/shell/app.ts";
 import { createFrame, openExternal, readContentBase, socketUrl, statusView } from "../../src/shell/dom.ts";
+import { NAV_RUN_RE } from "../../src/shell/nav.ts";
 import { HOST, ORIGIN } from "@kartka/core/hosts";
 
 const ID = "abc123def456";
@@ -31,7 +32,8 @@ class FakeWebSocket {
 }
 
 async function loadShellAt(path: string): Promise<string> {
-  history.replaceState(null, "", path);
+  // A state left by an earlier test stays, as the browser keeps history.state across a reload.
+  history.replaceState(history.state, "", path);
   // A closed local port, so a mounted frame never reaches the network.
   document.head.innerHTML = '<meta name="kartka-content-origin" content="http://127.0.0.1:9">';
   document.body.innerHTML =
@@ -55,6 +57,12 @@ describe("shell.ts", () => {
   it("says there is no artifact at a non-artifact address and opens no socket", async () => {
     expect(await loadShellAt("/")).toBe("No artifact at this address.");
     expect(FakeWebSocket.last).toBeNull();
+  });
+
+  it("puts the bar between #status and #stage, and the note first in #stage, over the card (9.13 items 5 and 7)", async () => {
+    await loadShellAt(`/${ID}/${TOKEN}/`);
+    expect([...document.body.children].map((e) => e.id || e.className)).toEqual(["status", "back", "stage", "agents"]);
+    expect([...document.getElementById("stage")!.children].map((e) => e.id || e.className)).toEqual(["note", "card"]);
   });
 
   it("starts loading at /<id>/<token>/ with the token only in the subprotocol", async () => {
@@ -125,8 +133,49 @@ describe("shell.ts bridge listener", () => {
     expect(foreign.postMessage).not.toHaveBeenCalled();
     window.dispatchEvent(new MessageEvent("message", { data: { kartka: "hello", v: 1 }, source: win as never }));
     expect(posted).toHaveBeenCalledTimes(1);
-    expect(posted.mock.calls[0]?.[0]).toEqual({ kartka: "port", v: 1 });
+    // The shell declares navigation (9.12) with the entry the frame starts at: a first open, no fragment. It takes
+    // nav.go too (9.13).
+    expect(posted.mock.calls[0]?.[0]).toEqual({ kartka: "port", v: 1, nav: { v: 1, at: { i: 0, h: "" }, go: true } });
     ws?.onmessage?.({ data: JSON.stringify({ t: "bye", reason: "deleted" }) });
+  });
+});
+
+describe("shell.ts navigation (9.12)", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+  });
+  afterEach(() => {
+    history.replaceState(null, "", "/");
+    vi.unstubAllGlobals();
+  });
+
+  it("a first open makes the current top entry the card's first one, with the address's fragment", async () => {
+    await loadShellAt(`/${ID}/${TOKEN}/#photo-1`);
+    // A first open makes a new run (9.13 item 4).
+    expect(history.state).toEqual({ kartka: 1, c: ID, i: 0, h: "#photo-1", r: expect.stringMatching(NAV_RUN_RE) });
+    expect(location.pathname).toBe(`/${ID}/${TOKEN}/`);
+    expect(location.hash).toBe("#photo-1");
+    const ws = FakeWebSocket.last;
+    ws?.onopen?.();
+    ws?.onmessage?.({
+      data: JSON.stringify({ t: "welcome", level: "view", person: "P", version: 1, rev: "v1-aaaaaaaa", ct: "1.x", ctExp: Date.now() + 1e8, seq: 0, docs: [] }),
+    });
+    // The frame opens at the entry's fragment.
+    expect(document.querySelector("#stage iframe")?.getAttribute("src")).toBe(`http://127.0.0.1:9/${ID}/1.x/v1-aaaaaaaa/index.html#photo-1`);
+    // Esc in the shell page at the card's first entry leaves the tab's history alone.
+    const len = history.length;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await Promise.resolve();
+    expect([history.length, location.hash]).toEqual([len, "#photo-1"]);
+    ws?.onmessage?.({ data: JSON.stringify({ t: "bye", reason: "deleted" }) });
+  });
+
+  it("a fragment out of form is not kept; another card's state counts as a first open", async () => {
+    history.replaceState({ kartka: 1, c: "zzz999zzz999", i: 3, h: "#x" }, "", "/");
+    await loadShellAt(`/${ID}/${TOKEN}/#${"a".repeat(300)}`);
+    expect(history.state).toEqual({ kartka: 1, c: ID, i: 0, h: "", r: expect.stringMatching(NAV_RUN_RE) });
+    expect(location.hash).toBe("");
   });
 });
 

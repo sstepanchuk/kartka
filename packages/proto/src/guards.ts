@@ -2,6 +2,7 @@
 // (cycles, shared references, Map/Date, BigInt, NaN, undefined, sparse arrays, throwing getters). Every
 // exported function is total: it never throws and never recurses deeper than JSON_MAX_DEPTH.
 
+import { matches } from "./ids.ts";
 import {
   DOC_MAX_BYTES,
   IN_VALUES_MAX,
@@ -26,9 +27,7 @@ import { WRITE_ID_MAX, WRITE_ID_RE, type ClientMessage, type WriteMark } from ".
 // ---------------------------------------------------------------------------------------------------------
 // Paths
 
-export function isPathSegment(v: unknown): v is string {
-  return typeof v === "string" && PATH_SEGMENT_RE.test(v);
-}
+export const isPathSegment = /* @__PURE__ */ matches(PATH_SEGMENT_RE);
 
 /** Segments of a valid document or collection path, or `null`. */
 export function pathSegments(path: unknown): string[] | null {
@@ -233,7 +232,7 @@ function walk(value: unknown, max: number, rules: Rules, field: boolean): Walk {
  * else (undefined, NaN, BigInt, Map, Date, cycles, holes). Once the count passes `max` it stops and returns
  * a number greater than `max`; pass a `max` for untrusted structured clones.
  */
-export function jsonByteLength(value: unknown, max: number = Number.POSITIVE_INFINITY): number {
+export function jsonByteLength(value: unknown, max: number = Infinity): number {
   const w = walk(value, max, RULES_ANY, false);
   return w.bad ? -1 : w.bytes;
 }

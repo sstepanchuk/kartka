@@ -80,7 +80,14 @@ const jpeg = (n: number, seed = 1): Uint8Array => {
   return b;
 };
 
-type Answer = { path: string; upload: UploadId; target: Record<string, unknown>; curl: string };
+type Answer = { path: string; upload: UploadId; curl: string };
+
+/** The PUT URL: the last quoted word of the answer's curl line (7.1: no separate target). */
+function urlOf(a: Answer | undefined): string {
+  const m = /'([^']+)'$/.exec(a?.curl ?? "");
+  if (!m?.[1]) throw new Error(`no URL in curl: ${a?.curl}`);
+  return m[1];
+}
 
 async function declare(c: Client, files: Record<string, Uint8Array>, ref?: string): Promise<Answer[]> {
   const decl = await Promise.all(Object.entries(files).map(async ([path, b]) => ({ path, size: b.byteLength, sha256: await sha256(b) })));
@@ -90,9 +97,9 @@ async function declare(c: Client, files: Record<string, Uint8Array>, ref?: strin
 
 /** What the shell's PUT does once the bytes checked out: the staged object, then the row (9.8 step 2). */
 async function put(email: string, a: Answer, bytes: Uint8Array): Promise<void> {
-  const token = new URL(String(a.target["url"])).pathname.split("/")[2] ?? "";
+  const token = new URL(urlOf(a)).pathname.split("/")[2] ?? "";
   const parsed = parseUploadToken(token);
-  if (!parsed) throw new Error(`bad upload url ${String(a.target["url"])}`);
+  if (!parsed) throw new Error(`bad upload url ${urlOf(a)}`);
   const key = await uploadKeyOf(parsed.secret);
   if (!key || key.id !== a.upload) throw new Error("token does not match the upload id");
   await env.BUCKET.put(stagedKey(parsed.spaceId, key.id), bytes);
@@ -125,10 +132,22 @@ async function agentUploads(id: ArtifactId): Promise<unknown> {
 
 type Pub = { id: ArtifactId; version: number; rev: string; files: { path: string; size: number; type: string }[] };
 
+/** A publish or edit answer with the version's rev and files from the DO: the answer does not list the files (7.1). */
+async function pubOf(answer: Promise<Record<string, unknown>>): Promise<Pub> {
+  const r = await answer;
+  const id = r["id"] as ArtifactId;
+  const meta = await runInDurableObject(env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), (_i, st) => {
+    const rows = st.storage.sql.exec<{ k: string; v: string }>("SELECT k, v FROM meta WHERE k IN ('rev', 'manifest')").toArray();
+    return new Map(rows.map((row) => [row.k, row.v]));
+  });
+  const files = JSON.parse(meta.get("manifest") ?? "[]") as Pub["files"];
+  return { ...r, id, version: r["version"] as number, rev: meta.get("rev") ?? "", files: files.map((f) => ({ path: f.path, size: f.size, type: f.type })) };
+}
+
 // ---------------------------------------------------------------------------------------------------------
 
 describe("kartka_upload", () => {
-  it("answers one UploadTarget and a curl line per file, in order; the URL is on the shell host", async () => {
+  it("answers an upload id and a curl line per file, in order; the URL is on the shell host", async () => {
     const now = Date.UTC(2026, 11, 22, 10, 0, 0);
     const email = "Up-Answer@Example.com";
     const deps = realDeps({ now: () => now });
@@ -148,12 +167,10 @@ describe("kartka_upload", () => {
     expect(spaceId).toMatch(/^[0-9a-f]{64}$/);
     for (const [i, type] of ["image/jpeg", "text/plain; charset=utf-8", "video/quicktime"].entries()) {
       const f = files[i] as Answer;
-      expect(Object.keys(f)).toEqual(["path", "upload", "target", "curl"]);
+      // No target (7.1, Q108): the URL is in curl.
+      expect(Object.keys(f)).toEqual(["path", "upload", "curl"]);
       expect(f.upload).toMatch(/^[A-Za-z0-9_-]{22}$/);
-      expect(Object.keys(f.target)).toEqual(["fileId", "url", "method", "headers", "credentials", "expiresAt"]);
-      expect(f.target).toMatchObject({ fileId: f.upload, method: "PUT", headers: { "Content-Type": type }, credentials: "omit" });
-      expect(f.target["expiresAt"]).toBe(new Date(now + UPLOAD_TOKEN_TTL_MS).toISOString());
-      const url = String(f.target["url"]);
+      const url = urlOf(f);
       expect(url.startsWith(`${ORIGIN.shell}/up/${spaceId}.`)).toBe(true);
       const parsed = parseUploadToken(url.slice(`${ORIGIN.shell}/up/`.length));
       expect((await uploadKeyOf(parsed?.secret ?? ""))?.id).toBe(f.upload);
@@ -162,7 +179,7 @@ describe("kartka_upload", () => {
     // Rows exist and wait for the PUT.
     const space = spaceStub(env.SPACE, email);
     const first = files[0] as Answer;
-    const key = await uploadKeyOf(parseUploadToken(String(first.target["url"]).split("/up/")[1] ?? "")?.secret ?? "");
+    const key = await uploadKeyOf(parseUploadToken(urlOf(first).split("/up/")[1] ?? "")?.secret ?? "");
     expect(await space.uploadFind(first.upload, key?.tokenHash ?? "", now)).toMatchObject({ path: "photos/cat.jpg", state: "pending", artifactId: null });
   });
 
@@ -190,7 +207,10 @@ describe("kartka_upload", () => {
       const e = await c.err("kartka_upload", { files });
       expect(e, JSON.stringify(files).slice(0, 100)).toMatchObject({ error, ...(details ?? {}) });
     }
-    expect((await c.err("kartka_upload", { files: [{ ...ok, path: "x.heic" }] }))["hint"]).toContain("HEIC to JPEG");
+    // A reason that names the next step takes the place of the generic hint (7.1).
+    const heic = await c.err("kartka_upload", { files: [{ ...ok, path: "x.heic" }] });
+    expect(heic["reason"]).toContain("convert it to JPEG at full size");
+    expect(heic["hint"]).toBeUndefined();
     // The type is compared without parameters and case.
     const fine = await client("up-refuse@example.com");
     expect((await fine.ok("kartka_upload", { files: [{ ...ok, path: "n.txt", type: "Text/Plain; charset=UTF-8" }] }))["files"]).toHaveLength(1);
@@ -198,15 +218,15 @@ describe("kartka_upload", () => {
 
   it("a ref binds the uploads to it and must be the caller's live artifact", async () => {
     const owner = await client("up-ref@example.com");
-    const pub = (await owner.ok("kartka_publish", { title: "Mine", files: [{ path: "index.html", text: PAGE }] })) as unknown as Pub;
+    const pub = await pubOf(owner.ok("kartka_publish", { title: "Mine", files: [{ path: "index.html", text: PAGE }] }));
     const [a] = await declare(owner, { "a.jpg": jpeg(10) }, pub.id);
-    const key = await uploadKeyOf(parseUploadToken(String(a?.target["url"]).split("/up/")[1] ?? "")?.secret ?? "");
+    const key = await uploadKeyOf(parseUploadToken(urlOf(a).split("/up/")[1] ?? "")?.secret ?? "");
     expect(await spaceStub(env.SPACE, "up-ref@example.com").uploadFind(a?.upload as UploadId, key?.tokenHash ?? "", Date.now())).toMatchObject({
       artifactId: pub.id,
     });
     const stranger = await client("up-stranger@example.com");
     expect(await stranger.err("kartka_upload", { ref: pub.id, files: [{ path: "a.jpg", size: 1, sha256: "a".repeat(64) }] })).toMatchObject({ error: "not_found" });
-    expect((await owner.ok("kartka_delete", { ref: pub.id }))["id"]).toBe(pub.id);
+    expect((await owner.ok("kartka_trash", { ref: pub.id }))["id"]).toBe(pub.id);
     expect(await owner.err("kartka_upload", { ref: pub.id, files: [{ path: "a.jpg", size: 1, sha256: "a".repeat(64) }] })).toMatchObject({ error: "trashed" });
     expect(await owner.err("kartka_upload", { ref: "not an id", files: [{ path: "a.jpg", size: 1, sha256: "a".repeat(64) }] })).toMatchObject({ error: "invalid", field: "ref" });
   });
@@ -216,25 +236,27 @@ describe("kartka_upload", () => {
     const twenty = (i: number) => Array.from({ length: 20 }, (_, j) => ({ path: `p${i}/${j}.png`, size: 1, sha256: "a".repeat(64) }));
     for (let i = 0; i < 25; i++) await c.ok("kartka_upload", { files: twenty(i) });
     const e = await c.err("kartka_upload", { files: [{ path: "one.png", size: 1, sha256: "a".repeat(64) }] });
-    expect(e).toMatchObject({ error: "rate_limited", hint: expect.stringContaining("500 uploads or 2 GB per person") });
+    expect(e).toMatchObject({ error: "rate_limited", reason: expect.stringContaining("500 uploads or 2 GB declared in 24 hours") });
+    expect(e["hint"]).toBeUndefined();
   });
 });
 
 describe("kartka_publish with {upload} and {keep}", () => {
   it("a new artifact from unbound uploads: stored bytes, manifest of the stored bytes, single use", async () => {
     const email = "pub-up@example.com";
-    const c = await client(email);
+    const deps = realDeps();
+    const c = await client(email, deps);
     const photo = jpeg(3000, 2);
     const notes = enc.encode("Shopping: bread, milk.\n");
     const ids = await upload(c, email, { "photos/cat.jpg": photo, "notes.txt": notes });
-    const pub = (await c.ok("kartka_publish", {
+    const pub = await pubOf(c.ok("kartka_publish", {
       title: "Uploads",
       files: [
         { path: "index.html", text: PAGE },
         { path: "photos/cat.jpg", upload: ids["photos/cat.jpg"] },
         { path: "notes.txt", upload: ids["notes.txt"] },
       ],
-    })) as unknown as Pub;
+    }));
     expect(pub.version).toBe(1);
     expect(pub.files).toEqual([
       { path: "index.html", size: enc.encode(PAGE).byteLength, type: "text/html; charset=utf-8" },
@@ -247,7 +269,8 @@ describe("kartka_publish with {upload} and {keep}", () => {
     expect(head?.customMetadata?.["sha256"]).toBe(await sha256(photo));
     const meta = await c.chunk("kartka_read", { ref: pub.id, path: "notes.txt" });
     expect(meta.body).toBe("Shopping: bread, milk.\n");
-    // Staged objects are gone; the uploads are used.
+    // Staged objects are gone; the uploads are used (marked after the answer: 7.1).
+    await Promise.all(deps.deferred);
     const spaceId = realDeps().spaceId(email);
     for (const id of Object.values(ids)) expect(await env.BUCKET.head(stagedKey(spaceId, id))).toBeNull();
     const again = await c.err("kartka_publish", { title: "Again", files: [{ path: "index.html", text: PAGE }, { path: "photos/cat.jpg", upload: ids["photos/cat.jpg"] }] });
@@ -260,13 +283,18 @@ describe("kartka_publish with {upload} and {keep}", () => {
   it("every claim refusal names the upload; a path other than the declared one is invalid", async () => {
     const email = "pub-claim@example.com";
     const c = await client(email);
-    const other = (await c.ok("kartka_publish", { title: "Other", files: [{ path: "index.html", text: PAGE }] })) as unknown as Pub;
-    const target = (await c.ok("kartka_publish", { title: "Target", files: [{ path: "index.html", text: PAGE }] })) as unknown as Pub;
+    const other = await pubOf(c.ok("kartka_publish", { title: "Other", files: [{ path: "index.html", text: PAGE }] }));
+    const target = await pubOf(c.ok("kartka_publish", { title: "Target", files: [{ path: "index.html", text: PAGE }] }));
     const [pending] = await declare(c, { "p.jpg": jpeg(10) });
     const elsewhere = await upload(c, email, { "e.jpg": jpeg(10, 3) }, other.id);
     const free = await upload(c, email, { "f.jpg": jpeg(10, 4) });
     const replace = (files: unknown[]) => c.err("kartka_publish", { ref: target.id, base_version: 1, files: [{ path: "index.html", text: PAGE }, ...files] });
-    expect(await replace([{ path: "x.jpg", upload: "Z".repeat(22) }])).toMatchObject({ error: "not_found", upload: "Z".repeat(22), hint: expect.any(String) });
+    expect(await replace([{ path: "x.jpg", upload: "Z".repeat(22) }])).toEqual({
+      error: "not_found",
+      path: "x.jpg",
+      upload: "Z".repeat(22),
+      reason: "no such upload, or older than 24 hours: call kartka_upload again",
+    });
     expect(await replace([{ path: "p.jpg", upload: pending?.upload }])).toMatchObject({ error: "invalid", reason: expect.stringContaining("not uploaded yet") });
     expect(await replace([{ path: "e.jpg", upload: elsewhere["e.jpg"] }])).toMatchObject({ error: "invalid", reason: expect.stringContaining("another artifact") });
     expect(await replace([{ path: "renamed.jpg", upload: free["f.jpg"] }])).toMatchObject({ error: "invalid", path: "renamed.jpg", reason: "this upload was declared for f.jpg" });
@@ -283,37 +311,44 @@ describe("kartka_publish with {upload} and {keep}", () => {
       files: [{ path: "index.html", text: PAGE }, { path: "e.jpg", upload: elsewhere["e.jpg"] }, { path: "f.jpg", upload: free["f.jpg"] }],
     });
     expect(ok["version"]).toBe(2);
+    // An uploaded text file is checked for kartka_read's elision marker too (7.1).
+    const pasted = await upload(c, email, { "copy.html": new TextEncoder().encode("<img src=\"data:image/jpeg;base64,...[215 KB elided]\">") }, target.id);
+    expect(await replace([{ path: "copy.html", upload: pasted["copy.html"] }])).toMatchObject({
+      error: "invalid",
+      path: "copy.html",
+      reason: expect.stringContaining("raw: true"),
+    });
   });
 
   it("a stale base_version is conflict and the upload stays usable; keep carries files over unread", async () => {
     const email = "pub-keep@example.com";
     const c = await client(email);
     const photo = jpeg(5000, 5);
-    const v1 = (await c.ok("kartka_publish", { title: "Keep", files: [{ path: "index.html", text: PAGE }, { path: "style.css", text: "p{}" }] })) as unknown as Pub;
+    const v1 = await pubOf(c.ok("kartka_publish", { title: "Keep", files: [{ path: "index.html", text: PAGE }, { path: "style.css", text: "p{}" }] }));
     const ids = await upload(c, email, { "photo.jpg": photo }, v1.id);
     const stale = await c.err("kartka_publish", { ref: v1.id, base_version: 7, files: [{ path: "index.html", text: PAGE }, { path: "photo.jpg", upload: ids["photo.jpg"] }] });
     expect(stale).toMatchObject({ error: "conflict", version: 1 });
     // Nothing of the refused version stays in R2.
     const listed = await env.BUCKET.list({ prefix: `a/${v1.id}/` });
     expect(listed.objects.every((o) => o.key.startsWith(`a/${v1.id}/${v1.rev}/`))).toBe(true);
-    const v2 = (await c.ok("kartka_publish", {
+    const v2 = await pubOf(c.ok("kartka_publish", {
       ref: v1.id,
       base_version: 1,
       files: [{ path: "index.html", text: `${PAGE}<!-- 2 -->` }, { path: "style.css", keep: true }, { path: "photo.jpg", upload: ids["photo.jpg"] }],
-    })) as unknown as Pub;
+    }));
     expect(v2.files.map((f) => f.path)).toEqual(["index.html", "photo.jpg", "style.css"]);
     // keep only: a republish without sending the photo again.
-    const v3 = (await c.ok("kartka_publish", {
+    const v3 = await pubOf(c.ok("kartka_publish", {
       ref: v1.id,
       base_version: 2,
       title: "Kept",
       files: [{ path: "index.html", keep: true }, { path: "photo.jpg", keep: true }],
-    })) as unknown as Pub;
+    }));
     expect(v3).toMatchObject({ version: 3, title: "Kept" });
     expect(v3.files.map((f) => f.path)).toEqual(["index.html", "photo.jpg"]);
     expect(await objectBytes(assetKey(v1.id, v3.rev as never, "photo.jpg"))).toEqual(photo);
     expect((await env.BUCKET.head(assetKey(v1.id, v3.rev as never, "photo.jpg")))?.customMetadata?.["sha256"]).toBe(await sha256(photo));
-    expect((await c.chunk("kartka_read", { ref: v1.id })).body).toBe(`${PAGE}<!-- 2 -->`);
+    expect((await c.chunk("kartka_read", { ref: v1.id, path: "index.html" })).body).toBe(`${PAGE}<!-- 2 -->`);
 
     expect(await c.err("kartka_publish", { ref: v1.id, base_version: 3, files: [{ path: "index.html", keep: true }, { path: "gone.css", keep: true }] })).toMatchObject({
       error: "not_found",
@@ -385,7 +420,7 @@ describe("the artifact's daily upload ceiling (9.8 step 4)", () => {
     const email = "ceiling@example.com";
     const deps = realDeps();
     const c = await client(email, deps);
-    const v1 = (await c.ok("kartka_publish", { title: "Ceiling", files: [{ path: "index.html", text: PAGE }] })) as unknown as Pub;
+    const v1 = await pubOf(c.ok("kartka_publish", { title: "Ceiling", files: [{ path: "index.html", text: PAGE }] }));
     const photo = jpeg(1000, 12);
     const ids = await upload(c, email, { "a.jpg": photo }, v1.id);
 
@@ -395,7 +430,6 @@ describe("the artifact's daily upload ceiling (9.8 step 4)", () => {
       error: "rate_limited",
       scope: "artifact",
       reason: expect.stringContaining("resets at 00:00 UTC"),
-      hint: expect.stringContaining("1 GB or 10,000 files per artifact per UTC day"),
     });
     await seedAgentUploads(v1.id, UPLOAD_FILES_PER_DAY_MAX, 0);
     expect(await c.err("kartka_edit", { ref: v1.id, base_version: 1, files: [{ path: "a.jpg", upload: ids["a.jpg"] }] })).toMatchObject({ error: "rate_limited" });
@@ -408,18 +442,18 @@ describe("the artifact's daily upload ceiling (9.8 step 4)", () => {
 
     // Exactly at the ceiling is still allowed, with the same upload.
     await seedAgentUploads(v1.id, UPLOAD_FILES_PER_DAY_MAX - 1, UPLOAD_BYTES_PER_DAY_MAX - photo.byteLength);
-    const v2 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 1, files: [{ path: "a.jpg", upload: ids["a.jpg"] }] })) as unknown as Pub;
+    const v2 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 1, files: [{ path: "a.jpg", upload: ids["a.jpg"] }] }));
     expect(v2.version).toBe(2);
     expect(await agentUploads(v1.id)).toMatchObject({ n: UPLOAD_FILES_PER_DAY_MAX, b: UPLOAD_BYTES_PER_DAY_MAX });
     // Kept files and inline files do not count.
-    const v3 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 2, files: [{ path: "b.css", text: "p{}" }] })) as unknown as Pub;
+    const v3 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 2, files: [{ path: "b.css", text: "p{}" }] }));
     expect(v3.version).toBe(3);
   });
 });
 
 describe("kartka_edit with files and delete", () => {
   async function base(c: Client): Promise<Pub> {
-    return (await c.ok("kartka_publish", {
+    return await pubOf(c.ok("kartka_publish", {
       title: "Edit",
       files: [
         { path: "index.html", text: PAGE },
@@ -427,7 +461,7 @@ describe("kartka_edit with files and delete", () => {
         { path: "old.css", text: "p{}" },
         { path: "img/dot.png", base64: PNG_B64 },
       ],
-    })) as unknown as Pub;
+    }));
   }
 
   it("only files, only delete, and all three in one call: one version each, the rest kept", async () => {
@@ -437,30 +471,30 @@ describe("kartka_edit with files and delete", () => {
     const v1 = await base(c);
     const photo = jpeg(4000, 9);
     const ids = await upload(c, email, { "photos/a.jpg": photo });
-    const v2 = (await c.ok("kartka_edit", {
+    const v2 = await pubOf(c.ok("kartka_edit", {
       ref: v1.id,
       base_version: 1,
       files: [{ path: "photos/a.jpg", upload: ids["photos/a.jpg"] }, { path: "app.js", text: "console.log(2);" }],
-    })) as unknown as Pub;
+    }));
     expect(v2.version).toBe(2);
     expect(v2.files.map((f) => f.path)).toEqual(["app.js", "img/dot.png", "index.html", "old.css", "photos/a.jpg"]);
     expect((await c.chunk("kartka_read", { ref: v1.id, path: "app.js" })).body).toBe("console.log(2);");
     expect(await objectBytes(assetKey(v1.id, v2.rev as never, "img/dot.png"))).toEqual(PNG);
 
-    const v3 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 2, delete: ["old.css"] })) as unknown as Pub;
+    const v3 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 2, delete: ["old.css"] }));
     expect(v3.files.map((f) => f.path)).toEqual(["app.js", "img/dot.png", "index.html", "photos/a.jpg"]);
 
     const more = await upload(c, email, { "photos/b.jpg": jpeg(100, 10) });
-    const v4 = (await c.ok("kartka_edit", {
+    const v4 = await pubOf(c.ok("kartka_edit", {
       ref: v1.id,
       base_version: 3,
       edits: [{ old: "<h1>Hello</h1>", new: '<h1>Hi</h1><img src="photos/b.jpg">' }],
       files: [{ path: "photos/b.jpg", upload: more["photos/b.jpg"] }],
       delete: ["photos/a.jpg", "img/dot.png"],
-    })) as unknown as Pub;
+    }));
     expect(v4.version).toBe(4);
     expect(v4.files.map((f) => f.path)).toEqual(["app.js", "index.html", "photos/b.jpg"]);
-    expect((await c.chunk("kartka_read", { ref: v1.id })).body).toContain('<h1>Hi</h1><img src="photos/b.jpg">');
+    expect((await c.chunk("kartka_read", { ref: v1.id, path: "index.html" })).body).toContain('<h1>Hi</h1><img src="photos/b.jpg">');
     await Promise.all(deps.deferred);
     const keys = (await env.BUCKET.list({ prefix: `a/${v1.id}/` })).objects.map((o) => o.key).sort();
     expect(keys).toEqual(["app.js", "index.html", "photos/b.jpg"].map((p) => `a/${v1.id}/${v4.rev}/${p}`));
@@ -496,7 +530,7 @@ describe("the cleaner and extras seams", () => {
     const deps = realDeps({ versionExtras: extras });
     const c = await client(email, deps);
     const ids = await upload(c, email, { "notes.md": enc.encode("# Notes\n"), "pic.jpg": jpeg(50) });
-    const v1 = (await c.ok("kartka_publish", {
+    const v1 = await pubOf(c.ok("kartka_publish", {
       title: "Extras",
       files: [
         { path: "index.html", text: PAGE },
@@ -505,7 +539,7 @@ describe("the cleaner and extras seams", () => {
         { path: "pic.jpg", upload: ids["pic.jpg"] },
         { path: "dot.png", base64: PNG_B64 },
       ],
-    })) as unknown as Pub;
+    }));
     expect(seen[0]?.map((t) => [t.path, t.type])).toEqual([
       ["index.html", "text/html; charset=utf-8"],
       ["notes.md", "text/markdown; charset=utf-8"],
@@ -519,7 +553,7 @@ describe("the cleaner and extras seams", () => {
     // Not a file of the version.
     expect(v1.files.map((f) => f.path)).not.toContain("_img.json");
     // kartka_edit: kept text files are read back for it; the extras move with the new rev.
-    const v2 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 1, edits: [{ old: "Hello", new: "Hey" }] })) as unknown as Pub;
+    const v2 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 1, edits: [{ old: "Hello", new: "Hey" }] }));
     expect(seen[1]?.map((t) => t.path)).toEqual(["index.html", "notes.md", "style.css"]);
     expect(seen[1]?.[0]?.text).toContain("Hey");
     expect(seen[1]?.[2]?.text).toContain("https://example.org/a.png");
@@ -537,16 +571,16 @@ describe("the cleaner and extras seams", () => {
       return type.startsWith("image/") ? { ok: true, bytes: bytes.subarray(0, bytes.byteLength - 1), format: "png", removed: ["exif"] } : { ok: true, bytes, format: null, removed: [] };
     };
     const c = await client("seam-clean@example.com", realDeps({ clean }));
-    const pub = (await c.ok("kartka_publish", {
+    const pub = await pubOf(c.ok("kartka_publish", {
       title: "Clean",
       files: [{ path: "index.html", text: PAGE }, { path: "dot.png", base64: PNG_B64 }, { path: "font.woff2", base64: btoa("wOF2") }],
-    })) as unknown as Pub;
+    }));
     expect(calls).toEqual([["image/png", PNG.byteLength], ["font/woff2", 4]]);
     // The cleaned bytes are what is stored and hashed.
     expect(pub.files.find((f) => f.path === "dot.png")?.size).toBe(PNG.byteLength - 1);
     expect(await objectBytes(assetKey(pub.id, pub.rev as never, "dot.png"))).toEqual(PNG.subarray(0, PNG.byteLength - 1));
     const refused = await c.err("kartka_publish", { title: "No", files: [{ path: "index.html", text: PAGE }, { path: "pic.jpg", base64: btoa("\u0000abc") }] });
-    expect(refused).toMatchObject({ error: "unsupported_media", path: "pic.jpg", reason: "HEIC: convert it to JPEG at full size.", hint: expect.stringContaining("HEIC") });
+    expect(refused).toEqual({ error: "unsupported_media", path: "pic.jpg", reason: "HEIC: convert it to JPEG at full size." });
     // kartka_edit's inline files go through it too.
     const e = await c.err("kartka_edit", { ref: pub.id, base_version: 1, files: [{ path: "pic.jpg", base64: btoa("\u0000abc") }] });
     expect(e).toMatchObject({ error: "unsupported_media", path: "pic.jpg" });
@@ -588,10 +622,10 @@ describe("the cleaner and extras seams", () => {
     const c = await client(email, deps);
     const video = bytesOf(ASSET_MAX_BYTES, 77);
     const ids = await upload(c, email, { "clip.mp4": video });
-    const v1 = (await c.ok("kartka_publish", { title: "Video", files: [{ path: "index.html", text: PAGE }, { path: "clip.mp4", upload: ids["clip.mp4"] }] })) as unknown as Pub;
+    const v1 = await pubOf(c.ok("kartka_publish", { title: "Video", files: [{ path: "index.html", text: PAGE }, { path: "clip.mp4", upload: ids["clip.mp4"] }] }));
     expect(v1.files.find((f) => f.path === "clip.mp4")?.size).toBe(ASSET_MAX_BYTES);
     // An edit keeps it: copied again, still never read.
-    const v2 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 1, edits: [{ old: "Hello", new: "Video" }] })) as unknown as Pub;
+    const v2 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 1, edits: [{ old: "Hello", new: "Video" }] }));
     expect(readWhole.some((k) => k.endsWith("clip.mp4") || k.includes(ids["clip.mp4"] as string))).toBe(false);
     const head = await env.BUCKET.head(assetKey(v1.id, v2.rev as never, "clip.mp4"));
     expect(head?.size).toBe(ASSET_MAX_BYTES);
@@ -664,13 +698,13 @@ describe("upload leases and refusal details", () => {
     const email = "keep-race@example.com";
     const plain = realDeps();
     const c = await client(email, plain);
-    const v1 = (await c.ok("kartka_publish", {
+    const v1 = await pubOf(c.ok("kartka_publish", {
       title: "Race",
       files: [
         { path: "index.html", text: PAGE },
         { path: "app.js", text: "console.log(1);" },
       ],
-    })) as unknown as Pub;
+    }));
     const keptKey = assetKey(v1.id, v1.rev as never, "app.js" as never);
     let armed = true;
     const bucket = {
@@ -755,7 +789,7 @@ describe("photos inlined as data:image URIs", () => {
     // The page was published before the check (a cleaner that keeps everything stands in for that time).
     const old = await client(email, realDeps());
     const page = `<!doctype html><h1>Helo</h1><img src="data:image/jpeg;base64,${base64Of(GPS_JPEG)}">`;
-    const v1 = (await old.ok("kartka_publish", { title: "Old", files: [{ path: "index.html", text: page }] })) as unknown as Pub;
+    const v1 = await pubOf(old.ok("kartka_publish", { title: "Old", files: [{ path: "index.html", text: page }] }));
     const c = await client(email, realDeps({ clean: cleanMedia }));
     expect((await c.ok("kartka_edit", { ref: v1.id, base_version: 1, edits: [{ old: "Helo", new: "Hello" }] }))["version"]).toBe(2);
     const add = `<img src="data:image/jpeg;base64,${base64Of(GPS_JPEG)}"><h1>`;
@@ -771,13 +805,13 @@ describe("kept files that predate the media cleaner", () => {
     const email = "reclean@example.com";
     // Version 1 is written raw (a cleaner that keeps everything), then loses its mark: a pre-cleaner object.
     const old = await client(email, realDeps());
-    const v1 = (await old.ok("kartka_publish", {
+    const v1 = await pubOf(old.ok("kartka_publish", {
       title: "Old",
       files: [
         { path: "index.html", text: PAGE },
         { path: "photo.jpg", base64: base64Of(GPS_JPEG) },
       ],
-    })) as unknown as Pub;
+    }));
     const key = assetKey(v1.id, v1.rev as never, "photo.jpg" as never);
     const raw = await objectBytes(key);
     expect(raw !== null && contains(raw, SECRET)).toBe(true);
@@ -785,7 +819,7 @@ describe("kept files that predate the media cleaner", () => {
 
     const deps = realDeps({ clean: cleanMedia });
     const c = await client(email, deps);
-    const v2 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 1, files: [{ path: "b.css", text: "p{}" }] })) as unknown as Pub;
+    const v2 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 1, files: [{ path: "b.css", text: "p{}" }] }));
     const photo = v2.files.find((f) => f.path === "photo.jpg");
     expect(photo?.size).toBeLessThan(GPS_JPEG.length);
     const obj = await env.BUCKET.get(assetKey(v1.id, v2.rev as never, "photo.jpg" as never));
@@ -795,7 +829,7 @@ describe("kept files that predate the media cleaner", () => {
     expect(obj?.customMetadata?.["cleaned"]).toBe("1");
     expect(obj?.customMetadata?.["sha256"]).toBe(await sha256(stored));
     // A marked object is copied as it is on the next keep.
-    const v3 = (await c.ok("kartka_edit", { ref: v1.id, base_version: 2, files: [{ path: "c.css", text: "p{}" }] })) as unknown as Pub;
+    const v3 = await pubOf(c.ok("kartka_edit", { ref: v1.id, base_version: 2, files: [{ path: "c.css", text: "p{}" }] }));
     expect(v3.files.find((f) => f.path === "photo.jpg")?.size).toBe(photo?.size);
   });
 });

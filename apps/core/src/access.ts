@@ -15,7 +15,9 @@ export type AccessIdentity = { caller: MemberCaller; authInfo: AuthInfo };
 type AccessConfig = { ACCESS_TEAM_DOMAIN: string; ACCESS_AUD: string };
 
 // Per-isolate: jose caches fetched keys inside the set and refetches on an unknown `kid` (keys rotate every
-// 6 weeks), so one set per team domain lives as long as the isolate.
+// 6 weeks), so one set per team domain lives as long as the isolate. The keys are kept 12 hours, not jose's
+// 10 minutes, so a refetch rarely blocks a request; a new `kid` still fetches at once (7.1).
+const JWKS_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const remoteSets = new Map<string, JWTVerifyGetKey>();
 let injectedKeys: JWTVerifyGetKey | null = null;
 
@@ -28,7 +30,7 @@ function keySource(teamDomain: string): JWTVerifyGetKey {
   if (injectedKeys) return injectedKeys;
   let set = remoteSets.get(teamDomain);
   if (!set) {
-    set = createRemoteJWKSet(new URL(`https://${teamDomain}/cdn-cgi/access/certs`));
+    set = createRemoteJWKSet(new URL(`https://${teamDomain}/cdn-cgi/access/certs`), { cacheMaxAge: JWKS_MAX_AGE_MS });
     remoteSets.set(teamDomain, set);
   }
   return set;

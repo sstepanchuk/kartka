@@ -3,6 +3,7 @@
 // ui://kartka/viewer-v1. This file only wires the browser into src/viewer/app.ts, which holds the logic.
 
 import { browserSocketFactory } from "./shell/conn.ts";
+import { browserActivation } from "./shell/dom.ts";
 import { Viewer } from "./viewer/app.ts";
 
 function main(): void {
@@ -14,6 +15,7 @@ function main(): void {
     width: () => window.innerWidth,
     visible: () => document.visibilityState === "visible",
     frame: (cb) => void requestAnimationFrame(() => cb()),
+    activation: browserActivation(window),
   });
   // The one listener (9.7 step 1); Viewer.onMessage sorts by source.
   window.addEventListener("message", (e) => viewer.onMessage(e));

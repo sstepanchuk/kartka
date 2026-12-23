@@ -3,13 +3,14 @@
 // the page's own scrolling (ARCHITECTURE 9.7, Q67).
 
 import { isHttpUrl } from "@kartka/proto/guards";
+import { isWeb } from "./base.ts";
 
 /** The frame's own origin from its address. `location.origin` is "null" in an opaque-origin sandbox. */
 function ownOrigin(): string {
   for (const href of [location.href, document.baseURI]) {
     try {
       const u = new URL(href);
-      if (u.protocol === "https:" || u.protocol === "http:") return u.origin;
+      if (isWeb(u)) return u.origin;
     } catch {
       // next
     }

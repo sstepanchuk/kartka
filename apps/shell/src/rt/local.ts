@@ -16,8 +16,9 @@ import { isPlainObject, jsonByteLength } from "@kartka/proto/guards";
 import { isArtifactId } from "@kartka/proto/ids";
 import type { Page } from "@kartka/proto";
 import type { Bridge } from "./bridge.ts";
-import { KartkaError } from "./errors.ts";
-import { deepFreeze } from "./values.ts";
+import { isWeb } from "./base.ts";
+import { rejectWith } from "./errors.ts";
+import { copyOut, deepFreeze } from "./values.ts";
 
 /**
  * The key under which window.localStorage keeps its items, out of sight of `local.keys()`. The pre-kartka name on
@@ -33,7 +34,7 @@ function namePrefix(): string | null {
   try {
     const u = new URL(location.href);
     const id = u.pathname.split("/")[1];
-    return (u.protocol === "https:" || u.protocol === "http:") && isArtifactId(id) ? `${LOCAL_NAME_PREFIX}${id}:` : null;
+    return isWeb(u) && isArtifactId(id) ? `${LOCAL_NAME_PREFIX}${id}:` : null;
   } catch {
     return null;
   }
@@ -158,17 +159,17 @@ export class Local {
 
 export function createLocalStore(local: Local): Page.LocalStore {
   const change = (key: unknown, value: JsonValue | undefined): Promise<void> => {
-    if (typeof key !== "string" || key === LS_KEY) return Promise.reject(new KartkaError("invalid", "bad key"));
+    if (typeof key !== "string" || key === LS_KEY) return rejectWith("invalid", "bad key");
     const err = local.put(key, value);
-    return err === null ? local.saved() : Promise.reject(new KartkaError(err));
+    return err === null ? local.saved() : rejectWith(err);
   };
   return Object.freeze({
     get(key: string): JsonValue | undefined {
       const v = key === LS_KEY ? undefined : local.get(key);
       // A copy: the page may change what it reads, the stored value must not change with it.
-      return typeof v === "object" && v !== null ? structuredClone(v) : v;
+      return copyOut(v);
     },
-    set: (key: string, value: JsonValue) => (value === undefined ? Promise.reject(new KartkaError("invalid")) : change(key, value)),
+    set: (key: string, value: JsonValue) => (value === undefined ? rejectWith("invalid") : change(key, value)),
     delete: (key: string) => change(key, undefined),
     keys: () => local.keys().filter((k) => k !== LS_KEY),
   });
