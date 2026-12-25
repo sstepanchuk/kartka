@@ -8,6 +8,7 @@ const META_DDL = "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NO
 /**
  * Keys of the Artifact DO `meta` table. Values are TEXT; numbers are stored as decimal text, `manifest` as
  * JSON (`Manifest` in ../contracts/r2-keys.ts). Absent keys mean "not set" (e.g. no `trashed_at` = not in the trash).
+ * The edges and the reach have their own table since v2 (`edges`, REACH_ROW; MG1, decision 125).
  */
 export const ARTIFACT_META = {
   schemaVersion: "schema_version",
@@ -43,17 +44,17 @@ export const ARTIFACT_META = {
    * migration from re-creating tables, so a dead link costs reads, never writes.
    */
   gone: "gone",
-  /**
-   * The current version's edges (ARCHITECTURE 4.11 item 3): a JSON array of at most EDGES_MAX `[id, voucher]` pairs,
-   * the voucher being the email of the member who published the version that added the edge, or null. Absent: none.
-   * Written by `create` and `commitVersion` with the version, only when it changes. The stored key stays `links`.
-   */
-  edges: "links",
-  /** The card's opt-in for links from other cards (4.11 item 2): `view` or `data`. Absent: not reachable. */
-  reach: "reach",
 } as const;
 
 export type ArtifactMetaKey = (typeof ARTIFACT_META)[keyof typeof ARTIFACT_META];
+
+/**
+ * The Artifact DO `edges` table (v2; ARCHITECTURE 4.11 items 2 and 3, decision 125): one row per edge of the current
+ * version, `id` the target card, `n` its place in link order (0 first), `voucher` the email of the member who
+ * published the version that added the edge, or NULL; and the reach row, `id` REACH_ROW (no card id has it), whose
+ * `reach` is `view` or `data`, `n` and `voucher` NULL. No reach row: not reachable. At most EDGES_MAX edge rows.
+ */
+export const REACH_ROW = "*";
 
 /** Artifact DO migrations; index i moves the schema from version i to i + 1. */
 export const ARTIFACT_MIGRATIONS: readonly string[] = [
@@ -68,6 +69,23 @@ CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, r
 CREATE TABLE IF NOT EXISTS docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,
                                     deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID;
+`,
+  // v2 (MG1, decision 125): the edges and the reach move out of `meta` (its keys `links` and `reach`) into `edges`
+  // (REACH_ROW). `links` held `[[id, voucher], ...]` in link order. Each pair of that shape moves, in its order, with
+  // its place as `n`; the read keeps the checks of the old read (an id, an email or null, EDGES_MAX), so it reads what
+  // the old read read. A value that is no JSON array moves nothing (the old read saw no edge), and a repeated id keeps
+  // its first place, so no stored value can make the transaction fail. The reach moves as it is.
+  `
+CREATE TABLE IF NOT EXISTS edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID;
+INSERT OR IGNORE INTO edges (id, n, voucher)
+  SELECT json_extract(e.value, '$[0]'), e.key, json_extract(e.value, '$[1]')
+  FROM meta, json_each(CASE WHEN json_valid(meta.v) THEN CASE WHEN json_type(meta.v) = 'array' THEN meta.v END END) AS e
+  WHERE meta.k = 'links'
+    AND CASE WHEN e.type = 'array' THEN json_array_length(e.value) = 2 AND json_type(e.value, '$[0]') = 'text'
+      AND json_type(e.value, '$[1]') IN ('text', 'null') ELSE 0 END
+  ORDER BY e.key;
+INSERT INTO edges (id, reach) SELECT '*', v FROM meta WHERE k = 'reach';
+DELETE FROM meta WHERE k IN ('links', 'reach');
 `,
 ];
 
@@ -93,7 +111,7 @@ ALTER TABLE uploads ADD COLUMN claim_exp INT;
 ];
 
 /** Every user table of each DO after all migrations, sorted (tests compare against sqlite_master). */
-export const ARTIFACT_TABLES = ["docs", "files", "links", "members", "meta"] as const;
+export const ARTIFACT_TABLES = ["docs", "edges", "files", "links", "members", "meta"] as const;
 export const SPACE_TABLES = ["artifacts", "meta", "uploads"] as const;
 
 /** Leaves only `meta` with the `gone` marker (call after deleteAll()). */

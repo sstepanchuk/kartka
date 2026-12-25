@@ -122,13 +122,14 @@ describe("shell.ts", () => {
     expect(document.documentElement.getAttribute("data-state")).toBe("link");
   });
 
-  it("names the frame with the page's localStorage from this device's and its sessionStorage from this tab's; an older shell's keys go", async () => {
+  it("names the frame with the page's localStorage from this device's and its sessionStorage from this tab's; an older shell's key is neither read nor removed", async () => {
     localStorage.setItem(`kartka:${ID}`, '{"theme":"dark"}');
     localStorage.setItem(`art:local:${ID}`, "{}");
     sessionStorage.setItem(`kartka:${ID}`, '{"tab":"2"}');
     try {
       await loadShellAt(`/${ID}/${TOKEN}/`);
-      expect(localStorage.getItem(`art:local:${ID}`)).toBeNull();
+      // The sweep of the keys from before B24 ran for one release; MG1's release dropped it (decision 125).
+      expect(localStorage.getItem(`art:local:${ID}`)).toBe("{}");
       const ws = FakeWebSocket.last;
       ws?.onopen?.();
       ws?.onmessage?.({

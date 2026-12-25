@@ -14,9 +14,10 @@ import { manifest } from "../do/artifact/support.ts";
 import { loadSeed, plant, stubOfKey } from "../do/compat-seed.ts";
 import { dumpOf, type StorageDump } from "../do/compat-support.ts";
 import { chooseItem } from "./active.ts";
-import { dumpOf as releaseDumpOf } from "./compat-view.ts";
+import { goldenDumpOf as releaseDumpOf } from "./compat-view.ts";
 import { SHIPPED, install } from "./install.ts";
 import { kindOf, listsFor, versionOf, type Item, type Kind } from "./item.ts";
+import { GOLDEN_FROM } from "./landed.ts";
 import noop from "./items/noop.ts";
 
 const L = "h";
@@ -45,18 +46,19 @@ function classOf(key: string): Kind {
 }
 
 describe("the migration rehearsal harness", () => {
-  it("the no-op item migrates from the versions the frozen seed holds", () => {
+  it("the frozen seed holds the goldens' release; the no-op item migrates from what src ships", () => {
     const top = (kind: Kind): number =>
       Math.max(
         ...KEYS.filter((k) => !gone(SEED.dumps[k]!) && kindOf(SEED.dumps[k]!) === kind).map(
           (k) => versionOf(SEED.dumps[k]!) ?? 0,
         ),
       );
-    // Once a real migration lands in src, the item sits on top of it while the seed stays at P0.4: refresh the seed.
-    expect(noop.from, "the frozen seed's newest schema_version per class").toEqual({
-      artifact: top("artifact"),
-      space: top("space"),
-    });
+    // The seed stays at the goldens' release; a migration that lands in src is undone by its item (landed.ts).
+    expect(
+      { artifact: top("artifact"), space: top("space") },
+      "the frozen seed's newest schema_version per class",
+    ).toEqual(GOLDEN_FROM);
+    expect(noop.from).toEqual({ artifact: SHIPPED.artifact.length, space: SHIPPED.space.length });
   });
 
   it("an item's lists: appended while src lacks the entries, the code's once src holds them; never an edit", () => {
@@ -88,6 +90,7 @@ describe("the migration rehearsal harness", () => {
   });
 
   it("the no-op item on the frozen seed: each DO wakes at the item's version, and compat-view's dumps give the seed back", async () => {
+    // A DO of the seed at the goldens' release comes back through the no-op's undo and then the landed items' undo.
     await plant(SEED);
     undo = install(LISTS);
     expect(ARTIFACT_MIGRATIONS).toEqual(LISTS.artifact);
@@ -102,9 +105,9 @@ describe("the migration rehearsal harness", () => {
         continue;
       }
       expect(versionOf(after), key).toBe(LISTS[kind].length);
-      // A DO the seed holds at the release's version changes only its version; older Spaces also gain the release's
-      // tables (test/do/compat-read.test.ts pins those).
-      if (versionOf(before) !== RELEASE[kind].length) continue;
+      // A DO the seed holds at the goldens' release changes only its version (and the layouts of landed items); older
+      // Spaces also gain the release's tables (test/do/compat-read.test.ts pins those).
+      if (versionOf(before) !== GOLDEN_FROM[kind]) continue;
       expect(after, key).not.toEqual(before);
       expect(await releaseDumpOf(stubOfKey(key)), key).toEqual(before);
       same++;

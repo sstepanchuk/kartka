@@ -16,7 +16,7 @@ import { ArtifactDO } from "../../src/do/artifact/index.ts";
 import { guardConsole } from "../support/console-guard.ts";
 import { bites, goldenJson, goldens } from "./compat-golden.ts";
 import { CARD, artifactDo, loadSeed, plant, row } from "./compat-seed.ts";
-import { Client, HOUR, dumpOf, installRandom, maskTokens, reseed, upgrade } from "./compat-support.ts";
+import { Client, HOUR, goldenDumpOf, installRandom, maskTokens, reseed, upgrade } from "./compat-support.ts";
 
 guardConsole();
 
@@ -169,7 +169,7 @@ describe("storage goldens: the write marks of each caller kind", () => {
     };
 
     const rows = async (stub: DurableObjectStub) =>
-      ((await dumpOf(stub)).tables["docs"] ?? [])
+      ((await goldenDumpOf(stub)).tables["docs"] ?? [])
         .filter((r) => String(r["path"]).startsWith("marks/"))
         .map((r) => ({ path: r["path"], v: r["v"], by: r["by"], w: r["w"], data: r["data"] }))
         .sort((x, y) => (String(x.path) < String(y.path) ? -1 : 1));

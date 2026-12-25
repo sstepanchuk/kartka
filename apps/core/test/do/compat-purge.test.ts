@@ -19,7 +19,7 @@ import { guardConsole } from "../support/console-guard.ts";
 import { recordR2, withDoBucket, type R2Record } from "../support/r2-record.ts";
 import { bites, goldenJson, goldens } from "./compat-golden.ts";
 import { CARD, artifactDo, loadSeed, nameSpaceIds, plant, row, spaceDo } from "./compat-seed.ts";
-import { DAY, HOUR, MIN, dumpOf, installRandom, reseed } from "./compat-support.ts";
+import { DAY, HOUR, MIN, goldenDumpOf, installRandom, reseed } from "./compat-support.ts";
 
 guardConsole();
 
@@ -123,7 +123,7 @@ describe("storage goldens: the R2 deletes", () => {
       ran: await runDurableObjectAlarm(aStub),
       r2: await lines(aFail),
     };
-    const after = await dumpOf(aStub);
+    const after = await goldenDumpOf(aStub);
     out["A after the failure: its purging marker and its alarm"] = {
       purging: (after.tables["meta"] ?? []).find((r) => r["k"] === "purging") ?? null,
       alarm: after.alarm,

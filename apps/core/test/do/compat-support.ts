@@ -6,6 +6,7 @@ import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import type { ServerMessage } from "@kartka/proto/ws";
 import { vi } from "vitest";
 import { CLAIMS_HEADER, DO_WS_URL, UPGRADE_META_HEADER } from "../../src/contracts/forward.ts";
+import { goldenView } from "../migrate/landed.ts";
 
 // ---------------------------------------------------------------------------------------------------------
 // Randomness: every id the code mints (mid, linkId, upload secret, socket sid) comes from a PRNG seeded per step, so
@@ -90,8 +91,17 @@ async function dumpStorage(storage: DurableObjectStorage): Promise<StorageDump> 
   return { schema, tables, alarm: await storage.getAlarm(), kv };
 }
 
+/** The DO's storage as it is. */
 export async function dumpOf(stub: DurableObjectStub): Promise<StorageDump> {
   return runInDurableObject(stub, (_i, st: DurableObjectState) => dumpStorage(st.storage));
+}
+
+/**
+ * The DO's storage as the goldens' release holds the same rows (test/migrate/landed.ts): what the storage compat
+ * files compare. A migration that src holds is seen through its exact undo, so the goldens never change with it.
+ */
+export async function goldenDumpOf(stub: DurableObjectStub): Promise<StorageDump> {
+  return goldenView(await dumpOf(stub));
 }
 
 function value(c: Cell): SqlStorageValue {

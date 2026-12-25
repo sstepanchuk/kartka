@@ -262,7 +262,7 @@ export async function agentView(
     person: s.kind === "link" || (s.kind === "follow" && s.root === "link") ? s.person : null,
     updatedAt: meta.updatedAt,
   };
-  // The edges, for the view's links section (9.10 step 11): one more read of one meta row, also with `head`.
+  // The edges, for the view's links section (9.10 step 11): one more read, of the edges rows, also with `head`.
   const edgeIds = card.meta.edgeIds();
   if (edgeIds.length > 0) body.links = edgeIds;
   // `head` (part=page, a preview title) reads no document and logs nothing: bots fetch often.

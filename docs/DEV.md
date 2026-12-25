@@ -533,8 +533,24 @@ cd apps/core && KARTKA_CONFIG=../../kartka.config.example.json VITE_KARTKA_REHEA
 node scripts/test/migrate-rehearse.ts --old <release tag> --new <ref> --item <item>
 ```
 
-After such a release, older code refuses the migrated DOs (`schema_version N is newer than this code`): there is no
-rollback past it, only a fix forward.
+The item's own seed, written by the release before it, lives beside it when the frozen seed does not hold its cases
+(MG1: `apps/core/test/migrate/mg1/`). `--offline` makes the script check that seed again on a fresh worktree of the
+old release, then run the offline rehearsal under the item:
+
+```sh
+node scripts/test/migrate-rehearse.ts --offline --old <release tag> --new <ref> --item <item>
+```
+
+**The release of a migration.** It is a release of its own, with nothing else in it:
+
+1. `pnpm release --label <item>` (it runs `pnpm check` first), then smoke as after every deploy.
+2. Open the smoke card first, then the two regress pages (the car page and the Kaufland page: open, data, in-card
+   navigation, Back). Each first open wakes the card on the new code and runs the migration once.
+3. Watch the Worker's logs for 24 hours (the dashboard's Logs, or `pnpm exec wrangler tail` in `apps/core` after `pnpm configure`). A line with
+   `schema_version` (`bad schema_version`, `schema_version N is newer than this code`) or a failed migration is an
+   error: the card does not open until a fix is deployed.
+4. Fix forward only. Older code refuses every card that woke on the new code (`schema_version N is newer than this
+   code`), so there is no rollback past this release: never deploy the release before it again.
 
 ### Moving to a new domain
 

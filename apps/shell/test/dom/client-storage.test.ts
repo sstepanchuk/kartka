@@ -8,7 +8,6 @@ import {
   applyChanges,
   browserStore,
   diffItems,
-  dropOldStores,
   frameName,
   holdArea,
   memoryStore,
@@ -287,13 +286,5 @@ describe("a page's areas on its host", () => {
     expect(early).toBe(true);
     // No Locks API: nothing to hold, and the stop is harmless.
     expect(() => holdArea(undefined, c)()).not.toThrow();
-  });
-
-  it("drops the keys older shells kept, art:local:<id>, and nothing else", () => {
-    const q = new QuotaStorage(1000);
-    for (const k of ["art:local:abc123def456", "kartka:abc123def456", "art:localStorage", "art:local:zzz", "other"])
-      q.set(k, "{}");
-    dropOldStores(asStorage(q));
-    expect(Object.keys(q)).toEqual(["kartka:abc123def456", "art:localStorage", "other"]);
   });
 });

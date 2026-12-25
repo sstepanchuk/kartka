@@ -27,7 +27,7 @@ import { loaderView } from "./shell/views/loader.ts";
 import { statusView } from "./shell/views/status-view.ts";
 import { toastView } from "./shell/views/toast.ts";
 import { browserActivation, openExternal } from "./client/frame.ts";
-import { browserStore, dropOldStores, holdArea, storageKey } from "./client/storage.ts";
+import { browserStore, holdArea, storageKey } from "./client/storage.ts";
 import { languagesOf, startLocale } from "./shell/locale.ts";
 import { Navigator, windowHistory } from "./shell/nav.ts";
 import { SHARE_CSS, SHARE_JS } from "./generated/share.gen.ts";
@@ -86,10 +86,9 @@ function main(): void {
   const activation = browserActivation(window);
   const contentBase = readContentBase(document);
   // A page's Web Storage (B24, client/storage.ts browserStore): its localStorage in this device's, its sessionStorage
-  // in this tab's, so a top reload keeps both, as in a browser. What older shells kept goes at every start, until MG1.
-  // Each card holds its page's areas open for its whole life, kept or on screen (holdArea), so no tab evicts them.
+  // in this tab's, so a top reload keeps both, as in a browser. Each card holds its page's areas open for its whole
+  // life, kept or on screen (holdArea), so no tab evicts them.
   const device = webStorage("localStorage");
-  if (device !== null) dropOldStores(device);
   // Absent where the context is not secure, or in an older browser: then nothing is evicted.
   const locks: LockManager | undefined = navigator.locks;
   const storage = browserStore(device, locks);

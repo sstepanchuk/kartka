@@ -1,7 +1,8 @@
 # kartka — decision tree
 
 Date: 2026-12-20; decisions 32–52: 2026-12-21; decisions 53–86: 2026-12-22 (86 built and the note of 69 on 2026-12-23);
-decisions 87–117: 2026-12-23; decisions 118–124: 2026-12-24 (124's last answers on 2026-12-25). Source: the interview
+decisions 87–117: 2026-12-23; decisions 118–124: 2026-12-24 (124's last answers on 2026-12-25); decision 125:
+2026-12-25. Source: the interview
 with the owner (Q1–Q47, Q52–Q87, Q90–Q115), six reports in `docs/research/` (A-mcp, B-cloudflare, C-sync,
 D-security-analogs, E-mcp-apps, F-build-facts), the P6 probe logs (kept privately, not published), the probe of
 2026-12-22 (`docs/history/architecture-16.md` item 45), the links research note L3 with its Chromium probes (2026-12-23,
@@ -116,7 +117,7 @@ The index lists every entry with its status.
 | 85 | Speed changes with no choice | live |
 | 86 | A minimal `agent_view`; the outline of `kartka_read` | live |
 | 87 | Links between cards: the delegated design | live |
-| 88 | Follow access | superseded in part by 114, 118 and 124 |
+| 88 | Follow access | superseded in part by 114, 118, 124 and 125 |
 | 89 | One history owner | live |
 | 90 | Standard web APIs, no new page method | live |
 | 91 | Version skew of navigation | live |
@@ -153,6 +154,7 @@ The index lists every entry with its status.
 | 122 | A link's end moves | superseded in part by 124 |
 | 123 | The share panel | superseded in part by 124 |
 | 124 | The refactor | live |
+| 125 | MG1: the edges table | live |
 
 ## People and clients
 1. *Status: live.*
@@ -684,7 +686,7 @@ item 49 records it with the one change that the spec made.
     The owner delegated the design of links between cards (Q113): "the clearest, most optimal and most flexible
     variant, not over-complicated". Three designs were studied: sets of cards, access derived from a link, and
     navigation. `docs/history/architecture-16.md` item 49.
-88. *Status: superseded in part by 114, 118 and 124.*
+88. *Status: superseded in part by 114, 118, 124 and 125.*
     Follow access (Q114). A page links to another card with `kartka:<id>` (or `kartka:<id>#<row>`) in its published
     files; such an edge lives in the linking card's own `meta`, at most 100 per version. A person who holds a link or an
     owner token for card A opens card B through A with the token `<A>~<token of A>` in B's path: the shell page, the
@@ -1288,7 +1290,8 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
       (`{online, pending}`) to the page: rt never read it. rt sends no `ui.resize` by link, because the link shell
       dropped it; rt measures the content height only for chat, after the port brings a base.
     - Q6 (MG1, MG2, MG3): every migration candidate is approved, each as its own release after the refactor release:
-      - MG1: the card edges and `reach` move out of `meta` into an `edges` table (decision 88).
+      - MG1: the card edges and `reach` move out of `meta` into an `edges` table (decision 88). *Status: built,
+        rehearsed; released in its own release* (decision 125).
       - MG2: the counters `page_rows` and `agent_uploads`, which `meta` holds as JSON today, move into a typed table.
       - MG3: the `files` columns get `NOT NULL`.
 
@@ -1499,3 +1502,30 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
     (B21: the share panel's tokens; on a PC, the toast's place and the end screen), 122 (the sheet of the extend) and
     123 (the ring is no longer a button; a row opens the link screen; the panel on a PC; the open count), and 106 and
     113 (B25: the tap's activation may come up to 200 ms after `nav.go`).
+
+## The storage migrations (2026-12-25)
+
+125. *Status: live.*
+    MG1 (decision 124 Q6). The card's edges and its reach move out of `meta` into their own table, `edges`: the
+    Artifact schema goes from version 1 to 2. The owner approved the move; the layout below follows from it, the owner
+    did not choose each part.
+    - One row per edge of the current version: `id` the target card (the primary key), `n` its place in link order,
+      `voucher` the email of its voucher or NULL. One more row, id `*`, holds the reach (`view` or `data`): no card id
+      has that form, so the reach is in the same table and is never an edge. No reach row: not reachable.
+    - The migration moves each `[id, voucher]` pair of the meta key `links` with its place, and the meta key `reach`
+      to the reach row, then deletes both keys. It runs once per card, at its first wake on the new code, in the one
+      transaction of `migrate()`. A value that is not a JSON array moves nothing, and a repeated id keeps its first
+      place, so no stored value can make it fail. The read keeps the old checks (an id, an email or NULL, at most 100).
+    - `vouch` reads one row. A commit writes only the rows that change, so the same list writes nothing; a changed
+      list writes one row per edge that is new, moved or gone (before: one meta row for any change).
+    - The release that ships MG1 also drops the shell's one-release sweep of the stores from before B24 (the
+      `art:local:<id>` keys): no tab still runs a shell from before B24. shell.js goes down by 107 B (39 B gzip).
+    - It is its own release. Before it, the rehearsal ran: offline on the frozen seed of the refactor and on a seed
+      that the previous release wrote (an empty card, a full card, reach without edges, 100 edges, edges to a trashed
+      card), and in local workerd (the old build, the new one, the old one again, which refuses). The release has no
+      rollback: the old code refuses a card at version 2, so only a forward fix is possible.
+    This changes decision 88: an edge lives in the card's `edges` table, not in its `meta`.
+    Why: the meta key `links` (the edges) no longer shares its name with the table `links` (the share links); the
+    edges are typed rows; `vouch` reads one row instead of one JSON array of up to 100 pairs. The cost: one release
+    without a rollback, and a migration in every card at its next open. `ARCHITECTURE.md`, 4.11 item 3 and 5.2;
+    `docs/DEV.md` 5, "A storage migration".

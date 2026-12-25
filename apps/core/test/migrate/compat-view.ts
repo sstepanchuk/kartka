@@ -2,11 +2,13 @@
 // of test/do/ import this module in its place (vitest.config.ts here). Every dump they take goes through the item's
 // release view, so a dump holds exactly what the release would hold, and the frozen goldens apply byte for byte.
 import type { StorageDump } from "../do/compat-support.ts";
-import { dumpOf as rawDumpOf } from "../do/compat-support.ts";
+import { dumpOf } from "../do/compat-support.ts";
 import { activeItem } from "./active.ts";
+import { goldenView } from "./landed.ts";
 
 export * from "../do/compat-support.ts";
 
-export async function dumpOf(stub: DurableObjectStub): Promise<StorageDump> {
-  return activeItem().release(await rawDumpOf(stub));
+/** The item's undo first, then the landed items' (an item that has landed is undone once: the second finds nothing). */
+export async function goldenDumpOf(stub: DurableObjectStub): Promise<StorageDump> {
+  return goldenView(activeItem().release(await dumpOf(stub)));
 }

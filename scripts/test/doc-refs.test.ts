@@ -407,10 +407,11 @@ describe("doc references", () => {
     expect(problems).toEqual([]);
     // Teeth: each kind still finds its cites, so a grammar that matches nothing fails here.
     // The floors are about 80 % of the counts on 2026-12-25 (path 588, link 14, architecture 808, item 712, decision
-    // 1131, dev 70, verify 4, codemap 87, history 45, refactor 290).
+    // 1131, dev 70, verify 4, codemap 87, history 45, refactor 290). link: 8 since the README rewrite of 2026-12-26
+    // (its images are <picture> tags and its docs line is one row), so its floor is 6.
     const least: Readonly<Record<Exclude<Kind, "dead">, number>> = {
       path: 470,
-      link: 10,
+      link: 6,
       architecture: 650,
       item: 570,
       decision: 900,

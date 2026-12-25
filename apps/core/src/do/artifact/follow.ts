@@ -106,7 +106,8 @@ export async function vouch(
   // call, and the answer past the limit does not depend on `to`.
   if (opts?.count === true && !card.pathRate.take(budgetKey(s, "follow"), card.now())) return err("rate_limited");
   // The edge's own voucher, never the last committer: another member's commit does not vouch for it (4.11 item 13).
-  const email = card.meta.edges().find((e) => e.id === to)?.voucher ?? null;
+  // One row read (decision 125).
+  const email = card.meta.voucher(to);
   const voucher = email === null ? null : card.rows.email(email);
   if (voucher === null) return no;
   const publisher = voucher.email;

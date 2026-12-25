@@ -1,6 +1,6 @@
-// Links between cards (ARCHITECTURE 4.11 items 1 and 2): "edges" in code, "links" on the wire and in storage. The
-// `kartka:` link grammar, the edge scan of a version's text files and the reach meta of a card's index.html. Pure:
-// no Worker API and no host (the follow URL of a linked card is site address.ts followUrl).
+// Links between cards (ARCHITECTURE 4.11 items 1 and 2): "edges" in code and in storage (the `edges` table), "links"
+// on the wire. The `kartka:` link grammar, the edge scan of a version's text files and the reach meta of a card's
+// index.html. Pure: no Worker API and no host (the follow URL of a linked card is site address.ts followUrl).
 
 import type { ArtifactId } from "@kartka/proto/ids";
 import { NAV_LINK_RE } from "@kartka/proto/nav";

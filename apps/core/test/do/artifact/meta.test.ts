@@ -1,5 +1,5 @@
-// ArtifactDO tests (ARCHITECTURE 3.1, 5.2) for src/do/artifact/meta.ts: the meta keys of links between cards,
-// `links` and `reach` (ARCHITECTURE 4.11 items 2 and 3), and MetaRepo's cache. Fixtures: ./support.ts.
+// ArtifactDO tests (ARCHITECTURE 3.1, 5.2) for src/do/artifact/meta.ts: the `edges` rows of links between cards, the
+// edges and the reach (ARCHITECTURE 4.11 items 2 and 3; decision 125, MG1), and MetaRepo's cache. Fixtures: ./support.ts.
 import { newArtifactId, newRevision, type ArtifactId, type Revision } from "@kartka/proto/ids";
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -21,28 +21,31 @@ import {
   type Seeded,
 } from "./support.ts";
 
-describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 items 2 and 3)", () => {
+describe("links between cards: the edges rows (ARCHITECTURE 4.11 items 2 and 3, decision 125)", () => {
   const B = "r7m2k9q4x1ba" as ArtifactId;
   const C = "c0c0c0c0c0c0" as ArtifactId;
-  const KEYS = ["links", "reach"];
-  /** A stored `links` value: each edge with its voucher. */
-  const edges = (...pairs: [ArtifactId, string | null][]) => JSON.stringify(pairs);
+  /** A write's id as a test reads it: the card's letter, or `reach` for the reach row. */
+  const NAME: Record<string, string> = { [B]: "B", [C]: "C", "*": "reach" };
 
-  /** The two keys as stored. */
-  async function linkRows(s: Seeded): Promise<Record<string, string>> {
-    return runInDurableObject(s.raw, (_i, st) =>
-      Object.fromEntries(
-        st.storage.sql
-          .exec<{ k: string; v: string }>("SELECT k, v FROM meta WHERE k IN ('links', 'reach')")
-          .toArray()
-          .map((r) => [r.k, r.v]),
-      ),
-    );
+  /** The rows as stored: the edges in link order with their vouchers, and the reach row's value. */
+  async function edgeRows(s: Seeded): Promise<{ edges: [string, string | null][]; reach?: string }> {
+    return runInDurableObject(s.raw, (_i, st) => {
+      const rows = st.storage.sql
+        .exec<{ id: string; n: number | null; voucher: string | null; reach: string | null }>(
+          "SELECT id, n, voucher, reach FROM edges ORDER BY n",
+        )
+        .toArray();
+      const reach = rows.find((r) => r.id === "*");
+      const edges = rows.filter((r) => r.id !== "*").map((r): [string, string | null] => [r.id, r.voucher]);
+      expect(edges.map((_e, n) => n)).toEqual(rows.filter((r) => r.id !== "*").map((r) => r.n));
+      if (reach !== undefined) expect([reach.n, reach.voucher]).toEqual([null, null]);
+      return reach === undefined ? { edges } : { edges, reach: reach.reach as string };
+    });
   }
 
   /**
-   * One commit inside the DO, the writes of the two keys that it made (`INSERT <key>` or `DELETE <key>`), and the
-   * edges that it answers the caller vouches for.
+   * One commit inside the DO, the row writes of `edges` that it made (`INSERT <B|C|reach>` or `DELETE <...>`), and
+   * the edges that it answers the caller vouches for.
    */
   async function commitWrites(
     s: Seeded,
@@ -55,9 +58,10 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
         const r = await i.commitVersion(caller, input as never);
         const writes: string[] = [];
         for (const [query, ...args] of spy.mock.calls) {
-          const m = /^(INSERT INTO|DELETE FROM) meta/.exec(query);
-          if (m && KEYS.includes(String(args[0])))
-            writes.push(`${m[1] === "DELETE FROM" ? "DELETE" : "INSERT"} ${String(args[0])}`);
+          const m = /^(INSERT INTO|DELETE FROM) (edges|meta)\b/.exec(query);
+          if (m?.[2] === "meta" && ["links", "reach"].includes(String(args[0]))) writes.push(`meta ${String(args[0])}`);
+          if (m?.[2] === "edges")
+            writes.push(`${m[1] === "DELETE FROM" ? "DELETE" : "INSERT"} ${NAME[String(args[0])] ?? String(args[0])}`);
         }
         return r.ok ? { ok: true, writes, vouched: r.vouched } : { ok: false, writes };
       } finally {
@@ -87,7 +91,13 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
     if (!r.ok) throw new Error(r.error);
     expect(r.meta.reach).toBe("view");
     const s: Seeded = { id, stub, raw: env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), author: r.member };
-    expect(await linkRows(s)).toEqual({ links: edges([B, AUTHOR], [C, AUTHOR]), reach: "view" });
+    expect(await edgeRows(s)).toEqual({
+      edges: [
+        [B, AUTHOR],
+        [C, AUTHOR],
+      ],
+      reach: "view",
+    });
     const link = await newLink(s, "view");
     for (const opts of [undefined, { head: true as const }]) {
       const v = await stub.agentView(linkClaims(link) as never, opts);
@@ -99,19 +109,19 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
 
   it("no edges and no reach: no row; agentView has no links; getMeta's reach is null", async () => {
     const s = await seed();
-    expect(await linkRows(s)).toEqual({});
+    expect(await edgeRows(s)).toEqual({ edges: [] });
     const m = await s.stub.getMeta(member(AUTHOR));
     expect(m.ok && m.meta.reach).toBe(null);
     const v = await s.stub.agentView(member(AUTHOR));
     expect(v.ok && v.body).not.toHaveProperty("links");
   });
 
-  it("a commit writes each key only when it changes; an absent reach keeps it, null deletes it, absent links clears them", async () => {
+  it("a commit writes each row only when it changes; an absent reach keeps it, null deletes it, absent links clears them", async () => {
     const s = await seed();
     const editor = await addEditor(s);
     expect(await commitWrites(s, member(AUTHOR), { ...(await next(s)), links: [B], reach: "data" })).toEqual({
       ok: true,
-      writes: ["INSERT links", "INSERT reach"],
+      writes: ["INSERT B", "INSERT reach"],
       vouched: [B],
     });
     // The same edges, no reach: nothing to write, and the reach stays.
@@ -120,21 +130,34 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
       writes: [],
       vouched: [B],
     });
-    expect(await linkRows(s)).toEqual({ links: edges([B, AUTHOR]), reach: "data" });
-    // Another member publishes through an owner token: the edge it adds is its own; the kept edge stays the author's.
+    expect(await edgeRows(s)).toEqual({ edges: [[B, AUTHOR]], reach: "data" });
+    // Another member publishes through an owner token: the edge it adds is its own; the kept edge stays the author's
+    // and moves to its new place. The same reach writes nothing.
     expect(await commitWrites(s, ownerClaims(editor), { ...(await next(s)), links: [C, B], reach: "data" })).toEqual({
       ok: true,
-      writes: ["INSERT links"],
+      writes: ["INSERT C", "INSERT B"],
       vouched: [C],
     });
-    expect(await linkRows(s)).toEqual({ links: edges([C, EDITOR], [B, AUTHOR]), reach: "data" });
+    expect(await edgeRows(s)).toEqual({
+      edges: [
+        [C, EDITOR],
+        [B, AUTHOR],
+      ],
+      reach: "data",
+    });
+    // A new reach rewrites the reach row only.
+    expect(await commitWrites(s, ownerClaims(editor), { ...(await next(s)), links: [C, B], reach: "view" })).toEqual({
+      ok: true,
+      writes: ["INSERT reach"],
+      vouched: [C],
+    });
     // reach null: not reachable; absent links: no edges. Edges never outlive their version.
     expect(await commitWrites(s, member(EDITOR), { ...(await next(s)), reach: null })).toEqual({
       ok: true,
-      writes: ["DELETE links", "DELETE reach"],
+      writes: ["DELETE C", "DELETE B", "DELETE reach"],
       vouched: [],
     });
-    expect(await linkRows(s)).toEqual({});
+    expect(await edgeRows(s)).toEqual({ edges: [] });
     const m = await s.stub.getMeta(member(AUTHOR));
     expect(m.ok && m.meta.reach).toBe(null);
     expect(await commitWrites(s, member(EDITOR), { ...(await next(s)), links: [], reach: null })).toEqual({
@@ -147,7 +170,7 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
       ok: true,
       vouched: [B],
     });
-    expect(await linkRows(s)).toEqual({ links: edges([B, AUTHOR]) });
+    expect(await edgeRows(s)).toEqual({ edges: [[B, AUTHOR]] });
     // A refused commit writes nothing.
     expect(
       await commitWrites(s, member(AUTHOR), { ...(await next(s)), baseVersion: 1, links: [B], reach: "view" }),
@@ -210,7 +233,7 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
       ok: true,
       vouched: [],
     });
-    const stored = JSON.parse((await linkRows(s))["links"] as string) as [string, string | null][];
+    const stored = (await edgeRows(s)).edges;
     expect(stored.at(-1)).toEqual([B, null]);
     expect(stored.slice(0, 99).every(([, by]) => by === EDITOR)).toBe(true);
     expect(await s.stub.vouch(ownerClaims(s.author) as never, B)).toEqual({ ok: false, error: "not_found" });
@@ -229,43 +252,49 @@ describe("links between cards: the meta keys links and reach (ARCHITECTURE 4.11 
     });
   });
 
-  it("a card from before the deploy has no keys: no edges, not reachable", async () => {
+  it("rows edited behind the DO's back: none is no edge and no reach; an edge without a voucher is listed, unvouched", async () => {
     const s = await seed();
-    // Rows edited behind the DO's back: the next call wakes a new instance on them, as after the deploy.
     await runInDurableObject(s.raw, (_i, st) => {
-      st.storage.sql.exec("DELETE FROM meta WHERE k IN ('links', 'reach')");
+      st.storage.sql.exec("INSERT INTO edges (id, n, voucher) VALUES (?, 0, ?)", B, AUTHOR);
+      st.storage.sql.exec("INSERT INTO edges (id, reach) VALUES ('*', 'data')");
     });
+    // The next call wakes a new instance on the rows.
     await evictDurableObject(s.raw);
     const m = await s.stub.getMeta(member(AUTHOR));
-    expect(m.ok && m.meta.reach).toBe(null);
-    const v = await s.stub.agentView(member(AUTHOR), { head: true });
-    expect(v.ok && v.body).not.toHaveProperty("links");
-    // A broken links row counts as no edges.
+    expect(m.ok && m.meta.reach).toBe("data");
+    expect(await s.stub.vouch(ownerClaims(s.author) as never, B)).toMatchObject({ ok: true });
     await runInDurableObject(s.raw, (_i, st) => {
-      st.storage.sql.exec("INSERT INTO meta (k, v) VALUES ('links', '{')");
+      st.storage.sql.exec("DELETE FROM edges");
     });
     await evictDurableObject(s.raw);
-    const w = await s.stub.agentView(member(AUTHOR), { head: true });
-    expect(w.ok && w.body).not.toHaveProperty("links");
-    // Ids without vouchers (the first build's form) count as no edges either: nobody vouches for them.
+    const n = await s.stub.getMeta(member(AUTHOR));
+    expect(n.ok && n.meta.reach).toBe(null);
+    const v = await s.stub.agentView(member(AUTHOR), { head: true });
+    expect(v.ok && v.body).not.toHaveProperty("links");
+    // The reach row is never an edge, and an edge row without a voucher is listed but nobody vouches for it.
     await runInDurableObject(s.raw, (_i, st) => {
-      st.storage.sql.exec("UPDATE meta SET v = ? WHERE k = 'links'", JSON.stringify([B]));
+      st.storage.sql.exec("INSERT INTO edges (id, n, voucher) VALUES (?, 0, NULL)", B);
+      st.storage.sql.exec("INSERT INTO edges (id, reach) VALUES ('*', 'view')");
     });
     await evictDurableObject(s.raw);
     const x = await s.stub.agentView(member(AUTHOR), { head: true });
-    expect(x.ok && x.body).not.toHaveProperty("links");
+    expect(x.ok && x.body.links).toEqual([B]);
     expect(await s.stub.vouch(ownerClaims(s.author) as never, B)).toEqual({ ok: false, error: "not_found" });
+    expect(await s.stub.vouch(ownerClaims(s.author) as never, "*" as ArtifactId)).toEqual({
+      ok: false,
+      error: "not_found",
+    });
   });
 });
 
 describe("MetaRepo's cache", () => {
-  /** The `SELECT … FROM meta` statements that `fn` ran inside the DO. */
+  /** The `SELECT … FROM meta` and `SELECT … FROM edges` statements that `fn` ran inside the DO. */
   async function metaReads(s: Seeded, fn: (i: ArtifactDO) => Promise<unknown>): Promise<number> {
     return runInDurableObject(s.raw, async (i: ArtifactDO, st) => {
       const spy = vi.spyOn(st.storage.sql, "exec");
       try {
         await fn(i);
-        return spy.mock.calls.filter(([q]) => /^SELECT .* FROM meta\b/.test(q)).length;
+        return spy.mock.calls.filter(([q]) => /^SELECT .* FROM (meta|edges)\b/.test(q)).length;
       } finally {
         spy.mockRestore();
       }

@@ -462,8 +462,8 @@ export type Vouch = {
   /** The link's person, or the local part of the member's email (as `Subject.person`). */
   person: string;
   /**
-   * The email of the edge's voucher: the member of A who published the version that added the edge to `to` (the
-   * `links` meta row). B checks that it is a member of B: the delegation rule.
+   * The email of the edge's voucher: the member of A who published the version that added the edge to `to` (its
+   * `edges` row). B checks that it is a member of B: the delegation rule.
    */
   publisher: string;
   /** Owner root: the email of the token's member (A's `members` row of its mid). Link root: null. */

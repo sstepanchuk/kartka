@@ -84,6 +84,10 @@
 // share view are mangled (mangle/share.ts), and shell.js takes the short names first (build.ts shellNames): 44,290 ->
 // 44,059 B (17,583 -> 17,527 B gzip). It is above the tag by the new panel of decision 124 (the link screen, the rows,
 // the PC popover and the sheet gesture, src/ui), B26 and the plural count.
+// MG1's release (decision 125) drops the shell's one-release sweep of the stores from before B24 (dropOldStores, the
+// `art:local:` keys): shell.js 60,666 -> 60,559 B (22,036 -> 21,997 B gzip), and both shell.js pins come down to the
+// size rounded up to the next 64 B: 60,672 -> 60,608 B and 22,080 -> 22,016 B gzip. The viewer's bytes stay (58,309
+// B); only its mangled names follow the shorter list.
 // rt (apps/shell/test/dom/rt.test.ts kept its pin): 26,538 characters before navigation inside a card; 40,365 with
 // it, 42,503 with the review fixes (native frame entries, the overlay anchor, the dialog on Forward, the zoom before
 // nav.ready; ARCHITECTURE 9.12); 44,118 with moving between cards (the kartka: link tap, the row mark; 9.13); 44,556
@@ -125,8 +129,8 @@ type Pin = {
 
 /** Every pin of the browser code, in one table (the history and the reasons are above). */
 export const SIZE_PINS = {
-  "shell.js": { limit: 60_672, metric: "bytes", of: "shellJs" },
-  "shell.js gzip": { limit: 22_080, metric: "gzip", of: "shellJs" },
+  "shell.js": { limit: 60_608, metric: "bytes", of: "shellJs" },
+  "shell.js gzip": { limit: 22_016, metric: "gzip", of: "shellJs" },
   "shell.css": { limit: 17_280, metric: "bytes", of: "shellCss" },
   rt: { limit: 43_904, metric: "chars", of: "rt" },
   viewer: { limit: 58_368, metric: "bytes", of: "viewer" },

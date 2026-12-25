@@ -225,13 +225,13 @@ Source under `apps/core/src/`, tests under `apps/core/test/`. One Worker serves 
 
 | Module | Responsibility | Public surface | Test |
 |---|---|---|---|
-| `schema.ts` | The SQLite schema of both DOs and the migration runner. | `ARTIFACT_MIGRATIONS`, `SPACE_MIGRATIONS`, `migrate` | `do/schema.test.ts` |
+| `schema.ts` | The SQLite schema of both DOs and the migration runner. | `ARTIFACT_MIGRATIONS`, `SPACE_MIGRATIONS`, `migrate`, `REACH_ROW` | `do/schema.test.ts`, `migrate/mg1.test.ts` |
 | `store.ts` | The documents of one artifact: one row per document change. | `DocStore`, `Store` | `do/store.test.ts` |
 | `artifact/index.ts` | `ArtifactDO`: the thin class over the RPC groups below. | `ArtifactDO` | the `do/artifact/` tests |
 | `artifact/card.ts` | One card's state inside its DO, shared by every group. | `Card`, `Host` | the `do/artifact/` tests |
 | `artifact/access.ts` | Who a caller is on this card, through U1's policies. | `access`, `need`, `resolveAccess` | `do/artifact/access.test.ts` |
 | `artifact/rows.ts` | The link and member rows and their SQL. | `CardRows` | `do/artifact/access.test.ts` |
-| `artifact/meta.ts` | The card's `meta` rows and their codecs. | `MetaRepo` | `do/artifact/meta.test.ts` |
+| `artifact/meta.ts` | The card's `meta` rows and their codecs, and its `edges` rows (the edges and the reach). | `MetaRepo` | `do/artifact/meta.test.ts` |
 | `artifact/input.ts` | The refusal and the text check that every group shares. | `err`, `isText` | the `do/artifact/` tests |
 | `artifact/lifecycle.ts` | Create, commit, trash, restore and the trash alarm. | `create`, `commitVersion`, `trash`, `restore`, `alarm` | `do/artifact/lifecycle.test.ts` |
 | `artifact/data.ts` | The data over RPC: MCP, `data.json`, the agent view. | `dataQuery`, `dataWrite`, `dataJson`, `agentView` | `do/artifact/data.test.ts` |
@@ -513,3 +513,15 @@ own release: offline, every storage compat test under the item's migration lists
 (`apps/core/test/migrate/vitest.config.ts`, `VITE_KARTKA_REHEARSE=<item>`), and in local workerd on one state, old
 release, new build, old again, new again (`scripts/test/migrate-rehearse.ts`). `apps/core/test/migrate/README.md`
 gives the steps.
+
+- **Landed items.** Once an item's entry is in `src/do/schema.ts`, `test/migrate/landed.ts` lists it. The storage
+  compat files read each dump through `goldenDumpOf` (`test/do/compat-support.ts`): the landed items' exact undo, so
+  the frozen goldens and the frozen seed keep the rows of release r-2026-12-25. `dumpOf` stays the storage as it is.
+- **An item's own seed.** MG1's cases that the frozen seed lacks (an empty card, 100 edges, reach without edges,
+  edges to a trashed card, the follow writes) are `test/migrate/mg1/`: `world.ts` makes them through the RPC paths of
+  the release before MG1, `seed.make.ts` records `seed.json` there (its own vitest config; not in the main suite), and
+  `test/migrate/mg1.test.ts` wakes the current code on it. `migrate-rehearse.ts --offline` checks the seed again on a
+  fresh worktree of that release.
+- **Follows on migrated cards.** `test/migrate/replant.ts` puts a card back in the release's rows; the follow
+  transcripts (`test/sockets/golden/`, a link root and an owner root) run once more on such cards, with the same
+  files.

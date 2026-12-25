@@ -661,11 +661,17 @@ Terms:
 - A publish whose `index.html` did not change runs no extract and sends no `reach`: the DO keeps the stored value.
   When the extract of a changed `index.html` throws, the publish sends `null` (fail closed).
 
-**3. Storage.** Two keys in the `meta` table of the card (5.2; `ARTIFACT_META.edges` is the key `links`). It is a
-key-value table, so they need no DDL and no migration:
-- `links`: a JSON array of at most 100 pairs `[id, voucher]`, in link order: the edge, and the email of its voucher
-  or null (about 5 KB with typical emails, at most about 27 KB). Absent or `[]`: no edges.
-- `reach`: `view` or `data`. Absent: not reachable.
+**3. Storage.** The `edges` table of the card (5.2; schema version 2, MG1, decision 125). Until version 2 they were
+two keys of `meta`: `links` (a JSON array of `[id, voucher]` pairs) and `reach`; the migration moved them, and the
+meta key `links` no longer shares its name with the table of share links.
+- One row per edge, at most 100: `id` the target card, `n` its place in link order (0 first), `voucher` the email of
+  its voucher or NULL. No row: no edges.
+- One more row, id `*` (no card id has it), holds the reach: `reach` is `view` or `data`, `n` and `voucher` are
+  NULL. No such row: not reachable. The reach row is never an edge.
+- `vouch` reads the one row of its target. The view's links and the fan-out read every edge row, in the order of
+  `n`. `getMeta` reads the reach row in the statement that reads the meta rows.
+- A commit writes only the rows that change: an edge that is new, moves or goes, and the reach row when its value
+  changes. The same list and the same reach write nothing.
 
 The DO sets each voucher from its own rows, never from the commit's input:
 - `create`: every edge gets the author.
@@ -679,9 +685,9 @@ The DO sets each voucher from its own rows, never from the commit's input:
   over. To vouch for it, a member publishes a version without it, then adds it again. (The drop sends a `cut`, so
   B refuses follows from A for 60 s.)
 
-`create` and `commitVersion` write them in the transaction that writes `version` and `rev`, and each key only when
-its value changes. So the stored edges always match the live version. `ArtifactMeta` carries `reach`, not the
-edges: the card's meta repository (`do/artifact/meta.ts`) reads the edges row on its own and keeps it in memory.
+`create` and `commitVersion` write them in the transaction that writes `version` and `rev`, and each row only when
+it changes. So the stored edges always match the live version. `ArtifactMeta` carries `reach`, not the
+edges: the card's meta repository (`do/artifact/meta.ts`) reads the edges rows on its own and keeps them in memory.
 Only `vouch` and the fan-out of `removeMember` read the vouchers. A view and every answer get the ids only.
 `commitVersion` answers `vouched`: the ids of the new version's edges whose voucher is the caller, for the link
 checks (7).
@@ -757,7 +763,7 @@ type Vouch = {
   rootId: LinkId | MemberId; // A's linkId or mid
   level: Level;            // the root's level on A
   person: string;          // the link's person, or the local part of the member's email
-  publisher: string;       // the edge's voucher (from A's `links` row), never the last committer as such
+  publisher: string;       // the edge's voucher (from A's `edges` row), never the last committer as such
   member: string | null;   // owner root: the token's member (A's members row of its mid); link root: null
   until: number | null;    // link root: the link's expires_at (ms); owner root: null
 };
@@ -777,7 +783,7 @@ email). Only an owner root whose two emails are both long and non-ASCII can pass
 the upgrade with 400 and no socket (fail closed). `data.json`, the text view and uploads send the claims by RPC,
 with no header, so this limit does not apply there. `parseFollowClaims` (`contracts/forward.ts`) checks every key
 and type, as for the other kinds, and a `person` of at most 254 characters. The emails come from A's own rows (the
-voucher in the `links` row, and the member row of the owner token's `mid`), never from `person`.
+voucher in the edge's `edges` row, and the member row of the owner token's `mid`), never from `person`.
 
 **7. Each route with a follow token.**
 
@@ -953,8 +959,7 @@ The migrations of both DOs are `apps/core/src/do/schema.ts`; the documents' stor
 ```sql
 CREATE TABLE meta    (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
   -- id, title, author, version, rev, manifest (JSON: path, size, type, hash), created_at, updated_at, trashed_at,
-  -- purged_at, seq_floor (5.1), page_rows and agent_uploads (10.2 item 8), purging and gone (9.6), schema_version,
-  -- links (edge ids with their vouchers) and reach (4.11)
+  -- purged_at, seq_floor (5.1), page_rows and agent_uploads (10.2 item 8), purging and gone (9.6), schema_version
 CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,
                       expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID;
   -- at most 100 working rows and the 200 that ended last (decision 120; createLink deletes the other ended rows)
@@ -965,7 +970,19 @@ CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, b
                       deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID;
   -- w: replay marks (5.4), `<client>:<n>` of the 8 clients that changed the document last, space-separated
 CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID;
+-- migration v2 (MG1, decision 125): the edges and the reach (4.11 item 3), out of meta's keys links and reach
+CREATE TABLE edges   (id TEXT PRIMARY KEY,   -- the target card, or '*' for the reach row
+                      n INT,                 -- the edge's place in link order, 0 first; NULL on the reach row
+                      voucher TEXT,          -- the voucher's email, or NULL
+                      reach TEXT) WITHOUT ROWID;  -- the reach row only: view | data
 ```
+
+- The Artifact schema is at version 2. Version 2 (MG1) moved each `[id, voucher]` pair of the meta key `links`, in
+  its order, to an `edges` row, and the meta key `reach` to the reach row, in the one transaction of `migrate()` at
+  the card's first wake on the new code. A value that is no JSON array moved nothing, and a repeated id kept its first
+  place, so no stored value can stop the migration. The read keeps the old checks (an id, an email or NULL, at most
+  100), so every card reads as before. A DO of an id that was never created stays without tables (B10), and a purged
+  one keeps its `gone` row. Older code refuses a version-2 card (`schema_version 2 is newer than this code (1)`).
 
 - A write writes 1 row per changed document, with or without a replay mark; the first write of the day writes 1 more
   (`purged_at`).
@@ -1223,8 +1240,8 @@ localStorage.setItem("filter", "done");         // as in a browser: this page, t
   frame keeps it, and its next write stores the whole area, never only the changed keys; a page's own `clear()`
   stores an empty area, which is no loss. So no write is refused, none is lost unseen, no page's area goes while it
   is open, and no area is ever stored in part. Without a shell (the file opened directly) both areas
-  live in memory only. The link shell removes the keys of the old local map (`art:local:<id>`) at start, so no old
-  store is read; the first migration release (MG1) drops that sweep.
+  live in memory only. The keys of the old local map (`art:local:<id>`, before B24) are never read. The link shell
+  removed them at start for one release; MG1's release dropped that sweep (decision 125).
 - Errors: `conflict` (the document changed), `forbidden` (the level does not allow it), `too_large`, `offline`,
   `rate_limited` (too often, or the daily ceiling, 10.2 item 8), `not_found`, `invalid`, `expired`/`revoked`;
   `kartka.d.ts` describes each.
@@ -3114,7 +3131,7 @@ in an address (4.4): on these paths it is a bad token, as for `data.json`.
      `dataJson` does; no route sends them. A view session gets `not_found`, as for `dataJson`; any other kind gets
      `invalid`.
    - **Links.** The answer carries `links`, the card's edge ids (4.11 item 3), also with `head`. It is absent when
-     the card has no edges. One more read of one meta row.
+     the card has no edges. One more read: the card's edge rows.
    - **Checks.** The meta row, then the access check at `view` (`need`, `do/artifact/access.ts`), as in
      `dataJson`. So a revoked or expired link, a removed member and the trash answer as `data.json` does. A trashed
      artifact is refused for every caller, unlike `getMeta`. No meta is `not_found`.
@@ -5163,7 +5180,7 @@ saw `'self' blob: data:`, E 5.1), which would block it; not checked.
 | Follow: text view, `data.json` or a preview title | 1 | 2 (`vouch`, then B) | 0 | as without a follow | 1 HMAC, 1 rate-limit check (the follow budget of A's link), 1 call of A's strict count |
 | A follow refused | 1 | 0 (bad token, over the binding), 1 (A refuses: no edge, a revoked root, A trashed), 2 (B refuses) | 0 | 0 | the same answer for every reason |
 | Upload through a follow | 1 | as "Upload a photo" + 1 (`vouch`); a media upload + 2 (`vouch` again after the body) | 1 | 1 Class A | |
-| Publish with links (4.11) | as publish | + 0–10 `getMeta` (the link checks, only with a new or changed `index.html`) | + 0–2 `meta` rows (`links`, `reach`, only when changed) | 0 | one regex pass over the text files |
+| Publish with links (4.11) | as publish | + 0–10 `getMeta` (the link checks, only with a new or changed `index.html`) | + 0–101 `edges` rows (one per edge that is new, moved or gone; the reach row when it changes) | 0 | one regex pass over the text files |
 | Fan-out after a revoke, a trash, a member removal or a commit that drops edges | 0 | 1 per target (at most 100), +1 for each retry | 0 | 0 | in `waitUntil` of A's DO |
 | Open or close a view inside a card, Back inside a card (9.12) | 0 | 0 | 0 | 0 | one bridge message; a restore after a new version adds nothing to `reload` |
 | Tap a `kartka:` link: open another card in place (9.13) | as "Open a link" less the shell page and its two files: 1 WS + the frame HTML and its files | 2 + 1/20 through a follow (as "Follow a link"); 1 + 1/20 to the root card's own address | 0 | as "Open a link" | no request to build the address; 1 more open socket in the tab while the left card is kept (idle, hibernated: 0) |

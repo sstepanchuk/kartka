@@ -19,6 +19,7 @@ import type { LinkLevel } from "@kartka/proto/share";
 import { followToken, ownerTokenFor, seedCard, seedLink, viewTokenFor, type SeededCard, type SeededLink } from "../../support/seed.ts";
 import { guardConsole } from "../../support/console-guard.ts";
 import { whenSpaceSynced } from "../../support/sync.ts";
+import { inReleaseLayout } from "../../migrate/replant.ts";
 import { captureOpens, DAY, freezeClock, golden, GOLDEN_WRITE, HOUR, MIN, SEC, stillCaptured, T0, thawClock, Transcript, type Sock } from "./transcript.ts";
 
 const files = import.meta.glob("./files/*.txt", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -51,7 +52,11 @@ type World = {
   revs: { A: Revision[]; B: Revision[] };
 };
 
-async function world(kind: Kind, letter: string): Promise<World> {
+/**
+ * `layout: "release"` (MG1, decision 125): A and B go back to the rows of the release before MG1 after their seed
+ * writes, so the follow runs on cards that MG1 migrates at their next wake. The transcript must not change.
+ */
+async function world(kind: Kind, letter: string, layout: "current" | "release" = "current"): Promise<World> {
   // Every test starts at T0 on its own cards, so it reads the same alone (`-t`) as in the whole file.
   vi.setSystemTime(T0);
   const t = new Transcript(`socket transcript: ${kind} (refactor P0.6; apps/core/test/sockets/golden/transcript.ts says how to read and rewrite it)`);
@@ -71,6 +76,7 @@ async function world(kind: Kind, letter: string): Promise<World> {
   ] as never);
   const wb = await B.stub.dataWrite(asMember(AUTHOR), [{ op: "set", path: "steps/boil", data: { text: "Boil water" } }] as never);
   if (!wa.ok || !wb.ok) throw new Error("seed writes failed");
+  if (layout === "release") await inReleaseLayout(idA, idB);
   await captureOpens(idA, idB);
   t.scrub.add(idA, "<A>");
   t.scrub.add(idB, "<B>");
@@ -367,8 +373,10 @@ describe("socket transcripts per caller kind (P0.6)", () => {
     await finish(w, "view-member");
   });
 
-  it("follow-link: card B through card A with a person's link of A", async () => {
-    const w = await world("follow-link", "f");
+  for (const [layout, links, owners] of [["current", "f", "g"], ["release", "m", "n"]] as const) {
+  const on = layout === "current" ? "" : " (MG1: A and B planted in the release's rows, migrated at their wake)";
+  it(`follow-link: card B through card A with a person's link of A${on}`, async () => {
+    const w = await world("follow-link", links, layout);
     const { t, A, B } = w;
     const bob = await linkOf(w, "Bob", "data");
     const viaBob = followToken(A.id, bob.token);
@@ -428,8 +436,8 @@ describe("socket transcripts per caller kind (P0.6)", () => {
     await finish(w, "follow-link");
   });
 
-  it("follow-owner: card B through card A with an owner token of A", async () => {
-    const w = await world("follow-owner", "g");
+  it(`follow-owner: card B through card A with an owner token of A${on}`, async () => {
+    const w = await world("follow-owner", owners, layout);
     const { t, A, B, editorA } = w;
     const via = async (): Promise<string> => followToken(A.id, await ownerTok(A, editorA));
     await mainFlow(w, { card: "B", token: via, tokenName: "follow A~owner editor", canWrite: true });
@@ -474,6 +482,7 @@ describe("socket transcripts per caller kind (P0.6)", () => {
     await refused(w, "removeA2", B.id, tok2, "follow A~owner editor");
     await finish(w, "follow-owner");
   });
+  }
 
   it("every transcript file belongs to a caller kind", () => {
     if (GOLDEN_WRITE) return;

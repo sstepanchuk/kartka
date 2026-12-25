@@ -29,7 +29,18 @@ import { readCacheKey } from "../../src/publish/read-cache.ts";
 import { ArtifactDO } from "../../src/do/artifact/index.ts";
 import { bites, goldenJson, goldens } from "./compat-golden.ts";
 import { CARD, artifactDo, loadSeed, nameSpaceIds, plant, row, spaceDo } from "./compat-seed.ts";
-import { Client, DAY, HOUR, MIN, dumpOf, installRandom, maskTokens, reseed, until, upgrade } from "./compat-support.ts";
+import {
+  Client,
+  DAY,
+  HOUR,
+  MIN,
+  goldenDumpOf,
+  installRandom,
+  maskTokens,
+  reseed,
+  until,
+  upgrade,
+} from "./compat-support.ts";
 import { guardConsole } from "../support/console-guard.ts";
 
 guardConsole();
@@ -366,13 +377,13 @@ describe("storage compat: the current code reads what the release wrote", () => 
 
     // Reads write nothing: every seeded DO is still exactly its seed.
     for (const k of ["A", "B", "C", "X"] as const) {
-      const now = await dumpOf(artifactDo(id(k)));
+      const now = await goldenDumpOf(artifactDo(id(k)));
       expect(now, `reads wrote to ${k}`).toEqual(SEED.dumps[key(k)]);
     }
     // A DO that never held a card answers not_found and writes nothing when it wakes: no table (item B10).
     const fresh = `${L}f0000000010` as ArtifactId;
     out["fresh DO resolveAccess"] = await artifactStub(env.ARTIFACT, fresh).resolveAccess(member(AUTHOR));
-    out["fresh DO storage"] = await dumpOf(artifactDo(fresh));
+    out["fresh DO storage"] = await goldenDumpOf(artifactDo(fresh));
     await golden("reads-artifact.json", goldenJson(out));
     bite("reads-artifact.json", out);
   });
@@ -447,7 +458,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
     out["socket write tabBob.3"] = await c.next();
     c.close();
     const meta = (k: string) => async () =>
-      (await dumpOf(artifactDo(id("A")))).tables["meta"]?.find((r) => r["k"] === k)?.["v"] ?? null;
+      (await goldenDumpOf(artifactDo(id("A")))).tables["meta"]?.find((r) => r["k"] === k)?.["v"] ?? null;
     out["page_rows after the close"] = await until(meta("page_rows"), (v) => v !== '{"d":44209,"n":2}', "page_rows");
 
     await each(out, [
@@ -531,7 +542,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
       ["removeMember editor by the author", () => A.removeMember(member(AUTHOR) as never, EDITOR)],
       ["addMember editor again", () => A.addMember(member(AUTHOR) as never, EDITOR)],
     ]);
-    out["A storage after"] = await dumpOf(artifactDo(id("A")));
+    out["A storage after"] = await goldenDumpOf(artifactDo(id("A")));
 
     // X's page_rows and agent_uploads are of an older day: today's counters start at zero.
     at(R + MIN, "x writes");
@@ -545,7 +556,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
     out["X socket write tab9.3"] = await z.next();
     z.close();
     const xMeta = async () =>
-      (await dumpOf(artifactDo(id("X")))).tables["meta"]?.find((r) => r["k"] === "page_rows")?.["v"] ?? null;
+      (await goldenDumpOf(artifactDo(id("X")))).tables["meta"]?.find((r) => r["k"] === "page_rows")?.["v"] ?? null;
     await until(
       xMeta,
       (v) => typeof v === "string" && !v.startsWith(`{"d":${Math.floor(SEED.S / DAY)},`),
@@ -564,7 +575,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
       reach: null,
       uploaded: { files: 1, bytes: 1 },
     });
-    out["X storage after"] = await dumpOf(artifactDo(id("X")));
+    out["X storage after"] = await goldenDumpOf(artifactDo(id("X")));
     await golden("reads-writes.json", goldenJson(out));
     bite("reads-writes.json", out);
   });
@@ -582,12 +593,12 @@ describe("storage compat: the current code reads what the release wrote", () => 
       ["T dataJson owner token", () => T.dataJson(owner(midOf("T", AUTHOR)) as never)],
       [
         "T alarm before due (re-arms)",
-        async () => ({ ran: await runDurableObjectAlarm(tStub), alarm: (await dumpOf(tStub)).alarm, due }),
+        async () => ({ ran: await runDurableObjectAlarm(tStub), alarm: (await goldenDumpOf(tStub)).alarm, due }),
       ],
     ]);
     at(due, "purge T");
     out["T alarm when due"] = await runDurableObjectAlarm(tStub);
-    out["T storage after the purge"] = await dumpOf(tStub);
+    out["T storage after the purge"] = await goldenDumpOf(tStub);
     out["R2 after the purge of T"] = {
       t: [...(await r2Keys(`a/${id("T")}/`)), ...(await r2Keys(`f/${id("T")}/`))],
       a: [...(await r2Keys(`a/${id("A")}/`)), ...(await r2Keys(`f/${id("A")}/`))],
@@ -614,7 +625,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
     at(R, "restore U");
     const U = card("U");
     out["U restore"] = await U.restore(member(AUTHOR) as never);
-    out["U storage after"] = await dumpOf(artifactDo(id("U")));
+    out["U storage after"] = await goldenDumpOf(artifactDo(id("U")));
     out["U Space row"] = (
       await until(
         () => spaceRows(AUTHOR),
@@ -630,7 +641,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
     out["P restore (purging marker)"] = await P.restore(member(AUTHOR) as never);
     at(due + HOUR, "P retry");
     out["P alarm retry"] = await runDurableObjectAlarm(pStub);
-    out["P storage after"] = await dumpOf(pStub);
+    out["P storage after"] = await goldenDumpOf(pStub);
     out["R2 of P after"] = [...(await r2Keys(`a/${id("P")}/`)), ...(await r2Keys(`f/${id("P")}/`))];
 
     // G: purged by the release; only `gone` stays, and nothing re-creates tables.
@@ -666,7 +677,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
       ],
       ["G alarm", () => runDurableObjectAlarm(gStub)],
     ]);
-    expect(await dumpOf(gStub)).toEqual(SEED.dumps[key("G")]);
+    expect(await goldenDumpOf(gStub)).toEqual(SEED.dumps[key("G")]);
     await golden("reads-lifecycle.json", goldenJson(out));
     bite("reads-lifecycle.json", out);
   });
@@ -752,7 +763,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
       ],
     ]);
     // The artifacts rows are left out: the other tests' Space syncs run in the background.
-    const after = await dumpOf(spaceDo(AUTHOR));
+    const after = await goldenDumpOf(spaceDo(AUTHOR));
     out["author Space storage after (no artifacts rows)"] = {
       ...after,
       tables: { ...after.tables, artifacts: "<left out>" },
@@ -761,7 +772,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
     const v1 = `v1@${L}.seed.example`;
     const v2 = `v2@${L}.seed.example`;
     out["v1 list"] = await spaceStub(env.SPACE, v1).list();
-    out["v1 storage after"] = await dumpOf(spaceDo(v1));
+    out["v1 storage after"] = await goldenDumpOf(spaceDo(v1));
     const f = row(SEED, `space ${v2}`, "uploads", () => true);
     out["v2 uploadFind f.gif"] = await spaceStub(env.SPACE, v2).uploadFind(
       f["id"] as UploadId,
@@ -774,7 +785,7 @@ describe("storage compat: the current code reads what the release wrote", () => 
       T0 + 2 * MIN,
       "v3-v2claim",
     );
-    out["v2 storage after"] = await dumpOf(spaceDo(v2));
+    out["v2 storage after"] = await goldenDumpOf(spaceDo(v2));
     await golden("reads-space.json", nameSpaceIds(goldenJson(out), [AUTHOR, EDITOR, v1, v2]));
     bite("reads-space.json", out, (v) => nameSpaceIds(goldenJson(v), [AUTHOR, EDITOR, v1, v2]));
   });

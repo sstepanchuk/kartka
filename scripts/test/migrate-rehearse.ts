@@ -15,6 +15,13 @@
 //   4. NEW again: the same reads as in 2, then a write, its read back and a new card.
 //
 //   node scripts/test/migrate-rehearse.ts [--new <ref>] [--old <ref>] [--item <name>] [--builds <dir>] [--state <dir>]
+//     [--keep <dir>]
+//   node scripts/test/migrate-rehearse.ts --offline --item <name> [--new <ref>] [--old <ref>] [--builds <dir>]
+//
+// --offline runs the offline rehearsal on the same two builds instead, the workerd tests in each build's own tree:
+// the item's own seed (apps/core/test/migrate/<item>/, when the new build has one) is made again in the OLD build's
+// tree and must equal the recorded seed.json; then, in the NEW build's tree, every storage compat file under the
+// item's lists (test/migrate/vitest.config.ts) and the main suite's test/migrate/ files.
 //
 // --old defaults to the newest r-* tag, --new to HEAD. Each ref is built in its own detached git worktree under
 // --builds (default <tmp>/kartka-rehearse/builds; reused while it is clean and at the same commit): `pnpm install
@@ -24,13 +31,24 @@
 // it keeps reads/<phase>.json and logs/<phase>.log for review. The runtime is the Miniflare of the tree this script is
 // in, the same for both builds, as production runs both on one platform. Local only: the example config, fake keys,
 // a key pair made per run for the Access assertions (the Worker's JWKS fetch is answered locally), every other
-// outbound request refused; nothing reaches Cloudflare. No token is printed.
+// outbound request refused; nothing reaches Cloudflare. No token is printed. --keep <dir> (new or empty) keeps a copy
+// of the state after each phase (<dir>/<phase>, a --persist-to directory for `wrangler dev`) and the world's ids and
+// link tokens (<dir>/world.json: tokens of the fake keys, valid on these copies only), for a pass by hand.
 //
 // Exit code: 0 when every check passes, 1 when one fails, 2 on a usage error.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -65,28 +83,46 @@ type Json = Record<string, unknown>;
 // Arguments
 
 const USAGE =
-  "usage: node scripts/test/migrate-rehearse.ts [--new <ref>] [--old <ref>] [--item <name>] [--builds <dir>] [--state <dir>]";
+  "usage: node scripts/test/migrate-rehearse.ts [--offline] [--new <ref>] [--old <ref>] [--item <name>] [--builds <dir>] [--state <dir>] [--keep <dir>]";
 
-type Args = { old: string; new: string; item: string | null; builds: string; state: string };
+type Args = {
+  old: string;
+  new: string;
+  item: string | null;
+  builds: string;
+  state: string;
+  keep: string | null;
+  offline: boolean;
+};
 
 function parseArgs(argv: readonly string[]): Args {
   const flags = new Map<string, string>();
+  let offline = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
+    if (a === "--offline") {
+      offline = true;
+      continue;
+    }
     const [flag, inline] = a.split("=", 2) as [string, string | undefined];
-    if (!["--old", "--new", "--item", "--builds", "--state"].includes(flag))
+    if (!["--old", "--new", "--item", "--builds", "--state", "--keep"].includes(flag))
       throw new UsageError(`unknown argument ${a}`);
     const value = inline ?? argv[++i];
     if (value === undefined || value === "") throw new UsageError(`${flag} needs a value`);
     flags.set(flag, value);
   }
   const base = join(tmpdir(), "kartka-rehearse");
+  if (offline && !flags.has("--item")) throw new UsageError("--offline needs --item <name>");
+  if (offline && (flags.has("--state") || flags.has("--keep")))
+    throw new UsageError("--offline uses no state directory");
   return {
+    offline,
     old: flags.get("--old") ?? newestTag(),
     new: flags.get("--new") ?? "HEAD",
     item: flags.get("--item") ?? null,
     builds: resolve(flags.get("--builds") ?? join(base, "builds")),
     state: resolve(flags.get("--state") ?? join(base, `state-${new Date().toISOString().replace(/[:.]/g, "-")}`)),
+    keep: flags.has("--keep") ? resolve(flags.get("--keep")!) : null,
   };
 }
 
@@ -501,10 +537,21 @@ type World = {
   A: string;
   B: string;
   C: string;
-  /** Link tokens by person on A (Eve's is revoked). */
+  /** Reach `view`, no edges. */
+  R: string;
+  /** No edge, no reach, no link: the least a card holds. */
+  E: string;
+  /** EDGES_MAX (100) edges: B, C (in the trash), E, 96 cards never created, R last. */
+  H: string;
+  /** A card id that was never created, H's edge at place 3. */
+  never: string;
+  /** Link tokens by person on A (Eve's is revoked), and Hal's on H. */
   tok: Record<string, string>;
   fileId: string;
 };
+
+/** The n-th card id that was never created. */
+const neverId = (n: number): string => `rehnever${String(n).padStart(4, "0")}`;
 
 function tokenOf(id: string, url: unknown): string {
   const m = typeof url === "string" ? new RegExp(`/${id}/([^/]+)/?$`).exec(new URL(url).pathname) : null;
@@ -620,7 +667,29 @@ async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
     )["id"],
   );
   await mcp.ok("kartka_trash", { ref: C });
-  return { A, B, C, tok, fileId: fileBody["id"] };
+  // The edge cases of a card's edges (MG1): reach without edges, an empty card, a card at the cap whose edges reach a
+  // card in the trash, cards never created and, at the last place, a card with reach.
+  const publish = async (title: string, body: string, head = ""): Promise<Json> =>
+    mcp.ok("kartka_publish", { title, files: [{ path: "index.html", text: page(title, body, head) }] });
+  const R = String(
+    (await publish("rehearse R", "<p>Reach, no edges.</p>", '<meta name="kartka-reach" content="view">'))["id"],
+  );
+  const E = String((await publish("rehearse E", "<p>Empty.</p>"))["id"]);
+  const targets = [B, C, E, ...Array.from({ length: 96 }, (_, i) => neverId(i + 1)), R];
+  const h = await mcp.ok("kartka_publish", {
+    title: "rehearse H",
+    files: [
+      {
+        path: "index.html",
+        text: page("rehearse H", targets.map((t) => `<a href="kartka:${t}">${t}</a>`).join("\n")),
+      },
+    ],
+    links: [{ person: "Hal", level: "data" }],
+  });
+  const H = String(h["id"]);
+  const hal = ((h["links"] as Json[] | undefined) ?? []).find((l) => l["person"] === "Hal");
+  tok["Hal"] = tokenOf(H, hal?.["url"]);
+  return { A, B, C, R, E, H, never: neverId(1), tok, fileId: fileBody["id"] };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -684,6 +753,7 @@ const lastCt: { ct: string; rev: string } = { ct: "", rev: "" };
 
 function reads(rt: Runtime, mcp: Mcp, w: World, shell: string, content: string): Read[] {
   const bob = w.tok["Bob"]!;
+  const hal = w.tok["Hal"]!;
   const get =
     (url: string, ua?: string, method = "GET"): (() => Promise<Rec>) =>
     async () =>
@@ -734,6 +804,45 @@ function reads(rt: Runtime, mcp: Mcp, w: World, shell: string, content: string):
       name: "follow A~Bob into B, data.json",
       touches: ["artifact"],
       run: get(`${shell}/${w.B}/${w.A}~${bob}/data.json`),
+    },
+    { name: "mcp kartka_read H (100 edges)", touches: ["artifact"], run: tool("kartka_read", { ref: w.H }) },
+    { name: "mcp kartka_read R (reach, no edges)", touches: ["artifact"], run: tool("kartka_read", { ref: w.R }) },
+    { name: "mcp kartka_read E (empty)", touches: ["artifact"], run: tool("kartka_read", { ref: w.E }) },
+    { name: "link Hal index.md (100 edges)", touches: ["artifact"], run: get(`${shell}/${w.H}/${hal}/index.md`) },
+    {
+      name: "follow H~Hal into B (place 1), data.json",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.B}/${w.H}~${hal}/data.json`),
+    },
+    {
+      name: "follow H~Hal into R (place 100, reach view), index.md",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.R}/${w.H}~${hal}/index.md`),
+    },
+    {
+      name: "follow H~Hal into R (reach view), data.json at view",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.R}/${w.H}~${hal}/data.json`),
+    },
+    {
+      name: "follow H~Hal into C (in the trash, refused)",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.C}/${w.H}~${hal}/index.md`),
+    },
+    {
+      name: "follow H~Hal into E (no reach, refused)",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.E}/${w.H}~${hal}/index.md`),
+    },
+    {
+      name: "follow H~Hal into a card never created (refused)",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.never}/${w.H}~${hal}/index.md`),
+    },
+    {
+      name: "follow A~Bob into R (no edge, refused)",
+      touches: ["artifact"],
+      run: get(`${shell}/${w.R}/${w.A}~${bob}/index.md`),
     },
     {
       name: "socket Bob: welcome and the tasks",
@@ -870,6 +979,23 @@ function snapshot(state: string, worker: string): Snapshot {
 /** A DO's key as printed: its class and the first 12 characters of its id. */
 const short = (key: string): string => key.slice(0, key.indexOf(" ") + 13);
 
+/** A DO that holds no table: one of a card that was never created, which a read only asked (B10). */
+const blank = (d: Dump): boolean => d.schema.length === 0;
+
+/** Every DO that holds tables is at its class's version in `lists`; the blank ones stay blank. */
+function atVersion(s: Snapshot, lists: Readonly<Record<Kind, number>>): { ok: boolean; detail: string } {
+  const keys = Object.keys(s).sort();
+  const off = keys.filter((k) =>
+    blank(s[k]!.dump) ? versionOf(s[k]!.dump) !== null : versionOf(s[k]!.dump) !== lists[s[k]!.kind],
+  );
+  const blanks = keys.filter((k) => blank(s[k]!.dump)).length;
+  return {
+    ok: off.length === 0,
+    detail:
+      off.length > 0 ? off.map((k) => `${short(k)}=${versionOf(s[k]!.dump)}`).join(" ") : `${blanks} DOs hold no table`,
+  };
+}
+
 function versionOf(d: Dump): number | null {
   const v = (d.tables["meta"] ?? []).find((r) => r["k"] === "schema_version")?.["v"];
   return typeof v === "string" ? Number(v) : null;
@@ -940,20 +1066,95 @@ async function phase(
   } finally {
     await rt.stop();
   }
+  if (ctx.keep !== null) cpSync(join(ctx.state, "v3"), join(ctx.keep, name, "v3"), { recursive: true });
   check(rt.blocked.length === 0, `${name}: no outbound request but the Access keys`, rt.blocked.join(", "));
   return rt;
 }
 
-type Ctx = { state: string; access: Access; shell: string; content: string; worker: string };
+type Ctx = { state: string; keep: string | null; access: Access; shell: string; content: string; worker: string };
 
 function save(state: string, phaseName: string, recs: Record<string, Rec>): void {
   writeFileSync(join(state, "reads", `${phaseName}.json`), `${redact(JSON.stringify(recs, null, 2))}\n`);
 }
 
+/** The item's lists must be the old build's plus its entries, the new build's. */
+function checkItem(name: string, item: Item, oldB: Build, newB: Build): void {
+  for (const k of KINDS) {
+    if (item.from[k] !== oldB.lists[k] || item.from[k] + item.entries[k].length !== newB.lists[k]) {
+      throw new UsageError(
+        `item ${name}: ${k} from ${item.from[k]} + ${item.entries[k].length}, but the builds hold ${oldB.lists[k]} and ${newB.lists[k]}`,
+      );
+    }
+  }
+}
+
+/** One vitest run in a build's apps/core, with the example config. */
+function vitest(b: Build, args: readonly string[], extra: NodeJS.ProcessEnv = {}): { ok: boolean; out: string } {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    KARTKA_CONFIG: "kartka.config.example.json",
+    NO_COLOR: "1",
+    ...extra,
+  };
+  delete env["FORCE_COLOR"];
+  delete env["KARTKA_STATE"];
+  delete env["VITE_KARTKA_GOLDEN_WRITE"];
+  delete env["KARTKA_GOLDEN_WRITE"];
+  return run("pnpm", ["exec", "vitest", "run", ...args], join(b.root, "apps/core"), env);
+}
+
+/** The run's "Test Files" and "Tests" lines (NO_COLOR is set), else the end of its output. */
+function summary(out: string): string {
+  const lines = out.split("\n").filter((l) => /^\s*(Test Files|Tests)\s/.test(l));
+  return lines.map((l) => l.trim()).join("; ") || out.slice(-1500);
+}
+
+/** --offline: the item's own seed made again by the old build, then the offline rehearsal in the new build's tree. */
+async function offline(args: Args): Promise<number> {
+  const name = args.item!;
+  console.log(`migrate-rehearse --offline: old ${args.old}, new ${args.new}, item ${name}\n  builds ${args.builds}`);
+  const oldB = await build(args.old, args.builds);
+  const newB = await build(args.new, args.builds);
+  const item = await loadItem(newB, name);
+  checkItem(name, item, oldB, newB);
+  console.log(`  old ${oldB.label}; new ${newB.label}`);
+
+  const own = join(newB.root, "apps/core/test/migrate", name);
+  if (existsSync(join(own, "vitest.config.ts"))) {
+    const dest = join(oldB.root, "apps/core/test/migrate", name);
+    if (existsSync(dest)) throw new Error(`${dest} exists: remove it, or give a new --builds`);
+    cpSync(own, dest, { recursive: true });
+    try {
+      const r = vitest(oldB, ["--config", `test/migrate/${name}/vitest.config.ts`]);
+      check(
+        r.ok,
+        `offline: the old build makes item ${name}'s seed again, and it equals the recorded seed.json`,
+        summary(r.out),
+      );
+    } finally {
+      rmSync(dest, { recursive: true, force: true });
+    }
+  } else console.log(`  item ${name} has no seed of its own (test/migrate/${name}/): the frozen seed only`);
+
+  const compat = vitest(newB, ["--config", "test/migrate/vitest.config.ts"], { VITE_KARTKA_REHEARSE: name });
+  check(
+    compat.ok,
+    `offline: the new build's storage compat files pass under item ${name}'s lists and release view`,
+    summary(compat.out),
+  );
+  const suite = vitest(newB, ["test/migrate/"]);
+  check(suite.ok, "offline: the new build's test/migrate/ files of the main suite pass", summary(suite.out));
+  console.log(`\nmigrate-rehearse --offline: ${failed === 0 ? "all checks passed" : `${failed} check(s) failed`}`);
+  return failed === 0 ? 0 : 1;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv);
+  if (args.offline) return offline(args);
   if (existsSync(args.state) && readdirSync(args.state).length > 0)
     throw new UsageError(`${args.state} is not empty: give a new --state`);
+  if (args.keep !== null && existsSync(args.keep) && readdirSync(args.keep).length > 0)
+    throw new UsageError(`${args.keep} is not empty: give a new --keep`);
   mkdirSync(join(args.state, "logs"), { recursive: true });
   mkdirSync(join(args.state, "reads"), { recursive: true });
   console.log(`migrate-rehearse: old ${args.old}, new ${args.new}${args.item ? `, item ${args.item}` : ""}`);
@@ -965,15 +1166,7 @@ async function main(argv: readonly string[]): Promise<number> {
   console.log(
     `  old ${oldB.label}: schema ${oldB.lists.artifact} / ${oldB.lists.space}; new ${newB.label}: schema ${newB.lists.artifact} / ${newB.lists.space} (Artifact / Space)`,
   );
-  if (item !== null) {
-    for (const k of KINDS) {
-      if (item.from[k] !== oldB.lists[k] || item.from[k] + item.entries[k].length !== newB.lists[k]) {
-        throw new UsageError(
-          `item ${args.item}: ${k} from ${item.from[k]} + ${item.entries[k].length}, but the builds hold ${oldB.lists[k]} and ${newB.lists[k]}`,
-        );
-      }
-    }
-  }
+  if (item !== null) checkItem(args.item!, item, oldB, newB);
   const changed = KINDS.filter((k) => newB.lists[k] !== oldB.lists[k]);
   for (const k of KINDS)
     if (newB.lists[k] < oldB.lists[k]) throw new UsageError(`the new build has fewer ${k} migrations than the old one`);
@@ -987,6 +1180,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const opts = wrangler.unstable_getMiniflareWorkerOptions(newB.config).workerOptions.bindings ?? {};
   const ctx: Ctx = {
     state: args.state,
+    keep: args.keep,
     access: new Access(String(opts["ACCESS_TEAM_DOMAIN"]), String(opts["ACCESS_AUD"])),
     shell: `https://${hosts.HOST.shell}`,
     content: `https://${hosts.HOST.content}`,
@@ -1001,6 +1195,10 @@ async function main(argv: readonly string[]): Promise<number> {
   let r1: Record<string, Rec> = {};
   await phase("1-old", oldB, ctx, async (rt, mcp) => {
     world = await makeWorld(rt, mcp, ctx.shell);
+    if (ctx.keep !== null) {
+      mkdirSync(ctx.keep, { recursive: true });
+      writeFileSync(join(ctx.keep, "world.json"), `${JSON.stringify(world, null, 2)}\n`);
+    }
     const list = reads(rt, mcp, world, ctx.shell, ctx.content);
     names = list.map((r) => r.name);
     across = list.filter((r) => r.own !== true).map((r) => r.name);
@@ -1038,10 +1236,11 @@ async function main(argv: readonly string[]): Promise<number> {
     "1-old: the cards and both Spaces are stored",
     `${keys.length} DOs`,
   );
+  const v1 = atVersion(s1, oldB.lists);
   check(
-    keys.every((k) => versionOf(s1[k]!.dump) === oldB.lists[s1[k]!.kind]),
-    "1-old: every DO holds the old schema_version",
-    keys.map((k) => `${short(k)}=${versionOf(s1[k]!.dump)}`).join(" "),
+    v1.ok,
+    "1-old: every DO with tables holds the old schema_version; a never-created card's holds none (B10)",
+    v1.detail,
   );
 
   let r2: Record<string, Rec> = {};
@@ -1062,10 +1261,11 @@ async function main(argv: readonly string[]): Promise<number> {
   });
   const s2 = snapshot(ctx.state, ctx.worker);
   check(isDeepStrictEqual(Object.keys(s2).sort(), keys), "2-new: the same DOs, no new one");
+  const v2 = atVersion(s2, newB.lists);
   check(
-    keys.every((k) => versionOf(s2[k]!.dump) === newB.lists[s2[k]!.kind]),
-    "2-new: every DO woke and holds the new schema_version",
-    keys.map((k) => `${short(k)}=${versionOf(s2[k]!.dump)}`).join(" "),
+    v2.ok && keys.every((k) => blank(s2[k]!.dump) === blank(s1[k]!.dump)),
+    "2-new: every DO with tables woke and holds the new schema_version; a never-created card's still holds none",
+    v2.detail,
   );
   if (item !== null) {
     const off = keys.filter((k) => !isDeepStrictEqual(item.release(s2[k]!.dump), s1[k]!.dump));
@@ -1128,9 +1328,11 @@ async function main(argv: readonly string[]): Promise<number> {
     );
   });
   const s4 = snapshot(ctx.state, ctx.worker);
+  const v4 = atVersion(s4, newB.lists);
   check(
-    Object.keys(s4).every((k) => versionOf(s4[k]!.dump) === newB.lists[s4[k]!.kind]),
-    "4-new-again: every DO, the new card's too, holds the new schema_version",
+    v4.ok && keys.every((k) => blank(s4[k]!.dump) === blank(s1[k]!.dump)),
+    "4-new-again: every DO with tables, the new card's too, holds the new schema_version; the blank ones stay blank",
+    v4.detail,
   );
 
   console.log(

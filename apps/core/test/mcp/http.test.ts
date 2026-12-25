@@ -83,9 +83,8 @@ describe("transport", () => {
     const list = await readRpc(
       await handleAccessGate(new McpClient(jwt).request("tools/list", {}), ACCESS_ENV, realDeps()),
     );
-    // Built from pieces so this file does not hold the strings it looks for. The link shell names the `art:local:`
-    // keys of older shells only to remove them (B24, client/storage.ts dropOldStores).
-    const old = new RegExp(`\\b${"ar"}t[._](?!local:)|ui://${"ar"}t\\b|\\b${"Ar"}tError\\b`);
+    // Built from pieces so this file does not hold the strings it looks for.
+    const old = new RegExp(`\\b${"ar"}t[._]|ui://${"ar"}t\\b|\\b${"Ar"}tError\\b`);
     const surfaces: [string, string][] = [
       ["tools/list", JSON.stringify(list)],
       ["instructions", result.instructions ?? ""],

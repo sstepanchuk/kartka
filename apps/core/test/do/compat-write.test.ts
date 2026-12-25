@@ -20,7 +20,7 @@ import {
   Client,
   DAY,
   MIN,
-  dumpOf,
+  goldenDumpOf,
   installRandom,
   maskTokens,
   reseed,
@@ -239,7 +239,7 @@ describe("storage compat: what the release code writes", () => {
     rec("socket ack 2", await c.next());
     c.close();
     await until(
-      () => dumpOf(stubOf(W.A)),
+      () => goldenDumpOf(stubOf(W.A)),
       (d) => d.tables["meta"]?.some((r) => r["k"] === "page_rows") === true,
       "page_rows",
     );
@@ -393,9 +393,10 @@ describe("storage compat: what the release code writes", () => {
     }
 
     const dumps: Record<string, StorageDump> = {};
-    for (const k of ["A", "B", "C", "T", "G"] as const) dumps[`artifact ${k} ${W[k]}`] = await dumpOf(stubOf(W[k]));
+    for (const k of ["A", "B", "C", "T", "G"] as const)
+      dumps[`artifact ${k} ${W[k]}`] = await goldenDumpOf(stubOf(W[k]));
     for (const email of [AUTHOR, EDITOR])
-      dumps[`space ${email}`] = await dumpOf(env.SPACE.get(env.SPACE.idFromName(email)));
+      dumps[`space ${email}`] = await goldenDumpOf(env.SPACE.get(env.SPACE.idFromName(email)));
     // The Space DO's hex id (in staged keys) depends on the test namespace: named, not frozen.
     const render = (v: unknown): string => {
       let text = goldenJson(v);

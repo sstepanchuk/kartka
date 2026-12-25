@@ -13,7 +13,18 @@ import { artifactStub } from "../../src/contracts/stubs.ts";
 import { ArtifactDO } from "../../src/do/artifact/index.ts";
 import { bites, goldenJson, goldens, sortKeys } from "./compat-golden.ts";
 import { CARD, artifactDo, loadSeed, plant, row } from "./compat-seed.ts";
-import { Client, DAY, HOUR, MIN, dumpOf, installRandom, maskTokens, reseed, until, upgrade } from "./compat-support.ts";
+import {
+  Client,
+  DAY,
+  HOUR,
+  MIN,
+  goldenDumpOf,
+  installRandom,
+  maskTokens,
+  reseed,
+  until,
+  upgrade,
+} from "./compat-support.ts";
 import { guardConsole } from "../support/console-guard.ts";
 
 guardConsole();
@@ -214,7 +225,7 @@ describe("socket compat: attachments of every kind across hibernation", () => {
     out["alice write before hello close"] = await s.alice.c.closed;
 
     // 4. The page rows a closing socket held (`pend`, `pd`) reach the page_rows meta row.
-    const meta = async (k: string) => (await dumpOf(A)).tables["meta"]?.find((r) => r["k"] === k)?.["v"] ?? null;
+    const meta = async (k: string) => (await goldenDumpOf(A)).tables["meta"]?.find((r) => r["k"] === k)?.["v"] ?? null;
     out["page_rows before"] = await meta("page_rows");
     s.bob.c.send({ t: "write", rid: 1, wid: "tabBob.9", ops: [{ op: "set", path: "ticks/zz", data: { done: true } }] });
     out["bob write"] = await s.bob.c.next();

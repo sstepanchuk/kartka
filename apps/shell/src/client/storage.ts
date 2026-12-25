@@ -175,12 +175,3 @@ export function holdArea(locks: Pick<LockManager, "request"> | undefined, key: s
   locks?.request(key, { mode: "shared" }, () => held).catch(() => {});
   return stop;
 }
-
-/**
- * Before B24 the shell kept a page's local map, and in it rt's localStorage items, under `art:local:<id>`. B24 drops
- * that data: every start of the link shell removes such keys, as a tab of an older shell may write one again. The
- * first migration release (MG1) removes this sweep: by then no open tab still runs a shell from before B24.
- */
-export function dropOldStores(store: Storage): void {
-  for (const k of Object.keys(store)) if (k.startsWith("art:local:")) store.removeItem(k);
-}
