@@ -1,11 +1,11 @@
 // rt in the chat viewer's frame (ARCHITECTURE 9.7, Q67): the port's `base`, the content-height measure and
-// `ui.scroll`. Link mode is covered unchanged by rt.test.ts.
+// `ui.scroll`. By link rt measures no height (rt.test.ts "frame height").
 import { BRIDGE_VERSION } from "@kartka/proto/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { frameBase, portBase } from "../../src/rt/base.ts";
+import { portBase } from "../../src/rt/boot.ts";
 import { observeContentHeight, scrollControl } from "../../src/rt/dom.ts";
 import { startRuntime, type Runtime } from "../../src/rt/runtime.ts";
-import { ORIGIN } from "@kartka/core/hosts";
+import { ORIGIN } from "@kartka/site/hosts";
 
 // Test boundary: requests are structured clones from rt, read field by field in assertions.
 type Req = { jsonrpc: "2.0"; id: number; method: string; params?: any };
@@ -38,7 +38,7 @@ function shellPair() {
   const reqs: Req[] = [];
   const auto: Record<string, () => unknown> = {
     me: () => ({ level: "data", person: "Alice" }),
-    "local.load": () => ({ map: {} }),
+    "storage.set": () => null,
     "ui.resize": () => null,
   };
   shell.onmessage = ({ data }) => {
@@ -54,13 +54,22 @@ function shellPair() {
 let runtimes: Runtime[] = [];
 
 /** rt with a parent that hands over a port; `port` is the port message (a `base` makes it the chat viewer). */
-function connect(port: Record<string, unknown> = { kartka: "port", v: BRIDGE_VERSION, base: BASE }, before?: () => void) {
+function connect(
+  port: Record<string, unknown> = { kartka: "port", v: BRIDGE_VERSION, base: BASE },
+  before?: () => void,
+) {
   const parent = { postMessage: vi.fn() };
   const rt = startRuntime(parent as unknown as Window, 60_000);
   runtimes.push(rt);
   const s = shellPair();
   before?.();
-  window.dispatchEvent(new MessageEvent("message", { data: port, source: parent as unknown as Window, ports: [s.page as unknown as MessagePort] }));
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: port,
+      source: parent as unknown as Window,
+      ports: [s.page as unknown as MessagePort],
+    }),
+  );
   return { ...s, rt };
 }
 
@@ -119,7 +128,7 @@ afterEach(() => {
 
 describe("port base", () => {
   it("keeps an https /<id>/<token>/<rev>/ base and refuses any other shape", () => {
-    expect(portBase(BASE)).toBe(BASE.slice(0, -1));
+    expect(portBase(BASE)).toBe(BASE);
     for (const bad of [
       undefined,
       42,
@@ -147,12 +156,17 @@ describe("port base", () => {
     history.replaceState(null, "", "/yyyyyyyyyyyy/ADDR/v2-yyyyyyyy/index.html");
     const chat = (await connect().rt.kartka.use("files"))!;
     expect(chat.url(ID)).toBe(`${BASE}_f/${ID}`);
-    expect(frameBase(null)).toBe(`${location.origin}/yyyyyyyyyyyy/ADDR/v2-yyyyyyyy`);
+    /** files.url of a frame that boots now, with a port that has no base. */
+    const url = async (): Promise<string> => {
+      for (const rt of runtimes.splice(0)) rt.stop();
+      return (await connect({ kartka: "port", v: BRIDGE_VERSION }).rt.kartka.use("files"))!.url(ID);
+    };
+    expect(await url()).toBe(`${location.origin}/yyyyyyyyyyyy/ADDR/v2-yyyyyyyy/_f/${ID}`);
     history.replaceState(null, "", "/");
-    expect(frameBase(null)).toBe(`${ORIGIN.content}/zzzzzzzzzzzz/BASE/v1-zzzzzzzz`);
+    expect(await url()).toBe(`${ORIGIN.content}/zzzzzzzzzzzz/BASE/v1-zzzzzzzz/_f/${ID}`);
   });
 
-  it("a malformed base is ignored: the frame falls back as by link, and the link measure stays", async () => {
+  it("a malformed base is ignored: the frame falls back as by link, with no height measure", async () => {
     const b = document.createElement("base");
     b.href = `${ORIGIN.content}/zzzzzzzzzzzz/BASE/v1-zzzzzzzz/`;
     document.head.append(b);
@@ -160,6 +174,7 @@ describe("port base", () => {
     expect(s.rt.bridge.base).toBeNull();
     const files = (await s.rt.kartka.use("files"))!;
     expect(files.url(ID)).toBe(`${ORIGIN.content}/zzzzzzzzzzzz/BASE/v1-zzzzzzzz/_f/${ID}`);
+    expect(s.all("ui.resize")).toEqual([]);
   });
 
   it("an upload's url carries the port's base", async () => {
@@ -180,7 +195,10 @@ describe("content height (chat)", () => {
     const layout = stubLayout(() => h);
     document.documentElement.style.setProperty("height", "100%", "important");
     const got: number[] = [];
-    const stop = observeContentHeight((x) => got.push(x), (cb) => requestAnimationFrame(cb));
+    const stop = observeContentHeight(
+      (x) => got.push(x),
+      (cb) => requestAnimationFrame(cb),
+    );
     layout.frame();
     expect(got).toEqual([121]);
     expect(layout.seen).toEqual(["max-content!important"]);
@@ -200,7 +218,10 @@ describe("content height (chat)", () => {
     let h = 100;
     const layout = stubLayout(() => h);
     const got: number[] = [];
-    const stop = observeContentHeight((x) => got.push(x), (cb) => requestAnimationFrame(cb));
+    const stop = observeContentHeight(
+      (x) => got.push(x),
+      (cb) => requestAnimationFrame(cb),
+    );
     expect(layout.observers[0]?.targets).toEqual([document.documentElement, document.body]);
     layout.fire();
     layout.fire();
@@ -220,27 +241,32 @@ describe("content height (chat)", () => {
     expect(layout.pending()).toBe(0);
   });
 
-  it("rt switches to it when the port has a base, and drops a link-style height queued before the port", async () => {
+  it("rt starts it when the port brings a base, and measures nothing before the port (item B6)", async () => {
     const h = 640;
     const layout = stubLayout(() => h);
-    // The link measure fires before the port arrives: its message waits in rt's queue.
-    const s = connect(undefined, () => layout.fire());
+    // Before the port: no observer, no measure, nothing queued.
+    const s = connect(undefined, () => {
+      layout.fire();
+      expect(layout.observers).toEqual([]);
+      expect(layout.seen).toEqual([]);
+    });
     await tick();
     expect(s.all("ui.resize")).toEqual([]);
     layout.frame();
     await tick();
     expect(s.all("ui.resize").map((r) => r.params)).toEqual([{ height: 640 }]);
-    expect(layout.seen.at(-1)).toBe("max-content!important");
+    expect(layout.seen).toEqual(["max-content!important"]);
   });
 
-  it("without a base (link) rt keeps its old measure: no max-content, no frame wait", async () => {
+  it("without a base (link) rt measures nothing: no observer, no ui.resize (item B6)", async () => {
     const layout = stubLayout(() => 77);
     const s = connect({ kartka: "port", v: BRIDGE_VERSION });
     layout.fire();
+    layout.frame();
     await tick();
-    expect(s.all("ui.resize").map((r) => r.params)).toEqual([{ height: 77 }]);
-    expect(layout.pending()).toBe(0);
-    expect(layout.seen).toEqual(["!"]);
+    expect(s.all("ui.resize")).toEqual([]);
+    expect(layout.observers).toEqual([]);
+    expect(layout.seen).toEqual([]);
   });
 });
 

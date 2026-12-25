@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "正在加载…",
+    "offline": "你已离线。恢复连接后将保存更改。",
+    "failing": "无网络连接。",
+    "gone": "此链接无效。",
+    "goneAsk": "请向分享者索取新链接。",
+    "session": "登录已过期。",
+    "signIn": "重新登录",
+    "unloadable": "无法加载页面。",
+    "opening": "正在打开…",
+    "notOpen": "你无权访问此卡片。",
+    "notShared": "此卡片无法通过链接打开。",
+    "openAsMember": "以成员身份打开",
+    "cannotOpen": "无法打开卡片。请重试。",
+    "back": "返回",
+    "backTo": "返回“{title}”",
+    "frame": "制品",
+    "online": "已恢复连接",
+    "hide": "隐藏",
+    "late": "仍在连接…",
+    "netLine": "请检查你的网络连接。",
+    "retry": "重试",
+    "orPress": "或按 {key} 键",
+    "sessionLine": "请重新登录以打开此卡片。",
+    "share": "分享",
+    "close": "关闭"
+  }
+}

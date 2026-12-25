@@ -1,0 +1,202 @@
+# socket transcript: follow-link (refactor P0.6; apps/core/test/sockets/golden/transcript.ts says how to read and rewrite it)
+# A: Shopping (author, editor; items/milk, items/bread; one edge to B, vouched by the author)
+# B: Pasta (author, editor; reach data; steps/boil)
+* A createLink Bob (data) -> done
+
+## 1. open, hello and welcome
+s open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+s > {"t":"hello"}
+s < {"t":"welcome","level":"data","person":"Bob","version":1,"rev":"v1-bbbbbbbb","ct":"<ct:B@v1-bbbbbbbb>","ctExp":2056683967000,"seq":1,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water"},"v":1,"seq":1}]}
+
+## 2. sub and docs
+s > {"t":"sub","rid":1,"collection":"steps"}
+s < {"t":"docs","rid":1,"collection":"steps","seq":1,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water"},"v":1,"seq":1}]}
+
+## 3. write and ack; another socket hears changes, the writer only its ack
+~ T0+1s
+peer open /ws/<B> [owner author of B] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","member","<B.mid:author>","author","FR",""],"doubles":[1]}
+peer > {"t":"hello"}
+peer < {"t":"welcome","level":"owner","person":"author","version":1,"rev":"v1-bbbbbbbb","ct":"<ct:B@v1-bbbbbbbb>","ctExp":2056683968000,"seq":1,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water"},"v":1,"seq":1}]}
+s > {"t":"write","rid":2,"wid":"tabS.2","ops":[{"op":"set","path":"steps/eggs","data":{"n":3}}]}
+s < {"t":"ack","rid":2,"results":[{"path":"steps/eggs","v":1,"seq":2}]}
+peer < {"t":"changes","seq":2,"docs":[{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+s > {"t":"sub","rid":3,"collection":"zz"}
+s < {"t":"docs","rid":3,"collection":"zz","seq":2,"docs":[]}
+peer > {"t":"sub","rid":1,"collection":"zz"}
+peer < {"t":"docs","rid":1,"collection":"zz","seq":2,"docs":[]}
+
+## 4. a write by an agent reaches both as changes
+~ T0+2s
+* B dataWrite by the author: update steps/boil -> ok
+s < {"t":"changes","seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3}]}
+peer < {"t":"changes","seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3}]}
+
+## 5. ct_req and ct; a second ct_req within 60 s is ignored
+~ T0+3s
+s > {"t":"ct_req"}
+s < {"t":"ct","ct":"<ct:B@v1-bbbbbbbb>","exp":2056683970000,"rev":"v1-bbbbbbbb"}
+~ T0+4s
+s > {"t":"ct_req"}
+s > {"t":"sub","rid":4,"collection":"zz"}
+s < {"t":"docs","rid":4,"collection":"zz","seq":3,"docs":[]}
+
+## 6. a reconnect: hello with since (the seq after the seeded documents)
+s2 open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+s2 > {"t":"hello","since":1}
+s2 < {"t":"welcome","level":"data","person":"Bob","version":1,"rev":"v1-bbbbbbbb","ct":"<ct:B@v1-bbbbbbbb>","ctExp":2056683971000,"seq":3,"docs":[{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3}]}
+
+## 7. a publish: reload on every socket that said hello
+~ T0+5s
+* B commitVersion v2 by the author -> ok
+s < {"t":"reload","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056683972000}
+s2 < {"t":"reload","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056683972000}
+peer < {"t":"reload","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056683972000}
+s2 hangs up
+peer hangs up
+
+## 8. 21 writes in one window (SOCKET_RATE.write.messages is 20): 20 acks, then 4429
+~ T0+6s
+s > {"t":"write","rid":5,"ops":[]}
+s > {"t":"write","rid":6,"ops":[]}
+s > {"t":"write","rid":7,"ops":[]}
+s > {"t":"write","rid":8,"ops":[]}
+s > {"t":"write","rid":9,"ops":[]}
+s > {"t":"write","rid":10,"ops":[]}
+s > {"t":"write","rid":11,"ops":[]}
+s > {"t":"write","rid":12,"ops":[]}
+s > {"t":"write","rid":13,"ops":[]}
+s > {"t":"write","rid":14,"ops":[]}
+s > {"t":"write","rid":15,"ops":[]}
+s > {"t":"write","rid":16,"ops":[]}
+s > {"t":"write","rid":17,"ops":[]}
+s > {"t":"write","rid":18,"ops":[]}
+s > {"t":"write","rid":19,"ops":[]}
+s > {"t":"write","rid":20,"ops":[]}
+s > {"t":"write","rid":21,"ops":[]}
+s > {"t":"write","rid":22,"ops":[]}
+s > {"t":"write","rid":23,"ops":[]}
+s > {"t":"write","rid":24,"ops":[]}
+s > {"t":"write","rid":25,"ops":[]}
+s < {"t":"ack","rid":5,"error":"invalid"}
+s < {"t":"ack","rid":6,"error":"invalid"}
+s < {"t":"ack","rid":7,"error":"invalid"}
+s < {"t":"ack","rid":8,"error":"invalid"}
+s < {"t":"ack","rid":9,"error":"invalid"}
+s < {"t":"ack","rid":10,"error":"invalid"}
+s < {"t":"ack","rid":11,"error":"invalid"}
+s < {"t":"ack","rid":12,"error":"invalid"}
+s < {"t":"ack","rid":13,"error":"invalid"}
+s < {"t":"ack","rid":14,"error":"invalid"}
+s < {"t":"ack","rid":15,"error":"invalid"}
+s < {"t":"ack","rid":16,"error":"invalid"}
+s < {"t":"ack","rid":17,"error":"invalid"}
+s < {"t":"ack","rid":18,"error":"invalid"}
+s < {"t":"ack","rid":19,"error":"invalid"}
+s < {"t":"ack","rid":20,"error":"invalid"}
+s < {"t":"ack","rid":21,"error":"invalid"}
+s < {"t":"ack","rid":22,"error":"invalid"}
+s < {"t":"ack","rid":23,"error":"invalid"}
+s < {"t":"ack","rid":24,"error":"invalid"}
+s closed 4429 "rate limited"
+
+## 9. 12 h pass: the next message closes 4001 recheck, no bye; the next open is served
+~ T0+7s
+f open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+f > {"t":"hello"}
+f < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056683974000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+~ T0+12h8s
+f > {"t":"sub","rid":1,"collection":"zz"}
+f closed 4001 "recheck"
+f2 open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+f2 > {"t":"hello"}
+f2 < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056727175000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+f2 hangs up
+
+## 10. A extends the root link (an end from now): A's fan-out closes the follow 4001; the next open is served
+~ T0+12h9s
+ext open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+ext > {"t":"hello"}
+ext < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056727176000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+* A extendLink Bob by 86400 s (from now) -> ok
+ext closed 4001 "recheck"
+ext2 open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+ext2 > {"t":"hello"}
+ext2 < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056727176000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+ext2 hangs up
+
+## 11. B publishes with a new reach (view): its follows close 4001 and get no reload; the owner socket gets it
+~ T0+12h10s
+reach open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+reach > {"t":"hello"}
+reach < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056727177000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+owner open /ws/<B> [owner author of B] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","member","<B.mid:author>","author","FR",""],"doubles":[1]}
+owner > {"t":"hello"}
+owner < {"t":"welcome","level":"owner","person":"author","version":2,"rev":"v2-bbbbbbbc","ct":"<ct:B@v2-bbbbbbbc>","ctExp":2056727177000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+* B commitVersion v3 by the author (reach view) -> ok
+reach closed 4001 "recheck"
+owner < {"t":"reload","version":3,"rev":"v3-bbbbbbbd","ct":"<ct:B@v3-bbbbbbbd>","ctExp":2056727177000}
+reach2 open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+reach2 > {"t":"hello"}
+reach2 < {"t":"welcome","level":"view","person":"Bob","version":3,"rev":"v3-bbbbbbbd","ct":"<ct:B@v3-bbbbbbbd>","ctExp":2056727177000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+reach2 hangs up
+owner hangs up
+
+## 12. A revokes the root link: A's fan-out cut, bye; the next open is refused by the Worker
+~ T0+12h11s
+revoke open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR","<A>"],"doubles":[1]}
+revoke > {"t":"hello"}
+revoke < {"t":"welcome","level":"view","person":"Bob","version":3,"rev":"v3-bbbbbbbd","ct":"<ct:B@v3-bbbbbbbd>","ctExp":2056727178000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+* A revokeLink Bob -> ok
+revoke < {"t":"bye","reason":"revoked"}
+revoke closed 4000 "bye"
+revoke2 open /ws/<B> [follow A~link Bob] -> 101 kartka.v1
+revoke2 opens none
+revoke2 < {"t":"bye","reason":"revoked"}
+revoke2 closed 4000 "bye"
+
+## 13. A is trashed: A's fan-out cut, bye; the next open is refused; then the author restores A
+~ T0+12h12s
+* A createLink Alice (data) -> done
+trashA open /ws/<B> [follow A~link Alice] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Alice>","Alice","FR","<A>"],"doubles":[1]}
+trashA > {"t":"hello"}
+trashA < {"t":"welcome","level":"view","person":"Alice","version":3,"rev":"v3-bbbbbbbd","ct":"<ct:B@v3-bbbbbbbd>","ctExp":2056727179000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+* A trash by the author -> ok
+trashA < {"t":"bye","reason":"revoked"}
+trashA closed 4000 "bye"
+trashA2 open /ws/<B> [follow A~link Alice] -> 101 kartka.v1
+trashA2 opens none
+trashA2 < {"t":"bye","reason":"revoked"}
+trashA2 closed 4000 "bye"
+* A restore by the author -> ok
+
+## 14. B is trashed: the follow hears revoked, B's owner socket deleted; the next open is refused by B
+~ T0+12h1m13s
+trashB open /ws/<B> [follow A~link Alice] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","link","<A.link:Alice>","Alice","FR","<A>"],"doubles":[1]}
+trashB > {"t":"hello"}
+trashB < {"t":"welcome","level":"view","person":"Alice","version":3,"rev":"v3-bbbbbbbd","ct":"<ct:B@v3-bbbbbbbd>","ctExp":2056727240000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+ownerB open /ws/<B> [owner author of B] -> 101 kartka.v1
+opens {"indexes":["<B>"],"blobs":["ws","member","<B.mid:author>","author","FR",""],"doubles":[1]}
+ownerB > {"t":"hello"}
+ownerB < {"t":"welcome","level":"owner","person":"author","version":3,"rev":"v3-bbbbbbbd","ct":"<ct:B@v3-bbbbbbbd>","ctExp":2056727240000,"seq":3,"docs":[{"path":"steps/boil","id":"boil","data":{"text":"Boil water","n":5},"v":2,"seq":3},{"path":"steps/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+* B trash by the author -> ok
+trashB < {"t":"bye","reason":"revoked"}
+trashB closed 4000 "bye"
+ownerB < {"t":"bye","reason":"deleted"}
+ownerB closed 4000 "bye"
+trashB2 open /ws/<B> [follow A~link Alice] -> 101 kartka.v1
+trashB2 opens none
+trashB2 < {"t":"bye","reason":"revoked"}
+trashB2 closed 4000 "bye"

@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Caricamento…",
+    "offline": "Sei offline. Le modifiche verranno salvate quando tornerai online.",
+    "failing": "Nessuna connessione.",
+    "gone": "Questo link non funziona.",
+    "goneAsk": "Chiedi un nuovo link a chi l’ha condiviso con te.",
+    "session": "Sessione scaduta.",
+    "signIn": "Accedi di nuovo",
+    "unloadable": "Impossibile caricare la pagina.",
+    "opening": "Apertura…",
+    "notOpen": "Non hai accesso a questa scheda.",
+    "notShared": "Questa scheda non si può aprire tramite link.",
+    "openAsMember": "Apri come membro",
+    "cannotOpen": "Impossibile aprire la scheda. Riprova.",
+    "back": "Indietro",
+    "backTo": "Torna a «{title}»",
+    "frame": "Artefatto",
+    "online": "Di nuovo online",
+    "hide": "Nascondi",
+    "late": "Connessione in corso…",
+    "netLine": "Controlla la connessione a Internet.",
+    "retry": "Riprova",
+    "orPress": "o premi {key}",
+    "sessionLine": "Accedi per riaprire questa scheda.",
+    "share": "Condividi",
+    "close": "Chiudi"
+  }
+}

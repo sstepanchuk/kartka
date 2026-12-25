@@ -8,38 +8,54 @@ import { crc32, deflateSync } from "node:zlib";
 export type SeedDoc = { path: string; data: Record<string, unknown> };
 
 /**
+ * The owner's token in a card's `token` or in `secrets`: the token that the Worker gave this page (the shell asks
+ * `/open/<id>` for it, decision 118; the fake socket sees the answer). `${A}~${OWNER_TOKEN}`: the follow token that
+ * the Worker gave for `/open/<B>?via=<A>`.
+ */
+export const OWNER_TOKEN = "@owner";
+
+/**
  * One card that the fake socket serves. `mode`: "refuse" answers `bye revoked` and closes with 4000 (every refusal of
  * ARCHITECTURE 4.11 item 7 looks so); "silent" opens and never answers. `token`: the only token it takes (else
- * `bye revoked`, as the server refuses a token that is not for this address); absent: any token.
+ * `bye revoked`, as the server refuses a token that is not for this address), OWNER_TOKEN for one the Worker minted;
+ * absent: any token.
  */
-export type CardConfig = { rev: string; level: "view" | "data" | "owner"; docs: SeedDoc[]; mode?: "refuse" | "silent"; token?: string };
+export type CardConfig = {
+  rev: string;
+  level: "view" | "data" | "owner";
+  docs: SeedDoc[];
+  mode?: "refuse" | "silent";
+  token?: string;
+};
 
 /**
  * `cards`: by card id. `strict`: a socket for an id that is not there is refused; without it every socket gets the
  * first card (cases 1 to 17: any id, any token, as before). `secrets`: strings that no message to a page and no
  * top entry may hold (the root and follow tokens); the recorder lists each one it sees in `__probe.leaks`.
  */
-export type TopConfig = { cards: Record<string, CardConfig>; strict?: boolean; secrets?: string[] };
+type TopConfig = { cards: Record<string, CardConfig>; strict?: boolean; secrets?: string[] };
 
 /**
  * Runs in the shell page before its own scripts (Page.addScriptToEvaluateOnNewDocument), only in the top document of
- * a card address. It replaces WebSocket with a fake server that keeps each card's data in sessionStorage (so a
+ * a card address (`/<id>/<token>/`, or an owner address `/open/<id>`, decision 118). It replaces WebSocket with a fake server that keeps each card's data in sessionStorage (so a
  * reload of the top page finds it again). It reads the card id from `/ws/<id>` and the token from the subprotocol
  * list. It records into `window.__probe`:
  * - `hist`: the top document's history calls, as [name, ms, state.i, url, state, active] (`active`:
  *   navigator.userActivation.isActive at the call), and its popstate events, as ["popstate", ms, state.i, hash,
- *   state, pathname];
+ *   state, pathname, search];
  * - `frames`: card frames added, shown (the class `wait` removed), removed, any change of a frame's `src`, and the
  *   card boxes of 9.13 added, removed and their class changes ("box+", "box-", "box");
  * - `writes`: the ops of each write; `sockets`: each fake socket (`card`, `token`, `t0`, `readyState`);
  * - `posted`: the number of messages the top posted on a MessagePort; `leaks`: each secret seen in one of them or in a
- *   state given to pushState or replaceState.
+ *   state given to pushState or replaceState;
+ * - `minted`: each token the Worker's answers to the owner's token requests held (a fetch with `Kartka-Request:
+ *   owner-token`), in order.
  * `__probe.reload(rev, id?)` sends a new version; `__probe.drop(rev, id?)` drops the sockets, and the next connect
  * gets `rev`; `__probe.delay[id] = ms` holds that card's `welcome` back.
  */
 export function topScript(cfg: TopConfig): string {
   return `(() => {
-  if (window !== window.top || !/^\\/[a-z0-9]{12}\\/[^/]+\\/$/.test(location.pathname)) return;
+  if (window !== window.top || !/^\\/(?:[a-z0-9]{12}\\/[^/]+\\/|open\\/[a-z0-9]{12})$/.test(location.pathname)) return;
   const cfg = ${JSON.stringify(cfg)};
   const ids = Object.keys(cfg.cards);
   const KEY = "kartka-probe";
@@ -60,9 +76,23 @@ export function topScript(cfg: TopConfig): string {
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
   save();
   const now = () => Math.round(performance.now());
-  const P = (window.__probe = { loadId: Math.random().toString(36).slice(2), hist: [], frames: [], writes: [], sockets: [], posted: 0, leaks: [], delay: {} });
-  const secrets = cfg.secrets || [];
+  const P = (window.__probe = { loadId: Math.random().toString(36).slice(2), hist: [], frames: [], writes: [], sockets: [], posted: 0, leaks: [], delay: {}, minted: [] });
+  const OWNER = ${JSON.stringify(OWNER_TOKEN)};
+  // The owner's token as the Worker gave it: the answer of each token request, read from a copy of the response.
+  const pageFetch = window.fetch;
+  window.fetch = function (input, init) {
+    const r = pageFetch.apply(this, arguments);
+    let asks = false;
+    try { asks = new Headers((init && init.headers) || (input instanceof Request ? input.headers : undefined)).get("Kartka-Request") === "owner-token"; } catch {}
+    if (asks) r.then((res) => res.clone().json()).then((j) => { if (j && typeof j.token === "string") P.minted.push(j.token); }, () => {});
+    return r;
+  };
+  /** The minted owner tokens (each without its "<A>~"), for OWNER in a card's token or in the secrets. */
+  const owners = () => P.minted.map((t) => t.slice(t.lastIndexOf("~") + 1));
+  const tokenOk = (want, got) => (want.includes(OWNER) ? owners().some((o) => want.replace(OWNER, o) === got) : want === got);
+  const secretsNow = () => (cfg.secrets || []).flatMap((x) => (x.includes(OWNER) ? owners().map((o) => x.replace(OWNER, o)) : [x]));
   const leak = (where, v) => {
+    const secrets = secretsNow();
     if (secrets.length === 0) return;
     let text = "";
     try { text = JSON.stringify(v) || ""; } catch { return; }
@@ -86,7 +116,7 @@ export function topScript(cfg: TopConfig): string {
       return r;
     };
   }
-  addEventListener("popstate", (e) => P.hist.push(["popstate", now(), e.state && e.state.i, location.hash, e.state, location.pathname]), true);
+  addEventListener("popstate", (e) => P.hist.push(["popstate", now(), e.state && e.state.i, location.hash, e.state, location.pathname, location.search]), true);
   const portPost = MessagePort.prototype.postMessage;
   MessagePort.prototype.postMessage = function (m, ...rest) {
     P.posted++;
@@ -133,6 +163,12 @@ export function topScript(cfg: TopConfig): string {
       P.sockets.push(this);
       setTimeout(() => {
         if (this.readyState !== 0) return;
+        // P.offline: the tab has no network; each new socket fails as a real one does (1006, no open).
+        if (P.offline) {
+          this.readyState = 3;
+          if (this.onclose) this.onclose({ code: 1006 });
+          return;
+        }
         this.readyState = 1;
         if (this.onopen) this.onopen({});
       }, 10);
@@ -146,7 +182,7 @@ export function topScript(cfg: TopConfig): string {
       const id = cardOf(this.card);
       const cc = id === null ? null : cfg.cards[id];
       if (cc && cc.mode === "silent") return;
-      if (cc === null || cc.mode === "refuse" || (cc.token !== undefined && cc.token !== this.token)) {
+      if (cc === null || cc.mode === "refuse" || (cc.token !== undefined && !tokenOk(cc.token, this.token))) {
         if (m.t !== "hello") return;
         this.out({ t: "bye", reason: "revoked" });
         setTimeout(() => this.drop(4000), 5);
@@ -366,11 +402,11 @@ addEventListener("popstate", (e) => __log.push(["popstate", location.hash, e.sta
 }
 
 // -------------------------------------------------------------------------------------------------------------
-// Cards for moving between cards (ARCHITECTURE 9.13, MODULES 17.3 cases 18 to 25)
+// Cards for moving between cards (ARCHITECTURE 9.13; DEV 2, cases 18 to 25)
 
 /** The rows of the list card A, and of the recipes card B. */
-export const LIST_ROWS = 120;
-export const RECIPE_ROWS = 80;
+const LIST_ROWS = 120;
+const RECIPE_ROWS = 80;
 /** The recipes card adds the row `borscht` this long after it loads, as a page that renders after its data would. */
 export const BORSCHT_MS = 1500;
 
@@ -411,7 +447,8 @@ header{height:200px;margin:0;padding:12px;box-sizing:border-box;background:#06c;
 
 const rows = (prefix: string, n: number): string => {
   let out = "";
-  for (let k = 1; k <= n; k++) out += `<p class="row" id="${prefix}${String(k).padStart(3, "0")}">${prefix.toUpperCase()} row ${k}</p>`;
+  for (let k = 1; k <= n; k++)
+    out += `<p class="row" id="${prefix}${String(k).padStart(3, "0")}">${prefix.toUpperCase()} row ${k}</p>`;
   return out;
 };
 
@@ -496,8 +533,57 @@ ${rows("c", 30)}
 `;
 }
 
-/** A page on the shell host before the card, so the tab has history outside the card (the clamp case). */
-export const BEFORE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Before</title></head><body><p>Before the card</p></body></html>`;
+/**
+ * Case 39 (item B7): outside links, each with what a page's handler does with its click. `__mark` names this document,
+ * so a frame that left it (a native navigation) shows. The document handler stops only the click of `#o-doc`; it runs
+ * after rt's capture listener, as a page's own handler does.
+ */
+export function outsidePage(): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outside links</title>
+<style>body{margin:0;font:18px system-ui}a,#o-host{display:block;margin:6px 16px;padding:8px}</style>
+<script>
+window.__mark = Math.random().toString(36).slice(2);
+document.addEventListener("click", (e) => { if (e.target.id === "o-doc") e.stopPropagation(); });
+addEventListener("DOMContentLoaded", () => {
+  const $ = (id) => document.getElementById(id);
+  $("o-cancel").addEventListener("click", (e) => e.preventDefault());
+  $("o-stop").addEventListener("click", (e) => e.stopPropagation());
+  $("o-false").onclick = (e) => { e.stopPropagation(); return false; };
+  $("o-imm").addEventListener("click", (e) => e.stopImmediatePropagation());
+  $("o-imm-cancel").addEventListener("click", (e) => { e.stopImmediatePropagation(); e.preventDefault(); });
+  $("o-host").attachShadow({ mode: "open" }).innerHTML = '<style>a{display:block;padding:8px}</style><a href="https://example.com/shadow">In a shadow root</a>';
+});
+</script></head><body>
+<a id="o-plain" href="https://example.com/plain">Plain</a>
+<a id="o-blank" href="https://example.com/blank" target="_blank">target=_blank</a>
+<a id="o-cancel" href="https://example.com/cancel">Cancelled</a>
+<a id="o-stop" href="https://example.com/stop">Stopped on the link</a>
+<a id="o-doc" href="https://example.com/doc">Stopped on document</a>
+<a id="o-false" href="https://example.com/false">Stopped, and its onclick returns false</a>
+<a id="o-imm" href="https://example.com/imm">stopImmediatePropagation</a>
+<a id="o-imm-cancel" href="https://example.com/imm-cancel">stopImmediatePropagation, then preventDefault</a>
+<div id="o-host"></div>
+<a id="o-dl" href="https://example.com/dl.zip" download>A download</a>
+</body></html>
+`;
+}
+
+/**
+ * Case 40 (item B24): a page that keeps state in its Web Storage. `__at` is what it read at parse time (rt fills both
+ * areas from the frame's name before the page runs); `__se` the storage events it got.
+ */
+export function storagePage(): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Storage</title>
+<script>
+window.__at = { n: localStorage.getItem("n"), s: sessionStorage.getItem("s"), keys: Object.keys(localStorage).sort() };
+window.__se = [];
+addEventListener("storage", (e) => __se.push([e.key, e.oldValue, e.newValue, e.storageArea === localStorage]));
+</script></head><body><p>Storage</p></body></html>
+`;
+}
 
 /** A solid-colour PNG, `w` by `h`. */
 export function png(w: number, h: number, rgb: [number, number, number]): Buffer {
@@ -525,19 +611,26 @@ export function png(w: number, h: number, rgb: [number, number, number]): Buffer
 }
 
 /**
- * The owner's edit of the car page's photo overlay (ARCHITECTURE 9.12, MODULES 16.3 case 3): a push when it opens,
+ * The owner's edit of the car page's photo overlay (ARCHITECTURE 9.12; DEV 2, case 3): a push when it opens,
  * a close on popstate, and the close button calls history.back(). Its own Esc still calls close() directly. Throws
  * if the page changed so that the edit no longer applies.
  */
 export function carNavEdit(html: string): string {
   const edits: [string, string][] = [
-    ["function close(){removeEventListener('keydown',key);", "function close(){removeEventListener('popstate',close);removeEventListener('keydown',key);"],
+    [
+      "function close(){removeEventListener('keydown',key);",
+      "function close(){removeEventListener('popstate',close);removeEventListener('keydown',key);",
+    ],
     ["x.onclick=close;", "x.onclick=()=>history.back();"],
-    ["show(i);x.focus({preventScroll:true})}", "show(i);x.focus({preventScroll:true});history.pushState({view:1},'');addEventListener('popstate',close)}"],
+    [
+      "show(i);x.focus({preventScroll:true})}",
+      "show(i);x.focus({preventScroll:true});history.pushState({view:1},'');addEventListener('popstate',close)}",
+    ],
   ];
   let out = html;
   for (const [from, to] of edits) {
-    if (out.split(from).length !== 2) throw new Error(`car page: the edit anchor ${JSON.stringify(from)} is not there once`);
+    if (out.split(from).length !== 2)
+      throw new Error(`car page: the edit anchor ${JSON.stringify(from)} is not there once`);
     out = out.replace(from, to);
   }
   return out;

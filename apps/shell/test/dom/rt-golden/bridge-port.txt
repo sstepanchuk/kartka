@@ -1,0 +1,58 @@
+port plain => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port from another window => base=- top=- files=pending sent=-
+port from no window => base=- top=- files=pending sent=-
+port without a port => base=- top=- files=pending sent=-
+port with two ports => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port v 2 => base=- top=- files=pending sent=-
+port v missing => base=- top=- files=pending sent=-
+port v as a string => base=- top=- files=pending sent=-
+port kartka hello => base=- top=- files=pending sent=-
+port a string => base=- top=- files=pending sent=-
+port null => base=- top=- files=pending sent=-
+port an array => base=- top=- files=pending sent=-
+port then a second port with nav => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base => base=taken top=0px files=https://u.kartka.example.com/abcdefghijkl/1767225600.AAAAAAAAAAAAAAAAAAAAAA/v3-abcdefgh/_f/abcdefghij012345 sent=me ui.resize{"height":0}
+port base http => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base without the slash => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with a file => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with a query => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with a fragment => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with credentials => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with a bad id => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with a bad rev => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with an empty ct => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base with _f => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base not a string => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port base not normal => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav with base => base=taken top=0px files=https://u.kartka.example.com/abcdefghijkl/1767225600.AAAAAAAAAAAAAAAAAAAAAA/v3-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me ui.resize{"height":0} nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav v 2 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav without at => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav at not an object => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav i -1 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav i 1.5 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav i as a string => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav i 3 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav e => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav e bad => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav e a number => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav h => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav h bad => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav h # => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav h missing => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me
+port nav s => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav go => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}} nav.go{"id":"bbbbbbbbbbbb"}
+port nav go 1 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav go a string => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav top 36 => base=- top=36px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav top 0 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav top 200 => base=- top=200px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav top 201 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav top 1.5 => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav top a string => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}}
+port nav hit => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}} nav.go{"id":"bbbbbbbbbbbb"}
+port nav hit with e => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}} nav.go{"id":"bbbbbbbbbbbb"}
+port nav hit with pos => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}} nav.go{"id":"bbbbbbbbbbbb"}
+port nav hit bad => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}} nav.go{"id":"bbbbbbbbbbbb"}
+port nav hit a number => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=nav.replace{"kind":"view","e":"<e>","h":""} me nav.ready nav.push{"kind":"view","e":"<e>","h":"#pushed","s":{"p":1}} nav.go{"id":"bbbbbbbbbbbb"}
+port nav not an object => base=- top=0px files=http://localhost:3000/abcdefghijkl/CT/v1-abcdefgh/_f/abcdefghij012345 sent=me

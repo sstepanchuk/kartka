@@ -3,14 +3,12 @@
 // adds what the generator cannot see.
 //
 // ANALYTICS_SQL (AnalyticsSQLBinding) is remote-only and has no local implementation: code reads the opens log
-// through `OpensReader` (contracts.ts), and tests inject a fake instead of touching the binding.
+// through `OpensReader` (contracts/opens.ts), and tests inject a fake instead of touching the binding.
 
-/** The secrets tokens.ts signs with, as one object. */
-export function tokenKeys(env: Env): { link: string; content: string; view: string } {
-  return { link: env.K_LINK, content: env.K_CONTENT, view: env.K_VIEW };
-}
-
-/** The secret that signs outside image URLs (ARCHITECTURE 4.9). Only the Worker holds it. */
-export function imageKey(env: Env): string {
-  return env.K_IMAGE;
+/**
+ * The Worker's secrets as one object (CoreDeps.keys): the token keys of tokens/mac.ts and K_IMAGE, which signs
+ * outside image URLs (ARCHITECTURE 4.9). Only the Worker holds them.
+ */
+export function tokenKeys(env: Env): { link: string; content: string; view: string; image: string } {
+  return { link: env.K_LINK, content: env.K_CONTENT, view: env.K_VIEW, image: env.K_IMAGE };
 }

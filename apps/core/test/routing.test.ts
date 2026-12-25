@@ -1,36 +1,33 @@
 // The Host gate of the one Worker (src/index.ts; decisions Q92-Q97): every route shape on every host. The domain
 // serves the shell, its code routes, /mcp, /open and the OAuth documents; u.<domain> serves agent content and the
-// image proxy under /img/, and every reply there carries a sandbox CSP and nosniff; alias hosts serve only what the
-// host they replace served; any other host is 404. Per-route behaviour is tested by each module.
+// image proxy under /img/, and every reply there carries a sandbox CSP and nosniff; any other host is 404, the old alias
+// hosts too (decision 58: there are no aliases). Per-route behaviour is tested by each module.
 import { createExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { newLinkId } from "@kartka/proto/ids";
-import { afterEach, describe, expect, it } from "vitest";
-import { AGENT_VARY } from "../src/agent/detect.ts";
-import { agentsLine } from "../src/agent/hint.ts";
-import { TEXT_VIEW_HEADERS } from "../src/agent/route.ts";
-import { handleContentHost } from "../src/content.ts";
+import { describe, expect, it } from "vitest";
+import { AGENT_VARY } from "../src/view/detect.ts";
+import { TEXT_VIEW } from "../src/edge/headers.ts";
+import worker from "../src/index.ts";
 import { SHELL_HEADERS, ZONE } from "../src/generated/deploy.gen.ts";
-import { HOST, imageUrl, ORIGIN, setAliasesForTests, shellUrl } from "../src/hosts.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
+import { imageUrl } from "@kartka/site/address";
 import { imageMac } from "../src/images/sign.ts";
-import { mintContentToken, mintLinkToken } from "../src/tokens.ts";
+import { mintContentToken, mintLinkToken } from "../src/tokens/mac.ts";
+import { HASHED_ASSET_RE, IMMUTABLE } from "../src/routes/people/page.ts";
+// Written by the shell's build (scripts/build/build.ts), which the test script runs first.
+import { LOCALE_HASH } from "../../shell/src/generated/locale.gen.ts";
+import { SHARE_CSS, SHARE_JS } from "../../shell/src/generated/share.gen.ts";
+import { SHARE_LOCALE_HASH } from "../../shell/src/generated/share-locale.gen.ts";
 
 const ID = "abc123def456";
-const MCP_ALIAS = "mcp.kartka-old.example.net";
-const IMG_ALIAS = "img.kartka-old.example.net";
 const LINK = await mintLinkToken(env.K_LINK, ID as never, "Ab3_x-Z9" as never);
 const CT = (await mintContentToken(env.K_CONTENT, ID as never, "v1-aaaaaaaa" as never)).token;
 /** A validly signed proxy path of this file's own (the proxy caches by image, so no other test file shares it). */
 const SIGNED_URL = "https://pics.routing.test/r.png";
 const SIGNED = new URL(imageUrl(await imageMac(env.K_IMAGE, SIGNED_URL), SIGNED_URL)).pathname;
-/** The same image in the old image host's shape: `/<mac>/<b64url>`. */
+/** The same image in the old image host's shape `/<mac>/<b64url>`, which no host serves any more (item B1). */
 const SIGNED_LEGACY = SIGNED.slice("/img".length);
-
-afterEach(() => setAliasesForTests(null));
-
-function withAliases(): void {
-  setAliasesForTests({ [MCP_ALIAS]: "mcp", [IMG_ALIAS]: "images" });
-}
 
 type Got = { status: number; headers: Headers; body: string };
 
@@ -63,6 +60,8 @@ const SHAPES = [
   `/${ID}/${LINK}/index.md`,
   `/ws/${ID}`,
   `/api/${ID}/files`,
+  `/api/${ID}/links`,
+  `/api/${ID}/links/Ab3_x-Z9/revoke`,
   `/up/${"A".repeat(40)}`,
   "/mcp",
   "/mcp/",
@@ -88,13 +87,13 @@ describe("the shell host (the domain)", () => {
     expect(index.status).toBe(200);
     expect(index.body).toContain('<script type="module" src="/shell.js"></script>');
     expect(index.body).toContain(STATIC_LINE);
+    // An old owner address answers as any link page (item B3): no redirect, the same file.
     const owner = `o${"M".repeat(8)}.1.${"A".repeat(22)}`;
-    for (const [path, token] of [[`/${ID}/${LINK}/`, LINK], [`/${ID}/${LINK}`, LINK], [`/${ID}/${owner}/`, owner]] as const) {
+    for (const path of [`/${ID}/${LINK}/`, `/${ID}/${LINK}`, `/${ID}/${owner}/`]) {
       const page = await fetchAt(HOST.shell, path, { headers: NAVIGATE });
       expect(page.status, path).toBe(200);
-      // The same file; only the agents line names this link's absolute URLs.
-      const share = shellUrl(ID as never, token);
-      expect(page.body, path).toBe(index.body.replace(STATIC_LINE, agentsLine({ share, view: `${share}index.md`, dataJson: `${share}data.json` })));
+      // The same file, with its generic agents line: no token URL is painted on screen (decision 118).
+      expect(page.body, path).toBe(index.body);
       expect(page.headers.get("Content-Type"), path).toMatch(/^text\/html/);
       expect(page.headers.get("Vary"), path).toBe(AGENT_VARY);
       for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(page.headers.get(k), `${path} ${k}`).toBe(v);
@@ -115,16 +114,17 @@ describe("the shell host (the domain)", () => {
       expect(got.status, path).toBe(404);
       expect(got.headers.get("Content-Type"), path).toBe("text/plain; charset=utf-8");
       expect(got.headers.get("Vary"), path).toBe(vary);
-      for (const [k, v] of Object.entries(TEXT_VIEW_HEADERS)) expect(got.headers.get(k), `${path} ${k}`).toBe(v);
+      for (const [k, v] of Object.entries(TEXT_VIEW)) expect(got.headers.get(k), `${path} ${k}`).toBe(v);
     }
     // A bad HMAC: the shell for the share URL, as everyone gets; 404 for index.md, as for data.json. No DO.
     const forged = `${LINK.slice(0, -2)}${LINK.endsWith("AA") ? "BB" : "AA"}`;
     const shell = await fetchAt(HOST.shell, `/${ID}/${forged}/`, { headers: { Accept: "text/markdown" } });
     expect(shell.status).toBe(200);
-    expect(shell.body).toContain(`${shellUrl(ID as never, forged)}index.md`);
+    expect(shell.body).toContain(STATIC_LINE);
+    expect(shell.body).not.toContain(forged);
     const md = await fetchAt(HOST.shell, `/${ID}/${forged}/index.md`);
     expect(md.status).toBe(404);
-    expect(md.headers.get("Content-Security-Policy")).toBe(TEXT_VIEW_HEADERS["Content-Security-Policy"]);
+    expect(md.headers.get("Content-Security-Policy")).toBe(TEXT_VIEW["Content-Security-Policy"]);
   });
 
   it("serves every file the page links to, with the shell profile, and nothing ASSETS does not hold", async () => {
@@ -137,7 +137,14 @@ describe("the shell host (the domain)", () => {
       expect(got.body.length, ref).toBeGreaterThan(0);
       for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(got.headers.get(k), `${ref} ${k}`).toBe(v);
     }
-    for (const path of ["/nope.js", "/_headers", "/a/b/c/d/e", SIGNED, SIGNED_LEGACY, `/${ID}/${CT}/v1-aaaaaaaa/index.html`]) {
+    for (const path of [
+      "/nope.js",
+      "/_headers",
+      "/a/b/c/d/e",
+      SIGNED,
+      SIGNED_LEGACY,
+      `/${ID}/${CT}/v1-aaaaaaaa/index.html`,
+    ]) {
       const got = await fetchAt(HOST.shell, path);
       expect(got.status, path).toBe(404);
       expect(got.headers.get("Cache-Control"), path).toBe("no-store");
@@ -147,12 +154,79 @@ describe("the shell host (the domain)", () => {
     expect((await fetchAt(HOST.shell, "/shell.js", { method: "POST" })).status).toBe(405);
   });
 
+  it("serves the chrome's locale files of this build for a year, and an old or unknown name as a 404 never kept", async () => {
+    // shell.js and the page revalidate; only a name with the build's hash in it is immutable (ARCHITECTURE 9.15).
+    const js = await fetchAt(HOST.shell, "/shell.js");
+    expect(js.headers.get("Cache-Control") ?? "").not.toContain("immutable");
+    for (const code of ["uk", "de", "zh"]) {
+      const path = `/l-${code}.${LOCALE_HASH}.json`;
+      expect(path).toMatch(HASHED_ASSET_RE);
+      const got = await fetchAt(HOST.shell, path);
+      expect(got.status, path).toBe(200);
+      expect(got.headers.get("Cache-Control"), path).toBe(IMMUTABLE);
+      expect(got.headers.get("Content-Type"), path).toMatch(/^application\/json/);
+      for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(got.headers.get(k), `${path} ${k}`).toBe(v);
+      expect(JSON.parse(got.body)).toMatchObject({
+        v: expect.stringMatching(/^[0-9a-f]{8}$/),
+        shell: expect.any(Array),
+      });
+      const head = await fetchAt(HOST.shell, path, { method: "HEAD" });
+      expect([head.status, head.headers.get("Cache-Control")], path).toEqual([200, IMMUTABLE]);
+    }
+    const old = (LOCALE_HASH as string) === "00000000" ? "11111111" : "00000000";
+    for (const path of [
+      `/l-uk.${old}.json`,
+      `/l-ru.${LOCALE_HASH}.json`,
+      `/l-be.${LOCALE_HASH}.json`,
+      `/l-en.${LOCALE_HASH}.json`,
+    ]) {
+      const got = await fetchAt(HOST.shell, path);
+      expect(got.status, path).toBe(404);
+      expect(got.headers.get("Cache-Control"), path).toBe("no-store");
+    }
+    // Never on the content host, under any name.
+    for (const path of [`/l-uk.${LOCALE_HASH}.json`, `/x/l-uk.${LOCALE_HASH}.json`]) {
+      const got = await fetchAt(HOST.content, path);
+      expect(got.status, path).toBe(404);
+      expect(got.body, path).not.toContain('"shell"');
+      expect(got.headers.get("Cache-Control") ?? "", path).not.toContain("immutable");
+    }
+  });
+
+  it("serves the owner's share panel of this build for a year, and an old name as a 404 never kept (9.16 item 2)", async () => {
+    const words = `/s-uk.${SHARE_LOCALE_HASH}.json`;
+    for (const [path, type] of [
+      [SHARE_JS, /^(?:text|application)\/javascript/],
+      [SHARE_CSS, /^text\/css/],
+      [words, /^application\/json/],
+    ] as const) {
+      expect(path).toMatch(HASHED_ASSET_RE);
+      const got = await fetchAt(HOST.shell, path);
+      expect([got.status, got.headers.get("Cache-Control")], path).toEqual([200, IMMUTABLE]);
+      expect(got.headers.get("Content-Type"), path).toMatch(type);
+      for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(got.headers.get(k), `${path} ${k}`).toBe(v);
+      const old = path.replace(/\.[0-9a-f]{8}\./, path.includes(".00000000.") ? ".11111111." : ".00000000.");
+      const gone = await fetchAt(HOST.shell, old);
+      expect([gone.status, gone.headers.get("Cache-Control")], old).toEqual([404, "no-store"]);
+      expect((await fetchAt(HOST.content, path)).status, path).toBe(404);
+    }
+  });
+
   it("reaches each code route's own handler", async () => {
     expect((await fetchAt(HOST.shell, `/ws/${ID}`)).status).toBe(426);
     const pre = await fetchAt(HOST.shell, `/api/${ID}/files`, { method: "OPTIONS" });
     expect(pre.status).toBe(204);
     expect(pre.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect((await fetchAt(HOST.shell, `/api/${ID}/files`, { method: "POST" })).status).toBe(401);
+    // No bearer link routes (decision 120: the share panel asks /open/<id> on the Access session): 404 for every
+    // method, with no CORS header, from the static 404 that reaches no DO.
+    for (const path of [`/api/${ID}/links`, `/api/${ID}/links/Ab3_x-Z9/revoke`]) {
+      for (const method of ["GET", "POST", "OPTIONS"]) {
+        const links = await fetchAt(HOST.shell, path, { method, headers: { Authorization: "Bearer x" } });
+        expect(links.status, `${method} ${path}`).toBe(404);
+        expect(links.headers.get("Access-Control-Allow-Origin"), `${method} ${path}`).toBeNull();
+      }
+    }
     expect((await fetchAt(HOST.shell, `/up/${"A".repeat(40)}`, { method: "PUT" })).status).toBe(404);
     const dj = await fetchAt(HOST.shell, `/${ID}/${LINK.slice(0, -2)}AA/data.json`);
     expect(dj.status).toBe(404);
@@ -162,6 +236,14 @@ describe("the shell host (the domain)", () => {
   it("puts /mcp and /open/<id> behind the Access check, and nothing else", async () => {
     expect((await fetchAt(HOST.shell, "/mcp", { method: "POST" })).status).toBe(401);
     expect((await fetchAt(HOST.shell, `/open/${ID}`)).status).toBe(401);
+    expect((await fetchAt(HOST.shell, `/open/${ID}?via=${"b".repeat(12)}`)).status).toBe(401);
+    expect(
+      (
+        await fetchAt(HOST.shell, `/open/${ID}`, {
+          headers: { "Kartka-Request": "owner-token", "Sec-Fetch-Site": "same-origin" },
+        })
+      ).status,
+    ).toBe(401);
     expect((await fetchAt(HOST.shell, "/open/not-an-id")).status).toBe(401);
     // Near misses are ordinary shell paths: 404 with the profile, never the MCP handler.
     for (const path of ["/mcp/", "/MCP", "//mcp", "/mcp/x", "/open", `/open/${ID}/x`, "/invite/x/y"]) {
@@ -185,7 +267,11 @@ describe("the shell host (the domain)", () => {
 
 describe("the content host (u.<domain>)", () => {
   it("never serves a shell file or reaches a shell, MCP or OAuth route, whatever the method", async () => {
-    const shellFiles = await Promise.all(["/", "/shell.js", "/shell.css"].map(async (p) => (await fetchAt(HOST.shell, p)).body));
+    const shellFiles = await Promise.all(
+      ["/", "/shell.js", "/shell.css", `/l-uk.${LOCALE_HASH}.json`].map(
+        async (p) => (await fetchAt(HOST.shell, p)).body,
+      ),
+    );
     for (const path of SHAPES) {
       for (const method of METHODS) {
         const got = await fetchAt(HOST.content, path, { method });
@@ -220,7 +306,8 @@ describe("the content host (u.<domain>)", () => {
         },
       },
     } as unknown as Env;
-    const res = await handleContentHost(new Request(`${ORIGIN.content}/${ID}/${CT}/v1-aaaaaaaa/index.html`), broken, createExecutionContext());
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(new Request(`${ORIGIN.content}/${ID}/${CT}/v1-aaaaaaaa/index.html`), broken, ctx);
     expect(res.status).toBe(500);
     expect(res.headers.get("Content-Security-Policy")).toBe("sandbox; default-src 'none'");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
@@ -228,63 +315,18 @@ describe("the content host (u.<domain>)", () => {
   });
 });
 
-describe("alias hosts", () => {
-  it("are unknown hosts until the config lists them", async () => {
-    for (const host of [MCP_ALIAS, IMG_ALIAS]) {
-      expect((await fetchAt(host, "/mcp", { method: "POST" })).status).toBe(404);
-      expect((await fetchAt(host, SIGNED_LEGACY)).status).toBe(404);
-    }
-  });
-
-  it("an mcp alias answers /mcp, /open/<id> and the OAuth documents for itself, and nothing else", async () => {
-    withAliases();
-    expect((await fetchAt(MCP_ALIAS, "/mcp", { method: "POST" })).status).toBe(401);
-    expect((await fetchAt(MCP_ALIAS, `/open/${ID}`)).status).toBe(401);
-    const prm = await fetchAt(MCP_ALIAS, "/.well-known/oauth-protected-resource");
-    expect(prm.status).toBe(200);
-    expect(JSON.parse(prm.body)["resource"]).toBe(`https://${MCP_ALIAS}/mcp`);
-    const answered = new Set(["/mcp", `/open/${ID}`, "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server"]);
-    for (const path of SHAPES.filter((p) => !answered.has(p))) {
-      const got = await fetchAt(MCP_ALIAS, path);
-      expect(got.status, path).toBe(404);
-      expect(got.body, path).not.toContain("shell.js");
-    }
-  });
-
-  it("an images alias answers the old image host's path shape only, under the proxy's policy", async () => {
-    withAliases();
-    // A wrong MAC in the old shape reaches the proxy (its own 404), the /img/ shape does not exist there.
-    const wrong = await fetchAt(IMG_ALIAS, `/${"A".repeat(22)}${SIGNED_LEGACY.slice(23)}`);
-    expect(wrong.status).toBe(404);
-    expect(wrong.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
-    for (const path of SHAPES.filter((p) => p !== SIGNED_LEGACY)) {
-      for (const method of METHODS) {
-        const got = await fetchAt(IMG_ALIAS, path, { method });
-        const what = `${method} ${path}`;
-        expect([404, 405], what).toContain(got.status);
-        expect(got.headers.get("Content-Security-Policy"), what).toBe("default-src 'none'; sandbox");
-        expect(got.headers.get("X-Content-Type-Options"), what).toBe("nosniff");
-      }
-    }
-    // A validly signed old-shape path reaches out to the site (the test outbound service refuses it: 502).
-    const signed = await fetchAt(IMG_ALIAS, SIGNED_LEGACY);
-    expect(signed.status).toBe(502);
-    expect(signed.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
-  });
-
-  it("never become the two hosts' routes: content, shell and code routes stay 404 on both", async () => {
-    withAliases();
-    for (const host of [MCP_ALIAS, IMG_ALIAS]) {
-      for (const path of ["/", `/${ID}/${LINK}/`, `/ws/${ID}`, `/${ID}/${CT}/v1-aaaaaaaa/index.html`]) {
-        expect((await fetchAt(host, path)).status, `${host}${path}`).toBe(404);
-      }
-    }
-  });
-});
-
 describe("any other host", () => {
   it("is 404 on every path, the zone apex and look-alikes included", async () => {
-    for (const host of ["evil.example", ZONE, `x.${HOST.shell}`, `${HOST.shell}.evil.example`, `img.${HOST.shell}`, `mcp.${HOST.shell}`]) {
+    const oldAliases = ["mcp.kartka-old.example.net", "img.kartka-old.example.net"];
+    for (const host of [
+      "evil.example",
+      ZONE,
+      `x.${HOST.shell}`,
+      `${HOST.shell}.evil.example`,
+      `img.${HOST.shell}`,
+      `mcp.${HOST.shell}`,
+      ...oldAliases,
+    ]) {
       for (const path of ["/", "/mcp", `/open/${ID}`, `/${ID}/${LINK}/`, SIGNED, SIGNED_LEGACY]) {
         const got = await fetchAt(host, path);
         expect(got.status, `${host}${path}`).toBe(404);

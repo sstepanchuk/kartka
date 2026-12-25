@@ -1,0 +1,300 @@
+# content.images
+
+u.<domain>/img/<mac>/<base64url(url)>: the MAC first, then the edge cache, then the site (vitest.config.ts outbound).
+
+
+## an image: a miss (fetched, type sniffed, no site header passes)
+> GET //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 200
+< access-control-allow-origin: *
+< cache-control: public, max-age=2592000, immutable
+< content-security-policy: default-src 'none'; sandbox
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058
+do: -
+slots: -
+
+## the same image: a hit
+> GET //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 200
+< access-control-allow-origin: *
+< age: <runtime clock>
+< cache-control: public, max-age=2592000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; sandbox
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< date: <runtime clock>
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058
+do: -
+slots: -
+
+## HEAD on a hit
+> HEAD //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 200
+< access-control-allow-origin: *
+< age: <runtime clock>
+< cache-control: public, max-age=2592000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; sandbox
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< date: <runtime clock>
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## two redirects, then the image
+> GET //u.kartka.example.com/img/Y4OKO2wOgoG9OSfX356CuA/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2hvcC8xP3JvdXRlcz0x
+< 200
+< access-control-allow-origin: *
+< cache-control: public, max-age=2592000, immutable
+< content-security-policy: default-src 'none'; sandbox
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058
+do: -
+slots: -
+
+## three redirects (the most), then the image
+> GET //u.kartka.example.com/img/Kw_XGAbNh2wSs6jNtpfIWw/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2Zhci8xP3JvdXRlcz0x
+< 200
+< access-control-allow-origin: *
+< cache-control: public, max-age=2592000, immutable
+< content-security-policy: default-src 'none'; sandbox
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058
+do: -
+slots: -
+
+## four redirects (502)
+> GET //u.kartka.example.com/img/C_UVvGcS8WD7K7K_s4He5Q/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2Zhci8wP3JvdXRlcz0x
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Too many redirects.
+do: -
+slots: -
+
+## an SVG behind an image type (502)
+> GET //u.kartka.example.com/img/4SSiGyg09btVEXA9Ie0Ztw/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L3ZlY3Rvcj9yb3V0ZXM9MQ
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not a JPEG, PNG, WebP, GIF, AVIF, BMP or ICO image.
+do: -
+slots: -
+
+## a redirect to a private address (400)
+> GET //u.kartka.example.com/img/7fC4JUxTLncE8RW9BVcHUg/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2F3YXk_cm91dGVzPTE
+< 400
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: A redirect to a host that is not allowed.
+do: -
+slots: -
+
+## declared over 25 MB (502)
+> GET //u.kartka.example.com/img/wUgKyRNgTJiT9E425oH2hg/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2JpZy5wbmc_cm91dGVzPTE
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image is larger than 25 MB.
+do: -
+slots: -
+
+## the site answers 599 (502)
+> GET //u.kartka.example.com/img/pqTrmAJQj7-tcF8F9BxTVw/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L21pc3NpbmcucG5nP3JvdXRlcz0x
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site answered 599.
+do: -
+slots: -
+
+## a cached failure keeps its status
+> GET //u.kartka.example.com/img/pqTrmAJQj7-tcF8F9BxTVw/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L21pc3NpbmcucG5nP3JvdXRlcz0x
+< 502
+< access-control-allow-origin: *
+< age: <runtime clock>
+< cache-control: public, max-age=600
+< cf-cache-status: HIT
+< content-length: 28
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< date: <runtime clock>
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site answered 599.
+do: -
+slots: -
+
+## a host that is not allowed (400)
+> GET //u.kartka.example.com/img/M1Wg2718tlLlmI8HlE-uyw/aHR0cHM6Ly8xMjcuMC4wLjEvY2F0LnBuZw
+< 400
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: This image host is not allowed.
+do: -
+slots: -
+
+## a forged MAC (404)
+> GET //u.kartka.example.com/img/AAAAAAAAAAAAAAAAAAAAAA/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## a query on the proxy URL (404)
+> GET //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw?x=1
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## /img alone (404)
+> GET //u.kartka.example.com/img
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## /img/ with one part (404)
+> GET //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## method POST (405)
+> POST //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 405
+< access-control-allow-origin: *
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## method PUT (405)
+> PUT //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 405
+< access-control-allow-origin: *
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## every HMAC throws (500, the files profile)
+> GET //u.kartka.example.com/img/ROFrJpDCnnsN9K-vbqH3Ig/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWltZw
+< 500
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Internal error
+do: -
+slots: -

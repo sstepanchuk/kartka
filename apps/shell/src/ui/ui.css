@@ -1,0 +1,73 @@
+/* The building blocks of the share panel (owner's choices 2026-12-24: swipe А, pc А): the sheet gesture
+   (sheet-drag.ts) and the PC popover (popover.ts). It uses the tokens of shell.css (:root) and the panel's own of
+   share.css (:root, item B21: --surface, --shadow-2, --z-panel), light and dark. No inline
+   styles and no style writes from script (CSP style-src 'self'): the states are classes. It goes before the panel's
+   own stylesheet, which may override it but sets no height or max-height on a sheet (the detents are here).
+
+   1. The sheet. sheet-drag.ts gives the sheet ui-sheet and ui-top or ui-bottom, and its content ui-scroll; it sets
+   ui-full at the full detent and ui-snap while it drags and lands. Only where the main pointer is coarse: there the
+   sheet takes no pan and no zoom of its own (the gesture is its), its content scrolls only up and down and never
+   chains to the page, and the fitted detent is at most two thirds of the screen, so the full one is worth a pull. The
+   grab bar (an empty .ui-grab: at the bottom edge of a top sheet, at the top of a bottom sheet) shows only there. */
+.ui-snap,
+.ui-snap::before,
+.ui-snap::after { transition: none !important; }
+
+.ui-grab { flex: none; display: grid; place-items: center; height: 22px; cursor: grab; }
+.ui-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill-2); }
+@media not all and (pointer: coarse) {
+  .ui-grab { display: none; }
+}
+
+@media (pointer: coarse) {
+  .ui-sheet {
+    box-sizing: border-box;
+    max-height: min(66dvh, 100dvh - 92px);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ui-scroll { min-height: 0; touch-action: pan-y; overscroll-behavior: contain; }
+  /* Full: the screen but a band of scrim at the far side (a top sheet pads the notch itself; a bottom one clears it).
+     The cap stays under ui-snap: a drag's animation holds the max-height itself. */
+  .ui-sheet.ui-full { max-height: none; }
+  .ui-top.ui-full { height: calc(100dvh - 28px); }
+  .ui-bottom.ui-full { height: calc(100dvh - 8px - env(safe-area-inset-top, 0px)); }
+}
+
+/* 2. The popover (popover.ts): fixed, placed by a held animation (left, top, max-height), ui-on while open, ui-up when
+   it opens above its button. It rises from its button and fades in; it fades out, then hides, so a closed one is
+   never in the way even if the owner keeps it. Under reduced motion it only fades. */
+.ui-pop {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--z-panel);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100vw - 16px);
+  max-width: none;
+  max-height: min(640px, 100dvh - 16px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px) scale(.98);
+  transform-origin: top right;
+  transition: opacity var(--t-fx) var(--ease-fx), transform var(--t-fx) var(--ease-out), visibility 0s linear var(--t-fx);
+}
+.ui-pop.ui-up { transform: translateY(6px) scale(.98); transform-origin: bottom right; }
+.ui-pop.ui-on { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-pop, .ui-pop.ui-up { transform: none; }
+}
+@media (forced-colors: active) {
+  .ui-pop { border: 1px solid; }
+}

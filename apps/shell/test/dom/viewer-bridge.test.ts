@@ -1,5 +1,5 @@
 // The real page runtime (rt) inside the real chat viewer (src/viewer/app.ts, with the real Shell in chat mode), over
-// one bridge (MODULES 10.4). Only the MCP Apps host, the socket, the fetch and the layout numbers are faked. Each
+// one bridge (ARCHITECTURE 9.7). Only the MCP Apps host, the socket, the fetch and the layout numbers are faked. Each
 // side's own tests (rt-chat.test.ts, viewer.test.ts) use a fake of the other; this checks that they agree: the port's
 // base, rt's content height sizing the card (Q67), ui.scroll in and out of fullscreen, data both ways, a reload
 // handing a fresh rt a new port, and the fallback card when viewer_open is refused.
@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startRuntime, type Runtime } from "../../src/rt/runtime.ts";
 import { Viewer, type ViewerDeps } from "../../src/viewer/app.ts";
 import { FakeHost, type Msg } from "./host-fakes.ts";
-import { FakeMessageChannel, FakeSocket, tick, welcome } from "./shell-fakes.ts";
-import { HOST, ORIGIN } from "@kartka/core/hosts";
+import { fakeClock, FakeMessageChannel, FakeSocket, tick, welcome } from "./shell-fakes.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
 
 const NOW = Date.UTC(2026, 11, 21, 12);
 const ID = "abc123def456";
@@ -19,7 +19,8 @@ const SESSION = "vm0wner_1.1798000000.BBBBBBBBBBBBBBBBBBBBBB";
 const CONTENT = (ct: string, rev: string): string => `${ORIGIN.content}/${ID}/${ct}/${rev}/`;
 // What u.kartka serves, rt already inlined (3.4). Here rt is started by the test in this window, so the HTML has no
 // script for happy-dom to run in the frame.
-const PAGE = (title: string): string => `<!doctype html><html><head><title>${title}</title></head><body>hi</body></html>`;
+const PAGE = (title: string): string =>
+  `<!doctype html><html><head><title>${title}</title></head><body>hi</body></html>`;
 const CTX = {
   displayMode: "inline",
   availableDisplayModes: ["inline", "fullscreen"],
@@ -71,7 +72,9 @@ function mount(fetchHtml: () => string = () => PAGE("v1")) {
   const host = new FakeHost();
   const sockets: FakeSocket[] = [];
   const viewerFrames: (() => void)[] = [];
-  const fetch = vi.fn<ViewerDeps["fetch"]>(async () => ({ status: 200, text: async () => fetchHtml() }) as unknown as Response);
+  const fetch = vi.fn<ViewerDeps["fetch"]>(
+    async () => ({ status: 200, text: async () => fetchHtml() }) as unknown as Response,
+  );
   const viewer = new Viewer({
     doc: document,
     host,
@@ -84,9 +87,7 @@ function mount(fetchHtml: () => string = () => PAGE("v1")) {
     width: () => 400,
     visible: () => true,
     frame: (cb) => void viewerFrames.push(cb),
-    now: () => Date.now(),
-    clock: () => Date.now(),
-    random: () => 1,
+    clock: fakeClock(),
   });
   viewer.start();
   const send = (data: unknown): void => viewer.onMessage({ source: host, data });
@@ -117,13 +118,21 @@ function mount(fetchHtml: () => string = () => PAGE("v1")) {
     text: (cls: string) => document.querySelector<HTMLElement>(`.${cls}`)!.textContent,
     /** The handshake, the card tool's result and a viewer_open answer: the socket is next. */
     begin: async (ctx: Record<string, unknown> = CTX) => {
-      answer(host.requests("ui/initialize")[0], { protocolVersion: "2026-01-26", hostInfo: { name: "h" }, hostCapabilities: {}, hostContext: ctx });
+      answer(host.requests("ui/initialize")[0], {
+        protocolVersion: "2026-01-26",
+        hostInfo: { name: "h" },
+        hostCapabilities: {},
+        hostContext: ctx,
+      });
       await tick();
       v.notify("ui/notifications/tool-result", toolText({ id: ID, title: "Groceries", version: 1, open_url: OPEN }));
       await tick();
     },
     session: async () => {
-      answer(host.requests("tools/call").at(-1), toolText({ id: ID, title: "Groceries", session: SESSION, exp: Date.now() + 600_000, open_url: OPEN }));
+      answer(
+        host.requests("tools/call").at(-1),
+        toolText({ id: ID, title: "Groceries", session: SESSION, exp: Date.now() + 600_000, open_url: OPEN }),
+      );
       await tick();
     },
   };
@@ -145,7 +154,9 @@ async function attachPage(v: Mounted): Promise<{ rt: Runtime; port: Record<strin
   runtimes.push(rt);
   const call = post.mock.calls.at(-1) as unknown as [Record<string, unknown>, string, MessagePort[]] | undefined;
   if (!call) throw new Error("the viewer answered rt's hello with no port");
-  window.dispatchEvent(new MessageEvent("message", { data: call[0], source: parent as unknown as Window, ports: call[2] }));
+  window.dispatchEvent(
+    new MessageEvent("message", { data: call[0], source: parent as unknown as Window, ports: call[2] }),
+  );
   await tick();
   return { rt, port: call[0] };
 }
@@ -192,7 +203,12 @@ describe("rt inside the chat viewer, over the real bridge", () => {
     expect(s.url).toBe(`wss://${HOST.shell}/ws/${ID}`);
     expect(s.protocols).toEqual(["kartka.v1", SESSION]);
     // The viewer declares navigation (9.12): the card's first entry, which rt fills with its view; and `go` (9.13).
-    expect(port).toEqual({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT("ct1", "v1-aaaaaaaa"), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
+    expect(port).toEqual({
+      kartka: "port",
+      v: BRIDGE_VERSION,
+      base: CONTENT("ct1", "v1-aaaaaaaa"),
+      nav: { v: 1, at: { i: 0, h: "" }, go: true },
+    });
     expect(await rt.kartka.me()).toEqual({ level: "data", person: "Alice" });
     // Inline: rt locked the page's scrolling on the viewer's word.
     expect(overflow()).toBe("hidden");
@@ -262,7 +278,11 @@ describe("rt inside the chat viewer, over the real bridge", () => {
     await tick();
     await expect(done).resolves.toBeUndefined();
 
-    s.recv({ t: "changes", seq: 7, docs: [{ path: "tasks/t1", id: "t1", data: { title: "Milk", done: true, at: 1 }, v: 4, seq: 7 }] });
+    s.recv({
+      t: "changes",
+      seq: 7,
+      docs: [{ path: "tasks/t1", id: "t1", data: { title: "Milk", done: true, at: 1 }, v: 4, seq: 7 }],
+    });
     await tick();
     expect(seen.at(-1)).toEqual({ title: "Milk", done: true, at: 1 });
   });
@@ -292,7 +312,12 @@ describe("rt inside the chat viewer, over the real bridge", () => {
 
     first.rt.stop();
     const second = await attachPage(v);
-    expect(second.port).toMatchObject({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT("ct2", "v2-bbbbbbbb"), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
+    expect(second.port).toMatchObject({
+      kartka: "port",
+      v: BRIDGE_VERSION,
+      base: CONTENT("ct2", "v2-bbbbbbbb"),
+      nav: { v: 1, at: { i: 0, h: "" }, go: true },
+    });
     expect(await second.rt.kartka.me()).toEqual({ level: "data", person: "Alice" });
     // rt applies its start entry after the page's scripts, then says nav.ready: the old frame goes.
     await vi.advanceTimersByTimeAsync(0);

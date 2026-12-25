@@ -1,0 +1,15 @@
+=== resources/list (2025-11-25)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-11-25
+> {"jsonrpc":"2.0","id":1,"method":"resources/list","params":{}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"resources":[{"uri":"ui://kartka/viewer-v1","name":"kartka_viewer","title":"kartka viewer","mimeType":"text/html;profile=mcp-app","description":"Live kartka page card."}]},"jsonrpc":"2.0","id":1}
+

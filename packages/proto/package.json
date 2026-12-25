@@ -7,11 +7,18 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
+    "./address": "./src/address.ts",
+    "./content-url": "./src/content-url.ts",
     "./ids": "./src/ids.ts",
     "./data": "./src/data.ts",
     "./ws": "./src/ws.ts",
+    "./pacing": "./src/pacing.ts",
+    "./share": "./src/share.ts",
     "./bridge": "./src/bridge.ts",
+    "./nav": "./src/nav.ts",
+    "./storage": "./src/storage.ts",
+    "./json": "./src/json.ts",
+    "./paths": "./src/paths.ts",
     "./guards": "./src/guards.ts",
     "./query": "./src/query.ts",
     "./page-api": "./src/page-api.ts",
@@ -24,9 +31,12 @@
     "src"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }

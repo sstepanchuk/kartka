@@ -106,7 +106,7 @@ function dropName(r: Reader, marker: number, body: number, end: number): string 
 }
 
 /** The canonical minimal Exif APP1: "Exif\0\0" and the minimal TIFF of exif.ts. */
-export function orientationApp1(o: Orientation): Uint8Array {
+function orientationApp1(o: Orientation): Uint8Array {
   const out = new Uint8Array(4 + EXIF.length + ORIENTATION_TIFF_LENGTH);
   const v = new DataView(out.buffer);
   v.setUint16(0, 0xffe1);

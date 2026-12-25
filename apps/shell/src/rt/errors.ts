@@ -2,8 +2,9 @@
 
 import type { BridgeDoc } from "@kartka/proto/bridge";
 import { ERROR_CODES, type ErrorCode } from "@kartka/proto/data";
-import { isDocPath, isPlainObject } from "@kartka/proto/guards";
-import type { Page } from "@kartka/proto";
+import { isDocPath } from "@kartka/proto/paths";
+import { isPlainObject } from "@kartka/proto/json";
+import type * as Page from "@kartka/proto/page-api";
 import { docSnapshot } from "./snap.ts";
 
 export class KartkaError extends Error implements Page.KartkaError {

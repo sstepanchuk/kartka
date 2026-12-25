@@ -1,0 +1,53 @@
+=== a page, its files and one data link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Groceries","files":[{"path":"index.html","text":"<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Groceries</title></head>\n<body>\n<h1>Groceries</h1>\n<p>Tick what you bought.</p>\n<script type=\"application/json\" id=\"items\">[{\"id\":\"milk\",\"title\":\"Milk\"},{\"id\":\"bread\",\"title\":\"Bread\"}]</script>\n<ul id=\"list\"></ul>\n<img src=\"img/dot.png\" alt=\"dot\">\n<script src=\"app.js\"></script>\n</body>\n</html>\n"},{"path":"app.js","text":"(async () => {\n  const db = await kartka.use(\"db\");\n  db.collection(\"tasks\").onSnapshot((snap) => {\n    list.textContent = snap.docs.map((d) => d.data().title).join(\", \");\n  });\n})();\n"},{"path":"img/dot.png","base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="}],"links":[{"person":"Alice","level":"data"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/09pm6fi6jjb9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Groceries\\nTick what you bought.\\nImage: dot (img/dot.png)\\n\\n## Fixed content: items (2 rows)\\n| id | title |\\n|---|---|\\n| milk | Milk |\\n| bread | Bread |\"},\"links\":[{\"person\":\"Alice\",\"link_id\":\"Vdwqon6U\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","title":"Groceries","version":1,"open_url":"https://kartka.example.com/open/09pm6fi6jjb9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Groceries\nTick what you bought.\nImage: dot (img/dot.png)\n\n## Fixed content: items (2 rows)\n| id | title |\n|---|---|\n| milk | Milk |\n| bread | Bread |"},"links":[{"person":"Alice","link_id":"Vdwqon6U","url":"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/"}]}
+
+=== a one-file page
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Notes","files":[{"path":"index.html","text":"<!doctype html><html><head><title>Notes</title></head><body><h1>Notes</h1><p>Plain text.</p></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"title\":\"Notes\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/v89nize2uapq\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Notes\\nPlain text.\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"v89nize2uapq","title":"Notes","version":1,"open_url":"https://kartka.example.com/open/v89nize2uapq","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Notes\nPlain text."}}
+
+=== a page to trash
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Old draft","files":[{"path":"index.html","text":"<!doctype html><html><head><title>Old draft</title></head><body><p>Draft.</p></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"709bo11qp3o9\",\"title\":\"Old draft\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/709bo11qp3o9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\nDraft.\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"709bo11qp3o9","title":"Old draft","version":1,"open_url":"https://kartka.example.com/open/709bo11qp3o9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\nDraft."}}

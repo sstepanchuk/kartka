@@ -1,0 +1,449 @@
+=== invalid: no files
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"files\",\"reason\":\"1 to 20 files per call\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 69 bytes (cap 10000)
+{"error":"invalid","field":"files","reason":"1 to 20 files per call"}
+
+=== invalid: 21 files
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"p0.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p1.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p2.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p3.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p4.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p5.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p6.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p7.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p8.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p9.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p10.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p11.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p12.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p13.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p14.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p15.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p16.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p17.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p18.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p19.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"p20.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"files\",\"reason\":\"1 to 20 files per call\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 69 bytes (cap 10000)
+{"error":"invalid","field":"files","reason":"1 to 20 files per call"}
+
+=== invalid: a bad path
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a//b.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a//b.png\",\"reason\":\"paths are [A-Za-z0-9._-] segments joined by '/', not starting with '_'\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 119 bytes (cap 10000)
+{"error":"invalid","path":"a//b.png","reason":"paths are [A-Za-z0-9._-] segments joined by '/', not starting with '_'"}
+
+=== invalid: a duplicate path
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"a.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"reason\":\"duplicate path\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 60 bytes (cap 10000)
+{"error":"invalid","path":"a.png","reason":"duplicate path"}
+
+=== invalid: a type the extension does not give
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","type":"image/jpeg"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"field\":\"type\",\"reason\":\"the extension decides the type: image/png\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 102 bytes (cap 10000)
+{"error":"invalid","path":"a.png","field":"type","reason":"the extension decides the type: image/png"}
+
+=== a type with parameters and another case is the same type
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","type":"IMAGE/PNG; q=1"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"a.png\",\"upload\":\"lamThOSWI74F4Ao4Wo9kVQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.aEtExIKK0qhuqJvmBkylCicC53HKiigF1eM741_Lkak'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 294 bytes (cap 24576)
+{"files":[{"path":"a.png","upload":"lamThOSWI74F4Ao4Wo9kVQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.aEtExIKK0qhuqJvmBkylCicC53HKiigF1eM741_Lkak'"}]}
+
+=== invalid: a sha256 that is not 64 lowercase hex
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.png","size":68,"sha256":"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"field\":\"sha256\",\"reason\":\"64 lowercase hex characters (sha256sum)\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 102 bytes (cap 10000)
+{"error":"invalid","path":"a.png","field":"sha256","reason":"64 lowercase hex characters (sha256sum)"}
+
+=== invalid: size 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.png","size":0,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"field\":\"size\",\"reason\":\"the file's size in bytes\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 85 bytes (cap 10000)
+{"error":"invalid","path":"a.png","field":"size","reason":"the file's size in bytes"}
+
+=== too_large: a text file over 2 MB
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.txt","size":2097153,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"path\":\"a.txt\",\"size\":2097153,\"max\":2097152,\"hint\":\"Over a size or count limit. guide {topic: \\\"limits\\\"} lists the limits.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 146 bytes (cap 10000)
+{"error":"too_large","path":"a.txt","size":2097153,"max":2097152,"hint":"Over a size or count limit. guide {topic: \"limits\"} lists the limits."}
+
+=== not_found: bound to a card of someone else
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"ref":"si7024ucuclx","files":[{"path":"a.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== five files bound to U
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"ref":"7wqbixgfv2pj","files":[{"path":"img/p.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"img/q.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"img/r.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"img/s.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"},{"path":"docs/n.txt","size":5,"sha256":"389ed6887e49a315f706f6c2b931b1dcf0d797c91437124f32eb98555c669758"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"img/p.png\",\"upload\":\"5aLjptqnoO12ZuNXSf7slg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.ngo95mnq4dErfQpXm8D_YuG5a6MuQaujRjlBoDVxklo'\"},{\"path\":\"img/q.png\",\"upload\":\"etQ9jdVivigxStovzBGfqA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.JxInJzA2WKL0_MbunDdbH16edqL5H-TxHCJlzgNtCO4'\"},{\"path\":\"img/r.png\",\"upload\":\"JhkuQsOL2eTFz2Un5dO3Hg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Egj67q-X5gnMQqg9NC3u0coqA6LP5sZ32NdIdCGoowY'\"},{\"path\":\"img/s.png\",\"upload\":\"kpIMC8WyZhvjcrQi216OdA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.-iiyvMwgzXszzwaYQfGGZ3QcH60XjiWP5oObh719lNw'\"},{\"path\":\"docs/n.txt\",\"upload\":\"Ksi-ue1mI6dpblPq4pu0_g\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: text/plain; charset=utf-8' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.2NuQHvnWtsjv3qM-Jw_St8A1JAh0JszI_Zgt-3HN6DI'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 1463 bytes (cap 24576)
+{"files":[{"path":"img/p.png","upload":"5aLjptqnoO12ZuNXSf7slg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.ngo95mnq4dErfQpXm8D_YuG5a6MuQaujRjlBoDVxklo'"},{"path":"img/q.png","upload":"etQ9jdVivigxStovzBGfqA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.JxInJzA2WKL0_MbunDdbH16edqL5H-TxHCJlzgNtCO4'"},{"path":"img/r.png","upload":"JhkuQsOL2eTFz2Un5dO3Hg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Egj67q-X5gnMQqg9NC3u0coqA6LP5sZ32NdIdCGoowY'"},{"path":"img/s.png","upload":"kpIMC8WyZhvjcrQi216OdA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.-iiyvMwgzXszzwaYQfGGZ3QcH60XjiWP5oObh719lNw'"},{"path":"docs/n.txt","upload":"Ksi-ue1mI6dpblPq4pu0_g","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: text/plain; charset=utf-8' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.2NuQHvnWtsjv3qM-Jw_St8A1JAh0JszI_Zgt-3HN6DI'"}]}
+
+=== kartka_edit: an upload not sent yet (the claim's refusal)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":1,"files":[{"path":"img/q.png","upload":"etQ9jdVivigxStovzBGfqA"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"img/q.png\",\"upload\":\"etQ9jdVivigxStovzBGfqA\",\"reason\":\"not uploaded yet: PUT the file to its url first\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 131 bytes (cap 10000)
+{"error":"invalid","path":"img/q.png","upload":"etQ9jdVivigxStovzBGfqA","reason":"not uploaded yet: PUT the file to its url first"}
+
+=== kartka_edit: an upload under another path
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":1,"files":[{"path":"img/other.png","upload":"5aLjptqnoO12ZuNXSf7slg"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"img/other.png\",\"upload\":\"5aLjptqnoO12ZuNXSf7slg\",\"reason\":\"this upload was declared for img/p.png\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 126 bytes (cap 10000)
+{"error":"invalid","path":"img/other.png","upload":"5aLjptqnoO12ZuNXSf7slg","reason":"this upload was declared for img/p.png"}
+
+=== kartka_edit: an upload id no one declared
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":1,"files":[{"path":"img/p.png","upload":"AAAAAAAAAAAAAAAAAAAAAA"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"path\":\"img/p.png\",\"upload\":\"AAAAAAAAAAAAAAAAAAAAAA\",\"reason\":\"no such upload, or older than 24 hours: call kartka_upload again\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 150 bytes (cap 10000)
+{"error":"not_found","path":"img/p.png","upload":"AAAAAAAAAAAAAAAAAAAAAA","reason":"no such upload, or older than 24 hours: call kartka_upload again"}
+
+=== kartka_edit: the stored upload (copied, then used)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":1,"files":[{"path":"img/p.png","upload":"5aLjptqnoO12ZuNXSf7slg"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"7wqbixgfv2pj\",\"title\":\"Uploads\",\"version\":2,\"open_url\":\"https://kartka.example.com/open/7wqbixgfv2pj\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 109 bytes (cap 24576)
+{"id":"7wqbixgfv2pj","title":"Uploads","version":2,"open_url":"https://kartka.example.com/open/7wqbixgfv2pj"}
+
+=== kartka_edit: the same upload again (used)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":2,"files":[{"path":"img/p.png","upload":"5aLjptqnoO12ZuNXSf7slg"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"img/p.png\",\"upload\":\"5aLjptqnoO12ZuNXSf7slg\",\"reason\":\"already used by a publish: call kartka_upload again\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 135 bytes (cap 10000)
+{"error":"invalid","path":"img/p.png","upload":"5aLjptqnoO12ZuNXSf7slg","reason":"already used by a publish: call kartka_upload again"}
+
+=== kartka_edit: a stored upload whose bytes are gone
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":2,"files":[{"path":"img/s.png","upload":"kpIMC8WyZhvjcrQi216OdA"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"path\":\"img/s.png\",\"upload\":\"kpIMC8WyZhvjcrQi216OdA\",\"reason\":\"the uploaded bytes are gone: call kartka_upload again\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 139 bytes (cap 10000)
+{"error":"not_found","path":"img/s.png","upload":"kpIMC8WyZhvjcrQi216OdA","reason":"the uploaded bytes are gone: call kartka_upload again"}
+
+=== rate_limited: the artifact's day ceiling
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"7wqbixgfv2pj","base_version":2,"files":[{"path":"img/r.png","upload":"JhkuQsOL2eTFz2Un5dO3Hg"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"rate_limited\",\"scope\":\"artifact\",\"reason\":\"this artifact takes at most 1 GB or 10000 uploaded files per UTC day, people's uploads included; it resets at 00:00 UTC\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 174 bytes (cap 10000)
+{"error":"rate_limited","scope":"artifact","reason":"this artifact takes at most 1 GB or 10000 uploaded files per UTC day, people's uploads included; it resets at 00:00 UTC"}
+
+=== one file, bound to no card
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"free.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"free.png\",\"upload\":\"omyGz12RBH0j7R1edPjFnw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.nFcdxbWQ-XLYjUMgKo6OIbsgnU3kWts6CVLsvdQQOaI'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 297 bytes (cap 24576)
+{"files":[{"path":"free.png","upload":"omyGz12RBH0j7R1edPjFnw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/png' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.nFcdxbWQ-XLYjUMgKo6OIbsgnU3kWts6CVLsvdQQOaI'"}]}
+
+=== 500 MB more in 24 hours (1 of 4)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"v0-0.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-1.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-2.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-3.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-4.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-5.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-6.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-7.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-8.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-9.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-10.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-11.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-12.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-13.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-14.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-15.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-16.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-17.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-18.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v0-19.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"v0-0.mp4\",\"upload\":\"Ma8FuEMg5gvWtbVZOMvfdQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.gsdOeAjtoiDeq63DDSirGj-JUPhdkZX_BfnoQkcg-3k'\"},{\"path\":\"v0-1.mp4\",\"upload\":\"tBpkMuCt47MTVAQJaNdshA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.CRPXiRcbCanAvY0I7G1wTujC4_EdDvx7OsendankKak'\"},{\"path\":\"v0-2.mp4\",\"upload\":\"uE8S8Vr7uJIlACalJtHx8Q\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.gYSbgccbrm1eJjLQwfiNEUk66xgoCb5Ls0fMALi9l4U'\"},{\"path\":\"v0-3.mp4\",\"upload\":\"63e9_w1wRcvHN4BnOTtJ_w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.lhFsXr0-D6uawI4Jm8FCDRPdNWXJy3UaX8YQVgkaa0E'\"},{\"path\":\"v0-4.mp4\",\"upload\":\"Z5NohKV7j1_bDSLdxaM9Nw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.HIBpNJu-PrwrC9HAeidkuWEuXHXzfm1Uy6MK_RzLAYY'\"},{\"path\":\"v0-5.mp4\",\"upload\":\"SZboBmWFOn_PjnHuK6vSUA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.BLRDDGfawCSPTcjlFsWzxnpfkIpvTlAxNxRSQsRdoHo'\"},{\"path\":\"v0-6.mp4\",\"upload\":\"rGBWk8S1EMND0fhPRodh2A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.f-9c6qvytJQM7y-P5dkDzAIP39WWjjZFI7K5z_DOVEo'\"},{\"path\":\"v0-7.mp4\",\"upload\":\"3LcouMvXt5heBf0uXtGZfQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.AURZdFA0Ydi-nVGeZc9ukfP_XLPmF6dsFQ4XAbVfCJ4'\"},{\"path\":\"v0-8.mp4\",\"upload\":\"f1SN65TcwTwmeLGU-iJvzw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.uFbSpP3nzCcqOzcJD4hNC2rYsxEqhTtY8cXhUnRt6aI'\"},{\"path\":\"v0-9.mp4\",\"upload\":\"ekTSJzqiJRP6kh6DbG83QA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.ck1wDStUBKcJC6NuW_7tvGzpp4mnm6LXYPQjahpAodY'\"},{\"path\":\"v0-10.mp4\",\"upload\":\"CSM3FzDiKgRgjW2ihAEi9Q\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.UHoVFwtkTV7eJesqDaPntbS-cPlSdyA3D8sY9Q4wTkc'\"},{\"path\":\"v0-11.mp4\",\"upload\":\"H-oQSoEpzySTvCB1NvcpmA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.nL919XUbyyLEzP9Hs-msDdutn--wvup3KbUZ4NXPzVU'\"},{\"path\":\"v0-12.mp4\",\"upload\":\"hrRoMOfsbryY3jtCIEsY3w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pQDGMHVzEZ8fhyIhfg86spXKjURTfcFaqY3jMCsn2nM'\"},{\"path\":\"v0-13.mp4\",\"upload\":\"iDWnetGRrhBukNCM665aVw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.vCorP5xe-0-rb-FszW8Meu8iVgoN1jOBtdlRaTZzU4Q'\"},{\"path\":\"v0-14.mp4\",\"upload\":\"ZCbL3cHsqJ_G11f3jqGzUg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.UbXEK7lZQdYHHdDVN4NIeL3nfxZFA-NEogU5S9lSqEE'\"},{\"path\":\"v0-15.mp4\",\"upload\":\"QLKNyX_Bwxi0Ldkna9UpOw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.CnRGhWAZtvAZqAiTheAcH6oeeAt0FiUtjHvv-Fettlk'\"},{\"path\":\"v0-16.mp4\",\"upload\":\"xtuAEBLkol74KBFwgaxYKg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.LvXPqLknvLzaBFMAWJ7478zCSIVaD2FMZgS7f7G3Nmo'\"},{\"path\":\"v0-17.mp4\",\"upload\":\"9rcXIAAQMjkHRgU6UHyUwA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.busJvVTw3-62ypRmlcZlf9m_7obbuR6_qemWEq31wnI'\"},{\"path\":\"v0-18.mp4\",\"upload\":\"PmX9aAh357k7elExaMVBKQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.FlGLaoMJfE9SXhj2vpEITBkgfFyCTKNbHI5IziGw3NU'\"},{\"path\":\"v0-19.mp4\",\"upload\":\"EuKiXbs-CfKbw_XF5DnhrA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.MdTtPMnEhJvcKI6OPfAt95R6ayKR9Q2-kERRIfvZ-18'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 5741 bytes (cap 24576)
+{"files":[{"path":"v0-0.mp4","upload":"Ma8FuEMg5gvWtbVZOMvfdQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.gsdOeAjtoiDeq63DDSirGj-JUPhdkZX_BfnoQkcg-3k'"},{"path":"v0-1.mp4","upload":"tBpkMuCt47MTVAQJaNdshA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.CRPXiRcbCanAvY0I7G1wTujC4_EdDvx7OsendankKak'"},{"path":"v0-2.mp4","upload":"uE8S8Vr7uJIlACalJtHx8Q","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.gYSbgccbrm1eJjLQwfiNEUk66xgoCb5Ls0fMALi9l4U'"},{"path":"v0-3.mp4","upload":"63e9_w1wRcvHN4BnOTtJ_w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.lhFsXr0-D6uawI4Jm8FCDRPdNWXJy3UaX8YQVgkaa0E'"},{"path":"v0-4.mp4","upload":"Z5NohKV7j1_bDSLdxaM9Nw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.HIBpNJu-PrwrC9HAeidkuWEuXHXzfm1Uy6MK_RzLAYY'"},{"path":"v0-5.mp4","upload":"SZboBmWFOn_PjnHuK6vSUA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.BLRDDGfawCSPTcjlFsWzxnpfkIpvTlAxNxRSQsRdoHo'"},{"path":"v0-6.mp4","upload":"rGBWk8S1EMND0fhPRodh2A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.f-9c6qvytJQM7y-P5dkDzAIP39WWjjZFI7K5z_DOVEo'"},{"path":"v0-7.mp4","upload":"3LcouMvXt5heBf0uXtGZfQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.AURZdFA0Ydi-nVGeZc9ukfP_XLPmF6dsFQ4XAbVfCJ4'"},{"path":"v0-8.mp4","upload":"f1SN65TcwTwmeLGU-iJvzw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.uFbSpP3nzCcqOzcJD4hNC2rYsxEqhTtY8cXhUnRt6aI'"},{"path":"v0-9.mp4","upload":"ekTSJzqiJRP6kh6DbG83QA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.ck1wDStUBKcJC6NuW_7tvGzpp4mnm6LXYPQjahpAodY'"},{"path":"v0-10.mp4","upload":"CSM3FzDiKgRgjW2ihAEi9Q","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.UHoVFwtkTV7eJesqDaPntbS-cPlSdyA3D8sY9Q4wTkc'"},{"path":"v0-11.mp4","upload":"H-oQSoEpzySTvCB1NvcpmA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.nL919XUbyyLEzP9Hs-msDdutn--wvup3KbUZ4NXPzVU'"},{"path":"v0-12.mp4","upload":"hrRoMOfsbryY3jtCIEsY3w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pQDGMHVzEZ8fhyIhfg86spXKjURTfcFaqY3jMCsn2nM'"},{"path":"v0-13.mp4","upload":"iDWnetGRrhBukNCM665aVw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.vCorP5xe-0-rb-FszW8Meu8iVgoN1jOBtdlRaTZzU4Q'"},{"path":"v0-14.mp4","upload":"ZCbL3cHsqJ_G11f3jqGzUg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.UbXEK7lZQdYHHdDVN4NIeL3nfxZFA-NEogU5S9lSqEE'"},{"path":"v0-15.mp4","upload":"QLKNyX_Bwxi0Ldkna9UpOw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.CnRGhWAZtvAZqAiTheAcH6oeeAt0FiUtjHvv-Fettlk'"},{"path":"v0-16.mp4","upload":"xtuAEBLkol74KBFwgaxYKg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.LvXPqLknvLzaBFMAWJ7478zCSIVaD2FMZgS7f7G3Nmo'"},{"path":"v0-17.mp4","upload":"9rcXIAAQMjkHRgU6UHyUwA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.busJvVTw3-62ypRmlcZlf9m_7obbuR6_qemWEq31wnI'"},{"path":"v0-18.mp4","upload":"PmX9aAh357k7elExaMVBKQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.FlGLaoMJfE9SXhj2vpEITBkgfFyCTKNbHI5IziGw3NU'"},{"path":"v0-19.mp4","upload":"EuKiXbs-CfKbw_XF5DnhrA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.MdTtPMnEhJvcKI6OPfAt95R6ayKR9Q2-kERRIfvZ-18'"}]}
+
+=== 500 MB more in 24 hours (2 of 4)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"v1-0.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-1.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-2.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-3.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-4.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-5.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-6.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-7.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-8.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-9.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-10.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-11.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-12.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-13.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-14.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-15.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-16.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-17.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-18.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v1-19.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"v1-0.mp4\",\"upload\":\"zSupZe_jL5d6aKE_MjMT0g\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Ib4Xv7iObqVpmVG7diKCMdgTsnAnA4ed3AZ7ho7kcdo'\"},{\"path\":\"v1-1.mp4\",\"upload\":\"m0DLHQT_63WbGSn_e5I1vQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.wV9SAGh4pG0GxBi8PdpmWjKANOf4kv54p-DNBojKKys'\"},{\"path\":\"v1-2.mp4\",\"upload\":\"TfZo5dSL3v8dUQD5AP0Esg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.NrYSjAZZlgGIDuE-7wHeWZ_ucg6YbOhO8Tlke9CIljA'\"},{\"path\":\"v1-3.mp4\",\"upload\":\"FAf21PSsb-Hv18rA9y-hyA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Nt9T5754eVjMOEmZiIN8jNQ0MWEYCTSZ4Cb-gH8Tr0g'\"},{\"path\":\"v1-4.mp4\",\"upload\":\"bWft5ugAiRWpMTA5GmpAQQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.8OCY5Z-Fd91H_c8DUiRC82dgh039JD_TcuOZrGMur_c'\"},{\"path\":\"v1-5.mp4\",\"upload\":\"B1Mt1m4BAPcujGoKB0e81A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.xYscLoYezSDsqlbDmXKev0wd0Xk5UpXMc_6o8Hm9T44'\"},{\"path\":\"v1-6.mp4\",\"upload\":\"iBXWvRZDvtBiQJxqgMfH2w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.KWrvNtBr1uMUNSQoo9_bEGZdXeEAFrZbwElOmuGnnn4'\"},{\"path\":\"v1-7.mp4\",\"upload\":\"Bqf7uoV-wnhIYbvbcwpfng\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.WxJ--UWjNdpeE0ldWTvZBYvzuLPKrMyZjoG1OqfEaR8'\"},{\"path\":\"v1-8.mp4\",\"upload\":\"giXUVgr56rDtgCOx8a5L3g\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.7t5wSfu191PTAPnvZPvTw9s5yDHxwzUZGt7KNHrHtSE'\"},{\"path\":\"v1-9.mp4\",\"upload\":\"dsaxupdzHxQX8u7eGAxHOQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.q2IeVWSKtstt5xXHS08GQcxnjpqH624HSuh2ECF5RQg'\"},{\"path\":\"v1-10.mp4\",\"upload\":\"TE18KP91XKngbz8aHhkTwA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.j7Xj6KWuSRM4B3pToLE7-wTmeBGiRvP2xnyS22Hhr4s'\"},{\"path\":\"v1-11.mp4\",\"upload\":\"OR0tKBPUz7vTCJMoslG8LA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Kiuk4BXF8bwdgd1O2r_74JO2YjwFO9fD8jaG7KMjkTY'\"},{\"path\":\"v1-12.mp4\",\"upload\":\"mzSyRQaTsy6FopQEhcIlXA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Opuf6JfNyFAxI1oxhdvQpEEB9Nzj5N_e_eYtncSdSPk'\"},{\"path\":\"v1-13.mp4\",\"upload\":\"HT4LV0fivKAm-mkw5-C8bw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.m5H8NugvKByBsXG_BYGHa-WKSGDypDsgebiZ8ljmgpc'\"},{\"path\":\"v1-14.mp4\",\"upload\":\"uDj2Hoq_bEWw4B_0LcCf5w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.hgwPUPlg6bNMD8wHDL4GMPCg7yOlkcmIP9VEAdyf2mU'\"},{\"path\":\"v1-15.mp4\",\"upload\":\"aMt27NMtyN4i58JfN6mMQA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.k1ecfU0hP3n_UAEjOkJ63qLCgKo4XgdSVCcHr1WQGUI'\"},{\"path\":\"v1-16.mp4\",\"upload\":\"uycEoMrDFE_RsAIwsMAJPw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.PbMtiQuq4Um_5y7jwol03R_0xC4pw8Ewcc0UhH3SO0c'\"},{\"path\":\"v1-17.mp4\",\"upload\":\"eLGkVMKSh53SkGuSuEj8jw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pFyobRvhEKc1oFA9WRmnfe5yumZMBZiYimj5p27D8QI'\"},{\"path\":\"v1-18.mp4\",\"upload\":\"EpxGw8Et20QOUvtRPJamqA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Ta3By__cCs7mU9nA7WuspfBqFxyKqv9548B5o3fv9o4'\"},{\"path\":\"v1-19.mp4\",\"upload\":\"ubPou9lPnqLt8XvnmK6TLQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.p_ItYsZfRkVzW5zgYHOAo6xvFaslh6eSqf-862SjQGc'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 5741 bytes (cap 24576)
+{"files":[{"path":"v1-0.mp4","upload":"zSupZe_jL5d6aKE_MjMT0g","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Ib4Xv7iObqVpmVG7diKCMdgTsnAnA4ed3AZ7ho7kcdo'"},{"path":"v1-1.mp4","upload":"m0DLHQT_63WbGSn_e5I1vQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.wV9SAGh4pG0GxBi8PdpmWjKANOf4kv54p-DNBojKKys'"},{"path":"v1-2.mp4","upload":"TfZo5dSL3v8dUQD5AP0Esg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.NrYSjAZZlgGIDuE-7wHeWZ_ucg6YbOhO8Tlke9CIljA'"},{"path":"v1-3.mp4","upload":"FAf21PSsb-Hv18rA9y-hyA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Nt9T5754eVjMOEmZiIN8jNQ0MWEYCTSZ4Cb-gH8Tr0g'"},{"path":"v1-4.mp4","upload":"bWft5ugAiRWpMTA5GmpAQQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.8OCY5Z-Fd91H_c8DUiRC82dgh039JD_TcuOZrGMur_c'"},{"path":"v1-5.mp4","upload":"B1Mt1m4BAPcujGoKB0e81A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.xYscLoYezSDsqlbDmXKev0wd0Xk5UpXMc_6o8Hm9T44'"},{"path":"v1-6.mp4","upload":"iBXWvRZDvtBiQJxqgMfH2w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.KWrvNtBr1uMUNSQoo9_bEGZdXeEAFrZbwElOmuGnnn4'"},{"path":"v1-7.mp4","upload":"Bqf7uoV-wnhIYbvbcwpfng","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.WxJ--UWjNdpeE0ldWTvZBYvzuLPKrMyZjoG1OqfEaR8'"},{"path":"v1-8.mp4","upload":"giXUVgr56rDtgCOx8a5L3g","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.7t5wSfu191PTAPnvZPvTw9s5yDHxwzUZGt7KNHrHtSE'"},{"path":"v1-9.mp4","upload":"dsaxupdzHxQX8u7eGAxHOQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.q2IeVWSKtstt5xXHS08GQcxnjpqH624HSuh2ECF5RQg'"},{"path":"v1-10.mp4","upload":"TE18KP91XKngbz8aHhkTwA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.j7Xj6KWuSRM4B3pToLE7-wTmeBGiRvP2xnyS22Hhr4s'"},{"path":"v1-11.mp4","upload":"OR0tKBPUz7vTCJMoslG8LA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Kiuk4BXF8bwdgd1O2r_74JO2YjwFO9fD8jaG7KMjkTY'"},{"path":"v1-12.mp4","upload":"mzSyRQaTsy6FopQEhcIlXA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Opuf6JfNyFAxI1oxhdvQpEEB9Nzj5N_e_eYtncSdSPk'"},{"path":"v1-13.mp4","upload":"HT4LV0fivKAm-mkw5-C8bw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.m5H8NugvKByBsXG_BYGHa-WKSGDypDsgebiZ8ljmgpc'"},{"path":"v1-14.mp4","upload":"uDj2Hoq_bEWw4B_0LcCf5w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.hgwPUPlg6bNMD8wHDL4GMPCg7yOlkcmIP9VEAdyf2mU'"},{"path":"v1-15.mp4","upload":"aMt27NMtyN4i58JfN6mMQA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.k1ecfU0hP3n_UAEjOkJ63qLCgKo4XgdSVCcHr1WQGUI'"},{"path":"v1-16.mp4","upload":"uycEoMrDFE_RsAIwsMAJPw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.PbMtiQuq4Um_5y7jwol03R_0xC4pw8Ewcc0UhH3SO0c'"},{"path":"v1-17.mp4","upload":"eLGkVMKSh53SkGuSuEj8jw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pFyobRvhEKc1oFA9WRmnfe5yumZMBZiYimj5p27D8QI'"},{"path":"v1-18.mp4","upload":"EpxGw8Et20QOUvtRPJamqA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Ta3By__cCs7mU9nA7WuspfBqFxyKqv9548B5o3fv9o4'"},{"path":"v1-19.mp4","upload":"ubPou9lPnqLt8XvnmK6TLQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.p_ItYsZfRkVzW5zgYHOAo6xvFaslh6eSqf-862SjQGc'"}]}
+
+=== 500 MB more in 24 hours (3 of 4)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"v2-0.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-1.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-2.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-3.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-4.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-5.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-6.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-7.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-8.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-9.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-10.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-11.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-12.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-13.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-14.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-15.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-16.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-17.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-18.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v2-19.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"v2-0.mp4\",\"upload\":\"V_ckmhr0frzXNtg_4e-rPQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.QfNED5vzqa1d91h5suWaBmvslZKic_IyQjplysDWEho'\"},{\"path\":\"v2-1.mp4\",\"upload\":\"VZWsLedwFyo8yckCwlclNg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Gnc4sDAAO8AWi7aZ-gtZnbBmFly3-hPDvVnE6cKIiZ4'\"},{\"path\":\"v2-2.mp4\",\"upload\":\"DBQFgz5SreL5mBGc659bwQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pMFSR8xTM6k5LRPXWI4WRphvgYaDgxeULHGGfJvucbc'\"},{\"path\":\"v2-3.mp4\",\"upload\":\"3MKrwIWJbg5bZ6DwHykj7Q\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.cAD9Qj_Uet5EoNjwlhfBrZ0O6ATvFN-89wKsLQl0pSE'\"},{\"path\":\"v2-4.mp4\",\"upload\":\"kd7A2Si6ZlhMBiKEVp-ugw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Cw8Evb0GL_dGsgWndcczaHMeqHtrYYv2kjT4qRBdA3s'\"},{\"path\":\"v2-5.mp4\",\"upload\":\"c5FtTW0pccUOOruwzCp_zg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.dv2W4BRMmTEPrTpjeJT-snvZTtE6rHNjk5eCmMEDSXs'\"},{\"path\":\"v2-6.mp4\",\"upload\":\"AvGWVsSqwIExxP_SH_TvKg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Zbd6KwvJuLw_iI5K1R3NZYJKsfv_J4c1v8T1Qu9Emm0'\"},{\"path\":\"v2-7.mp4\",\"upload\":\"SVGQnbE-GKK5R9A3JdLZ8w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pttoLrd4deGQFuE3E-oGDfJDE-DSFkij-NUpKrxxcYA'\"},{\"path\":\"v2-8.mp4\",\"upload\":\"2rOC50vYs9pTc0m1YILw3Q\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.4DdIXIuazYrSFay5h8sjb_MzrlCULNBgjEDqJJBFZ-8'\"},{\"path\":\"v2-9.mp4\",\"upload\":\"HOrxA0b4N92DpDIgNO2q1A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.uGkWdOFW6dkE8iMjwRG3ltW76mAwG03q8xEBoEf8jcw'\"},{\"path\":\"v2-10.mp4\",\"upload\":\"i4p-5vWxwD2I-q-XzO7y2w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.YH9VBKsR7c-PR-p8ldUo2a3MGCDY2FK-kSDejUHWkJ8'\"},{\"path\":\"v2-11.mp4\",\"upload\":\"cCnYgHqzWKjW1Dfys65UHA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.gM45_F7qcqke6r2zWJDYCMJUa3lxjqlymu6pZX3jnWo'\"},{\"path\":\"v2-12.mp4\",\"upload\":\"nme-7qgRdN09Qks0e04d9Q\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.PV95LsjlHHil24xNsPR6mDgdX4ABHbfGgPMPsvBP6u0'\"},{\"path\":\"v2-13.mp4\",\"upload\":\"ilp6wySHKTOGjiY25QlA3A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.o4so510J3p0qduuRewE8XR85a2rLnyFaSw5678ksCxA'\"},{\"path\":\"v2-14.mp4\",\"upload\":\"icbVJiQv9cLpOR-qbQ_znw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.onzcpyKf2V1SVfqVdPtBROJPTdStls7JFhzlqsH5tWI'\"},{\"path\":\"v2-15.mp4\",\"upload\":\"ogIZbz3Ijb8lR7bopjLt-A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.26BTdHW7zmODdC2A3YuYMzM3jmaoWdloVpq05lFw2HE'\"},{\"path\":\"v2-16.mp4\",\"upload\":\"Q6JKg6NLbEK9Rc44lmvMiQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.DbjZ1ck0F93OZ9a9r8Q6bqT-VE0bE6Ga15vMNRnz4YA'\"},{\"path\":\"v2-17.mp4\",\"upload\":\"h1c9FYLupUV0N765JxLOXw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.h-boXB80ZuvS0wIE2IrRmGqcHyFn68xOGTV1xHvtrRo'\"},{\"path\":\"v2-18.mp4\",\"upload\":\"nW_GickHV_pB0bAifbdVvQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.LE1tZTsLM-ipUbV17ws6xtQn-dwPAFJkv9lgUXaemfU'\"},{\"path\":\"v2-19.mp4\",\"upload\":\"IRK2VtPn8J1A2feoBNaV5g\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.RseVWGdUHnwJ7HHccVQME6-NOP3crMbDWRBVnhpbpYg'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 5741 bytes (cap 24576)
+{"files":[{"path":"v2-0.mp4","upload":"V_ckmhr0frzXNtg_4e-rPQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.QfNED5vzqa1d91h5suWaBmvslZKic_IyQjplysDWEho'"},{"path":"v2-1.mp4","upload":"VZWsLedwFyo8yckCwlclNg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Gnc4sDAAO8AWi7aZ-gtZnbBmFly3-hPDvVnE6cKIiZ4'"},{"path":"v2-2.mp4","upload":"DBQFgz5SreL5mBGc659bwQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pMFSR8xTM6k5LRPXWI4WRphvgYaDgxeULHGGfJvucbc'"},{"path":"v2-3.mp4","upload":"3MKrwIWJbg5bZ6DwHykj7Q","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.cAD9Qj_Uet5EoNjwlhfBrZ0O6ATvFN-89wKsLQl0pSE'"},{"path":"v2-4.mp4","upload":"kd7A2Si6ZlhMBiKEVp-ugw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Cw8Evb0GL_dGsgWndcczaHMeqHtrYYv2kjT4qRBdA3s'"},{"path":"v2-5.mp4","upload":"c5FtTW0pccUOOruwzCp_zg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.dv2W4BRMmTEPrTpjeJT-snvZTtE6rHNjk5eCmMEDSXs'"},{"path":"v2-6.mp4","upload":"AvGWVsSqwIExxP_SH_TvKg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Zbd6KwvJuLw_iI5K1R3NZYJKsfv_J4c1v8T1Qu9Emm0'"},{"path":"v2-7.mp4","upload":"SVGQnbE-GKK5R9A3JdLZ8w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.pttoLrd4deGQFuE3E-oGDfJDE-DSFkij-NUpKrxxcYA'"},{"path":"v2-8.mp4","upload":"2rOC50vYs9pTc0m1YILw3Q","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.4DdIXIuazYrSFay5h8sjb_MzrlCULNBgjEDqJJBFZ-8'"},{"path":"v2-9.mp4","upload":"HOrxA0b4N92DpDIgNO2q1A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.uGkWdOFW6dkE8iMjwRG3ltW76mAwG03q8xEBoEf8jcw'"},{"path":"v2-10.mp4","upload":"i4p-5vWxwD2I-q-XzO7y2w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.YH9VBKsR7c-PR-p8ldUo2a3MGCDY2FK-kSDejUHWkJ8'"},{"path":"v2-11.mp4","upload":"cCnYgHqzWKjW1Dfys65UHA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.gM45_F7qcqke6r2zWJDYCMJUa3lxjqlymu6pZX3jnWo'"},{"path":"v2-12.mp4","upload":"nme-7qgRdN09Qks0e04d9Q","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.PV95LsjlHHil24xNsPR6mDgdX4ABHbfGgPMPsvBP6u0'"},{"path":"v2-13.mp4","upload":"ilp6wySHKTOGjiY25QlA3A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.o4so510J3p0qduuRewE8XR85a2rLnyFaSw5678ksCxA'"},{"path":"v2-14.mp4","upload":"icbVJiQv9cLpOR-qbQ_znw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.onzcpyKf2V1SVfqVdPtBROJPTdStls7JFhzlqsH5tWI'"},{"path":"v2-15.mp4","upload":"ogIZbz3Ijb8lR7bopjLt-A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.26BTdHW7zmODdC2A3YuYMzM3jmaoWdloVpq05lFw2HE'"},{"path":"v2-16.mp4","upload":"Q6JKg6NLbEK9Rc44lmvMiQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.DbjZ1ck0F93OZ9a9r8Q6bqT-VE0bE6Ga15vMNRnz4YA'"},{"path":"v2-17.mp4","upload":"h1c9FYLupUV0N765JxLOXw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.h-boXB80ZuvS0wIE2IrRmGqcHyFn68xOGTV1xHvtrRo'"},{"path":"v2-18.mp4","upload":"nW_GickHV_pB0bAifbdVvQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.LE1tZTsLM-ipUbV17ws6xtQn-dwPAFJkv9lgUXaemfU'"},{"path":"v2-19.mp4","upload":"IRK2VtPn8J1A2feoBNaV5g","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.RseVWGdUHnwJ7HHccVQME6-NOP3crMbDWRBVnhpbpYg'"}]}
+
+=== 500 MB more in 24 hours (4 of 4)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"v3-0.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-1.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-2.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-3.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-4.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-5.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-6.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-7.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-8.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-9.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-10.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-11.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-12.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-13.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-14.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-15.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-16.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-17.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-18.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v3-19.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"v3-0.mp4\",\"upload\":\"ek8p4hoN9yA8El_NDS7bqw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.lGqmbFZebUKy9X3LEmTKcmPD6PTp7ZQNLjfJyVa3rSo'\"},{\"path\":\"v3-1.mp4\",\"upload\":\"zVUx8_Gl0HkVpaU45TLIjw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.V-D_tsOUXhhQmB42D1Xm-Coe9EXm5BSMh1DWqomt-Tg'\"},{\"path\":\"v3-2.mp4\",\"upload\":\"RwdsdfzYn7_G0UB6sACQOg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.0MelxtWCbfvlt8pXRiMXupj59M45SCVawDGPTza40mc'\"},{\"path\":\"v3-3.mp4\",\"upload\":\"QkA6WPQxRQ0dVIu-7Binsg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.eckfoRHksqqEcnp1VoV-7QHYvRijtP0g0ed3CgGvWQo'\"},{\"path\":\"v3-4.mp4\",\"upload\":\"9N4y-mgWdlYxLcMtS8Idbw\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.xO4wC4kDiWKqNFg8mJa-Ee5TYGNsC6fn-kPq0WjREjQ'\"},{\"path\":\"v3-5.mp4\",\"upload\":\"1XZDnS7yeNK42OznyHb_1w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.BGtErIRVbM7uthljhZG4kfwigzinJjwMYPF_3JqG_Xo'\"},{\"path\":\"v3-6.mp4\",\"upload\":\"y9U7QRIdQFGDi6XffoUG7Q\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.qjV_Fut4Et9zwDQ3mM3lVtJBcTsH-gS4jByWklkxVcs'\"},{\"path\":\"v3-7.mp4\",\"upload\":\"zYTbxZYCsSZzB7rAvzEBtQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.oFukbEVc5DdAiIvtmbppeMeONPX8TDLMfMBdqELDd9c'\"},{\"path\":\"v3-8.mp4\",\"upload\":\"YLBVBWKgDDD3HwqZD5O08g\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.hAtVUPkDSSshRrh-xYqCc-nBpPv62ZKMt6LeqsWpPrw'\"},{\"path\":\"v3-9.mp4\",\"upload\":\"mUxf92pZ0K5oc4ipzYorbQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.oFQVIa2YQQuP16iDHD8-tQD0kN6eGpnAhS8d_ASbEwg'\"},{\"path\":\"v3-10.mp4\",\"upload\":\"MX4DUn-my3wQQ_LZkcxjWQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.uyKXEcSV4Mrk4EttxXvv1SnN2UF3bcmW7pCYBtDHibk'\"},{\"path\":\"v3-11.mp4\",\"upload\":\"zJIo4dK8sGjcX96e8y1qdg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.ae21it4iz6IHSCCft-rPReQVjssXLCT5CHtHcmts2sU'\"},{\"path\":\"v3-12.mp4\",\"upload\":\"jDCAAbYu8QxPaNv4faDMUg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.fwwJLhFYk7BT48oabeuocIWEOa8ilDZThdFz0G88g0A'\"},{\"path\":\"v3-13.mp4\",\"upload\":\"oZevYdyoLGwHmC0M463PtQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.nu3dVwLb5WFTwEQsymTehID4O3Ks7mo6f79I1ZFJ47g'\"},{\"path\":\"v3-14.mp4\",\"upload\":\"XqqlqRNOxOiily9Mt4x9RA\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Cg8RWxv-h-LFELkZ2aNJpfuMhiVx4cjeLbTqrZgwtQU'\"},{\"path\":\"v3-15.mp4\",\"upload\":\"mgJitsikZEKfxt8VLfGF6A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.RCdbFQTcOwg5CDWUovBBYcRbDqOrD6CJLQgXhryDVLI'\"},{\"path\":\"v3-16.mp4\",\"upload\":\"JVNUaC3ma47jP4y1vv9xZg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.-Ezus-lyjo227vB5w0iKkJXp37e81sawuftO7LX8_G8'\"},{\"path\":\"v3-17.mp4\",\"upload\":\"ja3ncE0tdjJpHESHE6Yqvg\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.-y3x1DaSboZUKw9gKkwqEqOhZpleWj801UbU6IzSDaQ'\"},{\"path\":\"v3-18.mp4\",\"upload\":\"5mzbUc0541kXteVpGwFpsQ\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.8UJnINgd-6LUsBWrqzxM46fncikicfT9P-pGesz2lLM'\"},{\"path\":\"v3-19.mp4\",\"upload\":\"s-TD85sGGnVjSuU9SDpH-w\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.1VKlyhG8EuE04EP6qqr-kidBIQQPQ64ExbV4Laqyj2o'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 5741 bytes (cap 24576)
+{"files":[{"path":"v3-0.mp4","upload":"ek8p4hoN9yA8El_NDS7bqw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.lGqmbFZebUKy9X3LEmTKcmPD6PTp7ZQNLjfJyVa3rSo'"},{"path":"v3-1.mp4","upload":"zVUx8_Gl0HkVpaU45TLIjw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.V-D_tsOUXhhQmB42D1Xm-Coe9EXm5BSMh1DWqomt-Tg'"},{"path":"v3-2.mp4","upload":"RwdsdfzYn7_G0UB6sACQOg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.0MelxtWCbfvlt8pXRiMXupj59M45SCVawDGPTza40mc'"},{"path":"v3-3.mp4","upload":"QkA6WPQxRQ0dVIu-7Binsg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.eckfoRHksqqEcnp1VoV-7QHYvRijtP0g0ed3CgGvWQo'"},{"path":"v3-4.mp4","upload":"9N4y-mgWdlYxLcMtS8Idbw","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.xO4wC4kDiWKqNFg8mJa-Ee5TYGNsC6fn-kPq0WjREjQ'"},{"path":"v3-5.mp4","upload":"1XZDnS7yeNK42OznyHb_1w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.BGtErIRVbM7uthljhZG4kfwigzinJjwMYPF_3JqG_Xo'"},{"path":"v3-6.mp4","upload":"y9U7QRIdQFGDi6XffoUG7Q","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.qjV_Fut4Et9zwDQ3mM3lVtJBcTsH-gS4jByWklkxVcs'"},{"path":"v3-7.mp4","upload":"zYTbxZYCsSZzB7rAvzEBtQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.oFukbEVc5DdAiIvtmbppeMeONPX8TDLMfMBdqELDd9c'"},{"path":"v3-8.mp4","upload":"YLBVBWKgDDD3HwqZD5O08g","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.hAtVUPkDSSshRrh-xYqCc-nBpPv62ZKMt6LeqsWpPrw'"},{"path":"v3-9.mp4","upload":"mUxf92pZ0K5oc4ipzYorbQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.oFQVIa2YQQuP16iDHD8-tQD0kN6eGpnAhS8d_ASbEwg'"},{"path":"v3-10.mp4","upload":"MX4DUn-my3wQQ_LZkcxjWQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.uyKXEcSV4Mrk4EttxXvv1SnN2UF3bcmW7pCYBtDHibk'"},{"path":"v3-11.mp4","upload":"zJIo4dK8sGjcX96e8y1qdg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.ae21it4iz6IHSCCft-rPReQVjssXLCT5CHtHcmts2sU'"},{"path":"v3-12.mp4","upload":"jDCAAbYu8QxPaNv4faDMUg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.fwwJLhFYk7BT48oabeuocIWEOa8ilDZThdFz0G88g0A'"},{"path":"v3-13.mp4","upload":"oZevYdyoLGwHmC0M463PtQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.nu3dVwLb5WFTwEQsymTehID4O3Ks7mo6f79I1ZFJ47g'"},{"path":"v3-14.mp4","upload":"XqqlqRNOxOiily9Mt4x9RA","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.Cg8RWxv-h-LFELkZ2aNJpfuMhiVx4cjeLbTqrZgwtQU'"},{"path":"v3-15.mp4","upload":"mgJitsikZEKfxt8VLfGF6A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.RCdbFQTcOwg5CDWUovBBYcRbDqOrD6CJLQgXhryDVLI'"},{"path":"v3-16.mp4","upload":"JVNUaC3ma47jP4y1vv9xZg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.-Ezus-lyjo227vB5w0iKkJXp37e81sawuftO7LX8_G8'"},{"path":"v3-17.mp4","upload":"ja3ncE0tdjJpHESHE6Yqvg","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.-y3x1DaSboZUKw9gKkwqEqOhZpleWj801UbU6IzSDaQ'"},{"path":"v3-18.mp4","upload":"5mzbUc0541kXteVpGwFpsQ","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.8UJnINgd-6LUsBWrqzxM46fncikicfT9P-pGesz2lLM'"},{"path":"v3-19.mp4","upload":"s-TD85sGGnVjSuU9SDpH-w","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: video/mp4' --data-binary @FILE 'https://kartka.example.com/up/5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b.1VKlyhG8EuE04EP6qqr-kidBIQQPQ64ExbV4Laqyj2o'"}]}
+
+=== rate_limited: the Space's ceiling (2 GB in 24 hours)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"v4-0.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-1.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-2.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-3.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-4.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-5.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-6.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-7.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-8.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-9.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-10.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-11.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-12.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-13.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-14.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-15.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-16.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-17.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-18.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"},{"path":"v4-19.mp4","size":26214400,"sha256":"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"rate_limited\",\"scope\":\"person\",\"reason\":\"at most 500 uploads or 2 GB declared in 24 hours; the oldest frees at 2036-01-03T03:05:25Z\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 143 bytes (cap 10000)
+{"error":"rate_limited","scope":"person","reason":"at most 500 uploads or 2 GB declared in 24 hours; the oldest frees at 2036-01-03T03:05:25Z"}
+
+=== trashed: bound to a card in the trash
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"ref":"25l25txf7s43","files":[{"path":"a.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"trashed\",\"hint\":\"The artifact is in the trash; kartka_trash {ref, restore: true} brings it back.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 108 bytes (cap 10000)
+{"error":"trashed","hint":"The artifact is in the trash; kartka_trash {ref, restore: true} brings it back."}

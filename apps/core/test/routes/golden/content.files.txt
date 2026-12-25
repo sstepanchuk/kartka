@@ -1,0 +1,725 @@
+# content.files
+
+u.<domain>/<id>/<content token>/<rev>/<path> and /_f/<file id>: headers by type, the edge cache, the refusals.
+
+
+## index.html: a miss (R2, the image rewrite, rt injected)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: <RT_SOURCE>+594
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <!doctype html><html lang="uk"><head><script data-kartka-img="{&quot;o&quot;:&quot;https://u.kartka.example.com&quot;,&quot;u&quot;:[[&quot;https://pics.e2e.test/cat.png?routes=1&quot;,&quot;_1Alwa7BKg_pIS8PuZK_TA&quot;],[&quot;https://pics.e2e.test/cat.png?routes=css&quot;,&quot;4d7HuJLO5YaCeKGg6pAEuQ&quot;]]}"><RT_SOURCE></script><meta charset="utf-8"><title>Хліб</title><link rel="stylesheet" href="style.css"></head><body><img src="https://u.kartka.example.com/img/_1Alwa7BKg_pIS8PuZK_TA/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPTE" alt="cat"><script src="app.js"></script></body></html>
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/index.html
+  get a/<K>/<K.rev>/_img.json
+
+## index.html: a hit (no R2)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: <RT_SOURCE>+594
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <!doctype html><html lang="uk"><head><script data-kartka-img="{&quot;o&quot;:&quot;https://u.kartka.example.com&quot;,&quot;u&quot;:[[&quot;https://pics.e2e.test/cat.png?routes=1&quot;,&quot;_1Alwa7BKg_pIS8PuZK_TA&quot;],[&quot;https://pics.e2e.test/cat.png?routes=css&quot;,&quot;4d7HuJLO5YaCeKGg6pAEuQ&quot;]]}"><RT_SOURCE></script><meta charset="utf-8"><title>Хліб</title><link rel="stylesheet" href="style.css"></head><body><img src="https://u.kartka.example.com/img/_1Alwa7BKg_pIS8PuZK_TA/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPTE" alt="cat"><script src="app.js"></script></body></html>
+do: -
+slots: -
+
+## index.html: HEAD
+> HEAD //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: <RT_SOURCE>+594
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## index.html: If-None-Match of its ETag (304)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+> if-none-match: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< 304
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## index.html: Range on a hit (206)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+> range: bytes=0-15
+< 206
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: 16
+< content-range: bytes 0-15/<RT_SOURCE>+594
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <!doctype html><
+do: -
+slots: -
+
+## index.html: a query is ignored
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html?v=2
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: <RT_SOURCE>+594
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "b3ede0aefa3f6ab90cc677a94f98eab1.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <!doctype html><html lang="uk"><head><script data-kartka-img="{&quot;o&quot;:&quot;https://u.kartka.example.com&quot;,&quot;u&quot;:[[&quot;https://pics.e2e.test/cat.png?routes=1&quot;,&quot;_1Alwa7BKg_pIS8PuZK_TA&quot;],[&quot;https://pics.e2e.test/cat.png?routes=css&quot;,&quot;4d7HuJLO5YaCeKGg6pAEuQ&quot;]]}"><RT_SOURCE></script><meta charset="utf-8"><title>Хліб</title><link rel="stylesheet" href="style.css"></head><body><img src="https://u.kartka.example.com/img/_1Alwa7BKg_pIS8PuZK_TA/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPTE" alt="cat"><script src="app.js"></script></body></html>
+do: -
+slots: -
+
+## style.css: rewritten
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/style.css
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename="style.css"
+< content-length: 139
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/css; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< etag: "f9628b066fd3ce739cd9e78f4a36996c.9293dd6a-u1"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body (2 lines):
+<| body { background: url("https://u.kartka.example.com/img/4d7HuJLO5YaCeKGg6pAEuQ/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2NhdC5wbmc_cm91dGVzPWNzcw") }
+<| 
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/style.css
+  get a/<K>/<K.rev>/_img.json
+
+## app.js: a script downloads if opened
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/app.js
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename="app.js"
+< content-length: 13
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< etag: "ac4de73a002731c1513752fa8c3ec6b8"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body (2 lines):
+<| kartka.go();
+<| 
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/app.js
+
+## img/a.png: inline, the type from the path (not R2's)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/img/a.png
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: 68
+< content-security-policy: sandbox; default-src 'none'
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< etag: "91e42db1c66c0b276abf6234dc50b2eb"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/img/a.png
+
+## logo.svg: active content downloads
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/logo.svg
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename="logo.svg"
+< content-length: 41
+< content-security-policy: sandbox; default-src 'none'
+< content-type: image/svg+xml
+< cross-origin-resource-policy: cross-origin
+< etag: "46661d6d65debc63884004fed6e37e5c"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 41 bytes, sha256 900fbe934249ad120004bd24adf66aad8817d89586273c0cc50e187bddebb601
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/logo.svg
+
+## data/report.pdf: downloads with its name
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/data/report.pdf
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename="report.pdf"
+< content-length: 9
+< content-security-policy: sandbox; default-src 'none'
+< content-type: application/pdf
+< cross-origin-resource-policy: cross-origin
+< etag: "6446a98080f5e51ab7f0abc0e8eda635"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 9 bytes, sha256 e5c62df5dab5c87b6a015ef3d43597074d1eec433b15f51aec63b8582d0e4ab4
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/data/report.pdf
+
+## _img.json, the image list, is never served (404, no R2)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_img.json
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## HTML with no head: rt where the head opens, no image map
+> GET //u.kartka.example.com/<N>/1798200000.Ui1KTXmFhWprY7D7_NhtOQ/<N.rev>/index.html
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: <RT_SOURCE>+36
+< content-security-policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com
+< content-type: text/html; charset=utf-8
+< etag: "7c8a393fc0c567effd630e9f25ad9b6a.<RT_VERSION>.9293dd6a-u1"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <script><RT_SOURCE></script><p>no head here</p>
+do: -
+slots: -
+r2: get a/<N>/<N.rev>/index.html
+  get a/<N>/<N.rev>/_img.json
+
+## CSS with no image list: as stored
+> GET //u.kartka.example.com/<N>/1798200000.Ui1KTXmFhWprY7D7_NhtOQ/<N.rev>/plain.css
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename="plain.css"
+< content-length: 17
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/css; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< etag: "5867fe23cc619e8f744af76babaa2c10.9293dd6a-u1"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body (2 lines):
+<| p { color: red }
+<| 
+do: -
+slots: -
+r2: get a/<N>/<N.rev>/plain.css
+  get a/<N>/<N.rev>/_img.json
+
+## an upload with a name (attachment, RFC 8187)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_f/routesfile000001
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename*=UTF-8''%D0%97%D0%B2%D1%96%D1%82%20%281%29.csv
+< content-length: 8
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/csv
+< cross-origin-resource-policy: cross-origin
+< etag: "e5ebd4c02cefbe7955977c67ada242b7"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body (3 lines):
+<| a,b
+<| 1,2
+<| 
+do: -
+slots: -
+r2: get f/<K>/routesfile000001
+
+## an upload with no name and no type
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_f/routesfile000002
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment
+< content-length: 3
+< content-security-policy: sandbox; default-src 'none'
+< content-type: application/octet-stream
+< cross-origin-resource-policy: cross-origin
+< etag: "bdd166af3a63f7be696dd17a218a6ffb"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 3 bytes, sha256 d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde
+do: -
+slots: -
+r2: get f/<K>/routesfile000002
+
+## an image upload (inline)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_f/routesfile000003
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-length: 68
+< content-security-policy: sandbox; default-src 'none'
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< etag: "91e42db1c66c0b276abf6234dc50b2eb"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: 68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058
+do: -
+slots: -
+r2: get f/<K>/routesfile000003
+
+## an upload under another rev's token (a hit)
+> GET //u.kartka.example.com/<K>/1798200000.aPsbOveDmyxMYr1_A5G9dg/v2-ct000009/_f/routesfile000001
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=86400, immutable
+< content-disposition: attachment; filename*=UTF-8''%D0%97%D0%B2%D1%96%D1%82%20%281%29.csv
+< content-length: 8
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/csv
+< cross-origin-resource-policy: cross-origin
+< etag: "e5ebd4c02cefbe7955977c67ada242b7"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body (3 lines):
+<| a,b
+<| 1,2
+<| 
+do: -
+slots: -
+
+## an hour later: max-age is the token's time left (a hit)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/app.js
+< 200
+< access-control-allow-origin: *
+< cache-control: private, max-age=82800, immutable
+< content-disposition: attachment; filename="app.js"
+< content-length: 13
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< etag: "ac4de73a002731c1513752fa8c3ec6b8"
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body (2 lines):
+<| kartka.go();
+<| 
+do: -
+slots: -
+
+## 404: a forged MAC
+> GET //u.kartka.example.com/<K>/1798120800.AAAAAAAAAAAAAAAAAAAAAA/<K.rev>/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: another artifact's token
+> GET //u.kartka.example.com/<K>/1798203600.kD8nqG73lMQA16hBy2nnNA/<K.rev>/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: an expired token
+> GET //u.kartka.example.com/<K>/1798030800.QXDtilFYOafCyg5cJALnjQ/<K.rev>/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: a token for another rev
+> GET //u.kartka.example.com/<K>/1798203600.6ys8LtC_SUTSWOImhYbiZQ/<K.rev>/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: a missing file
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/nope.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/nope.html
+  get a/<K>/<K.rev>/_img.json
+
+## 404: a well-formed rev that does not exist
+> GET //u.kartka.example.com/<K>/1798203600.0nr0JHw63iBsZWVboY7hNg/v1-ct000099/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+r2: get a/<K>/v1-ct000099/index.html
+  get a/<K>/v1-ct000099/_img.json
+
+## 404: a bad rev
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/v01-ct000001/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: no path
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: a path that starts with _
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_x.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: a dot segment, encoded
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/x
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: a backslash, encoded
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/img%5Ca.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: an upload id of no file
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_f/routesfile000009
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+r2: get f/<K>/routesfile000009
+
+## 404: a bad upload id
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_f/NOPE
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: _f with a path after it
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/_f/routesfile000001/x
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: the cache's own path
+> GET //u.kartka.example.com/__cache/<K>/<K.rev>/index.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: the root
+> GET //u.kartka.example.com/
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: an id only
+> GET //u.kartka.example.com/<K>
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: shell.js is never here
+> GET //u.kartka.example.com/shell.js
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## 404: HEAD
+> HEAD //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/nope.html
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+r2: get a/<K>/<K.rev>/nope.html
+  get a/<K>/<K.rev>/_img.json
+
+## method POST (405)
+> POST //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 405
+< access-control-allow-origin: *
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## method PUT (405)
+> PUT //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 405
+< access-control-allow-origin: *
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## method DELETE (405)
+> DELETE //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 405
+< access-control-allow-origin: *
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## method OPTIONS (405)
+> OPTIONS //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/index.html
+< 405
+< access-control-allow-origin: *
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## 500: every HMAC throws (the files profile)
+> GET //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/app.js
+< 500
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Internal error
+do: -
+slots: -
+
+## 500: HEAD
+> HEAD //u.kartka.example.com/<K>/1798200000.ZGCq7i6VU0lEZSwarnKncA/<K.rev>/app.js
+< 500
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-security-policy: sandbox; default-src 'none'
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -

@@ -1,23 +1,19 @@
 // The chat viewer (ARCHITECTURE 9.7, Q67) under happy-dom with a fake host window, fake sockets and a fake fetch:
 // the MCP Apps handshake, the ref rule, viewer_open and its failures, the srcdoc frame, heights and display modes,
-// the fallback card, uploads and the card's local map. The Shell inside is the real one in chat mode.
+// the fallback card, uploads and the page's Web Storage in the card's memory. The Shell inside is the real one in chat mode.
 import { RPC_ERROR } from "@kartka/proto/bridge";
+import { STORAGE_NAME_PREFIX } from "@kartka/proto/storage";
 import { CARD_LINE_PX, VIEW_REFRESH_MARGIN_MS } from "@kartka/proto/viewer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAGE_RETRY_MS, SESSION_DROP_AFTER, TEXT } from "../../src/shell/app.ts";
-import { BACKOFF_MAX_MS } from "../../src/shell/conn.ts";
-import {
-  finalLine,
-  HANDSHAKE_TIMEOUT_MS,
-  LINES,
-  Viewer,
-  VIEWER_OPEN_TIMEOUT_MS,
-  type ViewerDeps,
-} from "../../src/viewer/app.ts";
-import { createDocFrame } from "../../src/viewer/chrome.ts";
+import { SESSION_DROP_AFTER } from "../../src/client/shell.ts";
+import { PAGE_RETRY_MS } from "../../src/client/frames.ts";
+import { LINES, STATUS_TEXT, VIEWER_TEXT } from "../../src/shell/strings.ts";
+import { finalLineKey } from "../../src/client/faults.ts";
+import { BACKOFF_MAX_MS } from "../../src/client/conn.ts";
+import { HANDSHAKE_TIMEOUT_MS, Viewer, VIEWER_OPEN_TIMEOUT_MS, type ViewerDeps } from "../../src/viewer/app.ts";
 import { FakeHost, type Msg } from "./host-fakes.ts";
-import { FakeMessageChannel, FakeSocket, Page, tick, welcome } from "./shell-fakes.ts";
-import { HOST, ORIGIN } from "@kartka/core/hosts";
+import { fakeClock, FakeMessageChannel, FakeSocket, Page, tick, welcome } from "./shell-fakes.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
 
 const NOW = Date.UTC(2026, 11, 21, 12);
 const ID = "abc123def456";
@@ -40,7 +36,10 @@ type Fetch = ViewerDeps["fetch"];
 const okPage = (html = PAGE): Response => ({ status: 200, text: async () => html }) as unknown as Response;
 
 function toolText(body: unknown, isError = false) {
-  return { content: [{ type: "text", text: typeof body === "string" ? body : JSON.stringify(body) }], ...(isError ? { isError: true } : {}) };
+  return {
+    content: [{ type: "text", text: typeof body === "string" ? body : JSON.stringify(body) }],
+    ...(isError ? { isError: true } : {}),
+  };
 }
 
 function mount(o: { fetch?: Fetch } = {}) {
@@ -61,9 +60,7 @@ function mount(o: { fetch?: Fetch } = {}) {
     width: () => width,
     visible: () => true,
     frame: (cb) => void frames.push(cb),
-    now: () => Date.now(),
-    clock: () => Date.now(),
-    random: () => 1,
+    clock: fakeClock(),
   });
   viewer.start();
   const v = {
@@ -85,13 +82,21 @@ function mount(o: { fetch?: Fetch } = {}) {
       v.send({ jsonrpc: "2.0", id: req.id, error: { code, message: "denied" } });
     },
     init: (ctx: Record<string, unknown> = CTX) =>
-      v.answer(host.requests("ui/initialize")[0], { protocolVersion: "2026-01-26", hostInfo: { name: "h" }, hostCapabilities: {}, hostContext: ctx }),
+      v.answer(host.requests("ui/initialize")[0], {
+        protocolVersion: "2026-01-26",
+        hostInfo: { name: "h" },
+        hostCapabilities: {},
+        hostContext: ctx,
+      }),
     result: (body: unknown, isError = false) => v.notify("ui/notifications/tool-result", toolText(body, isError)),
     opens: () => host.requests("tools/call"),
     /** Answers the newest viewer_open with a session. */
     session: async (over: Record<string, unknown> = {}) => {
       await tick();
-      v.answer(v.opens().at(-1), toolText({ id: ID, title: "Groceries", session: SESSION, exp: Date.now() + 600_000, open_url: OPEN, ...over }));
+      v.answer(
+        v.opens().at(-1),
+        toolText({ id: ID, title: "Groceries", session: SESSION, exp: Date.now() + 600_000, open_url: OPEN, ...over }),
+      );
       await tick();
     },
     socket: () => {
@@ -263,16 +268,24 @@ describe("handshake", () => {
     v.init({
       ...CTX,
       theme: "light",
-      styles: { variables: { "--color-background-primary": "#123456", color: "red" }, css: { fonts: "@font-face{font-family:x}" } },
+      styles: {
+        variables: { "--color-background-primary": "#123456", color: "red" },
+        css: { fonts: "@font-face{font-family:x}" },
+      },
     });
     await tick();
     const root = document.documentElement.style;
     expect(root.getPropertyValue("--color-background-primary")).toBe("#123456");
     expect(root.getPropertyValue("color")).toBe("");
     expect(root.colorScheme).toBe("light");
-    v.notify("ui/notifications/host-context-changed", { theme: "dark", styles: { css: { fonts: "@font-face{font-family:y}" } } });
+    v.notify("ui/notifications/host-context-changed", {
+      theme: "dark",
+      styles: { css: { fonts: "@font-face{font-family:y}" } },
+    });
     expect(root.colorScheme).toBe("dark");
-    expect([...document.head.querySelectorAll("style")].map((s) => s.textContent)).toEqual(["@font-face{font-family:x}"]);
+    expect([...document.head.querySelectorAll("style")].map((s) => s.textContent)).toEqual([
+      "@font-face{font-family:x}",
+    ]);
   });
 });
 
@@ -315,7 +328,10 @@ describe("which artifact (9.7 step 2)", () => {
     ["isError", (v: ReturnType<typeof mount>) => v.result({ error: "conflict" }, true)],
     ["an error result that looks like a card", (v: ReturnType<typeof mount>) => v.result({ id: ID }, true)],
     ["text that is not a card result", (v: ReturnType<typeof mount>) => v.result("published, maybe")],
-    ["tool-cancelled", (v: ReturnType<typeof mount>) => v.notify("ui/notifications/tool-cancelled", { reason: "user" })],
+    [
+      "tool-cancelled",
+      (v: ReturnType<typeof mount>) => v.notify("ui/notifications/tool-cancelled", { reason: "user" }),
+    ],
   ] as const) {
     it(`collapses to height 0 and does nothing more on ${what}`, async () => {
       const v = mount();
@@ -363,9 +379,9 @@ describe("viewer_open and the socket (9.7 steps 3, 4, 9)", () => {
 
   for (const [code, line] of [
     ["not_found", LINES.notFound],
-    ["revoked", TEXT.revoked],
-    ["expired", TEXT.expired],
-    ["trashed", TEXT.deleted],
+    ["revoked", LINES.revoked],
+    ["expired", LINES.expired],
+    ["trashed", LINES.deleted],
     ["forbidden", LINES.forbidden],
     ["invalid", LINES.cannotOpen],
   ] as const) {
@@ -377,7 +393,7 @@ describe("viewer_open and the socket (9.7 steps 3, 4, 9)", () => {
       await tick();
       v.answer(v.opens()[0], toolText({ error: code }, true));
       await tick();
-      expect(finalLine(code)).toBe(line);
+      expect(LINES[finalLineKey(code)]).toBe(line);
       expect(v.shown("fallback")).toBe(true);
       expect(v.text("title")).toBe("Groceries");
       expect(v.text("reason")).toBe(line);
@@ -415,11 +431,14 @@ describe("viewer_open and the socket (9.7 steps 3, 4, 9)", () => {
     await tick();
     expect(v.iframe()).not.toBeNull();
     expect(v.shown("fallback")).toBe(false);
-    expect(finalLine("internal")).toBe(LINES.cannotOpen);
+    expect(LINES[finalLineKey("internal")]).toBe(LINES.cannotOpen);
   });
 
   it("an unreadable answer, or a session for another artifact, is final too", async () => {
-    for (const text of ["not json", JSON.stringify({ id: OTHER, title: "x", session: SESSION, exp: NOW + 600_000, open_url: OPEN })]) {
+    for (const text of [
+      "not json",
+      JSON.stringify({ id: OTHER, title: "x", session: SESSION, exp: NOW + 600_000, open_url: OPEN }),
+    ]) {
       const v = mount();
       v.init();
       await tick();
@@ -565,27 +584,30 @@ describe("the page frame (9.7 steps 5-7)", () => {
     expect(origin).toBe("*");
   });
 
-  it("sets sandbox and referrer policy before the document, and leaves attaching to the caller", () => {
-    const appended = vi.spyOn(document.body, "append");
-    const f = createDocFrame(document, "<p>x</p>");
-    expect(f.isConnected).toBe(false);
-    expect(appended).not.toHaveBeenCalled();
+  it("the frame has its sandbox, referrer policy and name before its document (client/frame.ts sandboxedFrame)", async () => {
+    const v = mount();
+    await v.live();
+    const f = v.iframe()!;
     const names = f.getAttributeNames();
     expect(names.indexOf("sandbox")).toBeLessThan(names.indexOf("srcdoc"));
     expect(names.indexOf("referrerpolicy")).toBeLessThan(names.indexOf("srcdoc"));
-    expect(f.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
+    // The page's Web Storage, which rt reads at parse time (B24).
+    expect(names.indexOf("name")).toBeLessThan(names.indexOf("srcdoc"));
+    expect([f.title, f.name]).toEqual([VIEWER_TEXT.frame, `${STORAGE_NAME_PREFIX}${ID}:{"local":{},"session":{}}`]);
   });
 
   it("a failed fetch is tried once more after 1 s, then the fallback card; a later welcome loads it again", async () => {
     let ok = false;
-    const v = mount({ fetch: async () => (ok ? okPage() : ({ status: 404, text: async () => "" } as unknown as Response)) });
+    const v = mount({
+      fetch: async () => (ok ? okPage() : ({ status: 404, text: async () => "" } as unknown as Response)),
+    });
     await v.live();
     expect(v.fetch).toHaveBeenCalledTimes(1);
     expect(v.shown("fallback")).toBe(false);
     vi.advanceTimersByTime(PAGE_RETRY_MS);
     await tick();
     expect(v.fetch).toHaveBeenCalledTimes(2);
-    expect(v.text("reason")).toBe(TEXT.unloadable);
+    expect(v.text("reason")).toBe(STATUS_TEXT.unloadable);
     expect(v.iframe()).toBeNull();
     ok = true;
     v.socket().drop();
@@ -599,11 +621,13 @@ describe("the page frame (9.7 steps 5-7)", () => {
 
   it("after Cannot load the page, coming back to the tab fetches again and the page replaces the fallback", async () => {
     let ok = false;
-    const v = mount({ fetch: async () => (ok ? okPage() : ({ status: 500, text: async () => "" } as unknown as Response)) });
+    const v = mount({
+      fetch: async () => (ok ? okPage() : ({ status: 500, text: async () => "" } as unknown as Response)),
+    });
     await v.live();
     vi.advanceTimersByTime(PAGE_RETRY_MS);
     await tick();
-    expect(v.text("reason")).toBe(TEXT.unloadable);
+    expect(v.text("reason")).toBe(STATUS_TEXT.unloadable);
     ok = true;
     v.viewer.onVisibilityChange();
     await tick();
@@ -618,7 +642,7 @@ describe("the page frame (9.7 steps 5-7)", () => {
     await v.live();
     vi.advanceTimersByTime(PAGE_RETRY_MS);
     await tick();
-    expect(v.text("reason")).toBe(TEXT.unloadable);
+    expect(v.text("reason")).toBe(STATUS_TEXT.unloadable);
   });
 
   it("reload: the old frame stays until the new rev's HTML is in, then a new frame and port replace it", async () => {
@@ -643,26 +667,34 @@ describe("the page frame (9.7 steps 5-7)", () => {
     expect(second.classList.contains("wait")).toBe(true);
     expect(second.getAttribute("srcdoc")).toContain(`<base href="${CONTENT("ct2", "v2-bbbbbbbb")}">`);
     const fresh = v.hello();
-    expect(fresh.message).toEqual({ kartka: "port", v: 1, base: CONTENT("ct2", "v2-bbbbbbbb"), nav: { v: 1, at: { i: 0, h: "" }, go: true } });
+    expect(fresh.message).toEqual({
+      kartka: "port",
+      v: 1,
+      base: CONTENT("ct2", "v2-bbbbbbbb"),
+      nav: { v: 1, at: { i: 0, h: "" }, go: true },
+    });
     expect(await fresh.page.call("nav.ready")).toMatchObject({ result: null });
     expect(first?.isConnected).toBe(false);
     expect(document.querySelectorAll("iframe")).toHaveLength(1);
     expect(second.classList.contains("wait")).toBe(false);
     // The old page's port only drains its last writes: it gets no more answers.
-    await expect(old.page.call("local.load")).rejects.toThrow("no response");
+    await expect(old.page.call("me")).rejects.toThrow("no response");
   });
 
-  it("keeps the local map in the card's memory across a reload, and link.open goes through ui/open-link", async () => {
+  it("keeps the page's Web Storage in the card's memory across a reload, naming each frame with it; link.open goes through ui/open-link", async () => {
     const v = mount();
     await v.live();
+    expect(v.iframe()!.name).toBe(`${STORAGE_NAME_PREFIX}${ID}:{"local":{},"session":{}}`);
     const a = v.hello().page;
-    expect(await a.call("local.update", { changes: [{ key: "k", value: 1 }] })).toMatchObject({ result: null });
+    expect(await a.call("storage.set", { area: "local", changes: { k: "1" } })).toMatchObject({ result: null });
+    expect(await a.call("storage.set", { area: "session", changes: { t: "2" } })).toMatchObject({ result: null });
     v.socket().recv({ t: "reload", version: 2, rev: "v2-bbbbbbbb" as never, ct: "ct2", ctExp: NOW + 86_400_000 });
     await tick();
+    expect(v.iframe()!.name).toBe(`${STORAGE_NAME_PREFIX}${ID}:{"local":{"k":"1"},"session":{"t":"2"}}`);
     const b = v.hello().page;
-    expect(await b.call("local.load")).toMatchObject({ result: { map: { k: 1 } } });
-    expect(v.iframe()!.name).toBe("");
+    // Nothing on the device: the card's memory only.
     expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
     expect(await b.call("link.open", { url: "https://example.com/x" })).toMatchObject({ result: null });
     expect(v.host.requests("ui/open-link").map((r) => r.params)).toEqual([{ url: "https://example.com/x" }]);
   });
@@ -700,7 +732,9 @@ describe("the page frame (9.7 steps 5-7)", () => {
     const v = mount({
       fetch: async (_url, init) => {
         if (init.method !== "POST") return okPage();
-        return new Response(JSON.stringify(status === 200 ? { id: "f0000000000000ab" } : { error: "revoked" }), { status });
+        return new Response(JSON.stringify(status === 200 ? { id: "f0000000000000ab" } : { error: "revoked" }), {
+          status,
+        });
       },
     });
     await v.live();
@@ -895,9 +929,9 @@ describe("Open fully and fullscreen", () => {
 
 describe("fallback card (9.7 step 10)", () => {
   for (const [reason, line] of [
-    ["revoked", TEXT.revoked],
-    ["expired", TEXT.expired],
-    ["deleted", TEXT.deleted],
+    ["revoked", LINES.revoked],
+    ["expired", LINES.expired],
+    ["deleted", LINES.deleted],
   ] as const) {
     it(`bye ${reason} ends the card: "${line}", the frame goes, nothing reconnects`, async () => {
       const v = mount();
@@ -972,7 +1006,7 @@ describe("fallback card (9.7 step 10)", () => {
     await v.live();
     v.socket().recv({ t: "bye", reason: "revoked" });
     v.viewer.onSecurityViolation(`${ORIGIN.shell}/api/${ID}/files`, "enforce");
-    expect(v.text("reason")).toBe(TEXT.revoked);
+    expect(v.text("reason")).toBe(LINES.revoked);
   });
 });
 
@@ -982,7 +1016,10 @@ describe("protection", () => {
     v.init();
     await tick();
     const stranger = { postMessage: vi.fn() };
-    v.viewer.onMessage({ source: stranger, data: { jsonrpc: "2.0", method: "ui/notifications/tool-result", params: toolText({ id: ID }) } });
+    v.viewer.onMessage({
+      source: stranger,
+      data: { jsonrpc: "2.0", method: "ui/notifications/tool-result", params: toolText({ id: ID }) },
+    });
     v.viewer.onMessage({ source: null, data: { jsonrpc: "2.0", id: "x", method: "ping" } });
     await tick();
     expect(v.opens()).toEqual([]);

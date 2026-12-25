@@ -1,5 +1,5 @@
 // rt db and storage against a fake shell on the other end of an in-memory MessagePort pair.
-import type { Page } from "@kartka/proto";
+import type * as Page from "@kartka/proto/page-api";
 import type { BridgeDoc } from "@kartka/proto/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startRuntime } from "../../src/rt/runtime.ts";
@@ -49,8 +49,7 @@ function connect(level: Page.Level = "data", manual: string[] = []) {
   let wakers: (() => void)[] = [];
   const auto: Record<string, () => unknown> = {
     me: () => ({ level, person: "Alice" }),
-    "local.load": () => ({ map: {} }),
-    "local.update": () => null,
+    "storage.set": () => null,
     "db.subscribe": () => null,
     "db.unsubscribe": () => null,
     "ui.resize": () => null,
@@ -78,7 +77,11 @@ function connect(level: Page.Level = "data", manual: string[] = []) {
     }
   }
   window.dispatchEvent(
-    new MessageEvent("message", { data: { kartka: "port", v: 1 }, source: parent as unknown as Window, ports: [page as unknown as MessagePort] }),
+    new MessageEvent("message", {
+      data: { kartka: "port", v: 1 },
+      source: parent as unknown as Window,
+      ports: [page as unknown as MessagePort],
+    }),
   );
   const all = (method: string): Req[] => reqs.filter((r) => r.method === method);
   const snapshot = (sid: number, docs: BridgeDoc[], metadata = META): void =>
@@ -159,7 +162,10 @@ describe("reads", () => {
     const p = db.doc("tasks/t1").get();
     const r = await s.next("db.get");
     expect(r.params).toEqual({ path: "tasks/t1" });
-    s.reply(r.id, { doc: doc("tasks/t1", { title: "Bread", tags: ["a"] }, 3), metadata: { fromCache: true, hasPendingWrites: false } });
+    s.reply(r.id, {
+      doc: doc("tasks/t1", { title: "Bread", tags: ["a"] }, 3),
+      metadata: { fromCache: true, hasPendingWrites: false },
+    });
     const snap = await p;
     expect(snap.exists).toBe(true);
     expect(snap.version).toBe(3);
@@ -180,7 +186,13 @@ describe("reads", () => {
   it("query.get maps to db.query with the whole query", async () => {
     const s = open();
     const db = await getDb(s);
-    const p = db.collection("tasks").where("done", "==", false).where("tag", "in", ["a", "b"]).orderBy("at", "desc").limit(5).get();
+    const p = db
+      .collection("tasks")
+      .where("done", "==", false)
+      .where("tag", "in", ["a", "b"])
+      .orderBy("at", "desc")
+      .limit(5)
+      .get();
     const r = await s.next("db.query");
     expect(r.params).toEqual({
       collection: "tasks",
@@ -246,10 +258,17 @@ describe("writes", () => {
   it("rejects bad values locally with invalid or too_large", async () => {
     const s = open();
     const db = await getDb(s);
-    await expect(db.doc("tasks/t1").set({ n: Number.NaN })).rejects.toMatchObject({ code: "invalid", name: "KartkaError" });
-    await expect(db.doc("tasks/t1").set({ f: (() => 1) as unknown as number })).rejects.toMatchObject({ code: "invalid" });
+    await expect(db.doc("tasks/t1").set({ n: Number.NaN })).rejects.toMatchObject({
+      code: "invalid",
+      name: "KartkaError",
+    });
+    await expect(db.doc("tasks/t1").set({ f: (() => 1) as unknown as number })).rejects.toMatchObject({
+      code: "invalid",
+    });
     await expect(db.doc("tasks/t1").set({ s: "x".repeat(300_000) })).rejects.toMatchObject({ code: "too_large" });
-    await expect(db.doc("tasks/t1").set({ __delete__: true } as unknown as Page.JsonObject)).rejects.toMatchObject({ code: "invalid" });
+    await expect(db.doc("tasks/t1").set({ __delete__: true } as unknown as Page.JsonObject)).rejects.toMatchObject({
+      code: "invalid",
+    });
     await tick();
     expect(s.all("db.write")).toEqual([]);
   });
@@ -335,7 +354,12 @@ describe("onSnapshot", () => {
     const sub = await s.next("db.subscribe");
     expect(sub.params.target).toEqual({
       kind: "query",
-      query: { collection: "tasks", where: [{ field: "done", op: "==", value: false }], orderBy: { field: "at", dir: "desc" }, limit: 3 },
+      query: {
+        collection: "tasks",
+        where: [{ field: "done", op: "==", value: false }],
+        orderBy: { field: "at", dir: "desc" },
+        limit: 3,
+      },
     });
     s.snapshot(
       sub.params.sid,
@@ -480,7 +504,10 @@ describe("storage (kv)", () => {
     const pList = kv.list("t");
     const l = await s.next("db.query");
     expect(l.params).toEqual({ collection: "kv" });
-    s.reply(l.id, { docs: [doc("kv/zeta", { value: 1 }), doc("kv/theme", { value: 1 }), doc("kv/tab", { value: 2 })], metadata: META });
+    s.reply(l.id, {
+      docs: [doc("kv/zeta", { value: 1 }), doc("kv/theme", { value: 1 }), doc("kv/tab", { value: 2 })],
+      metadata: META,
+    });
     expect(await pList).toEqual(["tab", "theme"]);
 
     await expect(kv.get("bad key")).rejects.toMatchObject({ code: "invalid" });

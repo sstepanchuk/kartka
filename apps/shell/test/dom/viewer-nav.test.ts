@@ -1,14 +1,14 @@
 // Navigation inside a card in the chat viewer (ARCHITECTURE 9.7, 9.12): a memory stack, never the host's history;
 // the back bar above the frame and its 28 px in the card's height; another file of the card fetched and mounted with
 // its own <base>; the new frame waiting on top of the old one.
-import { NAV_REVEAL_MAX_MS, NAV_VERSION } from "@kartka/proto/bridge";
+import { NAV_REVEAL_MAX_MS, NAV_VERSION } from "@kartka/proto/nav";
 import { CARD_INLINE_MAX_PX } from "@kartka/proto/viewer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Viewer, type ViewerDeps } from "../../src/viewer/app.ts";
 import { BACK_BAR_PX } from "../../src/viewer/layout.ts";
 import { FakeHost, type Msg } from "./host-fakes.ts";
-import { FakeMessageChannel, FakeSocket, Page, tick, welcome } from "./shell-fakes.ts";
-import { ORIGIN } from "@kartka/core/hosts";
+import { fakeClock, FakeMessageChannel, FakeSocket, Page, tick, welcome } from "./shell-fakes.ts";
+import { ORIGIN } from "@kartka/site/hosts";
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 const ID = "abc123def456";
@@ -30,7 +30,9 @@ function mount() {
   const host = new FakeHost();
   const sockets: FakeSocket[] = [];
   const frames: (() => void)[] = [];
-  const fetch = vi.fn<ViewerDeps["fetch"]>(async (url) => ({ status: 200, text: async () => PAGE(String(url)) }) as unknown as Response);
+  const fetch = vi.fn<ViewerDeps["fetch"]>(
+    async (url) => ({ status: 200, text: async () => PAGE(String(url)) }) as unknown as Response,
+  );
   const viewer = new Viewer({
     doc: document,
     host,
@@ -43,9 +45,7 @@ function mount() {
     width: () => 400,
     visible: () => true,
     frame: (cb) => void frames.push(cb),
-    now: () => Date.now(),
-    clock: () => Date.now(),
-    random: () => 1,
+    clock: fakeClock(),
     activation: () => true,
   });
   viewer.start();
@@ -68,11 +68,23 @@ function mount() {
       return host.notes("ui/notifications/size-changed") as { width: number; height: number }[];
     },
     live: async (ctx: Record<string, unknown> = CTX) => {
-      answer(host.requests("ui/initialize")[0], { protocolVersion: "2026-01-26", hostInfo: { name: "h" }, hostCapabilities: {}, hostContext: ctx });
+      answer(host.requests("ui/initialize")[0], {
+        protocolVersion: "2026-01-26",
+        hostInfo: { name: "h" },
+        hostCapabilities: {},
+        hostContext: ctx,
+      });
       await tick();
-      send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: toolText({ id: ID, title: "Groceries", version: 1, open_url: OPEN }) });
+      send({
+        jsonrpc: "2.0",
+        method: "ui/notifications/tool-result",
+        params: toolText({ id: ID, title: "Groceries", version: 1, open_url: OPEN }),
+      });
       await tick();
-      answer(host.requests("tools/call").at(-1), toolText({ id: ID, title: "Groceries", session: SESSION, exp: Date.now() + 600_000, open_url: OPEN }));
+      answer(
+        host.requests("tools/call").at(-1),
+        toolText({ id: ID, title: "Groceries", session: SESSION, exp: Date.now() + 600_000, open_url: OPEN }),
+      );
       await tick();
       const s = sockets.at(-1)!;
       s.on.open();
@@ -121,7 +133,9 @@ describe("the chat viewer's memory history", () => {
     const len = history.length;
 
     await page.call("nav.replace", { kind: "view", e: "a.1", h: "" });
-    expect(await page.call("nav.push", { kind: "view", e: "a.2", h: "#photo", s: { photo: 1 } })).toMatchObject({ result: { pushed: true, i: 1 } });
+    expect(await page.call("nav.push", { kind: "view", e: "a.2", h: "#photo", s: { photo: 1 } })).toMatchObject({
+      result: { pushed: true, i: 1 },
+    });
     // The host's tab history is never touched.
     expect(history.length).toBe(len);
     expect(v.bar().hidden).toBe(false);
@@ -198,7 +212,12 @@ describe("the chat viewer's memory history", () => {
     expect(frames[1]?.getAttribute("srcdoc")).toContain(`<base href="${ROOT}recipes/borsch.html">`);
     expect(frames[1]?.classList.contains("wait")).toBe(true);
     const second = v.hello();
-    expect(second.message).toEqual({ kartka: "port", v: 1, base: ROOT, nav: { v: NAV_VERSION, at: { i: 1, e: "a.2", h: "#top" }, go: true } });
+    expect(second.message).toEqual({
+      kartka: "port",
+      v: 1,
+      base: ROOT,
+      nav: { v: NAV_VERSION, at: { i: 1, e: "a.2", h: "#top" }, go: true },
+    });
     await second.page.call("nav.ready");
     expect(v.iframes()).toEqual([frames[1]]);
     expect(frames[1]?.classList.contains("wait")).toBe(false);
@@ -212,7 +231,7 @@ describe("the chat viewer's memory history", () => {
     expect(v.iframes().at(-1)?.getAttribute("srcdoc")).toContain(`<base href="${ROOT}">`);
   });
 
-  it("a new version from an old rt that never says nav.ready shows after NAV_REVEAL_MAX_MS", async () => {
+  it("a new version whose frame sends no nav.ready in NAV_REVEAL_MAX_MS (a slow restore, no rt) shows then", async () => {
     const v = mount();
     await v.live();
     v.hello();
@@ -228,7 +247,11 @@ describe("the chat viewer's memory history", () => {
     expect(old?.isConnected).toBe(true);
     vi.advanceTimersByTime(1);
     expect(old?.isConnected).toBe(false);
-    expect([next?.classList.contains("wait"), next?.hasAttribute("inert"), next?.hasAttribute("aria-hidden")]).toEqual([false, false, false]);
+    expect([next?.classList.contains("wait"), next?.hasAttribute("inert"), next?.hasAttribute("aria-hidden")]).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   it("the card's stack goes with the card: a torn-down viewer answers nothing more", async () => {

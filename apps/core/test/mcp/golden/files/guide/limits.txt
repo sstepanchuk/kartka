@@ -1,0 +1,26 @@
+# Limits
+
+Per version
+- index.html is required; at most 100 files and 250 MB in all. Paths: up to 256 characters, segments of
+  letters, digits and "._-" joined by "/", not starting with "_".
+- Files that are not media (text and unknown types): 2 MB each, 10 MB in all.
+- Media (images except SVG, fonts, audio, video, wasm, PDF): up to 25 MB each through kartka_upload; inline, as
+  any file, 2 MB.
+- Opened directly, a file that is not HTML, an image, audio or video downloads; loading it from the page works.
+- Images from other https sites: raster images up to 25 MB, at most 500 URLs per version. In JS set them
+  by property or setAttribute: one inserted by innerHTML is blocked once (an error event) first.
+
+Per call
+- kartka_publish and kartka_edit: inline files ({path, text}, {path, base64}) 2 MB each, 10 MB in all.
+- kartka_upload: up to 20 files. data_write: up to 50 ops.
+- One tool answer is at most 24 KB; longer reads come in pages (a cursor or next_offset).
+
+Ceilings (past one, the call fails with rate_limited)
+- Per artifact per UTC day, until 00:00 UTC: uploads from the page and kartka_upload files (up to 25 MB each),
+  1 GB and 10,000 files; documents that pages change, 1,000,000 (an upload counts as one), a
+  guard against a runaway page. data_write does not count.
+- Per person: 500 uploads and 2 GB declared with kartka_upload in 24 hours; the error says when the
+  oldest frees.
+
+Content-Security-Policy of every HTML file
+sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://u.kartka.example.com data:; img-src https://u.kartka.example.com data: blob:; media-src https://u.kartka.example.com data: blob:; connect-src https://u.kartka.example.com; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://kartka.example.com

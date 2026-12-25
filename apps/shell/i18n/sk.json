@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Načítava sa…",
+    "offline": "Ste offline. Zmeny sa uložia po obnovení pripojenia.",
+    "failing": "Bez pripojenia.",
+    "gone": "Tento odkaz nefunguje.",
+    "goneAsk": "Požiadajte toho, kto ho zdieľal, o nový odkaz.",
+    "session": "Relácia skončila.",
+    "signIn": "Prihlásiť sa znova",
+    "unloadable": "Stránku sa nepodarilo načítať.",
+    "opening": "Otvára sa…",
+    "notOpen": "K tejto karte nemáte prístup.",
+    "notShared": "Túto kartu nemožno otvoriť cez odkaz.",
+    "openAsMember": "Otvoriť ako člen",
+    "cannotOpen": "Kartu sa nepodarilo otvoriť. Skúste to znova.",
+    "back": "Späť",
+    "backTo": "Späť na „{title}“",
+    "frame": "Artefakt",
+    "online": "Opäť online",
+    "hide": "Skryť",
+    "late": "Stále sa pripája…",
+    "netLine": "Skontrolujte pripojenie na internet.",
+    "retry": "Skúsiť znova",
+    "orPress": "alebo stlačte {key}",
+    "sessionLine": "Ak chcete kartu znova otvoriť, prihláste sa.",
+    "share": "Zdieľať",
+    "close": "Zavrieť"
+  }
+}

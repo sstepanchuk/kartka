@@ -4,7 +4,9 @@
 // and works without navigation (then it makes no history entry). Every style goes through CSSOM, which no CSP
 // governs (10.1), and the viewer loads nothing but the image the page already shows.
 
-export type ZoomHooks = {
+import { fade } from "./motion.ts";
+
+type ZoomHooks = {
   /** The person opened the viewer at the image `z` ("<index>:<group>"). */
   opened(z: string): void;
   /** The person moved to another image of the group. */
@@ -46,13 +48,6 @@ function css(el: HTMLElement, rules: string): void {
     const k = r.indexOf(":");
     el.style.setProperty(r.slice(0, k), r.slice(k + 1), "important");
   }
-}
-
-export const motion = (): boolean => !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-
-/** A 150 ms fade-in, through the Web Animations API (no style rule), unless the person asked for reduced motion. */
-function fade(el: HTMLElement): void {
-  if (motion()) el.animate?.([{ opacity: 0 }, { opacity: 1 }], 150);
 }
 
 export function installZoom(hooks: ZoomHooks): ZoomControl {
@@ -261,13 +256,20 @@ export function installZoom(hooks: ZoomHooks): ZoomControl {
 
   const onClick = (e: MouseEvent): void => {
     const t = e.target;
-    if (e.defaultPrevented || e.button !== 0 || !(t instanceof HTMLImageElement) || !t.matches(SEL) || box?.open) return;
+    if (e.defaultPrevented || e.button !== 0 || !(t instanceof HTMLImageElement) || !t.matches(SEL) || box?.open)
+      return;
     e.preventDefault();
     openAt(t, true);
   };
   const onKey = (e: KeyboardEvent): void => {
     const t = e.target;
-    if (e.defaultPrevented || (e.key !== "Enter" && e.key !== " ") || !(t instanceof HTMLImageElement) || !t.matches(SEL)) return;
+    if (
+      e.defaultPrevented ||
+      (e.key !== "Enter" && e.key !== " ") ||
+      !(t instanceof HTMLImageElement) ||
+      !t.matches(SEL)
+    )
+      return;
     e.preventDefault();
     openAt(t, true);
   };

@@ -1,0 +1,76 @@
+{
+  "view": {
+    "v": 2,
+    "title": "Choosing a car",
+    "description": "",
+    "lines": [
+      "### Choosing a car",
+      "Two people vote on used cars for sale. Budget: about 15 000 €.",
+      "Button: All",
+      "Button: Votes"
+    ],
+    "lineTotal": 4,
+    "notes": "Roles: s = the owner, g = the partner.\nanswers/\\<car id\\>_\\<role\\> holds vote: yes, maybe or no.",
+    "islands": [
+      {
+        "id": "cars",
+        "fields": [
+          "name",
+          "price_eur",
+          "specs"
+        ],
+        "moreFields": [],
+        "keyed": true,
+        "ids": [
+          "ceed",
+          "rio",
+          "fabia"
+        ],
+        "allIds": [
+          "ceed",
+          "rio",
+          "fabia"
+        ],
+        "partlyKnown": false,
+        "rows": [
+          [
+            "Kia Ceed",
+            "14500",
+            "2022 · 83 000 km · manual"
+          ],
+          [
+            "Kia Rio",
+            "12250",
+            "2023 · 36 000 km · automatic"
+          ],
+          [
+            "Skoda Fabia",
+            "11600",
+            "2021 · 24 500 km · manual"
+          ]
+        ],
+        "total": 3
+      }
+    ],
+    "skipped": []
+  },
+  "rawLines": [
+    "Choosing a car",
+    "Two people vote on used cars for sale. Budget: about 15 000 €.",
+    "All",
+    "Votes"
+  ],
+  "rawNotes": "Roles: s = the owner, g = the partner.\nanswers/<car id>_<role> holds vote: yes, maybe or no.",
+  "islandStrings": [
+    "Kia Ceed",
+    "2022 · 83 000 km · manual",
+    "2023 · 36 000 km · automatic",
+    "Skoda Fabia",
+    "2021 · 24 500 km · manual"
+  ],
+  "scriptLiterals": [],
+  "invalid": [],
+  "badShape": [],
+  "inlineMedia": false,
+  "reach": null
+}

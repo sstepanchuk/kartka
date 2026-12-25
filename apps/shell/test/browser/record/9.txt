@@ -1,0 +1,2 @@
+# 9 skew: a release's shell.js with the new rt
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)

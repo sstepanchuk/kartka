@@ -129,7 +129,9 @@ export function extractImageUrls(texts: readonly VersionText[]): string[] {
   return urls;
 }
 
-/** The `VersionExtras` publish.ts calls: one `_img.json` when the version names outside images, else nothing. */
+/**
+ * The `VersionExtras` publish/pipeline.ts calls: one `_img.json` when the version names outside images, else nothing.
+ */
 export const imageListExtras: VersionExtras = (texts) => {
   const urls = extractImageUrls(texts);
   if (urls.length === 0) return [];

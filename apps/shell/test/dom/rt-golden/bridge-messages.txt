@@ -1,0 +1,41 @@
+message nav.state => events=hashchange hash=#a state=null overflow=- sent=-
+message nav.state with s => events=popstate{"tab":2},hashchange,hashchange hash=#a state={"tab":2} overflow=- sent=-
+message nav.state e missing => events=- hash=- state=null overflow=- sent=-
+message nav.state e a number => events=- hash=- state=null overflow=- sent=-
+message nav.state i as a string => events=- hash=- state=null overflow=- sent=-
+message nav.state i 1.5 => events=- hash=- state=null overflow=- sent=-
+message nav.state i -1 => events=hashchange hash=#a state=null overflow=- sent=-
+message nav.state h bad => events=popstatenull hash=- state=null overflow=- sent=-
+message nav.state h a number => events=popstatenull hash=- state=null overflow=- sent=-
+message nav.state h missing => events=popstatenull hash=- state=null overflow=- sent=-
+message nav.state d => events=hashchange hash=#a state=null overflow=- sent=nav.step{"n":-1}
+message nav.state d a string => events=hashchange hash=#a state=null overflow=- sent=-
+message nav.state z bad => events=hashchange hash=#a state=null overflow=- sent=-
+message nav.state pos => events=hashchange hash=#a state=null overflow=- sent=-
+message nav.state params null => events=- hash=- state=null overflow=- sent=-
+message nav.state params an array => events=- hash=- state=null overflow=- sent=-
+message nav.state no params => events=- hash=- state=null overflow=- sent=-
+message nav.probe => events=- hash=- state=null overflow=- sent=nav.busy{"n":1,"busy":false}
+message nav.probe an extra key => events=- hash=- state=null overflow=- sent=-
+message nav.probe a key missing => events=- hash=- state=null overflow=- sent=-
+message nav.probe n -1 => events=- hash=- state=null overflow=- sent=-
+message nav.probe n 1.5 => events=- hash=- state=null overflow=- sent=-
+message nav.probe x 2001 => events=- hash=- state=null overflow=- sent=-
+message nav.probe x NaN => events=- hash=- state=null overflow=- sent=-
+message nav.probe w a string => events=- hash=- state=null overflow=- sent=-
+message nav.probe params null => events=- hash=- state=null overflow=- sent=-
+message ui.scroll false => events=- hash=- state=null overflow=hidden sent=-
+message ui.scroll 0 => events=- hash=- state=null overflow=- sent=-
+message ui.scroll no enabled => events=- hash=- state=null overflow=- sent=-
+message ui.scroll params null => events=- hash=- state=null overflow=- sent=-
+message an unknown method => events=- hash=- state=null overflow=- sent=-
+message a method not a string => events=- hash=- state=null overflow=- sent=-
+message a string => events=- hash=- state=null overflow=- sent=-
+message null => events=- hash=- state=null overflow=- sent=-
+message a result for no call => events=- hash=- state=null overflow=- sent=-
+message an id as a string => events=- hash=- state=null overflow=- sent=-
+answer result => resolved {"level":"view","person":"Bo"}
+answer error => rejected KartkaError forbidden no
+answer error without data => rejected KartkaError invalid Method not found
+answer error an unknown code => rejected KartkaError invalid x
+answer result twice => resolved {"level":"data","person":"A"}

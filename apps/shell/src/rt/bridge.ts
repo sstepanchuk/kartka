@@ -4,20 +4,25 @@
 
 import {
   BRIDGE_VERSION,
-  NAV_HASH_RE,
-  NAV_KEY_RE,
-  NAV_ROW_RE,
-  NAV_VERSION,
   type BridgeHello,
+  type BridgeMethod,
   type BridgeMethods,
   type DbSnapshotParams,
-  type NavMethods,
-  type NavPortInfo,
-  type NavStateParams,
   type PageToShell,
+  type StorageChangedParams,
 } from "@kartka/proto/bridge";
-import { isPlainObject } from "@kartka/proto/guards";
-import { portBase } from "./base.ts";
+import { isNavHash, isNavKey } from "@kartka/proto/guards";
+import {
+  NAV_PROBE_PX_MAX,
+  NAV_ROW_RE,
+  NAV_TOP_MAX,
+  NAV_VERSION,
+  type NavPortInfo,
+  type NavProbeParams,
+  type NavStateParams,
+} from "@kartka/proto/nav";
+import { isPlainObject } from "@kartka/proto/json";
+import { portBase } from "./boot.ts";
 import { KartkaError, fromRpcError, rejectWith } from "./errors.ts";
 
 /** How long a framed page waits for the shell's port before it runs without data. */
@@ -25,31 +30,42 @@ export const HANDSHAKE_TIMEOUT_MS = 10_000;
 
 type Call = { resolve: (v: unknown) => void; reject: (e: KartkaError) => void };
 
-// rt's methods. Proto keeps the navigation methods apart until the shell routes them (MODULES 16.1); the
-// intersection stays right after they merge into BridgeMethods.
-type Methods = BridgeMethods & NavMethods;
-type Method = keyof Methods;
-
 /**
  * The `nav` of a port message when it has this rt's version, else null. The parent that handed over the port is the
  * shell, so rt checks only what it builds a URL or a key from: `i`, `h` and `e`. nav.ts checks `z` before use. `go`
- * (9.13) stays only as `true`; `hit` only as a row (NAV_ROW_RE) in an `at` with no `e` and no `pos`.
+ * (9.13) stays only as `true`; `hit` only as a row (NAV_ROW_RE) in an `at` with no `e` and no `pos`; `top` only as an
+ * integer from 1 to NAV_TOP_MAX.
  */
 function navInfo(v: unknown): NavPortInfo | null {
   const at = isPlainObject(v) && v["v"] === NAV_VERSION ? v["at"] : null;
   if (!isPlainObject(at)) return null;
   const { i, e, h } = at;
-  const ok =
-    Number.isSafeInteger(i) &&
-    (i as number) >= 0 &&
-    (e === undefined || (typeof e === "string" && NAV_KEY_RE.test(e))) &&
-    (h === "" || (typeof h === "string" && NAV_HASH_RE.test(h)));
+  const ok = Number.isSafeInteger(i) && (i as number) >= 0 && (e === undefined || isNavKey(e)) && isNavHash(h);
   if (!ok) return null;
   const hit = at["hit"];
-  if (hit !== undefined && !(typeof hit === "string" && NAV_ROW_RE.test(hit) && e === undefined && at["pos"] === undefined)) delete at["hit"];
+  if (
+    hit !== undefined &&
+    !(typeof hit === "string" && NAV_ROW_RE.test(hit) && e === undefined && at["pos"] === undefined)
+  )
+    delete at["hit"];
   const info: NavPortInfo = { v: NAV_VERSION, at: at as NavPortInfo["at"] };
-  if ((v as Record<string, unknown>)["go"] === true) info.go = true;
+  const o = v as Record<string, unknown>;
+  if (o["go"] === true) info.go = true;
+  const top = o["top"];
+  if (Number.isSafeInteger(top) && (top as number) > 0 && (top as number) <= NAV_TOP_MAX) info.top = top as number;
   return info;
+}
+
+/** The px of a `nav.probe`: a number from 0 to NAV_PROBE_PX_MAX (NaN fails both tests). */
+const px = (v: unknown): boolean => typeof v === "number" && v >= 0 && v <= NAV_PROBE_PX_MAX;
+
+/** `nav.probe` params of exactly `n`, `x`, `y`, `w` and `h`, each in its range; else null. */
+export function probeOf(p: unknown): NavProbeParams | null {
+  if (!isPlainObject(p) || Object.keys(p).sort().join() !== "h,n,w,x,y") return null;
+  const n = p["n"];
+  return Number.isSafeInteger(n) && (n as number) >= 0 && px(p["x"]) && px(p["y"]) && px(p["w"]) && px(p["h"])
+    ? (p as NavProbeParams)
+    : null;
 }
 
 export class Bridge {
@@ -65,6 +81,10 @@ export class Bridge {
   onNavState: (p: NavStateParams) => void = () => {};
   /** `ui.scroll` from the chat viewer (Q67). */
   onScroll: (enabled: boolean) => void = () => {};
+  /** `nav.probe` from the shell (9.13 item 5), checked. */
+  onProbe: (p: NavProbeParams) => void = () => {};
+  /** `storage.changed` from the shell (B24): an area and a map of changes; storage.ts checks each value. */
+  onStorage: (p: StorageChangedParams) => void = () => {};
 
   private port: MessagePort | null = null;
   private portBase: string | null = null;
@@ -92,11 +112,13 @@ export class Bridge {
     parent.postMessage(hello, "*");
   }
 
-  call<M extends Method>(method: M, params?: Methods[M]["params"]): Promise<Methods[M]["result"]> {
+  call<M extends BridgeMethod>(method: M, params?: BridgeMethods[M]["params"]): Promise<BridgeMethods[M]["result"]> {
     if (this.none) return rejectWith("offline");
     const id = this.nextId++;
     // No `params` key at all when there are none: the shell's validator rejects unknown shapes.
-    const msg = (params === undefined ? { jsonrpc: "2.0", id, method } : { jsonrpc: "2.0", id, method, params }) as PageToShell;
+    const msg = (
+      params === undefined ? { jsonrpc: "2.0", id, method } : { jsonrpc: "2.0", id, method, params }
+    ) as PageToShell;
     return new Promise((resolve, reject) => {
       this.calls.set(id, { resolve: resolve as (v: unknown) => void, reject });
       if (this.port !== null) this.port.postMessage(msg);
@@ -109,24 +131,8 @@ export class Bridge {
     return this.portBase;
   }
 
-  /** Drops calls of `method` still waiting for the port; fire-and-forget only, so they settle with null. */
-  unqueue(method: Method): void {
-    const keep: PageToShell[] = [];
-    for (const msg of this.queue) {
-      if (msg.method !== method) {
-        keep.push(msg);
-        continue;
-      }
-      // rt numbers its own calls.
-      const id = msg.id as number;
-      this.calls.get(id)?.resolve(null);
-      this.calls.delete(id);
-    }
-    this.queue = keep;
-  }
-
   /** Fire and forget: link.open, ui.resize, nav.*, ui.pos. */
-  send<M extends Method>(method: M, params: Methods[M]["params"]): void {
+  send<M extends BridgeMethod>(method: M, params: BridgeMethods[M]["params"]): void {
     this.call(method, params).catch(() => {});
   }
 
@@ -163,21 +169,33 @@ export class Bridge {
     this.settle(false);
   }
 
+  /**
+   * One message from the shell, parsed once: an answer to a call, or a notification whose params pass its method's
+   * check here (the handlers then read the values they use: nav.ts the fragment and the zoom of a nav.state).
+   */
   private receive(m: unknown): void {
     if (!isPlainObject(m)) return;
-    const id = m["id"];
+    const { id, method, params: p } = m;
     if (typeof id === "number") {
       const c = this.calls.get(id);
       if (c === undefined) return;
       this.calls.delete(id);
       if ("error" in m) c.reject(fromRpcError(m["error"]));
       else c.resolve(m["result"]);
-    } else if (m["method"] === "db.snapshot" && isPlainObject(m["params"])) {
-      this.onSnapshot(m["params"] as DbSnapshotParams);
-    } else if (m["method"] === "ui.scroll" && isPlainObject(m["params"]) && typeof m["params"]["enabled"] === "boolean") {
-      this.onScroll(m["params"]["enabled"]);
-    } else if (m["method"] === "nav.state" && isPlainObject(m["params"])) {
-      this.onNavState(m["params"] as NavStateParams);
+    } else if (!isPlainObject(p)) {
+      // no notification without params
+    } else if (method === "db.snapshot") {
+      this.onSnapshot(p as DbSnapshotParams);
+    } else if (method === "ui.scroll") {
+      if (typeof p["enabled"] === "boolean") this.onScroll(p["enabled"]);
+    } else if (method === "nav.state") {
+      if (typeof p["e"] === "string" && Number.isSafeInteger(p["i"])) this.onNavState(p as NavStateParams);
+    } else if (method === "nav.probe") {
+      const q = probeOf(p);
+      if (q !== null) this.onProbe(q);
+    } else if (method === "storage.changed") {
+      if ((p["area"] === "local" || p["area"] === "session") && isPlainObject(p["changes"]))
+        this.onStorage(p as StorageChangedParams);
     }
   }
 }

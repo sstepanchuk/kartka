@@ -1,31 +1,28 @@
-// Navigation inside a card, the top document's half (ARCHITECTURE 9.12, MODULES 16.3): the push gate, the clamp, the
+// Navigation inside a card, the top document's half (ARCHITECTURE 9.12): the push gate, the clamp, the
 // entry check, the navigator over a memory history, and the bridge checks of the nav.* methods and ui.pos.
-import {
-  NAV_ENTRIES_MAX,
-  NAV_GATE,
-  NAV_STATE_MAX_BYTES,
-  NAV_VERSION,
-  RPC_ERROR,
-  type NavPos,
-  type NavStateParams,
-} from "@kartka/proto/bridge";
+import { RPC_ERROR } from "@kartka/proto/bridge";
+import { NAV_ENTRIES_MAX, NAV_STATE_MAX_BYTES, NAV_VERSION, type NavPos, type NavStateParams } from "@kartka/proto/nav";
+import { NAV_GATE } from "@kartka/proto/pacing";
 import type { ArtifactId } from "@kartka/proto/ids";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseCall } from "../../src/shell/bridge.ts";
+import { parseCall } from "../../src/client/checks.ts";
 import {
   clampStep,
   isNavEntry,
-  MemoryHistory,
+  NAV_RUN_RE,
   Navigator,
   POP_WAIT_MS,
   PushGate,
   TOP_WRITE_MS,
   type HistoryLike,
+  type NavDeps,
   type NavEntry,
 } from "../../src/shell/nav.ts";
-import { tick } from "./shell-fakes.ts";
+import { IndexedHistory, tick } from "./shell-fakes.ts";
 
 const C = "abc123def456" as ArtifactId;
+/** The run of setup's navigator, so that its entries are known (a navigator with no `run` makes its own). */
+const RUN = "run0test";
 const NOW = Date.UTC(2026, 11, 23, 12);
 
 beforeEach(() => {
@@ -157,11 +154,23 @@ describe("clampStep", () => {
 });
 
 describe("isNavEntry", () => {
-  const good: NavEntry = { kartka: NAV_VERSION, c: C, i: 2, p: "sub/b.html", e: "abc.1", h: "#x", s: { a: 1 }, d: true, z: "0:", pos: { y: 10, a: "r1", ay: -4 } };
+  const good: NavEntry = {
+    kartka: NAV_VERSION,
+    c: C,
+    i: 2,
+    p: "sub/b.html",
+    e: "abc.1",
+    h: "#x",
+    s: { a: 1 },
+    d: true,
+    z: "0:",
+    pos: { y: 10, a: "r1", ay: -4 },
+    r: RUN,
+  };
 
   it("takes a well-formed entry of this card only", () => {
     expect(isNavEntry(good, C)).toBe(true);
-    expect(isNavEntry({ kartka: 1, c: C, i: 0, h: "" }, C)).toBe(true);
+    expect(isNavEntry({ kartka: 1, c: C, i: 0, h: "", r: RUN }, C)).toBe(true);
     expect(isNavEntry(good, "zzz999zzz999" as ArtifactId)).toBe(false);
     expect(isNavEntry({ ...good, kartka: 2 }, C)).toBe(false);
     expect(isNavEntry(null, C)).toBe(false);
@@ -194,7 +203,7 @@ describe("isNavEntry", () => {
 // ---------------------------------------------------------------------------------------------------------
 
 /** A memory history with a fragment at start, a write that can fail, and a count of writes. */
-class TestHistory extends MemoryHistory {
+class TestHistory extends IndexedHistory {
   override readonly hash: string;
   fail = 0;
   writes = 0;
@@ -224,7 +233,7 @@ class TestHistory extends MemoryHistory {
   }
 }
 
-function setup(history: HistoryLike = new TestHistory()) {
+function setup(history: HistoryLike = new TestHistory(), over: Partial<NavDeps> = {}) {
   let active = true;
   const states: NavStateParams[] = [];
   let remounts = 0;
@@ -235,6 +244,8 @@ function setup(history: HistoryLike = new TestHistory()) {
     activation: () => active,
     setTimeout: (cb, ms) => setTimeout(cb, ms),
     clearTimeout: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+    run: RUN,
+    ...over,
   });
   nav.attach({ state: (p) => void states.push(p), remount: () => void remounts++ });
   const top = (): NavEntry => history.state as NavEntry;
@@ -248,7 +259,8 @@ function setup(history: HistoryLike = new TestHistory()) {
       active = v;
     },
     push: (p: Parameters<Navigator["call"]>[1]) => nav.call("nav.push", p as never),
-    view: (e: string, h = "", s?: unknown) => nav.call("nav.push", { kind: "view", e, h, ...(s === undefined ? {} : { s }) } as never),
+    view: (e: string, h = "", s?: unknown) =>
+      nav.call("nav.push", { kind: "view", e, h, ...(s === undefined ? {} : { s }) } as never),
     pos: (p: NavPos) => nav.call("ui.pos", p),
     step: async (n: number) => {
       const p = nav.call("nav.step", { n });
@@ -266,22 +278,39 @@ function setup(history: HistoryLike = new TestHistory()) {
 describe("Navigator over a memory history", () => {
   it("a first open writes the card's first entry, with a fragment only when it is in form", () => {
     const a = setup(new TestHistory("#photo-3"));
-    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 0, h: "#photo-3" });
+    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 0, h: "#photo-3", r: RUN });
     expect(a.nav.start()).toEqual({ i: 0, h: "#photo-3" });
     expect(a.nav.canBack).toBe(false);
     const b = setup(new TestHistory("#:~:text=x"));
-    expect(b.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 0, h: "" });
+    expect(b.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 0, h: "", r: RUN });
     // Whoever writes the link chooses the fragment, and the page reads it: a plain key only (9.12 "A first open").
-    for (const bad of ["#%3Cimg%20src=x%20onerror=alert(1)%3E", "#');fetch(1)//", "#a=b", "#x%", "#%", "#%E0%A4", `#${"a".repeat(129)}`]) {
+    for (const bad of [
+      "#%3Cimg%20src=x%20onerror=alert(1)%3E",
+      "#');fetch(1)//",
+      "#a=b",
+      "#x%",
+      "#%",
+      "#%E0%A4",
+      `#${"a".repeat(129)}`,
+    ]) {
       expect(setup(new TestHistory(bad)).top().h, bad).toBe("");
     }
     expect(setup(new TestHistory("#%D1%84%D0%BE%D1%82%D0%BE-2")).top().h).toBe("#%D1%84%D0%BE%D1%82%D0%BE-2");
     expect(setup(new TestHistory("#r050.b_1")).top().h).toBe("#r050.b_1");
   });
 
+  it("every entry carries a run key; a reload on an entry from before 9.13 (no r) is a first open of a new run (item B4)", () => {
+    const h = new TestHistory("#photo-3");
+    h.replaceState({ kartka: NAV_VERSION, c: C, i: 2, e: "abc.1", h: "#q=1&t=2" });
+    const a = setup(h, { run: undefined });
+    expect(a.nav.run).toMatch(NAV_RUN_RE);
+    expect(a.nav.start()).toEqual({ i: 0, h: "#photo-3" });
+    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 0, h: "#photo-3", r: a.nav.run });
+  });
+
   it("a page-made fragment that is not a plain key comes back from the entry after a reload", () => {
     const h = new TestHistory();
-    h.replaceState({ kartka: NAV_VERSION, c: C, i: 0, e: "abc.1", h: "#q=1&t=2" });
+    h.replaceState({ kartka: NAV_VERSION, c: C, i: 0, e: "abc.1", h: "#q=1&t=2", r: RUN });
     expect(setup(h).nav.start()).toEqual({ i: 0, e: "abc.1", h: "#q=1&t=2" });
   });
 
@@ -294,7 +323,7 @@ describe("Navigator over a memory history", () => {
     expect(await a.view("r.2", "#photo", { photo: 3 })).toEqual({ pushed: true, i: 1 });
     const h = a.history as TestHistory;
     expect(h.index).toBe(1);
-    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 1, e: "r.2", h: "#photo", s: { photo: 3 } });
+    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 1, e: "r.2", h: "#photo", s: { photo: 3 }, r: RUN });
     expect(a.nav.canBack).toBe(true);
     // Back: the entry left has its position.
     await a.step(-1);
@@ -320,7 +349,7 @@ describe("Navigator over a memory history", () => {
     expect(await a.push({ kind: "zoom", z: "0:" })).toEqual({ pushed: false, i: 1 });
     expect((a.history as TestHistory).length).toBe(2);
     await a.later();
-    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 1, e: "r.3", h: "#b", s: { b: 1 } });
+    expect(a.top()).toEqual({ kartka: NAV_VERSION, c: C, i: 1, e: "r.3", h: "#b", s: { b: 1 }, r: RUN });
   });
 
   it("without an activation, open, close and open again within the gap makes an entry again", async () => {
@@ -424,7 +453,7 @@ describe("Navigator over a memory history", () => {
       await a.view(`r.${k}`, `#v${k}`);
     }
     // The browser skips an entry (Chromium's intervention): a step of -1 lands two down.
-    vi.spyOn(h, "go").mockImplementationOnce(() => MemoryHistory.prototype.go.call(h, -2));
+    vi.spyOn(h, "go").mockImplementationOnce(() => IndexedHistory.prototype.go.call(h, -2));
     await a.step(-1);
     expect(a.states.at(-1)).toMatchObject({ i: 1, e: "r.1" });
     expect(a.nav.entry.i).toBe(1);
@@ -496,7 +525,10 @@ describe("Navigator over a memory history", () => {
     const h = new TestHistory();
     const a = setup(h);
     expect(a.nav.frame()).toEqual({ p: null, h: "", at: { i: 0, h: "" } });
-    expect(await a.nav.call("nav.push", { kind: "view", e: "r.1", h: "#top", p: "b/c.html" })).toEqual({ pushed: true, i: 1 });
+    expect(await a.nav.call("nav.push", { kind: "view", e: "r.1", h: "#top", p: "b/c.html" })).toEqual({
+      pushed: true,
+      i: 1,
+    });
     expect(a.remounts()).toBe(1);
     expect(a.nav.frame()).toMatchObject({ p: "b/c.html", h: "#top", at: { i: 1, e: "r.1", h: "#top" } });
     // Back to index.html: another file than the frame's.
@@ -554,10 +586,10 @@ describe("Navigator over a memory history", () => {
 
   it("a reload at a page-dialog entry only drops d", () => {
     const h = new TestHistory();
-    h.replaceState({ kartka: 1, c: C, i: 0, h: "" });
-    h.pushState({ kartka: 1, c: C, i: 1, e: "r.1", h: "#v", d: true });
+    h.replaceState({ kartka: 1, c: C, i: 0, h: "", r: RUN });
+    h.pushState({ kartka: 1, c: C, i: 1, e: "r.1", h: "#v", d: true, r: RUN });
     const a = setup(h);
-    expect(a.top()).toEqual({ kartka: 1, c: C, i: 1, e: "r.1", h: "#v" });
+    expect(a.top()).toEqual({ kartka: 1, c: C, i: 1, e: "r.1", h: "#v", r: RUN });
     expect(h.index).toBe(1);
   });
 
@@ -596,7 +628,9 @@ describe("Navigator over a memory history", () => {
 
 describe("bridge checks of nav.* and ui.pos", () => {
   const verdict = (method: string, params?: unknown): string => {
-    const r = parseCall(params === undefined ? { jsonrpc: "2.0", id: 1, method } : { jsonrpc: "2.0", id: 1, method, params });
+    const r = parseCall(
+      params === undefined ? { jsonrpc: "2.0", id: 1, method } : { jsonrpc: "2.0", id: 1, method, params },
+    );
     if (r.ok) return "ok";
     return r.failure.error.data?.code ?? String(r.failure.error.code);
   };
@@ -671,9 +705,18 @@ describe("bridge checks of nav.* and ui.pos", () => {
   });
 
   it("a failure names its code and echoes nothing", () => {
-    const r = parseCall({ jsonrpc: "2.0", id: 7, method: "nav.push", params: { kind: "view", e: "a", h: "#secret token" } });
+    const r = parseCall({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "nav.push",
+      params: { kind: "view", e: "a", h: "#secret token" },
+    });
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.failure).toEqual({ jsonrpc: "2.0", id: 7, error: { code: RPC_ERROR.invalidParams, message: "Invalid params", data: { code: "invalid" } } });
+    expect(r.failure).toEqual({
+      jsonrpc: "2.0",
+      id: 7,
+      error: { code: RPC_ERROR.invalidParams, message: "Invalid params", data: { code: "invalid" } },
+    });
   });
 });

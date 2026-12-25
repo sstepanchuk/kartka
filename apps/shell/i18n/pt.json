@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Carregando…",
+    "offline": "Você está offline. As alterações serão salvas quando a conexão voltar.",
+    "failing": "Sem conexão.",
+    "gone": "Este link não funciona.",
+    "goneAsk": "Peça um novo link a quem o compartilhou.",
+    "session": "Sessão encerrada.",
+    "signIn": "Entrar de novo",
+    "unloadable": "Não foi possível carregar a página.",
+    "opening": "Abrindo…",
+    "notOpen": "Você não tem acesso a este cartão.",
+    "notShared": "Este cartão não pode ser aberto por link.",
+    "openAsMember": "Abrir como membro",
+    "cannotOpen": "Não foi possível abrir o cartão. Tente de novo.",
+    "back": "Voltar",
+    "backTo": "Voltar para “{title}”",
+    "frame": "Artefato",
+    "online": "Conexão restabelecida",
+    "hide": "Ocultar",
+    "late": "Ainda conectando…",
+    "netLine": "Verifique sua conexão com a internet.",
+    "retry": "Tentar de novo",
+    "orPress": "ou pressione {key}",
+    "sessionLine": "Faça login para abrir este cartão de novo.",
+    "share": "Compartilhar",
+    "close": "Fechar"
+  }
+}

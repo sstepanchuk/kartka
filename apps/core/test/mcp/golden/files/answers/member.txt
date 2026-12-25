@@ -1,0 +1,35 @@
+=== add an editor
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"09pm6fi6jjb9","email":" Editor@Example.com "}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"email\":\"editor@example.com\",\"added\":true,\"members\":[{\"email\":\"golden@example.com\",\"role\":\"author\"},{\"email\":\"editor@example.com\",\"role\":\"editor\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","email":"editor@example.com","added":true,"members":[{"email":"golden@example.com","role":"author"},{"email":"editor@example.com","role":"editor"}]}
+
+=== the same editor again
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"09pm6fi6jjb9","email":"editor@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"email\":\"editor@example.com\",\"added\":false,\"members\":[{\"email\":\"golden@example.com\",\"role\":\"author\"},{\"email\":\"editor@example.com\",\"role\":\"editor\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","email":"editor@example.com","added":false,"members":[{"email":"golden@example.com","role":"author"},{"email":"editor@example.com","role":"editor"}]}

@@ -1,0 +1,1104 @@
+# people-data.data-json.kinds
+
+GET|HEAD /<id>/<token>/data.json for every token kind (world.ts).
+
+
+## data.json GET · link (view)
+> GET /<A>/<A.view>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<A>","title":"Shopping","version":1,"level":"view","seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+do: <A>.dataJson({"kind":"link","linkId":"<A.view#id>"}, {"country":null})
+slots: <A>:l:<A.view#id>
+
+## data.json HEAD · link (view)
+> HEAD /<A>/<A.view>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.dataJson({"kind":"link","linkId":"<A.view#id>"}, {"country":null})
+slots: <A>:l:<A.view#id>
+
+## data.json GET ?since=x (bad query) · link (view)
+> GET /<A>/<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:l:<A.view#id>
+
+## data.json GET · link (data)
+> GET /<A>/<A.data>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<A>","title":"Shopping","version":1,"level":"data","seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+do: <A>.dataJson({"kind":"link","linkId":"<A.data#id>"}, {"country":null})
+slots: <A>:l:<A.data#id>
+
+## data.json HEAD · link (data)
+> HEAD /<A>/<A.data>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.dataJson({"kind":"link","linkId":"<A.data#id>"}, {"country":null})
+slots: <A>:l:<A.data#id>
+
+## data.json GET ?since=x (bad query) · link (data)
+> GET /<A>/<A.data>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:l:<A.data#id>
+
+## data.json GET · owner (author)
+> GET /<A>/<A.owner>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · owner (author)
+> HEAD /<A>/<A.owner>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · owner (author)
+> GET /<A>/<A.owner>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · owner (editor)
+> GET /<A>/<A.owner:editor>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · owner (editor)
+> HEAD /<A>/<A.owner:editor>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · owner (editor)
+> GET /<A>/<A.owner:editor>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · follow-link A~A.view on B
+> GET /<B>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<B>","title":"Pasta","version":1,"level":"view","seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<B>", {"count":true})
+  <B>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.view#id>
+
+## data.json HEAD · follow-link A~A.view on B
+> HEAD /<B>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<B>", {"count":true})
+  <B>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET ?since=x (bad query) · follow-link A~A.view on B
+> GET /<B>/<A>~<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET · follow-link A~A.data on B
+> GET /<B>/<A>~<A.data>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<B>","title":"Pasta","version":1,"level":"data","seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", {"count":true})
+  <B>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.data#id>
+
+## data.json HEAD · follow-link A~A.data on B
+> HEAD /<B>/<A>~<A.data>/data.json
+> user-agent: curl/8.7.1
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", {"count":true})
+  <B>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.data#id>
+
+## data.json GET ?since=x (bad query) · follow-link A~A.data on B
+> GET /<B>/<A>~<A.data>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:f:l:<A.data#id>
+
+## data.json GET · follow-owner A~A.owner on B
+> GET /<B>/<A>~<A.owner>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · follow-owner A~A.owner on B
+> HEAD /<B>/<A>~<A.owner>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · follow-owner A~A.owner on B
+> GET /<B>/<A>~<A.owner>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · view session (link) on A
+> GET /<A>/<A.session:link>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · view session (link) on A
+> HEAD /<A>/<A.session:link>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · view session (link) on A
+> GET /<A>/<A.session:link>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · view session (member) on A
+> GET /<A>/<A.session:member>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · view session (member) on A
+> HEAD /<A>/<A.session:member>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · view session (member) on A
+> GET /<A>/<A.session:member>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · content token of A
+> GET /<A>/1798200137.KRW2x_UJLwrw4JVMCGU81g/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · content token of A
+> HEAD /<A>/1798200137.KRW2x_UJLwrw4JVMCGU81g/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · content token of A
+> GET /<A>/1798200137.KRW2x_UJLwrw4JVMCGU81g/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: forged MAC
+> GET /<A>/<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: forged MAC
+> HEAD /<A>/<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: forged MAC
+> GET /<A>/<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: no token shape
+> GET /<A>/not-a-token/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: no token shape
+> HEAD /<A>/not-a-token/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: no token shape
+> GET /<A>/not-a-token/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: B's link on A
+> GET /<A>/<B.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: B's link on A
+> HEAD /<A>/<B.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: B's link on A
+> GET /<A>/<B.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: owner token past its exp
+> GET /<A>/<A.owner:old>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: owner token past its exp
+> HEAD /<A>/<A.owner:old>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: owner token past its exp
+> GET /<A>/<A.owner:old>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: follow to its own card A~A.view on A
+> GET /<A>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: follow to its own card A~A.view on A
+> HEAD /<A>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: follow to its own card A~A.view on A
+> GET /<A>/<A>~<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: follow with a forged root
+> GET /<B>/<A>~<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: follow with a forged root
+> HEAD /<B>/<A>~<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: follow with a forged root
+> GET /<B>/<A>~<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: follow nested C~A~A.view on B
+> GET /<B>/<C>~<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: follow nested C~A~A.view on B
+> HEAD /<B>/<C>~<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: follow nested C~A~A.view on B
+> GET /<B>/<C>~<A>~<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · bad: follow with an expired owner root
+> GET /<B>/<A>~<A.owner:old>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · bad: follow with an expired owner root
+> HEAD /<B>/<A>~<A.owner:old>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · bad: follow with an expired owner root
+> GET /<B>/<A>~<A.owner:old>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · refused: link revoked
+> GET /<A>/<A.revoked>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.dataJson({"kind":"link","linkId":"<A.revoked#id>"}, {"country":null})
+slots: <A>:l:<A.revoked#id>
+
+## data.json HEAD · refused: link revoked
+> HEAD /<A>/<A.revoked>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.dataJson({"kind":"link","linkId":"<A.revoked#id>"}, {"country":null})
+slots: <A>:l:<A.revoked#id>
+
+## data.json GET ?since=x (bad query) · refused: link revoked
+> GET /<A>/<A.revoked>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:l:<A.revoked#id>
+
+## data.json GET · refused: link expired
+> GET /<A>/<A.expired>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.dataJson({"kind":"link","linkId":"<A.expired#id>"}, {"country":null})
+slots: <A>:l:<A.expired#id>
+
+## data.json HEAD · refused: link expired
+> HEAD /<A>/<A.expired>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.dataJson({"kind":"link","linkId":"<A.expired#id>"}, {"country":null})
+slots: <A>:l:<A.expired#id>
+
+## data.json GET ?since=x (bad query) · refused: link expired
+> GET /<A>/<A.expired>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:l:<A.expired#id>
+
+## data.json GET · refused: owner token of a removed member
+> GET /<A>/<A.owner:removed>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · refused: owner token of a removed member
+> HEAD /<A>/<A.owner:removed>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · refused: owner token of a removed member
+> GET /<A>/<A.owner:removed>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · refused: link of a trashed card
+> GET /<C>/<C.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <C>.dataJson({"kind":"link","linkId":"<C.view#id>"}, {"country":null})
+slots: <C>:l:<C.view#id>
+
+## data.json HEAD · refused: link of a trashed card
+> HEAD /<C>/<C.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <C>.dataJson({"kind":"link","linkId":"<C.view#id>"}, {"country":null})
+slots: <C>:l:<C.view#id>
+
+## data.json GET ?since=x (bad query) · refused: link of a trashed card
+> GET /<C>/<C.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <C>:l:<C.view#id>
+
+## data.json GET · refused: owner token of a trashed card
+> GET /<C>/<C.owner>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: -
+slots: -
+
+## data.json HEAD · refused: owner token of a trashed card
+> HEAD /<C>/<C.owner>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## data.json GET ?since=x (bad query) · refused: owner token of a trashed card
+> GET /<C>/<C.owner>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## data.json GET · refused: follow A~A.view to E (no edge)
+> GET /<E>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<E>", {"count":true})
+slots: <A>:f:l:<A.view#id>
+
+## data.json HEAD · refused: follow A~A.view to E (no edge)
+> HEAD /<E>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<E>", {"count":true})
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET ?since=x (bad query) · refused: follow A~A.view to E (no edge)
+> GET /<E>/<A>~<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET · refused: follow A~A.view to C (trashed)
+> GET /<C>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<C>", {"count":true})
+  <C>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.view#id>
+
+## data.json HEAD · refused: follow A~A.view to C (trashed)
+> HEAD /<C>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<C>", {"count":true})
+  <C>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET ?since=x (bad query) · refused: follow A~A.view to C (trashed)
+> GET /<C>/<A>~<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET · refused: follow A~A.view to D (no reach)
+> GET /<D>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<D>", {"count":true})
+  <D>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.view#id>
+
+## data.json HEAD · refused: follow A~A.view to D (no reach)
+> HEAD /<D>/<A>~<A.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<D>", {"count":true})
+  <D>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET ?since=x (bad query) · refused: follow A~A.view to D (no reach)
+> GET /<D>/<A>~<A.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:f:l:<A.view#id>
+
+## data.json GET · refused: follow F~F.view to B (F trashed)
+> GET /<B>/<F>~<F.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <F>.vouch({"kind":"link","linkId":"<F.view#id>"}, "<B>", {"count":true})
+slots: <F>:f:l:<F.view#id>
+
+## data.json HEAD · refused: follow F~F.view to B (F trashed)
+> HEAD /<B>/<F>~<F.view>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <F>.vouch({"kind":"link","linkId":"<F.view#id>"}, "<B>", {"count":true})
+slots: <F>:f:l:<F.view#id>
+
+## data.json GET ?since=x (bad query) · refused: follow F~F.view to B (F trashed)
+> GET /<B>/<F>~<F.view>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <F>:f:l:<F.view#id>
+
+## data.json GET · refused: follow A~A.revoked on B
+> GET /<B>/<A>~<A.revoked>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.revoked#id>"}, "<B>", {"count":true})
+slots: <A>:f:l:<A.revoked#id>
+
+## data.json HEAD · refused: follow A~A.revoked on B
+> HEAD /<B>/<A>~<A.revoked>/data.json
+> user-agent: curl/8.7.1
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <A>.vouch({"kind":"link","linkId":"<A.revoked#id>"}, "<B>", {"count":true})
+slots: <A>:f:l:<A.revoked#id>
+
+## data.json GET ?since=x (bad query) · refused: follow A~A.revoked on B
+> GET /<B>/<A>~<A.revoked>/data.json?since=x
+> user-agent: curl/8.7.1
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: <A>:f:l:<A.revoked#id>

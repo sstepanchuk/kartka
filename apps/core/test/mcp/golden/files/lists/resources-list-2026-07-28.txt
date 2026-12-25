@@ -1,0 +1,11 @@
+=== resources/list (2026-07-28)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2026-07-28
+> Mcp-Method: resources/list
+> {"jsonrpc":"2.0","id":1,"method":"resources/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"golden","version":"1"}}}}
+< HTTP 200
+< content-type: application/json
+
+{"result":{"resources":[{"uri":"ui://kartka/viewer-v1","name":"kartka_viewer","title":"kartka viewer","mimeType":"text/html;profile=mcp-app","description":"Live kartka page card."}],"resultType":"complete","ttlMs":300000,"cacheScope":"private","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}

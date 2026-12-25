@@ -1,0 +1,544 @@
+{
+  "MCP writes": {
+    "member: first": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp0",
+          "v": 1,
+          "seq": 18
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp0",
+          "id": "mcp0",
+          "data": {
+            "by": "member"
+          },
+          "v": 1,
+          "seq": 18
+        }
+      ],
+      "seq": 18,
+      "replayed": false
+    },
+    "member: the same writeId again (a replay)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp0",
+          "v": 1,
+          "seq": 18
+        }
+      ],
+      "changed": [],
+      "seq": 18,
+      "replayed": true
+    },
+    "link (Bob, data): first": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp1",
+          "v": 1,
+          "seq": 19
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp1",
+          "id": "mcp1",
+          "data": {
+            "by": "link (Bob, data)"
+          },
+          "v": 1,
+          "seq": 19
+        }
+      ],
+      "seq": 19,
+      "replayed": false
+    },
+    "link (Bob, data): the same writeId again (a replay)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp1",
+          "v": 1,
+          "seq": 19
+        }
+      ],
+      "changed": [],
+      "seq": 19,
+      "replayed": true
+    },
+    "owner token: first": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp2",
+          "v": 1,
+          "seq": 20
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp2",
+          "id": "mcp2",
+          "data": {
+            "by": "owner token"
+          },
+          "v": 1,
+          "seq": 20
+        }
+      ],
+      "seq": 20,
+      "replayed": false
+    },
+    "owner token: the same writeId again (a replay)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp2",
+          "v": 1,
+          "seq": 20
+        }
+      ],
+      "changed": [],
+      "seq": 20,
+      "replayed": true
+    },
+    "view session of a link (Bob): first": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp3",
+          "v": 1,
+          "seq": 21
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp3",
+          "id": "mcp3",
+          "data": {
+            "by": "view session of a link (Bob)"
+          },
+          "v": 1,
+          "seq": 21
+        }
+      ],
+      "seq": 21,
+      "replayed": false
+    },
+    "view session of a link (Bob): the same writeId again (a replay)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp3",
+          "v": 1,
+          "seq": 21
+        }
+      ],
+      "changed": [],
+      "seq": 21,
+      "replayed": true
+    },
+    "view session of a member (the editor): first": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp4",
+          "v": 1,
+          "seq": 22
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp4",
+          "id": "mcp4",
+          "data": {
+            "by": "view session of a member (the editor)"
+          },
+          "v": 1,
+          "seq": 22
+        }
+      ],
+      "seq": 22,
+      "replayed": false
+    },
+    "view session of a member (the editor): the same writeId again (a replay)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp4",
+          "v": 1,
+          "seq": 22
+        }
+      ],
+      "changed": [],
+      "seq": 22,
+      "replayed": true
+    },
+    "member: a larger n, a new path": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp5",
+          "v": 1,
+          "seq": 23
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp5",
+          "id": "mcp5",
+          "data": {
+            "n": 2
+          },
+          "v": 1,
+          "seq": 23
+        }
+      ],
+      "seq": 23,
+      "replayed": false
+    },
+    "member: n 1 again, on another new path (exact marks)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp6",
+          "v": 1,
+          "seq": 24
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp6",
+          "id": "mcp6",
+          "data": {
+            "n": 1
+          },
+          "v": 1,
+          "seq": 24
+        }
+      ],
+      "seq": 24,
+      "replayed": false
+    },
+    "member: a tab's wid as writeId (MCP marks have their own prefix)": {
+      "ok": true,
+      "results": [
+        {
+          "path": "marks/mcp7",
+          "v": 1,
+          "seq": 25
+        }
+      ],
+      "changed": [
+        {
+          "path": "marks/mcp7",
+          "id": "mcp7",
+          "data": {
+            "n": 1
+          },
+          "v": 1,
+          "seq": 25
+        }
+      ],
+      "seq": 25,
+      "replayed": false
+    },
+    "follow with data reach (refused)": {
+      "ok": false,
+      "error": "not_found"
+    }
+  },
+  "socket writes": {
+    "link (Bob, data)": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws0",
+            "v": 1,
+            "seq": 26
+          }
+        ]
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws0",
+            "v": 1,
+            "seq": 26
+          }
+        ],
+        "replayed": true
+      }
+    },
+    "owner token": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws1",
+            "v": 1,
+            "seq": 27
+          }
+        ]
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws1",
+            "v": 1,
+            "seq": 27
+          }
+        ],
+        "replayed": true
+      }
+    },
+    "view session of a link (Bob)": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws2",
+            "v": 1,
+            "seq": 28
+          }
+        ]
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws2",
+            "v": 1,
+            "seq": 28
+          }
+        ],
+        "replayed": true
+      }
+    },
+    "view session of a member (the editor)": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws3",
+            "v": 1,
+            "seq": 29
+          }
+        ]
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws3",
+            "v": 1,
+            "seq": 29
+          }
+        ],
+        "replayed": true
+      }
+    },
+    "the same wid on another socket of the same link (a replay)": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws0",
+            "v": 1,
+            "seq": 26
+          }
+        ],
+        "replayed": true
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws0",
+            "v": 1,
+            "seq": 26
+          }
+        ],
+        "replayed": true
+      }
+    },
+    "the same wid through another link (Fay), another path": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws5",
+            "v": 1,
+            "seq": 30
+          }
+        ]
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws5",
+            "v": 1,
+            "seq": 30
+          }
+        ],
+        "replayed": true
+      }
+    },
+    "follow with data reach (on C)": {
+      "welcome": "welcome",
+      "first": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "marks/ws4",
+            "v": 1,
+            "seq": 1
+          }
+        ]
+      },
+      "again": {
+        "t": "ack",
+        "rid": 2,
+        "results": [
+          {
+            "path": "marks/ws4",
+            "v": 1,
+            "seq": 1
+          }
+        ],
+        "replayed": true
+      }
+    }
+  },
+  "rows of A": [
+    {
+      "path": "marks/mcp0",
+      "v": 1,
+      "by": "author@m.seed.example",
+      "w": "@mmNpjLSzw:markclient:1",
+      "data": "{\"by\":\"member\"}"
+    },
+    {
+      "path": "marks/mcp1",
+      "v": 1,
+      "by": "Bob",
+      "w": "@lNFwhMGGz:markclient:1",
+      "data": "{\"by\":\"link (Bob, data)\"}"
+    },
+    {
+      "path": "marks/mcp2",
+      "v": 1,
+      "by": "author@m.seed.example",
+      "w": "@mmNpjLSzw:markclient:1",
+      "data": "{\"by\":\"owner token\"}"
+    },
+    {
+      "path": "marks/mcp3",
+      "v": 1,
+      "by": "Bob",
+      "w": "@lNFwhMGGz:markclient:1",
+      "data": "{\"by\":\"view session of a link (Bob)\"}"
+    },
+    {
+      "path": "marks/mcp4",
+      "v": 1,
+      "by": "editor@m.seed.example",
+      "w": "@mWF3ADDe1:markclient:1",
+      "data": "{\"by\":\"view session of a member (the editor)\"}"
+    },
+    {
+      "path": "marks/mcp5",
+      "v": 1,
+      "by": "author@m.seed.example",
+      "w": "@mmNpjLSzw:markclient:2",
+      "data": "{\"n\":2}"
+    },
+    {
+      "path": "marks/mcp6",
+      "v": 1,
+      "by": "author@m.seed.example",
+      "w": "@mmNpjLSzw:markclient:1",
+      "data": "{\"n\":1}"
+    },
+    {
+      "path": "marks/mcp7",
+      "v": 1,
+      "by": "author@m.seed.example",
+      "w": "@mmNpjLSzw:tabmarks0:1",
+      "data": "{\"n\":1}"
+    },
+    {
+      "path": "marks/ws0",
+      "v": 1,
+      "by": "Bob",
+      "w": "tabmarks0:1",
+      "data": "{\"wid\":\"tabmarks0.1\"}"
+    },
+    {
+      "path": "marks/ws1",
+      "v": 1,
+      "by": "author@m.seed.example",
+      "w": "tabmarks1:1",
+      "data": "{\"wid\":\"tabmarks1.1\"}"
+    },
+    {
+      "path": "marks/ws2",
+      "v": 1,
+      "by": "Bob",
+      "w": "tabmarks2:1",
+      "data": "{\"wid\":\"tabmarks2.1\"}"
+    },
+    {
+      "path": "marks/ws3",
+      "v": 1,
+      "by": "editor@m.seed.example",
+      "w": "tabmarks3:1",
+      "data": "{\"wid\":\"tabmarks3.1\"}"
+    },
+    {
+      "path": "marks/ws5",
+      "v": 1,
+      "by": "Fay",
+      "w": "tabmarks0:1",
+      "data": "{\"wid\":\"tabmarks0.1\"}"
+    }
+  ],
+  "rows of C": [
+    {
+      "path": "marks/ws4",
+      "v": 1,
+      "by": "Bob",
+      "w": "tabmarks4:1",
+      "data": "{\"wid\":\"tabmarks4.1\"}"
+    }
+  ]
+}

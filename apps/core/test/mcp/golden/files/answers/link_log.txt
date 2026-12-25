@@ -1,0 +1,35 @@
+=== the summary since a time
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_log","arguments":{"ref":"09pm6fi6jjb9","since":"2035-03-01T00:00:00Z"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"people\":[{\"person\":\"Alice\",\"link_id\":\"Vdwqon6U\",\"opens\":4,\"first\":\"2035-03-04T05:10:00Z\",\"last\":\"2035-03-04T06:00:00Z\",\"via\":[\"data.json\",\"ws\"],\"countries\":[\"SK\",\"UA\"]},{\"person\":\"Bea\",\"link_id\":\"AbCdEfGh\",\"opens\":1,\"first\":\"2035-03-04T05:40:00Z\",\"last\":\"2035-03-04T05:40:00Z\",\"via\":[\"ws\"],\"countries\":[\"PL\"],\"from\":\"v89nize2uapq\"},{\"person\":\"golden\",\"member\":true,\"opens\":2,\"first\":\"2035-03-04T05:07:00Z\",\"last\":\"2035-03-04T05:30:00Z\",\"via\":[\"chat\"]}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","people":[{"person":"Alice","link_id":"Vdwqon6U","opens":4,"first":"2035-03-04T05:10:00Z","last":"2035-03-04T06:00:00Z","via":["data.json","ws"],"countries":["SK","UA"]},{"person":"Bea","link_id":"AbCdEfGh","opens":1,"first":"2035-03-04T05:40:00Z","last":"2035-03-04T05:40:00Z","via":["ws"],"countries":["PL"],"from":"v89nize2uapq"},{"person":"golden","member":true,"opens":2,"first":"2035-03-04T05:07:00Z","last":"2035-03-04T05:30:00Z","via":["chat"]}]}
+
+=== events, a page of two
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_log","arguments":{"ref":"09pm6fi6jjb9","events":true,"limit":2,"since":2056320000000}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"events\":[{\"at\":\"2035-03-04T06:00:00Z\",\"person\":\"Alice\",\"via\":\"ws\",\"link_id\":\"Vdwqon6U\",\"country\":\"SK\"},{\"at\":\"2035-03-04T05:40:00Z\",\"person\":\"Bea\",\"via\":\"ws\",\"link_id\":\"AbCdEfGh\",\"country\":\"PL\",\"from\":\"v89nize2uapq\"}],\"cursor\":\"eyJrIjoibyIsImIiOjIwNTY1OTk2MDEwMDAsIm8iOjF9\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","events":[{"at":"2035-03-04T06:00:00Z","person":"Alice","via":"ws","link_id":"Vdwqon6U","country":"SK"},{"at":"2035-03-04T05:40:00Z","person":"Bea","via":"ws","link_id":"AbCdEfGh","country":"PL","from":"v89nize2uapq"}],"cursor":"eyJrIjoibyIsImIiOjIwNTY1OTk2MDEwMDAsIm8iOjF9"}

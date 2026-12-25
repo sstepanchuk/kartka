@@ -1,0 +1,15 @@
+=== initialize (2025-06-18)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"golden","version":"1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+

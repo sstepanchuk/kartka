@@ -1,0 +1,267 @@
+# sockets-uploads.up
+
+PUT /up/<space id>.<secret>: the token's checks, the length and sha256 checks, the cleaner, a replay and a conflict.
+
+
+## method GET
+> GET /up/<space:author>.<secret:1>
+< 405
+< allow: PUT
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"method_not_allowed","reason":"PUT the file's bytes"}
+do: -
+slots: -
+
+## method POST
+> POST /up/<space:author>.<secret:1>
+< 405
+< allow: PUT
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"method_not_allowed","reason":"PUT the file's bytes"}
+do: -
+slots: -
+
+## method DELETE
+> DELETE /up/<space:author>.<secret:1>
+< 405
+< allow: PUT
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"method_not_allowed","reason":"PUT the file's bytes"}
+do: -
+slots: -
+
+## no token
+> PUT /up/
+> content-length: 11
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found","reason":"unknown, used or expired upload URL: call kartka_upload again"}
+do: -
+slots: -
+
+## no dot
+> PUT /up/abcdef
+> content-length: 11
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found","reason":"unknown, used or expired upload URL: call kartka_upload again"}
+do: -
+slots: -
+
+## a space id that is not hex of this namespace
+> PUT /up/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+> content-length: 11
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found","reason":"unknown, used or expired upload URL: call kartka_upload again"}
+do: -
+slots: -
+
+## a real space, an unknown secret (one Space request)
+> PUT /up/<space:author>.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+> content-length: 11
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found","reason":"unknown, used or expired upload URL: call kartka_upload again"}
+do: space(<space:author>).uploadFind("Zmh6rfhivXdsj8GLjp-OIA", "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925", 1798113981000)
+slots: -
+
+## a short secret
+> PUT /up/<space:author>.abc
+> content-length: 11
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found","reason":"unknown, used or expired upload URL: call kartka_upload again"}
+do: -
+slots: -
+
+## no Content-Length (a stream)
+> PUT /up/<space:author>.<secret:1>
+< 411
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"length_required","reason":"send Content-Length (curl --data-binary @FILE does)"}
+do: -
+slots: -
+
+## Content-Length past 25 MB
+> PUT /up/<space:author>.<secret:1>
+> content-length: 26214401
+< 413
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"too_large","max":26214400}
+do: -
+slots: -
+
+## a size that is not the declared one
+> PUT /up/<space:author>.<secret:1>
+> content-length: 5
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"size_mismatch","size":11,"reason":"the body is not the declared size; the URL still works"}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113981000)
+slots: -
+
+## the declared size, other bytes (sha256)
+> PUT /up/<space:author>.<secret:1>
+> content-length: 11
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"sha256_mismatch","reason":"the bytes do not match the declared sha256; the URL still works"}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113981000)
+slots: -
+
+## the right bytes (stored)
+> PUT /up/<space:author>.<secret:1>
+> content-length: 11
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"upload":"<upload:1>","path":"notes/a.txt","size":11,"sha256":"c9129f380fae5f493bdfcfb827a0edce1e8e4ac9c62408c432cae786b2b242b6","type":"text/plain; charset=utf-8","cleaned":false}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113981000)
+  space(<space:author>).uploadStored("<upload:1>", "<secret:1#sha256>", {"size":11,"sha256":"c9129f380fae5f493bdfcfb827a0edce1e8e4ac9c62408c432cae786b2b242b6","cleaned":false}, 1798113981000)
+slots: -
+r2: put up/<space:author>/<upload:1> {"httpMetadata":{"contentType":"text/plain; charset=utf-8"},"customMetadata":{"sha256":"c9129f380fae5f493bdfcfb827a0edce1e8e4ac9c62408c432cae786b2b242b6"}}
+
+## the same bytes again (the stored answer, nothing written)
+> PUT /up/<space:author>.<secret:1>
+> content-length: 11
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"upload":"<upload:1>","path":"notes/a.txt","size":11,"sha256":"c9129f380fae5f493bdfcfb827a0edce1e8e4ac9c62408c432cae786b2b242b6","type":"text/plain; charset=utf-8","cleaned":false}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113981000)
+slots: -
+
+## after success: other bytes of the same size (409)
+> PUT /up/<space:author>.<secret:1>
+> content-length: 11
+< 409
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"conflict","reason":"this upload is already stored with other bytes: call kartka_upload again"}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113981000)
+slots: -
+
+## after success: another size (409)
+> PUT /up/<space:author>.<secret:1>
+> content-length: 5
+< 409
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"conflict","reason":"this upload is already stored with other bytes: call kartka_upload again"}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113981000)
+slots: -
+
+## a photo: cleaned and stored
+> PUT /up/<space:author>.<secret:2>
+> content-length: 68
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"upload":"<upload:2>","path":"img/p.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","type":"image/png","cleaned":false}
+do: space(<space:author>).uploadFind("<upload:2>", "<secret:2#sha256>", 1798113981000)
+  space(<space:author>).uploadStored("<upload:2>", "<secret:2#sha256>", {"size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","cleaned":false}, 1798113981000)
+slots: -
+r2: put up/<space:author>/<upload:2> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}}
+
+## a broken photo (422, the URL still works)
+> PUT /up/<space:author>.<secret:3>
+> content-length: 16
+< 422
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unsupported_media","code":"unparseable","reason":"The PNG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."}
+do: space(<space:author>).uploadFind("<upload:3>", "<secret:3#sha256>", 1798113981000)
+slots: -
+
+## the Space DO throws (502)
+> PUT /up/<space:author>.<secret:4>
+> content-length: 11
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: space(<space:author>).uploadFind("<upload:4>", "<secret:4#sha256>", 1798113981000)
+slots: -
+
+## past the token's 15 minutes (404)
+> PUT /up/<space:author>.<secret:4>
+> content-length: 11
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found","reason":"unknown, used or expired upload URL: call kartka_upload again"}
+do: space(<space:author>).uploadFind("<upload:4>", "<secret:4#sha256>", 1798114882000)
+slots: -

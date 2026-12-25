@@ -22,7 +22,10 @@ function lookupIn(signed: SignedImages, decode: (raw: string) => string): UrlLoo
 /** `url(...)` in CSS text, outside `@import`, `@namespace` and `@font-face`. */
 export function rewriteCss(css: string, signed: SignedImages): string {
   if (signed.size === 0) return css;
-  return rewriteCssUrls(css, lookupIn(signed, (s) => s));
+  return rewriteCssUrls(
+    css,
+    lookupIn(signed, (s) => s),
+  );
 }
 
 /**
@@ -43,39 +46,41 @@ export function rewriteHtml(response: Response, signed: SignedImages): Response 
   const srcset = (raw: string): string => rewriteSrcset(raw, inAttr);
   const css = (raw: string): string => rewriteCssUrls(raw, inAttr);
   let styleText = "";
-  return new HTMLRewriter()
-    .on("img", {
-      element: (e) => {
-        swap(e, "src", url);
-        swap(e, "srcset", srcset);
-      },
-    })
-    .on("picture source[srcset]", { element: (e) => swap(e, "srcset", srcset) })
-    .on("video[poster]", { element: (e) => swap(e, "poster", url) })
-    .on("input[src]", {
-      element: (e) => {
-        if ((e.getAttribute("type") ?? "").trim().toLowerCase() === "image") swap(e, "src", url);
-      },
-    })
-    // SVG <image>; outside SVG the parser turns <image> into <img>, so its src counts too.
-    .on("image", {
-      element: (e) => {
-        for (const name of ["href", "xlink:href", "src"]) swap(e, name, url);
-      },
-    })
-    .on("[background]", { element: (e) => swap(e, "background", url) })
-    .on("[style]", { element: (e) => swap(e, "style", css) })
-    // Style text comes in chunks; it is raw text (no references), written back as is.
-    .on("style", {
-      text(t) {
-        styleText += t.text;
-        if (!t.lastInTextNode) {
-          t.remove();
-          return;
-        }
-        t.replace(rewriteCss(styleText, signed), { html: true });
-        styleText = "";
-      },
-    })
-    .transform(response);
+  return (
+    new HTMLRewriter()
+      .on("img", {
+        element: (e) => {
+          swap(e, "src", url);
+          swap(e, "srcset", srcset);
+        },
+      })
+      .on("picture source[srcset]", { element: (e) => swap(e, "srcset", srcset) })
+      .on("video[poster]", { element: (e) => swap(e, "poster", url) })
+      .on("input[src]", {
+        element: (e) => {
+          if ((e.getAttribute("type") ?? "").trim().toLowerCase() === "image") swap(e, "src", url);
+        },
+      })
+      // SVG <image>; outside SVG the parser turns <image> into <img>, so its src counts too.
+      .on("image", {
+        element: (e) => {
+          for (const name of ["href", "xlink:href", "src"]) swap(e, name, url);
+        },
+      })
+      .on("[background]", { element: (e) => swap(e, "background", url) })
+      .on("[style]", { element: (e) => swap(e, "style", css) })
+      // Style text comes in chunks; it is raw text (no references), written back as is.
+      .on("style", {
+        text(t) {
+          styleText += t.text;
+          if (!t.lastInTextNode) {
+            t.remove();
+            return;
+          }
+          t.replace(rewriteCss(styleText, signed), { html: true });
+          styleText = "";
+        },
+      })
+      .transform(response)
+  );
 }

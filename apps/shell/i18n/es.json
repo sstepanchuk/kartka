@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Cargando…",
+    "offline": "Sin conexión. Los cambios se guardarán cuando vuelvas a conectarte.",
+    "failing": "Sin conexión.",
+    "gone": "Este enlace no funciona.",
+    "goneAsk": "Pide un enlace nuevo a quien lo compartió contigo.",
+    "session": "Sesión finalizada.",
+    "signIn": "Volver a iniciar sesión",
+    "unloadable": "No se pudo cargar la página.",
+    "opening": "Abriendo…",
+    "notOpen": "No tienes acceso a esta tarjeta.",
+    "notShared": "Esta tarjeta no se puede abrir con un enlace.",
+    "openAsMember": "Abrir como miembro",
+    "cannotOpen": "No se pudo abrir la tarjeta. Inténtalo de nuevo.",
+    "back": "Atrás",
+    "backTo": "Volver a «{title}»",
+    "frame": "Artefacto",
+    "online": "Conexión restablecida",
+    "hide": "Ocultar",
+    "late": "Seguimos conectando…",
+    "netLine": "Comprueba tu conexión a Internet.",
+    "retry": "Reintentar",
+    "orPress": "o presiona {key}",
+    "sessionLine": "Inicia sesión para volver a abrir esta tarjeta.",
+    "share": "Compartir",
+    "close": "Cerrar"
+  }
+}

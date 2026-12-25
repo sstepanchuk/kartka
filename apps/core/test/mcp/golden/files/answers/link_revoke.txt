@@ -1,0 +1,17 @@
+=== Dan's link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_revoke","arguments":{"ref":"09pm6fi6jjb9","link_id":"3gPdR4YO"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"link_id\":\"3gPdR4YO\",\"person\":\"Dan\",\"revoked_at\":\"2035-03-04T05:06:23Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","link_id":"3gPdR4YO","person":"Dan","revoked_at":"2035-03-04T05:06:23Z"}

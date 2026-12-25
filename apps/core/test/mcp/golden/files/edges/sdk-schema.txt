@@ -1,0 +1,128 @@
+=== ref of the wrong type
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":5}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"Invalid input: expected string, received number\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"invalid","field":"ref","reason":"Invalid input: expected string, received number"}
+
+=== an enum value that is not one (level)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"si7024ucuclx","person":"Pat","level":"admin"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"level\",\"reason\":\"Invalid option: expected one of \\\"view\\\"|\\\"data\\\"\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"level","reason":"Invalid option: expected one of \"view\"|\"data\""}
+
+=== a string over its bound (kartka_list query of 201)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{"query":"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"query\",\"reason\":\"Too big: expected string to have <=200 characters\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"query","reason":"Too big: expected string to have <=200 characters"}
+
+=== an integer that is a fraction (base_version)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"si7024ucuclx","base_version":1.5,"edits":[]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"base_version\",\"reason\":\"Invalid input: expected int, received number\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 98 bytes (cap 10000)
+{"error":"invalid","field":"base_version","reason":"Invalid input: expected int, received number"}
+
+=== two fields wrong at once
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":1,"limit":"ten"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"Invalid input: expected string, received number\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"invalid","field":"ref","reason":"Invalid input: expected string, received number"}
+
+=== an unknown key is dropped, not refused
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_show","arguments":{"ref":"it64ktw4n8gr","colour":"red"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 106 bytes (cap 24576)
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr"}
+
+=== data_write with 3000 ops of an unknown op (a long text, summarised)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <92010 bytes, sha256 d1f399ab751061d42bd95df502ace4d38b7bfb843474732b5b4f73f5f53c21ff>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"data_write\",\"arguments\":{\"ref\":\"si7024ucuclx\",\"ops\":[{\"op\":\"bogus\",\"path\":\"a/0\"},{\"op\":\"bogus\",\"path\":\"a/1\"},{\"op\":\"bogus\",\"path\":\"a/2\"},{\"op\":\"bogus\",\"path\":\"a/3\"},{\"op\":\"bogus\",\"path\":\"a/4\"},{\"op\":\"bogus\",\"path\":\"a/5\"},{\"op\":\"bogus\",\""
+ends: ":\"a/2993\"},{\"op\":\"bogus\",\"path\":\"a/2994\"},{\"op\":\"bogus\",\"path\":\"a/2995\"},{\"op\":\"bogus\",\"path\":\"a/2996\"},{\"op\":\"bogus\",\"path\":\"a/2997\"},{\"op\":\"bogus\",\"path\":\"a/2998\"},{\"op\":\"bogus\",\"path\":\"a/2999\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ops[0].op\",\"reason\":\"Invalid option: expected one of \\\"set\\\"|\\\"update\\\"|\\\"delete\\\"\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 112 bytes (cap 10000)
+{"error":"invalid","field":"ops[0].op","reason":"Invalid option: expected one of \"set\"|\"update\"|\"delete\""}

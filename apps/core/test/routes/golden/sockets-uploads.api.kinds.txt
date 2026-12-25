@@ -1,0 +1,997 @@
+# sockets-uploads.api.kinds
+
+POST /api/<id>/files with `Authorization: Bearer <token>` for every token kind: a 5-byte text file, then a PNG (the media path).
+
+
+## upload note.txt · link (view)
+> POST /api/<A>/files
+> authorization: Bearer <A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 403
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"forbidden"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.view#id>"}, {"id":"<file:1>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · link (view)
+> POST /api/<A>/files
+> authorization: Bearer <A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 403
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"forbidden"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.view#id>"}, 68)
+slots: -
+
+## upload note.txt · link (data)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:2>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:2>"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:2>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:2> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · link (data)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:3>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:3>"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.data#id>"}, 68)
+  <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:3>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<A>/<file:3> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · owner (author)
+> POST /api/<A>/files
+> authorization: Bearer <A.owner>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:4>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:4>"}
+do: <A>.recordFile({"kind":"owner","mid":"<A.mid:author>","exp":1798157059}, {"id":"<file:4>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:4> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · owner (author)
+> POST /api/<A>/files
+> authorization: Bearer <A.owner>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:5>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:5>"}
+do: <A>.canUpload({"kind":"owner","mid":"<A.mid:author>","exp":1798157059}, 68)
+  <A>.recordFile({"kind":"owner","mid":"<A.mid:author>","exp":1798157059}, {"id":"<file:5>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<A>/<file:5> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · owner (editor)
+> POST /api/<A>/files
+> authorization: Bearer <A.owner:editor>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:6>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:6>"}
+do: <A>.recordFile({"kind":"owner","mid":"<A.mid:editor>","exp":1798157059}, {"id":"<file:6>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:6> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · owner (editor)
+> POST /api/<A>/files
+> authorization: Bearer <A.owner:editor>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:7>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:7>"}
+do: <A>.canUpload({"kind":"owner","mid":"<A.mid:editor>","exp":1798157059}, 68)
+  <A>.recordFile({"kind":"owner","mid":"<A.mid:editor>","exp":1798157059}, {"id":"<file:7>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<A>/<file:7> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · follow-link A~A.view on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 403
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"forbidden"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<B>", undefined)
+  <B>.recordFile({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"id":"<file:8>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · follow-link A~A.view on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 403
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"forbidden"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<B>", undefined)
+  <B>.canUpload({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, 68)
+slots: -
+
+## upload note.txt · follow-link A~A.data on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:9>","url":"https://u.kartka.example.com/<B>/1798200259.PKtie_zwHhPvSfEp1SFzAg/<B.rev>/_f/<file:9>"}
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", undefined)
+  <B>.recordFile({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, {"id":"<file:9>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<B>/<file:9> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · follow-link A~A.data on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.data>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:10>","url":"https://u.kartka.example.com/<B>/1798200259.PKtie_zwHhPvSfEp1SFzAg/<B.rev>/_f/<file:10>"}
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", undefined)
+  <B>.canUpload({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, 68)
+  <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", undefined)
+  <B>.recordFile({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, {"id":"<file:10>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<B>/<file:10> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · follow-owner A~A.owner on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.owner>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:11>","url":"https://u.kartka.example.com/<B>/1798200259.PKtie_zwHhPvSfEp1SFzAg/<B.rev>/_f/<file:11>"}
+do: <A>.vouch({"kind":"owner","mid":"<A.mid:author>","exp":1798157059}, "<B>", undefined)
+  <B>.recordFile({"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}, {"id":"<file:11>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<B>/<file:11> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · follow-owner A~A.owner on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.owner>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:12>","url":"https://u.kartka.example.com/<B>/1798200259.PKtie_zwHhPvSfEp1SFzAg/<B.rev>/_f/<file:12>"}
+do: <A>.vouch({"kind":"owner","mid":"<A.mid:author>","exp":1798157059}, "<B>", undefined)
+  <B>.canUpload({"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}, 68)
+  <A>.vouch({"kind":"owner","mid":"<A.mid:author>","exp":1798157059}, "<B>", undefined)
+  <B>.recordFile({"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}, {"id":"<file:12>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<B>/<file:12> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · view session (link) on A
+> POST /api/<A>/files
+> authorization: Bearer <A.session:link>
+> content-length: 5
+> x-file-name: note.txt
+< 403
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"forbidden"}
+do: <A>.recordFile({"kind":"view","subject":"link","linkId":"<A.view#id>","exp":1798114459}, {"id":"<file:13>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · view session (link) on A
+> POST /api/<A>/files
+> authorization: Bearer <A.session:link>
+> content-length: 68
+> x-file-name: photo.png
+< 403
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"forbidden"}
+do: <A>.canUpload({"kind":"view","subject":"link","linkId":"<A.view#id>","exp":1798114459}, 68)
+slots: -
+
+## upload note.txt · view session (member) on A
+> POST /api/<A>/files
+> authorization: Bearer <A.session:member>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:14>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:14>"}
+do: <A>.recordFile({"kind":"view","subject":"member","mid":"<A.mid:author>","exp":1798114459}, {"id":"<file:14>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:14> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · view session (member) on A
+> POST /api/<A>/files
+> authorization: Bearer <A.session:member>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:15>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:15>"}
+do: <A>.canUpload({"kind":"view","subject":"member","mid":"<A.mid:author>","exp":1798114459}, 68)
+  <A>.recordFile({"kind":"view","subject":"member","mid":"<A.mid:author>","exp":1798114459}, {"id":"<file:15>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<A>/<file:15> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · content token of A
+> POST /api/<A>/files
+> authorization: Bearer 1798200259.wZefF_1LaTbo_2kaiHzynQ
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · content token of A
+> POST /api/<A>/files
+> authorization: Bearer 1798200259.wZefF_1LaTbo_2kaiHzynQ
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: forged MAC
+> POST /api/<A>/files
+> authorization: Bearer <A.view#id>.AAAAAAAAAAAAAAAAAAAAAA
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: forged MAC
+> POST /api/<A>/files
+> authorization: Bearer <A.view#id>.AAAAAAAAAAAAAAAAAAAAAA
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: no token shape
+> POST /api/<A>/files
+> authorization: Bearer not-a-token
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: no token shape
+> POST /api/<A>/files
+> authorization: Bearer not-a-token
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: B's link on A
+> POST /api/<A>/files
+> authorization: Bearer <B.view>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: B's link on A
+> POST /api/<A>/files
+> authorization: Bearer <B.view>
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: owner token past its exp
+> POST /api/<A>/files
+> authorization: Bearer <A.owner:old>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: owner token past its exp
+> POST /api/<A>/files
+> authorization: Bearer <A.owner:old>
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: follow to its own card A~A.view on A
+> POST /api/<A>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: follow to its own card A~A.view on A
+> POST /api/<A>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: follow with a forged root
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: follow with a forged root
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: follow nested C~A~A.view on B
+> POST /api/<B>/files
+> authorization: Bearer <C>~<A>~<A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: follow nested C~A~A.view on B
+> POST /api/<B>/files
+> authorization: Bearer <C>~<A>~<A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · bad: follow with an expired owner root
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.owner:old>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: follow with an expired owner root
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.owner:old>
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload note.txt · refused: link revoked
+> POST /api/<A>/files
+> authorization: Bearer <A.revoked>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.revoked#id>"}, {"id":"<file:16>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: link revoked
+> POST /api/<A>/files
+> authorization: Bearer <A.revoked>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.revoked#id>"}, 68)
+slots: -
+
+## upload note.txt · refused: link expired
+> POST /api/<A>/files
+> authorization: Bearer <A.expired>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.expired#id>"}, {"id":"<file:17>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: link expired
+> POST /api/<A>/files
+> authorization: Bearer <A.expired>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.expired#id>"}, 68)
+slots: -
+
+## upload note.txt · refused: owner token of a removed member
+> POST /api/<A>/files
+> authorization: Bearer <A.owner:removed>
+> content-length: 5
+> x-file-name: note.txt
+< 410
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"revoked"}
+do: <A>.recordFile({"kind":"owner","mid":"<A.mid:removed>","exp":1798157059}, {"id":"<file:18>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: owner token of a removed member
+> POST /api/<A>/files
+> authorization: Bearer <A.owner:removed>
+> content-length: 68
+> x-file-name: photo.png
+< 410
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"revoked"}
+do: <A>.canUpload({"kind":"owner","mid":"<A.mid:removed>","exp":1798157059}, 68)
+slots: -
+
+## upload note.txt · refused: link of a trashed card
+> POST /api/<C>/files
+> authorization: Bearer <C.view>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <C>.recordFile({"kind":"link","linkId":"<C.view#id>"}, {"id":"<file:19>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: link of a trashed card
+> POST /api/<C>/files
+> authorization: Bearer <C.view>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <C>.canUpload({"kind":"link","linkId":"<C.view#id>"}, 68)
+slots: -
+
+## upload note.txt · refused: owner token of a trashed card
+> POST /api/<C>/files
+> authorization: Bearer <C.owner>
+> content-length: 5
+> x-file-name: note.txt
+< 410
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <C>.recordFile({"kind":"owner","mid":"<C.mid:author>","exp":1798157059}, {"id":"<file:20>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: owner token of a trashed card
+> POST /api/<C>/files
+> authorization: Bearer <C.owner>
+> content-length: 68
+> x-file-name: photo.png
+< 410
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <C>.canUpload({"kind":"owner","mid":"<C.mid:author>","exp":1798157059}, 68)
+slots: -
+
+## upload note.txt · refused: follow A~A.view to E (no edge)
+> POST /api/<E>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<E>", undefined)
+slots: -
+
+## upload photo.png · refused: follow A~A.view to E (no edge)
+> POST /api/<E>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<E>", undefined)
+slots: -
+
+## upload note.txt · refused: follow A~A.view to C (trashed)
+> POST /api/<C>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<C>", undefined)
+  <C>.recordFile({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"id":"<file:21>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: follow A~A.view to C (trashed)
+> POST /api/<C>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<C>", undefined)
+  <C>.canUpload({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, 68)
+slots: -
+
+## upload note.txt · refused: follow A~A.view to D (no reach)
+> POST /api/<D>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<D>", undefined)
+  <D>.recordFile({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, {"id":"<file:22>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## upload photo.png · refused: follow A~A.view to D (no reach)
+> POST /api/<D>/files
+> authorization: Bearer <A>~<A.view>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<D>", undefined)
+  <D>.canUpload({"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}, 68)
+slots: -
+
+## upload note.txt · refused: follow F~F.view to B (F trashed)
+> POST /api/<B>/files
+> authorization: Bearer <F>~<F.view>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <F>.vouch({"kind":"link","linkId":"<F.view#id>"}, "<B>", undefined)
+slots: -
+
+## upload photo.png · refused: follow F~F.view to B (F trashed)
+> POST /api/<B>/files
+> authorization: Bearer <F>~<F.view>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <F>.vouch({"kind":"link","linkId":"<F.view#id>"}, "<B>", undefined)
+slots: -
+
+## upload note.txt · refused: follow A~A.revoked on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.revoked>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.revoked#id>"}, "<B>", undefined)
+slots: -
+
+## upload photo.png · refused: follow A~A.revoked on B
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.revoked>
+> content-length: 68
+> x-file-name: photo.png
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <A>.vouch({"kind":"link","linkId":"<A.revoked#id>"}, "<B>", undefined)
+slots: -
+
+## upload note.txt · view session (data link) on A
+> POST /api/<A>/files
+> authorization: Bearer <A.session:data>
+> content-length: 5
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:23>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:23>"}
+do: <A>.recordFile({"kind":"view","subject":"link","linkId":"<A.data#id>","exp":1798114459}, {"id":"<file:23>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:23> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## upload photo.png · view session (data link) on A
+> POST /api/<A>/files
+> authorization: Bearer <A.session:data>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:24>","url":"https://u.kartka.example.com/<A>/1798200259.wZefF_1LaTbo_2kaiHzynQ/<A.rev>/_f/<file:24>"}
+do: <A>.canUpload({"kind":"view","subject":"link","linkId":"<A.data#id>","exp":1798114459}, 68)
+  <A>.recordFile({"kind":"view","subject":"link","linkId":"<A.data#id>","exp":1798114459}, {"id":"<file:24>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<A>/<file:24> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## upload note.txt · bad: view session past its exp
+> POST /api/<A>/files
+> authorization: Bearer <A.session:old>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## upload photo.png · bad: view session past its exp
+> POST /api/<A>/files
+> authorization: Bearer <A.session:old>
+> content-length: 68
+> x-file-name: photo.png
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -

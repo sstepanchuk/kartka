@@ -91,27 +91,36 @@ export function installImageProxy(map: ImageMap): () => void {
     [HTMLVideoElement, "poster"],
     [HTMLInputElement, "src"],
   ] as const) {
-    patch(el.prototype, prop, (set) =>
-      function (this: Element, v: unknown) {
-        const r = sink(this, prop);
-        set.call(this, r ? r(String(v)) : v);
-      },
+    patch(
+      el.prototype,
+      prop,
+      (set) =>
+        function (this: Element, v: unknown) {
+          const r = sink(this, prop);
+          set.call(this, r ? r(String(v)) : v);
+        },
     );
   }
 
   // The observer writes through the original, so its own fixes are not rewritten twice.
   const setAttributeNS = Element.prototype.setAttributeNS;
-  patch(Element.prototype, "setAttribute", (orig) =>
-    function (this: Element, name: string, value: string) {
-      const r = sink(this, String(name));
-      return orig.call(this, name, r ? r(String(value)) : value);
-    },
+  patch(
+    Element.prototype,
+    "setAttribute",
+    (orig) =>
+      function (this: Element, name: string, value: string) {
+        const r = sink(this, String(name));
+        return orig.call(this, name, r ? r(String(value)) : value);
+      },
   );
-  patch(Element.prototype, "setAttributeNS", (orig) =>
-    function (this: Element, ns: string | null, name: string, value: string) {
-      const r = sink(this, String(name));
-      return orig.call(this, ns, name, r ? r(String(value)) : value);
-    },
+  patch(
+    Element.prototype,
+    "setAttributeNS",
+    (orig) =>
+      function (this: Element, ns: string | null, name: string, value: string) {
+        const r = sink(this, String(name));
+        return orig.call(this, ns, name, r ? r(String(value)) : value);
+      },
   );
 
   // Style setters live on CSSStyleDeclaration.prototype in Chrome and on a subclass elsewhere: patch where found.
@@ -121,18 +130,24 @@ export function installImageProxy(map: ImageMap): () => void {
     return undefined;
   };
   const cssSetter = (proto: object | undefined, prop: string): void =>
-    patch(proto, prop, (set) =>
-      function (this: unknown, v: unknown) {
-        set.call(this, typeof v === "string" ? css(v) : v);
-      },
+    patch(
+      proto,
+      prop,
+      (set) =>
+        function (this: unknown, v: unknown) {
+          set.call(this, typeof v === "string" ? css(v) : v);
+        },
     );
   for (const prop of [...STYLE_PROPS, "cssText"]) cssSetter(owner(prop), prop);
   cssSetter(HTMLElement.prototype, "style");
   cssSetter(SVGElement.prototype, "style");
-  patch(owner("setProperty"), "setProperty", (orig) =>
-    function (this: CSSStyleDeclaration, name: string, value: unknown, priority?: string) {
-      return orig.call(this, name, typeof value === "string" ? css(value) : value, priority);
-    },
+  patch(
+    owner("setProperty"),
+    "setProperty",
+    (orig) =>
+      function (this: CSSStyleDeclaration, name: string, value: unknown, priority?: string) {
+        return orig.call(this, name, typeof value === "string" ? css(value) : value, priority);
+      },
   );
 
   // Markup added another way (innerHTML, insertAdjacentHTML, attribute nodes): fixed right after it lands. Fixing

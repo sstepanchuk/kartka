@@ -1,0 +1,2 @@
+# The recordings are compared byte for byte (recorder.ts): no line-ending conversion.
+*.txt -text

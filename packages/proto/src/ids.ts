@@ -26,6 +26,7 @@ export const FILE_ID_LENGTH = 16;
 export const REVISION_NONCE_LENGTH = 8;
 /** Length of document ids minted by `collection.add()` / `collection.doc()`. */
 export const DOC_ID_LENGTH = 20;
+export const TITLE_MAX = 200;
 
 /** `[a-z0-9]{12}`: lowercase so it is safe in hostnames, R2 keys and case-insensitive contexts. */
 export const ARTIFACT_ID_RE = /^[a-z0-9]{12}$/;

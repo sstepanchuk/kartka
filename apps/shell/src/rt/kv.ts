@@ -2,12 +2,12 @@
 // body `{ value }`. Shared and live like any other data, because it is ordinary db documents.
 
 import type { JsonValue } from "@kartka/proto/data";
-import { isPathSegment } from "@kartka/proto/guards";
-import type { Page } from "@kartka/proto";
+import { isPathSegment } from "@kartka/proto/paths";
+import type * as Page from "@kartka/proto/page-api";
 import { KartkaError } from "./errors.ts";
 import { copyOut } from "./values.ts";
 
-export const KV_COLLECTION = "kv";
+const KV_COLLECTION = "kv";
 
 export function createKv(db: Page.Db): Page.KvStore {
   const kv = db.collection<{ value: JsonValue }>(KV_COLLECTION);

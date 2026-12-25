@@ -1,0 +1,476 @@
+=== B's index.html in pieces (next_offset), page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"it64ktw4n8gr","path":"index.html"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<24680 bytes, sha256 3ab666cec65f66b4b1076d30daff8e571bb1d8992acc806c39a97201d3b6b04a>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"it64ktw4n8gr\\\",\\\"title\\\":\\\"Long\\\",\\\"version\\\":1,\\\"path\\\":\\\"index.html\\\",\\\"next_offset\\\":24476}\\n<!doctype html><html><head><meta charset=\\\"utf-8\\\"><title>Long</title></head><body><h1>Long</h1><p>Lorem ipsum dolor sit amet, c"
+ends: "dipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur \"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24565 bytes (cap 24576)
+<24565 bytes, sha256 4fe1c9212ee54413fd507e1280dd82498e5eb4880f75dfde807a5bf5771fe133>
+starts: "{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"path\":\"index.html\",\"next_offset\":24476}\n<!doctype html><html><head><meta charset=\"utf-8\"><title>Long</title></head><body><h1>Long</h1><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lor"
+ends: "m dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur "
+
+
+=== B's index.html in pieces (next_offset), page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"it64ktw4n8gr","path":"index.html","offset":24476}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<24670 bytes, sha256 6b5f80a1388c436964fe0e0614ecd769180a2ce5db5ea72e2670b55a56eef2fb>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"it64ktw4n8gr\\\",\\\"version\\\":1,\\\"next_offset\\\":48987}\\nadipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur "
+ends: "ipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur a\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24565 bytes (cap 24576)
+<24565 bytes, sha256 23b5ea0e026ec08e39ae087f873a09644cddcff1a10248a6d84231086aeaa80c>
+starts: "{\"id\":\"it64ktw4n8gr\",\"version\":1,\"next_offset\":48987}\nadipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lore"
+ends: " dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur a"
+
+
+=== B's index.html in pieces (next_offset), page 3
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"it64ktw4n8gr","path":"index.html","offset":48987}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<14001 bytes, sha256 4729d4509db0e4ef0f658967bd295e27548a4cab29b56a9a2405be55a7a0e7b7>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"it64ktw4n8gr\\\",\\\"version\\\":1}\\ndipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem "
+ends: "scing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. </p><p>Кінець — the end 🐈</p></body></html>\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 13898 bytes (cap 24576)
+<13898 bytes, sha256 f75f5c0bd2ac4f6a3795a66af4c6947b0781e5d82cb25b153e36ce87621f5cdb>
+starts: "{\"id\":\"it64ktw4n8gr\",\"version\":1}\ndipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit ame"
+ends: "lor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. </p><p>Кінець — the end 🐈</p></body></html>"
+
+
+=== B: offset and limit
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"it64ktw4n8gr","path":"index.html","offset":100,"limit":50}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"version\":1,\"next_offset\":150}\nem ipsum dolor sit amet, consectetur adipiscing el"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 102 bytes (cap 24576)
+{"id":"it64ktw4n8gr","version":1,"next_offset":150}
+em ipsum dolor sit amet, consectetur adipiscing el
+
+=== B: find with many matches (cut to the cap)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"it64ktw4n8gr","find":"Lorem","around":40}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<24671 bytes, sha256 f020d129c55cadfc9ce9a942322a4c36fc8847fef0bf6c4429e077c440e61582>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"it64ktw4n8gr\\\",\\\"version\\\":1,\\\"matches\\\":1100}\\n@57\\nong</title></head><body><h1>Long</h1><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor"
+ends: "t amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor\\n\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24564 bytes (cap 24576)
+<24564 bytes, sha256 47876eb45210dfa09db2f1376ab98db7de8fd445c7058a387c402dc5ee2b23b0>
+starts: "{\"id\":\"it64ktw4n8gr\",\"version\":1,\"matches\":1100}\n@57\nong</title></head><body><h1>Long</h1><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur"
+ends: "scing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor\n"
+
+
+=== B: find with no match
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"it64ktw4n8gr","find":"no such words"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"version\":1,\"matches\":0}\nNo exact match. find takes the file's own text (tags, entities such as &amp;), not the outline's: search one or two words."}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 168 bytes (cap 24576)
+{"id":"it64ktw4n8gr","version":1,"matches":0}
+No exact match. find takes the file's own text (tags, entities such as &amp;), not the outline's: search one or two words.
+
+=== M: the outline (the file list is cut: files_more)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"25l25txf7s43"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<9324 bytes, sha256 8e32a83807a0f1c3c33a066f691de2837a8655a5c6bf045ee702d0d38adf62cb>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"25l25txf7s43\\\",\\\"title\\\":\\\"Many\\\",\\\"version\\\":1,\\\"files\\\":[{\\\"path\\\":\\\"index.html\\\",\\\"size\\\":108,\\\"sha\\\":\\\"3b0c7411\\\"},{\\\"path\\\":\\\"notes/chapter-000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\\\",\\\"size\\\":10,\\\"sha\\\":"
+ends: "le it does not name\\\"}\\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \\\"index.html\\\"; find: \\\"<text>\\\" gives snippets.\\n### Many\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 8454 bytes (cap 24576)
+<8454 bytes, sha256 2f288fe451e3e023c30e1c7fd852d1af1c58c835778bf3f924f205a97c784b1f>
+starts: "{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"version\":1,\"files\":[{\"path\":\"index.html\",\"size\":108,\"sha\":\"3b0c7411\"},{\"path\":\"notes/chapter-000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"bcc9d973\"},{\"path\":\"notes/chapter-001-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"881b9dfe\"},{\"path\":\"notes/chapter-002-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"7318f529\"},{\"path\":\"notes/chapter-003-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"e9edb9be\"},{\"path\":\"notes/chapter-004-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"613d01db\"},{\"path\":\"notes/chapter-005-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"e3771b12\"},{\"path\":\"notes/chapter-006-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"ab49c9f0\"},{\"path\":\"notes/chapter-007-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"c3766a8f\"},{\"path\":\"notes/chapter-008-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"165dee8b\"},{\"path\":\"notes/chapter-009-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"548d3486\"},{\"path\":\"notes/chapter-010-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"bf266c5a\"},{\"path\":\"notes/chapter-011-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"3fac31b4\"},{\"path\":\"notes/chapter-012-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"siz"
+ends: "\"notes/chapter-071-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"6be979a5\"},{\"path\":\"notes/chapter-072-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"c0d957e1\"},{\"path\":\"notes/chapter-073-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"071276e7\"}],\"files_more\":25,\"hint\":\"the file list is cut; kartka_edit keeps every file, but with replace: true it deletes each file it does not name\"}\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \"index.html\"; find: \"<text>\" gives snippets.\n### Many"
+
+
+=== M: a file of M (no file list)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"25l25txf7s43","path":"notes/chapter-001-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"version\":1,\"path\":\"notes/chapter-001-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\"}\nchapter 1\n"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 139 bytes (cap 24576)
+{"id":"25l25txf7s43","title":"Many","version":1,"path":"notes/chapter-001-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt"}
+chapter 1
+
+
+=== A: an older known_version (the files and their sha)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"index.html","known_version":1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"path\":\"index.html\",\"files\":[{\"path\":\"app.js\",\"size\":13,\"sha\":\"46bd14b3\"},{\"path\":\"img/dot.png\",\"size\":68,\"sha\":\"63ef318d\"},{\"path\":\"index.html\",\"size\":140,\"sha\":\"66754262\"}]}\n<!doctype html><html><head><meta charset=\"utf-8\"><title>Edges</title></head><body><h1>Edges</h1><img src=\"img/dot.png\" alt=\"\"></body></html>"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 365 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"path":"index.html","files":[{"path":"app.js","size":13,"sha":"46bd14b3"},{"path":"img/dot.png","size":68,"sha":"63ef318d"},{"path":"index.html","size":140,"sha":"66754262"}]}
+<!doctype html><html><head><meta charset="utf-8"><title>Edges</title></head><body><h1>Edges</h1><img src="img/dot.png" alt=""></body></html>
+
+=== A: raw: true
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"index.html","raw":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"path\":\"index.html\"}\n<!doctype html><html><head><meta charset=\"utf-8\"><title>Edges</title></head><body><h1>Edges</h1><img src=\"img/dot.png\" alt=\"\"></body></html>"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 210 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"path":"index.html"}
+<!doctype html><html><head><meta charset="utf-8"><title>Edges</title></head><body><h1>Edges</h1><img src="img/dot.png" alt=""></body></html>
+
+=== A: a binary file (the file list, no bytes)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"img/dot.png"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"path\":\"img/dot.png\",\"binary\":true,\"files\":[{\"path\":\"app.js\",\"size\":13,\"sha\":\"46bd14b3\"},{\"path\":\"img/dot.png\",\"size\":68,\"sha\":\"63ef318d\"},{\"path\":\"index.html\",\"size\":140,\"sha\":\"66754262\"}]}\n"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 240 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"path":"img/dot.png","binary":true,"files":[{"path":"app.js","size":13,"sha":"46bd14b3"},{"path":"img/dot.png","size":68,"sha":"63ef318d"},{"path":"index.html","size":140,"sha":"66754262"}]}
+
+
+=== invalid: find is empty
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","find":""}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"find\",\"reason\":\"give the text to find\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 67 bytes (cap 10000)
+{"error":"invalid","field":"find","reason":"give the text to find"}
+
+=== invalid: find with offset
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","find":"Edges","offset":1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"find\",\"reason\":\"find searches the whole file; drop offset and limit\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 97 bytes (cap 10000)
+{"error":"invalid","field":"find","reason":"find searches the whole file; drop offset and limit"}
+
+=== invalid: around over 2000
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","find":"Edges","around":2001}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"around\",\"reason\":\"0 to 2000\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 57 bytes (cap 10000)
+{"error":"invalid","field":"around","reason":"0 to 2000"}
+
+=== invalid: around below 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","find":"Edges","around":-1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"around\",\"reason\":\"0 to 2000\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 57 bytes (cap 10000)
+{"error":"invalid","field":"around","reason":"0 to 2000"}
+
+=== not_found: a path that is not in the card
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"nope.html"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"path\":\"nope.html\",\"reason\":\"no such file; kartka_read {ref} lists the files\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 99 bytes (cap 10000)
+{"error":"not_found","path":"nope.html","reason":"no such file; kartka_read {ref} lists the files"}
+
+=== invalid: find in a binary file
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"img/dot.png","find":"PNG"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"find\",\"path\":\"img/dot.png\",\"reason\":\"a binary file has no text to search\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 102 bytes (cap 10000)
+{"error":"invalid","field":"find","path":"img/dot.png","reason":"a binary file has no text to search"}
+
+=== invalid: offset past the end
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"app.js","offset":1000}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"offset\",\"reason\":\"0 to 13\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 55 bytes (cap 10000)
+{"error":"invalid","field":"offset","reason":"0 to 13"}
+
+=== invalid: offset below 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"app.js","offset":-1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"offset\",\"reason\":\"0 to 13\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 55 bytes (cap 10000)
+{"error":"invalid","field":"offset","reason":"0 to 13"}
+
+=== invalid: limit 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx","path":"app.js","limit":0}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"limit\",\"reason\":\"at least 1\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 57 bytes (cap 10000)
+{"error":"invalid","field":"limit","reason":"at least 1"}
+
+=== not_found: a stranger reads by id
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"si7024ucuclx"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== a stranger reads through Ann's view link (level view)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"level\":\"view\",\"files\":[{\"path\":\"app.js\",\"size\":13,\"sha\":\"46bd14b3\"},{\"path\":\"img/dot.png\",\"size\":68,\"sha\":\"63ef318d\"},{\"path\":\"index.html\",\"size\":140,\"sha\":\"66754262\"}]}\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \"index.html\"; find: \"<text>\" gives snippets.\n### Edges"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 362 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"level":"view","files":[{"path":"app.js","size":13,"sha":"46bd14b3"},{"path":"img/dot.png","size":68,"sha":"63ef318d"},{"path":"index.html","size":140,"sha":"66754262"}]}
+Outline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: "index.html"; find: "<text>" gives snippets.
+### Edges
+
+=== invalid: a link whose MAC does not verify
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.AAAAAAAAAAAAAAAAAAAAAA/"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"the link's token does not verify or has expired\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"invalid","field":"ref","reason":"the link's token does not verify or has expired"}
+
+=== kartka_read of a trashed card: trashed_at in the head
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"25l25txf7s43"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<9364 bytes, sha256 0c3bf886c7732afecad1974018219d374309cf68bc9e6cde37abab03a04a5aca>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"25l25txf7s43\\\",\\\"title\\\":\\\"Many\\\",\\\"version\\\":1,\\\"trashed_at\\\":\\\"2036-01-02T03:08:08Z\\\",\\\"files\\\":[{\\\"path\\\":\\\"index.html\\\",\\\"size\\\":108,\\\"sha\\\":\\\"3b0c7411\\\"},{\\\"path\\\":\\\"notes/chapter-000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ends: "le it does not name\\\"}\\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \\\"index.html\\\"; find: \\\"<text>\\\" gives snippets.\\n### Many\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 8490 bytes (cap 24576)
+<8490 bytes, sha256 7d67117028da67ec49005e60773bef3528656ca4c41266c4f6f623ac07201445>
+starts: "{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"version\":1,\"trashed_at\":\"2036-01-02T03:08:08Z\",\"files\":[{\"path\":\"index.html\",\"size\":108,\"sha\":\"3b0c7411\"},{\"path\":\"notes/chapter-000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"bcc9d973\"},{\"path\":\"notes/chapter-001-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"881b9dfe\"},{\"path\":\"notes/chapter-002-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"7318f529\"},{\"path\":\"notes/chapter-003-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"e9edb9be\"},{\"path\":\"notes/chapter-004-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"613d01db\"},{\"path\":\"notes/chapter-005-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"e3771b12\"},{\"path\":\"notes/chapter-006-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"ab49c9f0\"},{\"path\":\"notes/chapter-007-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"c3766a8f\"},{\"path\":\"notes/chapter-008-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"165dee8b\"},{\"path\":\"notes/chapter-009-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":10,\"sha\":\"548d3486\"},{\"path\":\"notes/chapter-010-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"bf266c5a\"},{\"path\":\"notes/chapter-011-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"3fac31b4\"},{\"path\":\"notes/chapter-012-xxxxxxxxxxxxxxxxxxxxxx"
+ends: "\"notes/chapter-071-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"6be979a5\"},{\"path\":\"notes/chapter-072-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"c0d957e1\"},{\"path\":\"notes/chapter-073-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"size\":11,\"sha\":\"071276e7\"}],\"files_more\":25,\"hint\":\"the file list is cut; kartka_edit keeps every file, but with replace: true it deletes each file it does not name\"}\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \"index.html\"; find: \"<text>\" gives snippets.\n### Many"
+
+
+=== not_found: a file whose R2 object is gone
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"bg70azcwdhbi","path":"notes.txt"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"path\":\"notes.txt\",\"reason\":\"file missing from storage; read it again\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"not_found","path":"notes.txt","reason":"file missing from storage; read it again"}

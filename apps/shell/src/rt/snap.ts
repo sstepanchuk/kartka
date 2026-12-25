@@ -2,10 +2,11 @@
 
 import type { BridgeDoc, SnapshotMetadata } from "@kartka/proto/bridge";
 import type { JsonObject } from "@kartka/proto/data";
-import type { Page } from "@kartka/proto";
+import type * as Page from "@kartka/proto/page-api";
 import { deepFreeze } from "./values.ts";
 
-const metadata = (fromCache: boolean, hasPendingWrites: boolean): Page.SnapshotMetadata => Object.freeze({ fromCache, hasPendingWrites });
+const metadata = (fromCache: boolean, hasPendingWrites: boolean): Page.SnapshotMetadata =>
+  Object.freeze({ fromCache, hasPendingWrites });
 
 export function docSnapshot(path: string, doc: BridgeDoc | undefined, meta: SnapshotMetadata): Page.DocumentSnapshot {
   const data: JsonObject | undefined = doc === undefined ? undefined : deepFreeze(doc.data);
@@ -20,7 +21,9 @@ export function docSnapshot(path: string, doc: BridgeDoc | undefined, meta: Snap
 }
 
 export function querySnapshot(docs: BridgeDoc[], meta: SnapshotMetadata): Page.QuerySnapshot {
-  const snaps = Object.freeze(docs.map((d) => docSnapshot(d.path, d, { fromCache: meta.fromCache, hasPendingWrites: false })));
+  const snaps = Object.freeze(
+    docs.map((d) => docSnapshot(d.path, d, { fromCache: meta.fromCache, hasPendingWrites: false })),
+  );
   // Frozen array typed as mutable: page-api.ts promises an array, and freezing keeps every listener's copy intact.
   return Object.freeze({
     docs: snaps as Page.DocumentSnapshot[],

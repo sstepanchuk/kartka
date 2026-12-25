@@ -13,9 +13,7 @@
 
 import {
   NAV_ENTRIES_MAX,
-  NAV_GATE,
   NAV_STATE_MAX_BYTES,
-  NAV_TITLE_MAX,
   NAV_VERSION,
   type NavMethods,
   type NavPos,
@@ -24,30 +22,37 @@ import {
   type NavReplaceParams,
   type NavStart,
   type NavStateParams,
-} from "@kartka/proto/bridge";
+} from "@kartka/proto/nav";
+import { NAV_GATE } from "@kartka/proto/pacing";
 import type { JsonValue } from "@kartka/proto/data";
-import { isPlainObject, jsonByteLength } from "@kartka/proto/guards";
-import type { ArtifactId } from "@kartka/proto/ids";
-import { parseLocation } from "../paths.ts";
-import { isNavFile, isNavHash, isNavKey, isNavPos, isNavZoom } from "./bridge.ts";
+import { isPlainObject, jsonByteLength } from "@kartka/proto/json";
+import { TITLE_MAX, type ArtifactId } from "@kartka/proto/ids";
+import { ownerAddress, parseLocation, parseOwnerAddress } from "../paths.ts";
+import { isNavPos } from "../client/checks.ts";
+import { isNavFile, isNavHash, isNavKey, isNavZoom } from "@kartka/proto/guards";
 
 /** The part of window.history and its popstate that the navigator uses. Link: the top window. Chat: MemoryHistory. */
 export interface HistoryLike {
   readonly state: unknown;
-  readonly length: number;
   /** The address's fragment, read once at start ("" for MemoryHistory). */
   readonly hash: string;
   /**
    * `h`: "" or a fragment that matches NAV_HASH_RE. windowHistory makes the URL pathname + search + h of its own
    * window; MemoryHistory ignores it. The navigator never passes a URL.
-   * `path` (a switch, 9.13): only from cardPath, checked with parseLocation (windowHistory throws on any other). The
-   * URL is then path + the window's own search + h. MemoryHistory ignores it.
+   * `path` (a switch, 9.13): only from cardPath, checked by windowHistory, which throws on any other. A link path
+   * (`/<id>/<token>/`, parseLocation) gives path + the window's own search + h; an owner address (decision 118,
+   * `/open/<id>` or `/open/<id>?via=<A>` in the canonical form only) carries its own query: path + h. MemoryHistory
+   * ignores it.
    */
   pushState(state: unknown, h: string, path?: string): void;
+  /** `h`: as for pushState; the entry keeps its address (path and query). */
   replaceState(state: unknown, h: string): void;
   go(delta: number): void;
-  /** Runs `cb` with the new state after each traversal, asynchronously, as popstate does. */
-  onPop(cb: (state: unknown) => void): () => void;
+  /**
+   * Runs `cb` with the new state after each traversal, asynchronously, as popstate does. `ua`: the browser drew its
+   * own animation of the traversal (`PopStateEvent.hasUAVisualTransition`, a swipe back), so the page adds none.
+   */
+  onPop(cb: (state: unknown, ua?: boolean) => void): () => void;
 }
 
 /** An array of entries and an index. A push drops the entries after the index. States are copied, as by a browser. */
@@ -59,14 +64,6 @@ export class MemoryHistory implements HistoryLike {
 
   get state(): unknown {
     return this.#entries[this.#at];
-  }
-
-  get length(): number {
-    return this.#entries.length;
-  }
-
-  get index(): number {
-    return this.#at;
   }
 
   pushState(state: unknown): void {
@@ -95,21 +92,31 @@ export class MemoryHistory implements HistoryLike {
   }
 }
 
+/** An owner address in its canonical form (`ownerAddress`), the query included (decision 118). */
+function isOwnerPath(path: string): boolean {
+  const q = path.indexOf("?");
+  const a = parseOwnerAddress(q < 0 ? path : path.slice(0, q), q < 0 ? "" : path.slice(q));
+  return a !== null && ownerAddress(a.id, a.via) === path;
+}
+
 /**
  * `history` and `popstate` of a window. The URL is the window's own path and query plus a checked fragment; a switch
- * gives another card's path, which must be `/<id>/<token>/`.
+ * gives another card's address: a link path `/<id>/<token>/` (with the window's own query) or an owner address with
+ * its own query. The shell writes no owner token into an entry: it runs a card only at a link path or an owner
+ * address (paths.ts parseLocation), and a switch's path is a link path only for a link root. An entry from before
+ * decision 118 keeps its own path (an expired token), and a push without a path made there copies it.
  */
 export function windowHistory(win: Window): HistoryLike {
   const url = (h: string, path?: string): string => {
-    if (path !== undefined && (!/^\/[\w.~-]+\/[\w.~-]+\/$/.test(path) || parseLocation(path) === null)) throw new TypeError("path");
-    return (path ?? win.location.pathname) + win.location.search + (isNavHash(h) ? h : "");
+    const hash = isNavHash(h) ? h : "";
+    if (path === undefined) return win.location.pathname + win.location.search + hash;
+    if (isOwnerPath(path)) return path + hash;
+    if (path[0] !== "/" || !path.endsWith("/") || parseLocation(path) === null) throw new TypeError("path");
+    return path + win.location.search + hash;
   };
   return {
     get state() {
       return win.history.state;
-    },
-    get length() {
-      return win.history.length;
     },
     get hash() {
       return win.location.hash;
@@ -118,7 +125,7 @@ export function windowHistory(win: Window): HistoryLike {
     replaceState: (state, h) => win.history.replaceState(state, "", url(h)),
     go: (delta) => win.history.go(delta),
     onPop(cb) {
-      const on = (e: PopStateEvent): void => cb(e.state);
+      const on = (e: PopStateEvent): void => cb(e.state, e.hasUAVisualTransition === true);
       win.addEventListener("popstate", on);
       return () => win.removeEventListener("popstate", on);
     },
@@ -144,16 +151,29 @@ export type NavEntry = {
   z?: string;
   /** Where the person was when the shell last wrote the entry. */
   pos?: NavPos;
-  /** The run (9.13 item 4): one visit of the card. Absent: the run "" (an entry from before 9.13). */
-  r?: string;
+  /** The run (9.13 item 4): one visit of the card. An entry without one (from before 9.13) is no entry (item B4). */
+  r: string;
   /** The back label of a run that a switch opened: the previous card's title, "" for none. */
   b?: string;
-  /** With `b`: the run of the previous card (absent for a run from before 9.13), so a rebuilt or reloaded run still
-   *  knows which run is below it. */
+  /** With `b`: the run of the previous card, so a rebuilt or reloaded run still knows which run is below it. */
   f?: string;
 };
 
-const ENTRY_KEYS: ReadonlySet<string> = new Set(["kartka", "c", "i", "p", "e", "h", "s", "d", "z", "pos", "r", "b", "f"]);
+const ENTRY_KEYS: ReadonlySet<string> = new Set([
+  "kartka",
+  "c",
+  "i",
+  "p",
+  "e",
+  "h",
+  "s",
+  "d",
+  "z",
+  "pos",
+  "r",
+  "b",
+  "f",
+]);
 
 /** The run key: 8 of [a-z0-9]. */
 export const NAV_RUN_RE = /^[a-z0-9]{8}$/;
@@ -162,8 +182,7 @@ export function newRun(random: (n: number) => Uint8Array): string {
   return Array.from(random(8), (n) => "abcdefghijklmnopqrstuvwxyz0123456789"[n % 36]).join("");
 }
 
-/** Absent, or a run key. */
-const isRun = (k: unknown): boolean => k === undefined || (typeof k === "string" && NAV_RUN_RE.test(k));
+const isRun = (k: unknown): k is string => typeof k === "string" && NAV_RUN_RE.test(k);
 
 /**
  * A NavEntry of this card with every field in form. `history.state` is checked as if it came from a page. `run`
@@ -173,9 +192,9 @@ export function isNavEntry(v: unknown, card: ArtifactId, run?: string): v is Nav
   if (!isPlainObject(v) || v["kartka"] !== NAV_VERSION || v["c"] !== card) return false;
   if (!Object.keys(v).every((k) => ENTRY_KEYS.has(k))) return false;
   const { i, p, e, h, s, d, z, pos, r, b, f } = v;
-  if (!isRun(r) || !isRun(f)) return false;
-  if (b !== undefined && !(typeof b === "string" && b.length <= NAV_TITLE_MAX)) return false;
-  if (run !== undefined && (r ?? "") !== run) return false;
+  if (!isRun(r) || (f !== undefined && !isRun(f))) return false;
+  if (b !== undefined && !(typeof b === "string" && b.length <= TITLE_MAX)) return false;
+  if (run !== undefined && r !== run) return false;
   if (typeof i !== "number" || !Number.isSafeInteger(i) || i < 0 || i >= NAV_ENTRIES_MAX) return false;
   if (s !== undefined) {
     const n = jsonByteLength(s, NAV_STATE_MAX_BYTES);
@@ -193,10 +212,19 @@ export function isNavEntry(v: unknown, card: ArtifactId, run?: string): v is Nav
 
 export type GateVerdict = "push" | "merge" | "refuse";
 
+/** The top's user activation now; a missing or throwing userActivation counts as none. */
+function active(activation: () => boolean): boolean {
+  try {
+    return activation();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The push gate (9.12 "The gate", NAV_GATE). Chromium's Back skips an entry that a document added without a user
  * activation, so a push needs a tap; WebKit may not pass a tap in the frame up to the parent, so for a push inside a
- * card a slow rate is the fallback. A switch between cards has no fallback: it needs the tap (9.13 item 8).
+ * card a slow rate is the fallback. A switch between cards has no fallback (SwitchGate).
  */
 export class PushGate {
   readonly #clock: () => number;
@@ -211,27 +239,6 @@ export class PushGate {
   constructor(clock: () => number, activation: () => boolean) {
     this.#clock = clock;
     this.#activation = activation;
-  }
-
-  #active(): boolean {
-    try {
-      return this.#activation();
-    } catch {
-      return false; // No userActivation: no activation (a push takes the fallback, a switch is refused).
-    }
-  }
-
-  /**
-   * A switch (ARCHITECTURE 9.13 item 8): true only with an activation, and fewer than NAV_GATE.burst allowed in
-   * burstMs. No fallback without a tap (DECISIONS 113): with no activation, or no userActivation, nothing switches.
-   * No merge, no reuse, no entry cap. An allowed switch counts in this gate's windows.
-   */
-  allow(): boolean {
-    const now = this.#clock();
-    this.#times = this.#times.filter((t) => now - t < NAV_GATE.windowMs);
-    const ok = this.#active() && this.#times.filter((t) => now - t < NAV_GATE.burstMs).length < NAV_GATE.burst;
-    if (ok) this.#times.push(now);
-    return ok;
   }
 
   /**
@@ -250,14 +257,55 @@ export class PushGate {
     // -Infinity before the first push: a clock that starts near 0 (performance.now) must not refuse it.
     const last = this.#times.at(-1) ?? -Infinity;
     const burst = this.#times.filter((t) => now - t < NAV_GATE.burstMs).length;
-    const active = this.#active();
+    const tap = active(this.#activation);
     const slow = now - last > NAV_GATE.gapMs && this.#times.length < NAV_GATE.windowMax;
     const again = reuse && this.#reused.length < NAV_GATE.windowMax;
-    if (!(active && burst < NAV_GATE.burst) && !slow && !again) return "refuse";
+    if (!(tap && burst < NAV_GATE.burst) && !slow && !again) return "refuse";
     this.#lastAt = now;
-    if (!active && !slow) this.#reused.push(now);
+    if (!tap && !slow) this.#reused.push(now);
     else this.#times.push(now);
     return "push";
+  }
+}
+
+/**
+ * The one go gate (9.13 items 8, 9): a switch to another card, by the deck or the chat viewer. It needs the top's
+ * activation, with no fallback without a tap (DECISIONS 113), and goes at most once per NAV_GATE.gapMs (a refused one
+ * does not count; the gap is at least burstMs, so it bounds the burst too). The tap's activation may reach the top
+ * after its nav.go (PR-F1): the frame is in another process, its message comes straight over the port, and the
+ * activation goes through the browser. So while the top has none, the switch waits, checking every tickMs, for at
+ * most lateMs; a newer switch, or `ready` failing, ends the wait. `ready` is the host's own condition (its card on
+ * screen and visible, no switch under way), read at the call and again at each check.
+ */
+export class SwitchGate {
+  readonly #clock: () => number;
+  readonly #activation: () => boolean;
+  readonly #later: (cb: () => void, ms: number) => unknown;
+  /** When the last switch went. */
+  #last = -Infinity;
+  /** The number of the switch that waits for its activation; a newer one ends the wait. */
+  #wait = 0;
+
+  constructor(clock: () => number, activation: () => boolean, later: (cb: () => void, ms: number) => unknown) {
+    this.#clock = clock;
+    this.#activation = activation;
+    this.#later = later;
+  }
+
+  /** `go` runs once, now or within lateMs, if the switch passes; else nothing happens. */
+  go(ready: () => boolean, go: () => void): void {
+    const free = (): boolean => ready() && this.#clock() - this.#last > NAV_GATE.gapMs;
+    if (!free()) return;
+    const n = ++this.#wait;
+    const end = this.#clock() + NAV_GATE.lateMs;
+    const check = (): void => {
+      if (n !== this.#wait || !free()) return;
+      if (active(this.#activation)) {
+        this.#last = this.#clock();
+        go();
+      } else if (this.#clock() < end) this.#later(check, NAV_GATE.tickMs);
+    };
+    check();
   }
 }
 
@@ -350,7 +398,7 @@ function copy(e: NavEntry): NavEntry {
  * entry on screen.
  *
  * With `deck` (9.13 item 4) it serves one run, and touches the top history only while its card is on screen
- * (`onScreen`). Off screen, `ui.pos` and `nav.replace` stay in memory until `pop`, a push becomes a replace in memory,
+ * (`#screen`). Off screen, `ui.pos` and `nav.replace` stay in memory until `pop`, a push becomes a replace in memory,
  * a step is ignored, and nothing is written. Without `deck` it is always on screen, as in 9.12.
  */
 export class Navigator {
@@ -379,8 +427,8 @@ export class Navigator {
   #off: () => void = () => {};
   /** This card touches the top history (9.13 item 4). */
   #screen: boolean;
-  /** The run key; undefined without `deck` (any run of the card). */
-  #runKey: string | undefined;
+  /** The run key: `run`, the entry's on a reload, or a new one. */
+  #runKey: string;
   /** The row for the first frame's `at.hit`, until the first port message took it. */
   #hit: string | undefined;
   /** canBack may have changed (the viewer's back control). */
@@ -392,31 +440,25 @@ export class Navigator {
     this.#deps = deps;
     this.#gate = new PushGate(deps.clock, deps.activation);
     this.#screen = deps.hidden !== true;
-    this.#runKey = deps.run ?? (deps.deck ? newRun((n) => crypto.getRandomValues(new Uint8Array(n))) : undefined);
+    this.#runKey = deps.run ?? newRun((n) => crypto.getRandomValues(new Uint8Array(n)));
     this.#hit = deps.hit;
     this.#cur = this.#first("");
   }
 
   /** The run's first entry, with fragment `h`. */
   #first(h: string): NavEntry {
-    const e: NavEntry = { kartka: NAV_VERSION, c: this.#deps.card, i: 0, h };
-    if (this.#runKey) e.r = this.#runKey;
+    const e: NavEntry = { kartka: NAV_VERSION, c: this.#deps.card, i: 0, h, r: this.#runKey };
     if (this.#deps.label !== undefined) e.b = this.#deps.label;
-    // A run from before 9.13 ("") gives no `f`.
-    if (this.#deps.from) e.f = this.#deps.from;
+    if (this.#deps.from !== undefined) e.f = this.#deps.from;
     return e;
   }
 
-  get onScreen(): boolean {
-    return this.#screen;
-  }
-
-  /** The run key ("" for an entry from before 9.13, or without `deck`). */
+  /** The run key. */
   get run(): string {
-    return this.#runKey ?? "";
+    return this.#runKey;
   }
 
-  /** `b` of the current entry, or null: the bar's label. */
+  /** `b` of the current entry, or null: the pill's label. */
   get label(): string | null {
     return this.#cur.b ?? null;
   }
@@ -454,7 +496,7 @@ export class Navigator {
     if (!this.#screen) {
       this.#cur = this.#first(this.#hit === undefined ? "" : `#${this.#hit}`);
     } else if (isNavEntry(state, this.#deps.card, this.#deps.run)) {
-      if (this.#deps.deck) this.#runKey = state.r ?? "";
+      this.#runKey = state.r;
       this.#cur = copy(state);
       if (this.#cur.d === true && this.#cur.z === undefined) {
         delete this.#cur.d;

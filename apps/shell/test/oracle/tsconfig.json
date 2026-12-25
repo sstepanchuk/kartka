@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // Browser code under happy-dom, as test/dom: no Workers types. The frozen copies (./frozen) are checked as they were.
+    "types": []
+  },
+  "include": ["./**/*.ts", "../../src/shell.ts", "../../src/rt.ts", "../../src/paths.ts", "../../src/viewer.ts"]
+}

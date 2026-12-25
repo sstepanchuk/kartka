@@ -9,7 +9,7 @@ import VIEWER_HTML from "../../../core/src/generated/viewer.gen.ts";
 import { startRuntime, type Runtime } from "../../src/rt/runtime.ts";
 import { FakeHost, type Msg } from "./host-fakes.ts";
 import { FakeMessageChannel, tick, welcome } from "./shell-fakes.ts";
-import { HOST, ORIGIN } from "@kartka/core/hosts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
 
 const NOW = Date.UTC(2026, 11, 21, 12);
 const ID = "abc123def456";
@@ -85,9 +85,12 @@ describe("the built viewer document", () => {
   it("runs: handshake, viewer_open, socket, the page frame and its port, data both ways", async () => {
     const host = new FakeHost();
     vi.spyOn(window, "parent", "get").mockReturnValue(host as unknown as Window);
-    const fetch = vi.fn(async (_url: string | URL | Request) => ({ status: 200, text: async () => PAGE }) as unknown as Response);
+    const fetch = vi.fn(
+      async (_url: string | URL | Request) => ({ status: 200, text: async () => PAGE }) as unknown as Response,
+    );
     vi.stubGlobal("fetch", fetch);
-    const fromHost = (data: unknown): void => void window.dispatchEvent(new MessageEvent("message", { data, source: host as unknown as Window }));
+    const fromHost = (data: unknown): void =>
+      void window.dispatchEvent(new MessageEvent("message", { data, source: host as unknown as Window }));
     const answer = (req: Msg | undefined, result: unknown): void => {
       if (req === undefined) throw new Error("no request");
       fromHost({ jsonrpc: "2.0", id: req.id, result });
@@ -106,7 +109,11 @@ describe("the built viewer document", () => {
     expect(host.notes("ui/notifications/initialized")).toHaveLength(1);
 
     // The card tool's result, then viewer_open with a session, then the socket.
-    fromHost({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: toolText({ id: ID, title: "Groceries", version: 1, open_url: OPEN }) });
+    fromHost({
+      jsonrpc: "2.0",
+      method: "ui/notifications/tool-result",
+      params: toolText({ id: ID, title: "Groceries", version: 1, open_url: OPEN }),
+    });
     await tick();
     const open = host.requests("tools/call").at(-1);
     expect(open?.params).toMatchObject({ name: "viewer_open", arguments: { ref: OPEN } });
@@ -126,12 +133,22 @@ describe("the built viewer document", () => {
     const frameWindow = [...document.querySelectorAll<HTMLIFrameElement>("iframe.frame")].at(-1)?.contentWindow;
     if (!frameWindow) throw new Error("no frame window");
     const post = vi.spyOn(frameWindow, "postMessage").mockImplementation(() => {});
-    const parent = { postMessage: (data: unknown) => void window.dispatchEvent(new MessageEvent("message", { data, source: frameWindow })) };
+    const parent = {
+      postMessage: (data: unknown) =>
+        void window.dispatchEvent(new MessageEvent("message", { data, source: frameWindow })),
+    };
     rt = startRuntime(parent as unknown as Window, 60_000);
     const call = post.mock.calls.at(-1) as unknown as [Record<string, unknown>, string, MessagePort[]] | undefined;
     if (!call) throw new Error("the viewer answered rt's hello with no port");
-    expect(call[0]).toEqual({ kartka: "port", v: BRIDGE_VERSION, base: CONTENT, nav: { v: 1, at: { i: 0, h: "" }, go: true } });
-    window.dispatchEvent(new MessageEvent("message", { data: call[0], source: parent as unknown as Window, ports: call[2] }));
+    expect(call[0]).toEqual({
+      kartka: "port",
+      v: BRIDGE_VERSION,
+      base: CONTENT,
+      nav: { v: 1, at: { i: 0, h: "" }, go: true },
+    });
+    window.dispatchEvent(
+      new MessageEvent("message", { data: call[0], source: parent as unknown as Window, ports: call[2] }),
+    );
     await tick();
     expect(await rt.kartka.me()).toEqual({ level: "data", person: "Alice" });
 
@@ -150,7 +167,11 @@ describe("the built viewer document", () => {
     s.recv({ t: "ack", rid: w.rid, results: [{ path: "tasks/t1", v: 3, seq: 6 }] });
     await tick();
     await expect(done).resolves.toBeUndefined();
-    s.recv({ t: "changes", seq: 7, docs: [{ path: "tasks/t1", id: "t1", data: { title: "Milk", done: true, at: 1 }, v: 4, seq: 7 }] });
+    s.recv({
+      t: "changes",
+      seq: 7,
+      docs: [{ path: "tasks/t1", id: "t1", data: { title: "Milk", done: true, at: 1 }, v: 4, seq: 7 }],
+    });
     await tick();
     expect(seen.at(-1)).toEqual({ title: "Milk", done: true, at: 1 });
   });

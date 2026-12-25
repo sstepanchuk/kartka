@@ -1,0 +1,2 @@
+# 28 a link that does not work: This link doesn't work at once
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)

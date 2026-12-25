@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Wird geladen…",
+    "offline": "Du bist offline. Änderungen werden gespeichert, sobald du wieder online bist.",
+    "failing": "Keine Verbindung.",
+    "gone": "Dieser Link funktioniert nicht.",
+    "goneAsk": "Frag die Person, die ihn geteilt hat, nach einem neuen Link.",
+    "session": "Sitzung abgelaufen.",
+    "signIn": "Erneut anmelden",
+    "unloadable": "Die Seite konnte nicht geladen werden.",
+    "opening": "Wird geöffnet…",
+    "notOpen": "Du hast keinen Zugriff auf diese Karte.",
+    "notShared": "Diese Karte lässt sich nicht über einen Link öffnen.",
+    "openAsMember": "Als Mitglied öffnen",
+    "cannotOpen": "Karte konnte nicht geöffnet werden. Versuch es noch einmal.",
+    "back": "Zurück",
+    "backTo": "Zurück zu „{title}“",
+    "frame": "Artefakt",
+    "online": "Wieder online",
+    "hide": "Ausblenden",
+    "late": "Verbindung wird noch hergestellt …",
+    "netLine": "Prüfe deine Internetverbindung.",
+    "retry": "Erneut versuchen",
+    "orPress": "oder {key} drücken",
+    "sessionLine": "Melde dich an, um diese Karte wieder zu öffnen.",
+    "share": "Teilen",
+    "close": "Schließen"
+  }
+}

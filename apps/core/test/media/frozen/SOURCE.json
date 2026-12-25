@@ -1,0 +1,14 @@
+{
+  "ref": "a4a6136",
+  "sha": "a4a613657310b349c87f5e092f15426ef61f4d39",
+  "subject": "test: the probe reads RETRY_AFTER_S from its new home, contracts/quotas.ts (P1-Ms moved it)",
+  "files": {
+    "apps/core/src/images/sniff.ts": "3a6d5cf39417e52514cd06fc5b3873a27e48cb9e4543c8dce0c41079e4addd93",
+    "apps/core/src/media/bytes.ts": "19770917cef6d792bbd1493c7154385b978ab44262e087f92173e479a0197a10",
+    "apps/core/src/media/detect.ts": "6055236d2efd3ab1cb9ce38e24bc2b4d3983608b226b6d110475a02b7f8a8678",
+    "apps/core/src/media/exif.ts": "1c6fb217d5a9cc42f30460a5030d095e19819e994f2e3a3f62ad6db16ed10b0e",
+    "apps/core/src/media/png.ts": "242ef7c091339b6b8ae93ad37cc833f90e6b2cd0308f49b29391b7466a6ab3fb",
+    "apps/core/src/media/still.ts": "d4c057f6a408640c5c14930a62ba80735fdfd569900900bcaba9a10598f3ece1",
+    "apps/core/src/shell/sniff.ts": "37d332f7810d481da4d1d1a1866324515780f1365ec92e0c6795090c677509e6"
+  }
+}

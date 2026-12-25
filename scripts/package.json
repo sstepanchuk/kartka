@@ -1,0 +1,22 @@
+{
+  "name": "@kartka/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "kartka's build and operations: the browser build, configure, provision, release, smoke, and their tests.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p smoke/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kartka/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

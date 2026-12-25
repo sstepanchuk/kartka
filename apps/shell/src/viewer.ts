@@ -1,9 +1,9 @@
 // The chat viewer (ARCHITECTURE 9.7): the kartka page as an MCP Apps card in Claude. The build inlines this bundle
-// and src/viewer/viewer.css into one HTML document (scripts/build.ts), which the Worker serves as
+// and src/viewer/viewer.css into one HTML document (scripts/build/build.ts), which the Worker serves as
 // ui://kartka/viewer-v1. This file only wires the browser into src/viewer/app.ts, which holds the logic.
 
-import { browserSocketFactory } from "./shell/conn.ts";
-import { browserActivation } from "./shell/dom.ts";
+import { browserSocketFactory } from "./client/conn.ts";
+import { browserActivation } from "./client/frame.ts";
 import { Viewer } from "./viewer/app.ts";
 
 function main(): void {

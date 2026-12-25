@@ -1,15 +1,16 @@
 // Wires the runtime: bridge, globals (`kartka`, `claude`), storage shims, navigation and the photo viewer, links and
 // frame height.
 
-import type { Page } from "@kartka/proto";
+import type * as Page from "@kartka/proto/page-api";
+import { frameBoot } from "./boot.ts";
 import { Bridge, HANDSHAKE_TIMEOUT_MS } from "./bridge.ts";
 import { Store, createDb } from "./db.ts";
-import { interceptLinks, observeContentHeight, observeHeight, scrollControl } from "./dom.ts";
+import { cornerBusy, observeContentHeight, scrollControl } from "./dom.ts";
 import { createFiles } from "./files.ts";
 import { createKv } from "./kv.ts";
-import { Local, createLocalStore, installStorage } from "./local.ts";
-import { installNav, type NavControl } from "./nav.ts";
-import { installZoom } from "./zoom.ts";
+import { installStorage } from "./storage.ts";
+import { installLinks } from "./links.ts";
+import { installNav } from "./nav/nav.ts";
 
 declare global {
   interface Window {
@@ -28,35 +29,21 @@ const NO_SHELL_ME: Page.Me = Object.freeze({ level: "view", person: "" });
  * Returns a teardown for tests; in a page rt lives as long as the document.
  */
 export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOUT_MS): Runtime {
+  // The frame's own address and <base>, read once before any page script can move them (boot.ts).
+  const boot = frameBoot(location.href, document.baseURI);
   // Before any page script: the history and dialog wrappers, native until a port with `nav` arrives (9.12), and
   // the photo viewer, which works with or without it. Its click listener goes before the link listener below.
-  let nav: NavControl | null = null;
-  const zoom = installZoom({
-    opened: (z) => nav?.zoomOpened(z),
-    moved: (z) => nav?.zoomMoved(z),
-    closed: () => nav?.zoomClosed(),
-  });
-  nav = installNav(zoom);
+  const nav = installNav(boot.base);
   const bridge = new Bridge(parent, timeoutMs);
-  const local = new Local(parent === null ? null : bridge);
   // Synchronously, before any page script can touch the throwing originals.
-  installStorage(local);
-  const localReady = bridge.ready.then(async (ok) => {
-    let map = {};
-    if (ok) {
-      try {
-        map = (await bridge.call("local.load")).map;
-      } catch {
-        // start empty; saves still go to the shell
-      }
-    }
-    local.seed(map);
-  });
+  bridge.onStorage = installStorage(parent === null ? null : bridge, boot.base);
 
   const store = new Store(bridge);
   let me: Promise<Page.Me> | undefined;
   const meOnce = (): Promise<Page.Me> =>
-    (me ??= bridge.ready.then((ok) => (ok ? bridge.call("me").then((m) => Object.freeze({ level: m.level, person: m.person })) : NO_SHELL_ME)));
+    (me ??= bridge.ready.then((ok) =>
+      ok ? bridge.call("me").then((m) => Object.freeze({ level: m.level, person: m.person })) : NO_SHELL_ME,
+    ));
 
   const made = new Map<string, Promise<unknown>>();
   const make = async (name: string): Promise<unknown> => {
@@ -68,10 +55,8 @@ export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOU
         return name === "db" ? db : createKv(db);
       }
       case "files":
-        return (await meOnce()).level === "view" || !(await bridge.ready) ? null : createFiles(bridge);
-      case "local":
-        await localReady;
-        return createLocalStore(local);
+        // Without a shell `me` is the view level, so this needs no other check.
+        return (await meOnce()).level === "view" ? null : createFiles(bridge, boot.base);
       default:
         return null;
     }
@@ -88,19 +73,19 @@ export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOU
   window.kartka = kartka;
   window.claude = Object.freeze({ use });
 
-  const stopLinks = interceptLinks((url) => bridge.send("link.open", { url }));
-  const resize = (height: number): void => bridge.send("ui.resize", { height });
-  let stopHeight = observeHeight(resize);
-  // Only the chat viewer's port carries a base (9.7): it sizes the card from the content height, so switch to that
-  // measure, and a height taken the link way before the port came must not reach it.
+  const stopLinks = installLinks((url) => bridge.send("link.open", { url }), boot.origin, nav.follow);
+  let stopHeight = (): void => {};
+  // Only the chat viewer's port carries a base (9.7): it sizes the card from the content height. By link the frame
+  // fills the viewport and scrolls itself, so nothing is measured there.
   bridge.onPort = (base, info) => {
+    // The back pill's room (9.13 item 5), before nav.ready shows the frame: a header with
+    // padding-top: var(--kartka-top, 0px) keeps the corner free from its first paint on screen.
+    document.documentElement.style.setProperty("--kartka-top", `${info?.top ?? 0}px`);
     if (info !== null) nav.enable(bridge, info, base !== null);
-    if (base === null) return;
-    stopHeight();
-    bridge.unqueue("ui.resize");
-    stopHeight = observeContentHeight(resize);
+    if (base !== null) stopHeight = observeContentHeight((height) => bridge.send("ui.resize", { height }));
   };
   bridge.onNavState = (st) => nav.apply(st);
+  bridge.onProbe = (p) => bridge.send("nav.busy", { n: p.n, busy: cornerBusy(p) });
   const scroll = scrollControl();
   bridge.onScroll = (enabled) => {
     nav.lock(!enabled);
@@ -115,7 +100,6 @@ export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOU
       stopLinks();
       stopHeight();
       nav.stop();
-      zoom.stop();
     },
   };
 }

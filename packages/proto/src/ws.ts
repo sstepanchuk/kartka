@@ -3,9 +3,6 @@
 // token never goes in the URL. Every frame is one JSON text message, discriminated on `t`.
 
 import {
-  OPS_PER_SECOND_MAX,
-  SUBS_PER_SECOND_MAX,
-  WRITES_PER_SECOND_MAX,
   type CollectionPath,
   type DocPath,
   type DocSnapshot,
@@ -13,18 +10,16 @@ import {
   type WriteOp,
   type WriteResult,
 } from "./data.ts";
+import { hasOnlyKeys, isNonNegativeInt, validateWriteOps } from "./guards.ts";
 import type { Revision } from "./ids.ts";
+import { isPlainObject } from "./json.ts";
+import { isCollectionPath } from "./paths.ts";
+import { RATE_WINDOW_MS, type RateLimit } from "./pacing.ts";
 
 export const WS_SUBPROTOCOL = "kartka.v1";
 
 /** `view` reads; `data` also writes any data and uploads files; `owner` is the author or an editor. */
 export type Level = "view" | "data" | "owner";
-export const LEVELS: readonly Level[] = ["view", "data", "owner"];
-
-/** True when `have` grants at least what `need` does. */
-export function levelAllows(have: Level, need: Level): boolean {
-  return LEVELS.indexOf(have) >= LEVELS.indexOf(need);
-}
 
 // ---------------------------------------------------------------------------------------------------------
 // Client -> server
@@ -66,7 +61,9 @@ export type WriteMark = { client: string; n: number };
  */
 export function newWriteClient(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(9));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
 }
 
 /**
@@ -163,23 +160,23 @@ export type CtMessage = { t: "ct"; ct: string; exp: number; rev: Revision };
  */
 export type ReloadMessage = { t: "reload"; version: number; rev: Revision; ct: string; ctExp: number };
 
+/**
+ * Why the socket ends. A person's link and a follow hear `revoked` for every end (decision 119), and so does the
+ * chat card of a person's link, whoever opened it; `expired` and `deleted` reach only owner tokens and the chat
+ * cards of members by id.
+ */
 export type ByeReason = "revoked" | "expired" | "deleted";
 
 /** The server is closing this socket for good. The client must not reconnect with the same token. */
 export type ByeMessage = { t: "bye"; reason: ByeReason };
 
 export type ServerMessage =
-  | WelcomeMessage
-  | AckMessage
-  | ChangesMessage
-  | DocsMessage
-  | CtMessage
-  | ReloadMessage
-  | ByeMessage;
+  WelcomeMessage | AckMessage | ChangesMessage | DocsMessage | CtMessage | ReloadMessage | ByeMessage;
 
 // ---------------------------------------------------------------------------------------------------------
-// Close codes (application range 4000-4999). A token the Worker rejects never upgrades (HTTP 401; browsers
-// report close code 1006), and a token the DO rejects gets `bye` first, so neither needs its own code.
+// Close codes (application range 4000-4999). A link, owner or follow token that the Worker rejects gets the
+// Worker's own 101, `bye` and 4000 (decision 119); a view session or a token of no path shape never upgrades (HTTP
+// 401; browsers report close code 1006). A token the DO rejects gets `bye` first. So none needs its own code.
 
 export const WS_CLOSE = {
   /** Follows a `bye`. Do not reconnect. */
@@ -197,27 +194,15 @@ export const WS_CLOSE = {
 
 export type WsCloseCode = (typeof WS_CLOSE)[keyof typeof WS_CLOSE];
 
+/**
+ * The close reason after `bye`. core routes/people/answers.ts refusedSocket answers a socket that A refused with the
+ * same one (4.11 item 7).
+ */
+export const BYE_CLOSE_REASON = "bye";
+
 // ---------------------------------------------------------------------------------------------------------
-// Per-socket limits (ARCHITECTURE 5.4): the Artifact DO enforces them, every client of the socket (the shell, and
-// the chat viewer in 9.7) paces itself with AnswerPacer.
-//
-// The DO counts each socket's messages in fixed windows of RATE_WINDOW_MS: a window starts at the first message
-// that arrives RATE_WINDOW_MS or more after the previous window's start, and counts what arrives until the next
-// one starts. Over WRITES_PER_SECOND_MAX writes or OPS_PER_SECOND_MAX ops in a window close the socket (4429);
-// over SUBS_PER_SECOND_MAX subs get `docs` with `rate_limited`. The DO answers every write (`ack`) and every sub
-// (`docs`) in the same synchronous step in which it counts it.
-
-/** Length of the DO's counting window, ms: the "second" of the per-second limits. */
-export const RATE_WINDOW_MS = 1000;
-
-/** A per-window cap: `messages`, and `units` (ops) summed over them. */
-export type RateLimit = { readonly messages: number; readonly units: number };
-
-/** The limits per socket per window, by client message; the DO checks these same numbers. */
-export const SOCKET_RATE: { readonly write: RateLimit; readonly sub: RateLimit } = {
-  write: { messages: WRITES_PER_SECOND_MAX, units: OPS_PER_SECOND_MAX },
-  sub: { messages: SUBS_PER_SECOND_MAX, units: Infinity },
-};
+// Pacing (ARCHITECTURE 5.4): every client of the socket (the shell, and the chat viewer in 9.7) paces itself with
+// AnswerPacer within the limits the Artifact DO enforces (pacing.ts SOCKET_RATE).
 
 /**
  * Sends a kind of message within its `RateLimit` for any network delay. A message holds its share of the limit
@@ -273,5 +258,83 @@ export class AnswerPacer {
   /** The socket went: the next one starts with nothing held. */
   reset(): void {
     this.held.clear();
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// WebSocket client messages
+
+/**
+ * `ok: false` with `rid`: answer with `ack` (for `write`) or `docs` (for `sub`) carrying `error`.
+ * `ok: false` without `rid`: close the socket with `WS_CLOSE.invalid`.
+ */
+export type ParsedClientMessage = { ok: true; msg: ClientMessage } | { ok: false; error: ErrorCode; rid?: number };
+
+const HELLO_KEYS: ReadonlySet<string> = new Set(["t", "since"]);
+const CT_REQ_KEYS: ReadonlySet<string> = new Set(["t"]);
+const WRITE_KEYS: ReadonlySet<string> = new Set(["t", "rid", "ops", "wid"]);
+
+/** A client write id (`write.wid`, proto ws.ts) as its two parts, or `null` when it is not one. */
+export function parseWriteId(v: unknown): WriteMark | null {
+  if (typeof v !== "string" || v.length > WRITE_ID_MAX) return null;
+  const m = WRITE_ID_RE.exec(v);
+  if (m === null) return null;
+  const n = Number(m[2]);
+  return Number.isSafeInteger(n) ? { client: m[1]!, n } : null;
+}
+
+export function isWriteId(v: unknown): v is string {
+  return parseWriteId(v) !== null;
+}
+const SUB_KEYS: ReadonlySet<string> = new Set(["t", "rid", "collection"]);
+
+/** Parses and validates one text frame from a client. Binary frames (non-strings) are invalid. */
+export function parseClientMessage(raw: unknown): ParsedClientMessage {
+  const invalid = { ok: false, error: "invalid" } as const;
+  if (typeof raw !== "string") return invalid;
+  let m: unknown;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    return invalid;
+  }
+  if (!isPlainObject(m)) return invalid;
+
+  switch (m["t"]) {
+    case "hello": {
+      if (!hasOnlyKeys(m, HELLO_KEYS)) return invalid;
+      const since = m["since"];
+      if (since === undefined) return { ok: true, msg: { t: "hello" } };
+      if (!isNonNegativeInt(since)) return invalid;
+      return { ok: true, msg: { t: "hello", since } };
+    }
+    case "ct_req":
+      return hasOnlyKeys(m, CT_REQ_KEYS) ? { ok: true, msg: { t: "ct_req" } } : invalid;
+    case "write": {
+      const rid = m["rid"];
+      if (!isNonNegativeInt(rid)) return invalid;
+      if (!hasOnlyKeys(m, WRITE_KEYS)) return { ok: false, error: "invalid", rid };
+      const wid = m["wid"];
+      if (wid !== undefined && !isWriteId(wid)) return { ok: false, error: "invalid", rid };
+      const ops = m["ops"];
+      const error = validateWriteOps(ops);
+      if (error !== null) return { ok: false, error, rid };
+      return {
+        ok: true,
+        msg:
+          wid === undefined
+            ? { t: "write", rid, ops: ops as WriteOp[] }
+            : { t: "write", rid, ops: ops as WriteOp[], wid },
+      };
+    }
+    case "sub": {
+      const rid = m["rid"];
+      if (!isNonNegativeInt(rid)) return invalid;
+      const collection = m["collection"];
+      if (!hasOnlyKeys(m, SUB_KEYS) || !isCollectionPath(collection)) return { ok: false, error: "invalid", rid };
+      return { ok: true, msg: { t: "sub", rid, collection } };
+    }
+    default:
+      return invalid;
   }
 }

@@ -1,77 +1,8 @@
-// Page chrome: external links and popups go through the shell (the sandbox has no allow-popups and must not
-// navigate the top), the content height goes to the shell so it can size the frame, and in chat the viewer may lock
-// the page's own scrolling (ARCHITECTURE 9.7, Q67).
+// Page chrome: the content height goes to the shell so it can size the frame, in chat the viewer may lock the page's
+// own scrolling (ARCHITECTURE 9.7, Q67), and between cards the shell asks what lies under the back pill (9.13 item
+// 5). Links and popups: links.ts.
 
-import { isHttpUrl } from "@kartka/proto/guards";
-import { isWeb } from "./base.ts";
-
-/** The frame's own origin from its address. `location.origin` is "null" in an opaque-origin sandbox. */
-function ownOrigin(): string {
-  for (const href of [location.href, document.baseURI]) {
-    try {
-      const u = new URL(href);
-      if (isWeb(u)) return u.origin;
-    } catch {
-      // next
-    }
-  }
-  return "null";
-}
-
-/** An absolute http(s) URL on another origin; same-origin links stay in the frame (other files of the page). */
-export function externalUrl(href: string): string | null {
-  let u: URL;
-  try {
-    u = new URL(href, document.baseURI);
-  } catch {
-    return null;
-  }
-  return isHttpUrl(u.href) && u.origin !== ownOrigin() ? u.href : null;
-}
-
-/** Routes clicks on external links, and window.open of external URLs, to `open`. Returns a teardown. */
-export function interceptLinks(open: (url: string) => void): () => void {
-  const onClick = (e: MouseEvent): void => {
-    if (e.defaultPrevented || e.button !== 0) return;
-    const t = e.target;
-    const a = t instanceof Element ? t.closest("a[href],area[href]") : null;
-    if (a === null || a.hasAttribute("download")) return;
-    const url = externalUrl(a.getAttribute("href")!);
-    if (url === null) return;
-    e.preventDefault();
-    open(url);
-  };
-  // Bubble phase on document: the page's own handlers run first and may preventDefault.
-  document.addEventListener("click", onClick);
-  const original = window.open;
-  window.open = function (url?: string | URL, ...rest: [string?, string?]): WindowProxy | null {
-    const ext = url === undefined ? null : externalUrl(String(url));
-    if (ext === null) return original.call(window, url, ...rest);
-    open(ext);
-    return null;
-  };
-  return () => {
-    document.removeEventListener("click", onClick);
-    window.open = original;
-  };
-}
-
-/** Reports the document height whenever it changes (by link; the link shell ignores it). Returns a teardown. */
-export function observeHeight(report: (height: number) => void): () => void {
-  if (typeof ResizeObserver !== "function") return () => {};
-  let last = -1;
-  // rt runs at the top of <head>, before <body> exists: observe the root element.
-  const root = document.documentElement;
-  const ro = new ResizeObserver(() => {
-    const h = Math.ceil(root.getBoundingClientRect().height);
-    if (h !== last) {
-      last = h;
-      report(h);
-    }
-  });
-  ro.observe(root);
-  return () => ro.disconnect();
-}
+import type { NavRect } from "@kartka/proto/nav";
 
 /**
  * Chat mode (9.7, Q67): reports the content height, not the viewport's, so a card can size itself to the page. The
@@ -146,4 +77,48 @@ export function scrollControl(): (enabled: boolean) => void {
     else style.setProperty("overflow", saved.value, saved.priority);
     saved = null;
   };
+}
+
+/** Controls and pictures: busy wherever they lie under the pill. */
+const BUSY_TAG = /^(?:a|button|input|select|textarea|label|img|svg|video|canvas|iframe)$/;
+
+/**
+ * Whether the page has something under `r` that the open back pill would hide (9.13 item 5): an element that the
+ * person sees there and that is a control or a picture (BUSY_TAG, `[role=button]`, `[tabindex]`), or that has its own
+ * text whose line boxes cross `r`. The root, the body and plain boxes (a header's background) are free. One pass:
+ * `elementsFromPoint` at the middle of each cell of a grid of about 12 px over `r` (one layout at most), each element
+ * once, and the style read only for a candidate.
+ */
+export function cornerBusy(r: NavRect, doc: Document = document): boolean {
+  const seen = new Set<Element>();
+  const range = doc.createRange();
+  const over = (b: DOMRect): boolean =>
+    b.width > 0 && b.height > 0 && b.left < r.x + r.w && b.right > r.x && b.top < r.y + r.h && b.bottom > r.y;
+  const text = (el: Element): boolean => {
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.nodeValue!.trim()) continue;
+      range.selectNodeContents(n);
+      for (const b of range.getClientRects()) if (over(b)) return true;
+    }
+    return false;
+  };
+  const shows = (el: Element): boolean => {
+    if (typeof el.checkVisibility === "function")
+      return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const s = getComputedStyle(el);
+    return s.visibility !== "hidden" && s.opacity !== "0";
+  };
+  const nx = Math.max(2, Math.ceil(r.w / 12));
+  const ny = Math.max(2, Math.ceil(r.h / 12));
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < ny; j++) {
+      for (const el of doc.elementsFromPoint(r.x + ((i + 0.5) * r.w) / nx, r.y + ((j + 0.5) * r.h) / ny)) {
+        if (seen.has(el) || el === doc.documentElement || el === doc.body) continue;
+        seen.add(el);
+        if ((BUSY_TAG.test(el.localName) || el.matches("[role=button],[tabindex]") || text(el)) && shows(el))
+          return true;
+      }
+    }
+  }
+  return false;
 }

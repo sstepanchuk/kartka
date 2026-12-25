@@ -1,0 +1,20 @@
+=== kartka_publish: a page, its files and one data link
+put a/09pm6fi6jjb9/v1-l1x0c0xl/app.js (184 bytes, sha256 6a231a98c37c39da20aee67a89282641fa0ca82fed36625e715979ccfffbcfb4) httpMetadata {"contentType":"text/javascript; charset=utf-8"} customMetadata {"sha256":"6a231a98c37c39da20aee67a89282641fa0ca82fed36625e715979ccfffbcfb4","cleaned":"1"}
+put a/09pm6fi6jjb9/v1-l1x0c0xl/img/dot.png (68 bytes, sha256 63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058) httpMetadata {"contentType":"image/png"} customMetadata {"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","cleaned":"1"}
+put a/09pm6fi6jjb9/v1-l1x0c0xl/index.html (363 bytes, sha256 d87f3a6298b5f67ff125f636fa8d34d1033077e40c98143f9c3bafa6891827ed) httpMetadata {"contentType":"text/html; charset=utf-8"} customMetadata {"sha256":"d87f3a6298b5f67ff125f636fa8d34d1033077e40c98143f9c3bafa6891827ed","cleaned":"1"}
+
+=== kartka_publish: a one-file page
+put a/v89nize2uapq/v1-zf9w6wwx/index.html (106 bytes, sha256 c8cd72676d483fb7d5e279931fccde7be5bdb6912e0af2128fbdb87ab9e50240) httpMetadata {"contentType":"text/html; charset=utf-8"} customMetadata {"sha256":"c8cd72676d483fb7d5e279931fccde7be5bdb6912e0af2128fbdb87ab9e50240","cleaned":"1"}
+
+=== kartka_publish: a page to trash
+put a/709bo11qp3o9/v1-u7tg8ilp/index.html (91 bytes, sha256 5f464acdc3fe9a26bff04048923e7c8de316fb21c592c35c5fcb7594a467d322) httpMetadata {"contentType":"text/html; charset=utf-8"} customMetadata {"sha256":"5f464acdc3fe9a26bff04048923e7c8de316fb21c592c35c5fcb7594a467d322","cleaned":"1"}
+
+=== kartka_edit: one replacement in index.html
+delete ["a/09pm6fi6jjb9/v1-l1x0c0xl/app.js","a/09pm6fi6jjb9/v1-l1x0c0xl/img/dot.png","a/09pm6fi6jjb9/v1-l1x0c0xl/index.html"]
+put a/09pm6fi6jjb9/v2-6niq88yb/app.js (184 bytes, sha256 6a231a98c37c39da20aee67a89282641fa0ca82fed36625e715979ccfffbcfb4) httpMetadata {"contentType":"text/javascript; charset=utf-8"} customMetadata {"sha256":"6a231a98c37c39da20aee67a89282641fa0ca82fed36625e715979ccfffbcfb4","cleaned":"1"}
+put a/09pm6fi6jjb9/v2-6niq88yb/img/dot.png (stream) httpMetadata {"contentType":"image/png"} customMetadata {"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","cleaned":"1"}
+put a/09pm6fi6jjb9/v2-6niq88yb/index.html (369 bytes, sha256 0843852c3a2b3f72d3017866a0308ea862c969dff3d6a543d9b5e099dd60239b) httpMetadata {"contentType":"text/html; charset=utf-8"} customMetadata {"sha256":"0843852c3a2b3f72d3017866a0308ea862c969dff3d6a543d9b5e099dd60239b","cleaned":"1"}
+
+=== kartka_edit: replace: true, a new title
+delete ["a/v89nize2uapq/v1-zf9w6wwx/index.html"]
+put a/v89nize2uapq/v2-6kvy5z1n/index.html (113 bytes, sha256 c5d75d3de7c06b00e771bbc62c3ebc317bc3ae4d1953f9e8e38e842c21370822) httpMetadata {"contentType":"text/html; charset=utf-8"} customMetadata {"sha256":"c5d75d3de7c06b00e771bbc62c3ebc317bc3ae4d1953f9e8e38e842c21370822","cleaned":"1"}

@@ -1,0 +1,2954 @@
+{
+  "jpeg-dirty": {
+    "size": 612,
+    "sha256": "b7a7d8cc4e09c4dba4c0fe4481408c8a076051a4973a77b0896a6a7aeccd5fee",
+    "media": {
+      "head": "jpeg",
+      "whole": "jpeg"
+    },
+    "people": {
+      "sniffType": {
+        "photo.jpg": "image/jpeg",
+        "file.bin": "image/jpeg",
+        "noext": "image/jpeg",
+        "file.m4a": "image/jpeg",
+        "file.weba": "image/jpeg",
+        "file.ogv": "image/jpeg",
+        "file.jpg": "image/jpeg"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "jpeg",
+        "removed": [
+          "exif",
+          "xmp",
+          "mpf",
+          "iptc",
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 275,
+        "sha256": "8ba9583029d1e404ff6cb9157a8e02486df85e8f8e770815c69a5675dac3871a"
+      }
+    },
+    "agent": {
+      "type": "image/jpeg",
+      "buffered": true,
+      "clean": {
+        "format": "jpeg",
+        "removed": [
+          "exif",
+          "xmp",
+          "mpf",
+          "iptc",
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 275,
+        "sha256": "8ba9583029d1e404ff6cb9157a8e02486df85e8f8e770815c69a5675dac3871a"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "jpeg",
+        "removed": [
+          "exif",
+          "xmp",
+          "mpf",
+          "iptc",
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 275,
+        "sha256": "8ba9583029d1e404ff6cb9157a8e02486df85e8f8e770815c69a5675dac3871a"
+      },
+      "image/png": {
+        "format": "jpeg",
+        "removed": [
+          "exif",
+          "xmp",
+          "mpf",
+          "iptc",
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 275,
+        "sha256": "8ba9583029d1e404ff6cb9157a8e02486df85e8f8e770815c69a5675dac3871a"
+      },
+      "image/svg+xml": {
+        "format": "jpeg",
+        "removed": [
+          "exif",
+          "xmp",
+          "mpf",
+          "iptc",
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 275,
+        "sha256": "8ba9583029d1e404ff6cb9157a8e02486df85e8f8e770815c69a5675dac3871a"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (JPEG) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "jpeg",
+        "removed": [
+          "exif",
+          "xmp",
+          "mpf",
+          "iptc",
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 275,
+        "sha256": "8ba9583029d1e404ff6cb9157a8e02486df85e8f8e770815c69a5675dac3871a"
+      }
+    },
+    "proxy": "image/jpeg"
+  },
+  "jpeg-clean": {
+    "size": 147,
+    "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b",
+    "media": {
+      "head": "jpeg",
+      "whole": "jpeg"
+    },
+    "people": {
+      "sniffType": {
+        "photo.jpeg": "image/jpeg",
+        "file.bin": "image/jpeg",
+        "noext": "image/jpeg",
+        "file.m4a": "image/jpeg",
+        "file.weba": "image/jpeg",
+        "file.ogv": "image/jpeg",
+        "file.jpg": "image/jpeg"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "jpeg",
+        "removed": [],
+        "unchanged": true,
+        "size": 147,
+        "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b"
+      }
+    },
+    "agent": {
+      "type": "image/jpeg",
+      "buffered": true,
+      "clean": {
+        "format": "jpeg",
+        "removed": [],
+        "unchanged": true,
+        "size": 147,
+        "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "jpeg",
+        "removed": [],
+        "unchanged": true,
+        "size": 147,
+        "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b"
+      },
+      "image/png": {
+        "format": "jpeg",
+        "removed": [],
+        "unchanged": true,
+        "size": 147,
+        "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b"
+      },
+      "image/svg+xml": {
+        "format": "jpeg",
+        "removed": [],
+        "unchanged": true,
+        "size": 147,
+        "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (JPEG) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "jpeg",
+        "removed": [],
+        "unchanged": true,
+        "size": 147,
+        "sha256": "17b1381fcc756e9fb4cdf8111aa6f0b791abd0c5259cef66caf8a43f28b99b6b"
+      }
+    },
+    "proxy": "image/jpeg"
+  },
+  "jpeg-magic-only": {
+    "size": 3,
+    "sha256": "6e568e1f67fba258184c78181539e5e8fdee447e49bb706fc0ea34fbf12336a5",
+    "media": {
+      "head": "jpeg",
+      "whole": "jpeg"
+    },
+    "people": {
+      "sniffType": {
+        "photo.jpg": "image/jpeg",
+        "file.bin": "image/jpeg",
+        "noext": "image/jpeg",
+        "file.m4a": "image/jpeg",
+        "file.weba": "image/jpeg",
+        "file.ogv": "image/jpeg",
+        "file.jpg": "image/jpeg"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unparseable",
+        "reason": "The JPEG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      }
+    },
+    "agent": {
+      "type": "image/jpeg",
+      "buffered": true,
+      "clean": {
+        "refused": "unparseable",
+        "reason": "The JPEG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unparseable",
+        "reason": "The JPEG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The JPEG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      },
+      "image/svg+xml": {
+        "refused": "unparseable",
+        "reason": "The JPEG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (JPEG) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "refused": "unparseable",
+        "reason": "The JPEG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      }
+    },
+    "proxy": "image/jpeg"
+  },
+  "png-dirty": {
+    "size": 602,
+    "sha256": "162ed265c419b8a3afc33fa301bea3d4d0cd94c0d2ca2850128a3769e75c771a",
+    "media": {
+      "head": "png",
+      "whole": "png"
+    },
+    "people": {
+      "sniffType": {
+        "image.png": "image/png",
+        "file.bin": "image/png",
+        "noext": "image/png",
+        "file.m4a": "image/png",
+        "file.weba": "image/png",
+        "file.ogv": "image/png",
+        "file.jpg": "image/png"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "png",
+        "removed": [
+          "exif",
+          "text",
+          "time",
+          "c2pa",
+          "trailer"
+        ],
+        "unchanged": false,
+        "size": 221,
+        "sha256": "9c2205abb70fd6a89e335b8025eecce722d002fa111063a57a76418abb6d7ccc"
+      }
+    },
+    "agent": {
+      "type": "image/png",
+      "buffered": true,
+      "clean": {
+        "format": "png",
+        "removed": [
+          "exif",
+          "text",
+          "time",
+          "c2pa",
+          "trailer"
+        ],
+        "unchanged": false,
+        "size": 221,
+        "sha256": "9c2205abb70fd6a89e335b8025eecce722d002fa111063a57a76418abb6d7ccc"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "png",
+        "removed": [
+          "exif",
+          "text",
+          "time",
+          "c2pa",
+          "trailer"
+        ],
+        "unchanged": false,
+        "size": 221,
+        "sha256": "9c2205abb70fd6a89e335b8025eecce722d002fa111063a57a76418abb6d7ccc"
+      },
+      "image/png": {
+        "format": "png",
+        "removed": [
+          "exif",
+          "text",
+          "time",
+          "c2pa",
+          "trailer"
+        ],
+        "unchanged": false,
+        "size": 221,
+        "sha256": "9c2205abb70fd6a89e335b8025eecce722d002fa111063a57a76418abb6d7ccc"
+      },
+      "image/svg+xml": {
+        "format": "png",
+        "removed": [
+          "exif",
+          "text",
+          "time",
+          "c2pa",
+          "trailer"
+        ],
+        "unchanged": false,
+        "size": 221,
+        "sha256": "9c2205abb70fd6a89e335b8025eecce722d002fa111063a57a76418abb6d7ccc"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (PNG) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "png",
+        "removed": [
+          "exif",
+          "text",
+          "time",
+          "c2pa",
+          "trailer"
+        ],
+        "unchanged": false,
+        "size": 221,
+        "sha256": "9c2205abb70fd6a89e335b8025eecce722d002fa111063a57a76418abb6d7ccc"
+      }
+    },
+    "proxy": "image/png"
+  },
+  "png-clean": {
+    "size": 70,
+    "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5",
+    "media": {
+      "head": "png",
+      "whole": "png"
+    },
+    "people": {
+      "sniffType": {
+        "image.png": "image/png",
+        "file.bin": "image/png",
+        "noext": "image/png",
+        "file.m4a": "image/png",
+        "file.weba": "image/png",
+        "file.ogv": "image/png",
+        "file.jpg": "image/png"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "png",
+        "removed": [],
+        "unchanged": true,
+        "size": 70,
+        "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+      }
+    },
+    "agent": {
+      "type": "image/png",
+      "buffered": true,
+      "clean": {
+        "format": "png",
+        "removed": [],
+        "unchanged": true,
+        "size": 70,
+        "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "png",
+        "removed": [],
+        "unchanged": true,
+        "size": 70,
+        "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+      },
+      "image/png": {
+        "format": "png",
+        "removed": [],
+        "unchanged": true,
+        "size": 70,
+        "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+      },
+      "image/svg+xml": {
+        "format": "png",
+        "removed": [],
+        "unchanged": true,
+        "size": 70,
+        "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (PNG) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "png",
+        "removed": [],
+        "unchanged": true,
+        "size": 70,
+        "sha256": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+      }
+    },
+    "proxy": "image/png"
+  },
+  "gif": {
+    "size": 72,
+    "sha256": "7da1bb42eaafc1587ad09c0bafbcf370bdfbe4723681debd8875d13893fda963",
+    "media": {
+      "head": "gif",
+      "whole": "gif"
+    },
+    "people": {
+      "sniffType": {
+        "anim.gif": "image/gif",
+        "file.bin": "image/gif",
+        "noext": "image/gif",
+        "file.m4a": "image/gif",
+        "file.weba": "image/gif",
+        "file.ogv": "image/gif",
+        "file.jpg": "image/gif"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "gif",
+        "removed": [
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 62,
+        "sha256": "66a239c250c5f8d9d297bd5eea553b197538c4306d047cb026fde8f79a32e78b"
+      }
+    },
+    "agent": {
+      "type": "image/gif",
+      "buffered": true,
+      "clean": {
+        "format": "gif",
+        "removed": [
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 62,
+        "sha256": "66a239c250c5f8d9d297bd5eea553b197538c4306d047cb026fde8f79a32e78b"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "gif",
+        "removed": [
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 62,
+        "sha256": "66a239c250c5f8d9d297bd5eea553b197538c4306d047cb026fde8f79a32e78b"
+      },
+      "image/png": {
+        "format": "gif",
+        "removed": [
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 62,
+        "sha256": "66a239c250c5f8d9d297bd5eea553b197538c4306d047cb026fde8f79a32e78b"
+      },
+      "image/svg+xml": {
+        "format": "gif",
+        "removed": [
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 62,
+        "sha256": "66a239c250c5f8d9d297bd5eea553b197538c4306d047cb026fde8f79a32e78b"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (GIF) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "gif",
+        "removed": [
+          "comment"
+        ],
+        "unchanged": false,
+        "size": 62,
+        "sha256": "66a239c250c5f8d9d297bd5eea553b197538c4306d047cb026fde8f79a32e78b"
+      }
+    },
+    "proxy": "image/gif"
+  },
+  "webp-vp8l": {
+    "size": 304,
+    "sha256": "0a637c241a16f93f772bc0863a2bb93f37a445a1d226c4ea86fd5b15da70f574",
+    "media": {
+      "head": "webp",
+      "whole": "webp"
+    },
+    "people": {
+      "sniffType": {
+        "pic.webp": "image/webp",
+        "file.bin": "image/webp",
+        "noext": "image/webp",
+        "file.m4a": "image/webp",
+        "file.weba": "image/webp",
+        "file.ogv": "image/webp",
+        "file.jpg": "image/webp"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "webp",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 98,
+        "sha256": "dc0532563cfdc94939a9afad80c26e6b2343b8d89be922a9110e66d7e501544a"
+      }
+    },
+    "agent": {
+      "type": "image/webp",
+      "buffered": true,
+      "clean": {
+        "format": "webp",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 98,
+        "sha256": "dc0532563cfdc94939a9afad80c26e6b2343b8d89be922a9110e66d7e501544a"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "webp",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 98,
+        "sha256": "dc0532563cfdc94939a9afad80c26e6b2343b8d89be922a9110e66d7e501544a"
+      },
+      "image/png": {
+        "format": "webp",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 98,
+        "sha256": "dc0532563cfdc94939a9afad80c26e6b2343b8d89be922a9110e66d7e501544a"
+      },
+      "image/svg+xml": {
+        "format": "webp",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 98,
+        "sha256": "dc0532563cfdc94939a9afad80c26e6b2343b8d89be922a9110e66d7e501544a"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (WebP) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "webp",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 98,
+        "sha256": "dc0532563cfdc94939a9afad80c26e6b2343b8d89be922a9110e66d7e501544a"
+      }
+    },
+    "proxy": "image/webp"
+  },
+  "webp-vp8": {
+    "size": 30,
+    "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239",
+    "media": {
+      "head": "webp",
+      "whole": "webp"
+    },
+    "people": {
+      "sniffType": {
+        "pic.webp": "image/webp",
+        "file.bin": "image/webp",
+        "noext": "image/webp",
+        "file.m4a": "image/webp",
+        "file.weba": "image/webp",
+        "file.ogv": "image/webp",
+        "file.jpg": "image/webp"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "webp",
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239"
+      }
+    },
+    "agent": {
+      "type": "image/webp",
+      "buffered": true,
+      "clean": {
+        "format": "webp",
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "webp",
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239"
+      },
+      "image/png": {
+        "format": "webp",
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239"
+      },
+      "image/svg+xml": {
+        "format": "webp",
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (WebP) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "webp",
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "3211958f8d8248b3eaba8d523ea5146f5e39d4a9e67bb8b5763d5d313bf4c239"
+      }
+    },
+    "proxy": "image/webp"
+  },
+  "bmp": {
+    "size": 58,
+    "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612",
+    "media": {
+      "head": "bmp",
+      "whole": "bmp"
+    },
+    "people": {
+      "sniffType": {
+        "pic.bmp": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "bmp",
+        "removed": [],
+        "unchanged": true,
+        "size": 58,
+        "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612"
+      }
+    },
+    "agent": {
+      "type": "image/bmp",
+      "buffered": true,
+      "clean": {
+        "format": "bmp",
+        "removed": [],
+        "unchanged": true,
+        "size": 58,
+        "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "bmp",
+        "removed": [],
+        "unchanged": true,
+        "size": 58,
+        "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612"
+      },
+      "image/png": {
+        "format": "bmp",
+        "removed": [],
+        "unchanged": true,
+        "size": 58,
+        "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612"
+      },
+      "image/svg+xml": {
+        "format": "bmp",
+        "removed": [],
+        "unchanged": true,
+        "size": 58,
+        "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (BMP) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "bmp",
+        "removed": [],
+        "unchanged": true,
+        "size": 58,
+        "sha256": "3b034b98322423c1626b825ea320788633e2742fb6f384bf364506a056bf1612"
+      }
+    },
+    "proxy": "image/bmp"
+  },
+  "bm-text": {
+    "size": 60,
+    "sha256": "39a732a815705f5bb92da28ef0285687eb49a0e729831fc0e7726a27bb529ae9",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "notes.txt": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "text/plain; charset=utf-8",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 60,
+        "sha256": "39a732a815705f5bb92da28ef0285687eb49a0e729831fc0e7726a27bb529ae9"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 60,
+        "sha256": "39a732a815705f5bb92da28ef0285687eb49a0e729831fc0e7726a27bb529ae9"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 60,
+        "sha256": "39a732a815705f5bb92da28ef0285687eb49a0e729831fc0e7726a27bb529ae9"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 60,
+        "sha256": "39a732a815705f5bb92da28ef0285687eb49a0e729831fc0e7726a27bb529ae9"
+      }
+    },
+    "proxy": null
+  },
+  "ico": {
+    "size": 92,
+    "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578",
+    "media": {
+      "head": "ico",
+      "whole": "ico"
+    },
+    "people": {
+      "sniffType": {
+        "favicon.ico": "image/x-icon",
+        "file.bin": "image/x-icon",
+        "noext": "image/x-icon",
+        "file.m4a": "image/x-icon",
+        "file.weba": "image/x-icon",
+        "file.ogv": "image/x-icon",
+        "file.jpg": "image/x-icon"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "ico",
+        "removed": [],
+        "unchanged": true,
+        "size": 92,
+        "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578"
+      }
+    },
+    "agent": {
+      "type": "image/x-icon",
+      "buffered": true,
+      "clean": {
+        "format": "ico",
+        "removed": [],
+        "unchanged": true,
+        "size": 92,
+        "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "ico",
+        "removed": [],
+        "unchanged": true,
+        "size": 92,
+        "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578"
+      },
+      "image/png": {
+        "format": "ico",
+        "removed": [],
+        "unchanged": true,
+        "size": 92,
+        "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578"
+      },
+      "image/svg+xml": {
+        "format": "ico",
+        "removed": [],
+        "unchanged": true,
+        "size": 92,
+        "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (ICO) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "ico",
+        "removed": [],
+        "unchanged": true,
+        "size": 92,
+        "sha256": "9494517e559d3155bfe04965feb1fb1cfe21f554ca7e605afd4c2669f0259578"
+      }
+    },
+    "proxy": "image/x-icon"
+  },
+  "avif": {
+    "size": 577,
+    "sha256": "57832fbf7b3bf961f87668521e8f07acaa6efde849db0c4481959c5188f78568",
+    "media": {
+      "head": "avif",
+      "whole": "avif"
+    },
+    "people": {
+      "sniffType": {
+        "pic.avif": "image/avif",
+        "file.bin": "image/avif",
+        "noext": "image/avif",
+        "file.m4a": "image/avif",
+        "file.weba": "image/avif",
+        "file.ogv": "image/avif",
+        "file.jpg": "image/avif"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 577,
+        "sha256": "ab94144d1d55c092d03d64ffefea70f7ae26c499660fa7b943a94f0f59e3d55a"
+      }
+    },
+    "agent": {
+      "type": "image/avif",
+      "buffered": true,
+      "clean": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 577,
+        "sha256": "ab94144d1d55c092d03d64ffefea70f7ae26c499660fa7b943a94f0f59e3d55a"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 577,
+        "sha256": "ab94144d1d55c092d03d64ffefea70f7ae26c499660fa7b943a94f0f59e3d55a"
+      },
+      "image/png": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 577,
+        "sha256": "ab94144d1d55c092d03d64ffefea70f7ae26c499660fa7b943a94f0f59e3d55a"
+      },
+      "image/svg+xml": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 577,
+        "sha256": "ab94144d1d55c092d03d64ffefea70f7ae26c499660fa7b943a94f0f59e3d55a"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (AVIF) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 577,
+        "sha256": "ab94144d1d55c092d03d64ffefea70f7ae26c499660fa7b943a94f0f59e3d55a"
+      }
+    },
+    "proxy": "image/avif"
+  },
+  "avif-brand-past-64": {
+    "size": 617,
+    "sha256": "520d1f0277fc854b8e9a49947a594d06854a0594ab13281fd0ce1e5fd057c221",
+    "media": {
+      "head": "heif",
+      "whole": "avif"
+    },
+    "people": {
+      "sniffType": {
+        "pic.avif": "image/heic",
+        "file.bin": "image/heic",
+        "noext": "image/heic",
+        "file.m4a": "image/heic",
+        "file.weba": "image/heic",
+        "file.ogv": "image/heic",
+        "file.jpg": "image/heic"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 617,
+        "sha256": "3ec2cb2dafb86f1fd3a230fed9911c65e4948828e55215b1e82af4e9f82ee496"
+      }
+    },
+    "agent": {
+      "type": "image/avif",
+      "buffered": true,
+      "clean": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 617,
+        "sha256": "3ec2cb2dafb86f1fd3a230fed9911c65e4948828e55215b1e82af4e9f82ee496"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 617,
+        "sha256": "3ec2cb2dafb86f1fd3a230fed9911c65e4948828e55215b1e82af4e9f82ee496"
+      },
+      "image/png": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 617,
+        "sha256": "3ec2cb2dafb86f1fd3a230fed9911c65e4948828e55215b1e82af4e9f82ee496"
+      },
+      "image/svg+xml": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 617,
+        "sha256": "3ec2cb2dafb86f1fd3a230fed9911c65e4948828e55215b1e82af4e9f82ee496"
+      },
+      "video/mp4": {
+        "refused": "mismatch",
+        "reason": "The file is an image (AVIF) but its path names a video; use a path with the right extension."
+      },
+      "audio/mp4": {
+        "format": "avif",
+        "removed": [
+          "exif",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 617,
+        "sha256": "3ec2cb2dafb86f1fd3a230fed9911c65e4948828e55215b1e82af4e9f82ee496"
+      }
+    },
+    "proxy": null
+  },
+  "heic": {
+    "size": 32,
+    "sha256": "0f5a3403d38871d8c2eadee611b7417d469609d8d4464942343445739e9f7192",
+    "media": {
+      "head": "heif",
+      "whole": "heif"
+    },
+    "people": {
+      "sniffType": {
+        "IMG_0001.HEIC": "image/heic",
+        "file.bin": "image/heic",
+        "noext": "image/heic",
+        "file.m4a": "image/heic",
+        "file.weba": "image/heic",
+        "file.ogv": "image/heic",
+        "file.jpg": "image/heic"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      }
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": true,
+      "clean": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "image/png": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "video/mp4": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "audio/mp4": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "mif1-no-avif": {
+    "size": 32,
+    "sha256": "d82c10df510cc0455202b8331e822bd8bb1c2f7b10f7166c82b78e539ad4b543",
+    "media": {
+      "head": "heif",
+      "whole": "heif"
+    },
+    "people": {
+      "sniffType": {
+        "pic.heif": "image/heic",
+        "file.bin": "image/heic",
+        "noext": "image/heic",
+        "file.m4a": "image/heic",
+        "file.weba": "image/heic",
+        "file.ogv": "image/heic",
+        "file.jpg": "image/heic"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      }
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": true,
+      "clean": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "image/png": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "video/mp4": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      },
+      "audio/mp4": {
+        "refused": "heif",
+        "reason": "HEIC and HEIF photos do not show in Chrome; convert the photo to JPEG at full size and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "tiff-le": {
+    "size": 10,
+    "sha256": "c37e17ffad699c434f3e742e63207776cf4eab017efde278d2ee6fde02381b0d",
+    "media": {
+      "head": "tiff",
+      "whole": "tiff"
+    },
+    "people": {
+      "sniffType": {
+        "scan.tif": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/png": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "video/mp4": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "audio/mp4": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "tiff-be": {
+    "size": 10,
+    "sha256": "c90f086033471f18fec615e4d7bad96b574102e91843a09a853436115a89d77f",
+    "media": {
+      "head": "tiff",
+      "whole": "tiff"
+    },
+    "people": {
+      "sniffType": {
+        "scan.tiff": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/png": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "video/mp4": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "audio/mp4": {
+        "refused": "unsupported",
+        "reason": "TIFF and camera raw images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "jxl-codestream": {
+    "size": 4,
+    "sha256": "e9a494b386ec034171fb49becc896fede5e740a279dc647dce18a67a8bccad30",
+    "media": {
+      "head": "jxl",
+      "whole": "jxl"
+    },
+    "people": {
+      "sniffType": {
+        "pic.jxl": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/png": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "video/mp4": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "audio/mp4": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "jxl-container": {
+    "size": 12,
+    "sha256": "59debe8cbf310be0a0a66213bd0a82419eb21bbe68fe17cfc8da35ce883b2539",
+    "media": {
+      "head": "jxl",
+      "whole": "jxl"
+    },
+    "people": {
+      "sniffType": {
+        "pic.jxl": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": true,
+      "clean": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/png": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "video/mp4": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      },
+      "audio/mp4": {
+        "refused": "unsupported",
+        "reason": "JPEG XL images are not accepted; convert the image to JPEG or PNG at full size and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "jp2": {
+    "size": 12,
+    "sha256": "7ccc55e3855843e35299487bcc6f30f68922e3c08eaa8c55887c43eac3e59cf6",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "pic.jp2": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 12,
+        "sha256": "7ccc55e3855843e35299487bcc6f30f68922e3c08eaa8c55887c43eac3e59cf6"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 12,
+        "sha256": "7ccc55e3855843e35299487bcc6f30f68922e3c08eaa8c55887c43eac3e59cf6"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 12,
+        "sha256": "7ccc55e3855843e35299487bcc6f30f68922e3c08eaa8c55887c43eac3e59cf6"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 12,
+        "sha256": "7ccc55e3855843e35299487bcc6f30f68922e3c08eaa8c55887c43eac3e59cf6"
+      }
+    },
+    "proxy": null
+  },
+  "mp4": {
+    "size": 1352,
+    "sha256": "7367078af6c0efb22e383952fc0a59ab25ba9cab65304a6e84c965e8af19168e",
+    "media": {
+      "head": "mp4",
+      "whole": "mp4"
+    },
+    "people": {
+      "sniffType": {
+        "clip.mp4": "video/mp4",
+        "file.bin": "video/mp4",
+        "noext": "video/mp4",
+        "file.m4a": "audio/mp4",
+        "file.weba": "video/mp4",
+        "file.ogv": "video/mp4",
+        "file.jpg": "video/mp4"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "74f223a4cf5913051dd1058323f7dcc76b281a92b6670b308336338df53a02bd"
+      }
+    },
+    "agent": {
+      "type": "video/mp4",
+      "buffered": true,
+      "clean": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "74f223a4cf5913051dd1058323f7dcc76b281a92b6670b308336338df53a02bd"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "74f223a4cf5913051dd1058323f7dcc76b281a92b6670b308336338df53a02bd"
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (MP4) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "74f223a4cf5913051dd1058323f7dcc76b281a92b6670b308336338df53a02bd"
+      },
+      "video/mp4": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "74f223a4cf5913051dd1058323f7dcc76b281a92b6670b308336338df53a02bd"
+      },
+      "audio/mp4": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "74f223a4cf5913051dd1058323f7dcc76b281a92b6670b308336338df53a02bd"
+      }
+    },
+    "proxy": null
+  },
+  "mp4-clean": {
+    "size": 57,
+    "sha256": "1d4da0d5ad91a24a70719cbf9cc204f2778e3d1fbbe4025cbbdb7e2b551bbc35",
+    "media": {
+      "head": "mp4",
+      "whole": "mp4"
+    },
+    "people": {
+      "sniffType": {
+        "clip.mp4": "video/mp4",
+        "file.bin": "video/mp4",
+        "noext": "video/mp4",
+        "file.m4a": "audio/mp4",
+        "file.weba": "video/mp4",
+        "file.ogv": "video/mp4",
+        "file.jpg": "video/mp4"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unparseable",
+        "reason": "The MP4 file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      }
+    },
+    "agent": {
+      "type": "video/mp4",
+      "buffered": true,
+      "clean": {
+        "refused": "unparseable",
+        "reason": "The MP4 file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unparseable",
+        "reason": "The MP4 file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (MP4) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "refused": "unparseable",
+        "reason": "The MP4 file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The MP4 file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      },
+      "audio/mp4": {
+        "refused": "unparseable",
+        "reason": "The MP4 file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."
+      }
+    },
+    "proxy": null
+  },
+  "mov": {
+    "size": 283,
+    "sha256": "8a274aa6fd90fd426d9a8e8988ec4df82b1f5310a5b233878c45b76bbcf04634",
+    "media": {
+      "head": "mov",
+      "whole": "mov"
+    },
+    "people": {
+      "sniffType": {
+        "IMG_0002.MOV": "video/quicktime",
+        "file.bin": "video/quicktime",
+        "noext": "video/quicktime",
+        "file.m4a": "video/quicktime",
+        "file.weba": "video/quicktime",
+        "file.ogv": "video/quicktime",
+        "file.jpg": "video/quicktime"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "mov",
+        "removed": [
+          "xmp",
+          "location"
+        ],
+        "unchanged": false,
+        "size": 283,
+        "sha256": "c6cbd6337db7df3a55b346e69f7d787cf90569fd8e3369331d4a6b8afa1ae2af"
+      }
+    },
+    "agent": {
+      "type": "video/quicktime",
+      "buffered": true,
+      "clean": {
+        "format": "mov",
+        "removed": [
+          "xmp",
+          "location"
+        ],
+        "unchanged": false,
+        "size": 283,
+        "sha256": "c6cbd6337db7df3a55b346e69f7d787cf90569fd8e3369331d4a6b8afa1ae2af"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "mov",
+        "removed": [
+          "xmp",
+          "location"
+        ],
+        "unchanged": false,
+        "size": 283,
+        "sha256": "c6cbd6337db7df3a55b346e69f7d787cf90569fd8e3369331d4a6b8afa1ae2af"
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (MOV) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "format": "mov",
+        "removed": [
+          "xmp",
+          "location"
+        ],
+        "unchanged": false,
+        "size": 283,
+        "sha256": "c6cbd6337db7df3a55b346e69f7d787cf90569fd8e3369331d4a6b8afa1ae2af"
+      },
+      "video/mp4": {
+        "format": "mov",
+        "removed": [
+          "xmp",
+          "location"
+        ],
+        "unchanged": false,
+        "size": 283,
+        "sha256": "c6cbd6337db7df3a55b346e69f7d787cf90569fd8e3369331d4a6b8afa1ae2af"
+      },
+      "audio/mp4": {
+        "format": "mov",
+        "removed": [
+          "xmp",
+          "location"
+        ],
+        "unchanged": false,
+        "size": 283,
+        "sha256": "c6cbd6337db7df3a55b346e69f7d787cf90569fd8e3369331d4a6b8afa1ae2af"
+      }
+    },
+    "proxy": null
+  },
+  "mov-no-ftyp": {
+    "size": 1332,
+    "sha256": "1f616d79f7c71cf1322361e2bccf29fdd694041a514e73b25c99f85b02e534c4",
+    "media": {
+      "head": "mov",
+      "whole": "mov"
+    },
+    "people": {
+      "sniffType": {
+        "old.mov": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "mov",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1332,
+        "sha256": "c09e3ef13388144d39746b446dcedb97a3583fb27d9ad55e8ee57bbd4054d9d5"
+      }
+    },
+    "agent": {
+      "type": "video/quicktime",
+      "buffered": true,
+      "clean": {
+        "format": "mov",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1332,
+        "sha256": "c09e3ef13388144d39746b446dcedb97a3583fb27d9ad55e8ee57bbd4054d9d5"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "mov",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1332,
+        "sha256": "c09e3ef13388144d39746b446dcedb97a3583fb27d9ad55e8ee57bbd4054d9d5"
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (MOV) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "format": "mov",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1332,
+        "sha256": "c09e3ef13388144d39746b446dcedb97a3583fb27d9ad55e8ee57bbd4054d9d5"
+      },
+      "video/mp4": {
+        "format": "mov",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1332,
+        "sha256": "c09e3ef13388144d39746b446dcedb97a3583fb27d9ad55e8ee57bbd4054d9d5"
+      },
+      "audio/mp4": {
+        "format": "mov",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1332,
+        "sha256": "c09e3ef13388144d39746b446dcedb97a3583fb27d9ad55e8ee57bbd4054d9d5"
+      }
+    },
+    "proxy": null
+  },
+  "3gp": {
+    "size": 1352,
+    "sha256": "30a6bef5cc720f2970064d6cb5e3b7799902a085658c46a3cbbc2ed93399e87a",
+    "media": {
+      "head": "3gp",
+      "whole": "3gp"
+    },
+    "people": {
+      "sniffType": {
+        "call.3gp": "video/3gpp",
+        "file.bin": "video/3gpp",
+        "noext": "video/3gpp",
+        "file.m4a": "video/3gpp",
+        "file.weba": "video/3gpp",
+        "file.ogv": "video/3gpp",
+        "file.jpg": "video/3gpp"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "3gp",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "f65aa2b87df4fd80e492a44b75110dd2bafaee1224a8bb929fcbd11137e201b3"
+      }
+    },
+    "agent": {
+      "type": "video/3gpp",
+      "buffered": true,
+      "clean": {
+        "format": "3gp",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "f65aa2b87df4fd80e492a44b75110dd2bafaee1224a8bb929fcbd11137e201b3"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "3gp",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "f65aa2b87df4fd80e492a44b75110dd2bafaee1224a8bb929fcbd11137e201b3"
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (3GP) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "format": "3gp",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "f65aa2b87df4fd80e492a44b75110dd2bafaee1224a8bb929fcbd11137e201b3"
+      },
+      "video/mp4": {
+        "format": "3gp",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "f65aa2b87df4fd80e492a44b75110dd2bafaee1224a8bb929fcbd11137e201b3"
+      },
+      "audio/mp4": {
+        "format": "3gp",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "f65aa2b87df4fd80e492a44b75110dd2bafaee1224a8bb929fcbd11137e201b3"
+      }
+    },
+    "proxy": null
+  },
+  "m4v": {
+    "size": 1352,
+    "sha256": "3e6d6e4343a922f18cda507b3414c38a3ee76a603587345c8809d7c93a5e3d97",
+    "media": {
+      "head": "m4v",
+      "whole": "m4v"
+    },
+    "people": {
+      "sniffType": {
+        "film.m4v": "video/mp4",
+        "file.bin": "video/mp4",
+        "noext": "video/mp4",
+        "file.m4a": "audio/mp4",
+        "file.weba": "video/mp4",
+        "file.ogv": "video/mp4",
+        "file.jpg": "video/mp4"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "m4v",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "6e72bf947ffb7aead44e0c4f6a63e79adfd1b39733a7dfdb84fc748750e372bf"
+      }
+    },
+    "agent": {
+      "type": "video/x-m4v",
+      "buffered": true,
+      "clean": {
+        "format": "m4v",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "6e72bf947ffb7aead44e0c4f6a63e79adfd1b39733a7dfdb84fc748750e372bf"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "m4v",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "6e72bf947ffb7aead44e0c4f6a63e79adfd1b39733a7dfdb84fc748750e372bf"
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (M4V) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "format": "m4v",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "6e72bf947ffb7aead44e0c4f6a63e79adfd1b39733a7dfdb84fc748750e372bf"
+      },
+      "video/mp4": {
+        "format": "m4v",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "6e72bf947ffb7aead44e0c4f6a63e79adfd1b39733a7dfdb84fc748750e372bf"
+      },
+      "audio/mp4": {
+        "format": "m4v",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1352,
+        "sha256": "6e72bf947ffb7aead44e0c4f6a63e79adfd1b39733a7dfdb84fc748750e372bf"
+      }
+    },
+    "proxy": null
+  },
+  "m4a": {
+    "size": 1356,
+    "sha256": "4890841eab08532743628a618311f1f0beb21ae32a79ee32a2b50e307a8ff169",
+    "media": {
+      "head": "audio",
+      "whole": "audio"
+    },
+    "people": {
+      "sniffType": {
+        "voice.m4a": "audio/mp4",
+        "file.bin": "audio/mp4",
+        "noext": "audio/mp4",
+        "file.m4a": "audio/mp4",
+        "file.weba": "audio/mp4",
+        "file.ogv": "audio/mp4",
+        "file.jpg": "audio/mp4"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/mp4",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 1356,
+        "sha256": "4890841eab08532743628a618311f1f0beb21ae32a79ee32a2b50e307a8ff169"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 1356,
+        "sha256": "4890841eab08532743628a618311f1f0beb21ae32a79ee32a2b50e307a8ff169"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 1356,
+        "sha256": "4890841eab08532743628a618311f1f0beb21ae32a79ee32a2b50e307a8ff169"
+      },
+      "video/mp4": {
+        "format": "mp4",
+        "removed": [
+          "location",
+          "camera",
+          "xmp"
+        ],
+        "unchanged": false,
+        "size": 1356,
+        "sha256": "3766c5a812a9de6ace510b7dd005728a524f6b166a7abf93a9f7e4c5028a680e"
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 1356,
+        "sha256": "4890841eab08532743628a618311f1f0beb21ae32a79ee32a2b50e307a8ff169"
+      }
+    },
+    "proxy": null
+  },
+  "ftyp-unknown-brand": {
+    "size": 57,
+    "sha256": "fac0da477c7343073ac8af0da1064cc00233ba532d4eec1ed8a8d8ca079ec463",
+    "media": {
+      "head": "isobmff",
+      "whole": "isobmff"
+    },
+    "people": {
+      "sniffType": {
+        "camera.mp4": "video/mp4",
+        "file.bin": "video/mp4",
+        "noext": "video/mp4",
+        "file.m4a": "audio/mp4",
+        "file.weba": "video/mp4",
+        "file.ogv": "video/mp4",
+        "file.jpg": "video/mp4"
+      },
+      "buffered": true,
+      "clean": {
+        "refused": "unparseable",
+        "reason": "The file is an MP4-family file the server cannot check, so it was not stored; convert it to MP4 and upload that."
+      }
+    },
+    "agent": {
+      "type": "video/mp4",
+      "buffered": true,
+      "clean": {
+        "refused": "unparseable",
+        "reason": "The file is an MP4-family file the server cannot check, so it was not stored; convert it to MP4 and upload that."
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "refused": "unparseable",
+        "reason": "The file is an MP4-family file the server cannot check, so it was not stored; convert it to MP4 and upload that."
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "refused": "unparseable",
+        "reason": "The file is an MP4-family file the server cannot check, so it was not stored; convert it to MP4 and upload that."
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is an MP4-family file the server cannot check, so it was not stored; convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is an MP4-family file the server cannot check, so it was not stored; convert it to MP4 and upload that."
+      }
+    },
+    "proxy": null
+  },
+  "webm": {
+    "size": 146,
+    "sha256": "70bcc002eff4bfbc70908e8c82033732a5e6b9fc4b5a32f764bbe1f534e4226e",
+    "media": {
+      "head": "webm",
+      "whole": "webm"
+    },
+    "people": {
+      "sniffType": {
+        "clip.webm": "video/webm",
+        "file.bin": "video/webm",
+        "noext": "video/webm",
+        "file.m4a": "video/webm",
+        "file.weba": "audio/webm",
+        "file.ogv": "video/webm",
+        "file.jpg": "video/webm"
+      },
+      "buffered": true,
+      "clean": {
+        "format": "webm",
+        "removed": [
+          "tags"
+        ],
+        "unchanged": false,
+        "size": 146,
+        "sha256": "f699470ea4cfc7e01930c6ad93c824c5c60c664c05834078e944dafa5dc9ec1a"
+      }
+    },
+    "agent": {
+      "type": "video/webm",
+      "buffered": true,
+      "clean": {
+        "format": "webm",
+        "removed": [
+          "tags"
+        ],
+        "unchanged": false,
+        "size": 146,
+        "sha256": "f699470ea4cfc7e01930c6ad93c824c5c60c664c05834078e944dafa5dc9ec1a"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": "webm",
+        "removed": [
+          "tags"
+        ],
+        "unchanged": false,
+        "size": 146,
+        "sha256": "f699470ea4cfc7e01930c6ad93c824c5c60c664c05834078e944dafa5dc9ec1a"
+      },
+      "image/png": {
+        "refused": "mismatch",
+        "reason": "The file is a video (WebM) but its path names an image; use a path with the right extension."
+      },
+      "image/svg+xml": {
+        "format": "webm",
+        "removed": [
+          "tags"
+        ],
+        "unchanged": false,
+        "size": 146,
+        "sha256": "f699470ea4cfc7e01930c6ad93c824c5c60c664c05834078e944dafa5dc9ec1a"
+      },
+      "video/mp4": {
+        "format": "webm",
+        "removed": [
+          "tags"
+        ],
+        "unchanged": false,
+        "size": 146,
+        "sha256": "f699470ea4cfc7e01930c6ad93c824c5c60c664c05834078e944dafa5dc9ec1a"
+      },
+      "audio/mp4": {
+        "format": "webm",
+        "removed": [
+          "tags"
+        ],
+        "unchanged": false,
+        "size": 146,
+        "sha256": "f699470ea4cfc7e01930c6ad93c824c5c60c664c05834078e944dafa5dc9ec1a"
+      }
+    },
+    "proxy": null
+  },
+  "ogg": {
+    "size": 64,
+    "sha256": "4505d72f7124491357e1182ac0ea11c0828847381791208dc24711cb80c6417b",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "song.ogg": "audio/ogg",
+        "file.bin": "audio/ogg",
+        "noext": "audio/ogg",
+        "file.m4a": "audio/ogg",
+        "file.weba": "audio/ogg",
+        "file.ogv": "video/ogg",
+        "file.jpg": "audio/ogg"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/ogg",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 64,
+        "sha256": "4505d72f7124491357e1182ac0ea11c0828847381791208dc24711cb80c6417b"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 64,
+        "sha256": "4505d72f7124491357e1182ac0ea11c0828847381791208dc24711cb80c6417b"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 64,
+        "sha256": "4505d72f7124491357e1182ac0ea11c0828847381791208dc24711cb80c6417b"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 64,
+        "sha256": "4505d72f7124491357e1182ac0ea11c0828847381791208dc24711cb80c6417b"
+      }
+    },
+    "proxy": null
+  },
+  "flac": {
+    "size": 44,
+    "sha256": "1f4bfd7edd77e983737d68eb6d4c97581d6a700a5254b411b48498244f72590b",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "song.flac": "audio/flac",
+        "file.bin": "audio/flac",
+        "noext": "audio/flac",
+        "file.m4a": "audio/flac",
+        "file.weba": "audio/flac",
+        "file.ogv": "audio/flac",
+        "file.jpg": "audio/flac"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/flac",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 44,
+        "sha256": "1f4bfd7edd77e983737d68eb6d4c97581d6a700a5254b411b48498244f72590b"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 44,
+        "sha256": "1f4bfd7edd77e983737d68eb6d4c97581d6a700a5254b411b48498244f72590b"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 44,
+        "sha256": "1f4bfd7edd77e983737d68eb6d4c97581d6a700a5254b411b48498244f72590b"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 44,
+        "sha256": "1f4bfd7edd77e983737d68eb6d4c97581d6a700a5254b411b48498244f72590b"
+      }
+    },
+    "proxy": null
+  },
+  "mp3-id3": {
+    "size": 30,
+    "sha256": "0fd6c2efe7a5475e8d50a346c4879a2e8c9558b505ecf37dc07ad23335679b88",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "song.mp3": "audio/mpeg",
+        "file.bin": "audio/mpeg",
+        "noext": "audio/mpeg",
+        "file.m4a": "audio/mpeg",
+        "file.weba": "audio/mpeg",
+        "file.ogv": "audio/mpeg",
+        "file.jpg": "audio/mpeg"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/mpeg",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "0fd6c2efe7a5475e8d50a346c4879a2e8c9558b505ecf37dc07ad23335679b88"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "0fd6c2efe7a5475e8d50a346c4879a2e8c9558b505ecf37dc07ad23335679b88"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "0fd6c2efe7a5475e8d50a346c4879a2e8c9558b505ecf37dc07ad23335679b88"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "0fd6c2efe7a5475e8d50a346c4879a2e8c9558b505ecf37dc07ad23335679b88"
+      }
+    },
+    "proxy": null
+  },
+  "mp3-frame": {
+    "size": 24,
+    "sha256": "c8cd82d4b8c077d682526037277f452001365868fca14a9ef2d85925871f8b64",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "song.mp3": "audio/mpeg",
+        "file.bin": "audio/mpeg",
+        "noext": "audio/mpeg",
+        "file.m4a": "audio/mpeg",
+        "file.weba": "audio/mpeg",
+        "file.ogv": "audio/mpeg",
+        "file.jpg": "audio/mpeg"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/mpeg",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "c8cd82d4b8c077d682526037277f452001365868fca14a9ef2d85925871f8b64"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "c8cd82d4b8c077d682526037277f452001365868fca14a9ef2d85925871f8b64"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "c8cd82d4b8c077d682526037277f452001365868fca14a9ef2d85925871f8b64"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "c8cd82d4b8c077d682526037277f452001365868fca14a9ef2d85925871f8b64"
+      }
+    },
+    "proxy": null
+  },
+  "aac-adts": {
+    "size": 24,
+    "sha256": "8f9f7b0749c91dc7a4e1274fbc59f65bb0ee11ea140b7a9357c671ebf12b3187",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "song.aac": "audio/aac",
+        "file.bin": "audio/aac",
+        "noext": "audio/aac",
+        "file.m4a": "audio/aac",
+        "file.weba": "audio/aac",
+        "file.ogv": "audio/aac",
+        "file.jpg": "audio/aac"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/aac",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "8f9f7b0749c91dc7a4e1274fbc59f65bb0ee11ea140b7a9357c671ebf12b3187"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "8f9f7b0749c91dc7a4e1274fbc59f65bb0ee11ea140b7a9357c671ebf12b3187"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "8f9f7b0749c91dc7a4e1274fbc59f65bb0ee11ea140b7a9357c671ebf12b3187"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 24,
+        "sha256": "8f9f7b0749c91dc7a4e1274fbc59f65bb0ee11ea140b7a9357c671ebf12b3187"
+      }
+    },
+    "proxy": null
+  },
+  "wav": {
+    "size": 36,
+    "sha256": "eafcbcadf2b7068ec66d609ca6defcda17e3e0862046648ef13e893bb335c3c6",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "voice.wav": "audio/wav",
+        "file.bin": "audio/wav",
+        "noext": "audio/wav",
+        "file.m4a": "audio/wav",
+        "file.weba": "audio/wav",
+        "file.ogv": "audio/wav",
+        "file.jpg": "audio/wav"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "audio/wav",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "eafcbcadf2b7068ec66d609ca6defcda17e3e0862046648ef13e893bb335c3c6"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "eafcbcadf2b7068ec66d609ca6defcda17e3e0862046648ef13e893bb335c3c6"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "eafcbcadf2b7068ec66d609ca6defcda17e3e0862046648ef13e893bb335c3c6"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "eafcbcadf2b7068ec66d609ca6defcda17e3e0862046648ef13e893bb335c3c6"
+      }
+    },
+    "proxy": null
+  },
+  "svg": {
+    "size": 71,
+    "sha256": "3f67c8be987aa1db0ef99ce330286efe1929e729f5f9d1695b5fd0b987246244",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "logo.svg": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "image/svg+xml",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 71,
+        "sha256": "3f67c8be987aa1db0ef99ce330286efe1929e729f5f9d1695b5fd0b987246244"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 71,
+        "sha256": "3f67c8be987aa1db0ef99ce330286efe1929e729f5f9d1695b5fd0b987246244"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 71,
+        "sha256": "3f67c8be987aa1db0ef99ce330286efe1929e729f5f9d1695b5fd0b987246244"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 71,
+        "sha256": "3f67c8be987aa1db0ef99ce330286efe1929e729f5f9d1695b5fd0b987246244"
+      }
+    },
+    "proxy": null
+  },
+  "html": {
+    "size": 36,
+    "sha256": "c3ca8a09af9d1f8a9b1f346a0849a0a2e0c2b0fa4e80b58b9ff9327b1e8aa2dc",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "page.html": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "text/html; charset=utf-8",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "c3ca8a09af9d1f8a9b1f346a0849a0a2e0c2b0fa4e80b58b9ff9327b1e8aa2dc"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "c3ca8a09af9d1f8a9b1f346a0849a0a2e0c2b0fa4e80b58b9ff9327b1e8aa2dc"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "c3ca8a09af9d1f8a9b1f346a0849a0a2e0c2b0fa4e80b58b9ff9327b1e8aa2dc"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 36,
+        "sha256": "c3ca8a09af9d1f8a9b1f346a0849a0a2e0c2b0fa4e80b58b9ff9327b1e8aa2dc"
+      }
+    },
+    "proxy": null
+  },
+  "text": {
+    "size": 13,
+    "sha256": "853ff93762a06ddbf722c4ebe9ddd66d8f63ddaea97f521c3ecc20da7c976020",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "notes.txt": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "text/plain; charset=utf-8",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 13,
+        "sha256": "853ff93762a06ddbf722c4ebe9ddd66d8f63ddaea97f521c3ecc20da7c976020"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 13,
+        "sha256": "853ff93762a06ddbf722c4ebe9ddd66d8f63ddaea97f521c3ecc20da7c976020"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 13,
+        "sha256": "853ff93762a06ddbf722c4ebe9ddd66d8f63ddaea97f521c3ecc20da7c976020"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 13,
+        "sha256": "853ff93762a06ddbf722c4ebe9ddd66d8f63ddaea97f521c3ecc20da7c976020"
+      }
+    },
+    "proxy": null
+  },
+  "pdf": {
+    "size": 23,
+    "sha256": "635b857fcf3b491cde4ae51787deed3012fdd276d330b678c38affbf5a613415",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "doc.pdf": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "application/pdf",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 23,
+        "sha256": "635b857fcf3b491cde4ae51787deed3012fdd276d330b678c38affbf5a613415"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 23,
+        "sha256": "635b857fcf3b491cde4ae51787deed3012fdd276d330b678c38affbf5a613415"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 23,
+        "sha256": "635b857fcf3b491cde4ae51787deed3012fdd276d330b678c38affbf5a613415"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 23,
+        "sha256": "635b857fcf3b491cde4ae51787deed3012fdd276d330b678c38affbf5a613415"
+      }
+    },
+    "proxy": null
+  },
+  "zip": {
+    "size": 30,
+    "sha256": "ec0107caac2815eb1ff191d66a2878ed6a1f6b52f44d9cc8357ce738935128e0",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "archive.zip": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "ec0107caac2815eb1ff191d66a2878ed6a1f6b52f44d9cc8357ce738935128e0"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "ec0107caac2815eb1ff191d66a2878ed6a1f6b52f44d9cc8357ce738935128e0"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "ec0107caac2815eb1ff191d66a2878ed6a1f6b52f44d9cc8357ce738935128e0"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 30,
+        "sha256": "ec0107caac2815eb1ff191d66a2878ed6a1f6b52f44d9cc8357ce738935128e0"
+      }
+    },
+    "proxy": null
+  },
+  "empty": {
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "media": {
+      "head": null,
+      "whole": null
+    },
+    "people": {
+      "sniffType": {
+        "empty": "application/octet-stream",
+        "file.bin": "application/octet-stream",
+        "noext": "application/octet-stream",
+        "file.m4a": "application/octet-stream",
+        "file.weba": "application/octet-stream",
+        "file.ogv": "application/octet-stream",
+        "file.jpg": "application/octet-stream"
+      },
+      "buffered": false
+    },
+    "agent": {
+      "type": "application/octet-stream",
+      "buffered": false,
+      "clean": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "declared": {
+      "application/octet-stream": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "image/png": {
+        "refused": "unparseable",
+        "reason": "The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."
+      },
+      "image/svg+xml": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "video/mp4": {
+        "refused": "unparseable",
+        "reason": "The file is not a video format the server can check (MP4, MOV, 3GP, M4V or WebM); convert it to MP4 and upload that."
+      },
+      "audio/mp4": {
+        "format": null,
+        "removed": [],
+        "unchanged": true,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "proxy": null
+  }
+}

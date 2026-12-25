@@ -1,0 +1,959 @@
+# shell-files.static
+
+The shell host's own files, as ASSETS holds them after the build; hashed names are immutable.
+
+
+## the files of apps/shell/static after the build
+- _headers
+- index.html
+- l-cs.<hash>.json
+- l-de.<hash>.json
+- l-es.<hash>.json
+- l-fr.<hash>.json
+- l-hu.<hash>.json
+- l-it.<hash>.json
+- l-ja.<hash>.json
+- l-nl.<hash>.json
+- l-pl.<hash>.json
+- l-pt.<hash>.json
+- l-ro.<hash>.json
+- l-sk.<hash>.json
+- l-tr.<hash>.json
+- l-uk.<hash>.json
+- l-zh.<hash>.json
+- s-cs.<hash>.json
+- s-de.<hash>.json
+- s-es.<hash>.json
+- s-fr.<hash>.json
+- s-hu.<hash>.json
+- s-it.<hash>.json
+- s-ja.<hash>.json
+- s-nl.<hash>.json
+- s-pl.<hash>.json
+- s-pt.<hash>.json
+- s-ro.<hash>.json
+- s-sk.<hash>.json
+- s-tr.<hash>.json
+- s-uk.<hash>.json
+- s-zh.<hash>.json
+- share.<hash>.css
+- share.<hash>.js
+- shell.css
+- shell.js
+
+## /
+> GET /
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## / HEAD
+> HEAD /
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /
+
+## /index.html (ASSETS' own redirect)
+> GET /index.html
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /index.html
+
+## /?x=1
+> GET /?x=1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## /shell.js
+> GET /shell.js
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /shell.js
+
+## /shell.css
+> GET /shell.css
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/css; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /shell.css
+
+## /l-cs.<hash>.json
+> GET /l-cs.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-cs.<hash>.json
+
+## /l-de.<hash>.json
+> GET /l-de.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-de.<hash>.json
+
+## /l-es.<hash>.json
+> GET /l-es.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-es.<hash>.json
+
+## /l-fr.<hash>.json
+> GET /l-fr.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-fr.<hash>.json
+
+## /l-hu.<hash>.json
+> GET /l-hu.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-hu.<hash>.json
+
+## /l-it.<hash>.json
+> GET /l-it.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-it.<hash>.json
+
+## /l-ja.<hash>.json
+> GET /l-ja.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-ja.<hash>.json
+
+## /l-nl.<hash>.json
+> GET /l-nl.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-nl.<hash>.json
+
+## /l-pl.<hash>.json
+> GET /l-pl.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-pl.<hash>.json
+
+## /l-pt.<hash>.json
+> GET /l-pt.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-pt.<hash>.json
+
+## /l-ro.<hash>.json
+> GET /l-ro.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-ro.<hash>.json
+
+## /l-sk.<hash>.json
+> GET /l-sk.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-sk.<hash>.json
+
+## /l-tr.<hash>.json
+> GET /l-tr.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-tr.<hash>.json
+
+## /l-uk.<hash>.json
+> GET /l-uk.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-uk.<hash>.json
+
+## /l-zh.<hash>.json
+> GET /l-zh.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /l-zh.<hash>.json
+
+## /s-cs.<hash>.json
+> GET /s-cs.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-cs.<hash>.json
+
+## /s-de.<hash>.json
+> GET /s-de.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-de.<hash>.json
+
+## /s-es.<hash>.json
+> GET /s-es.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-es.<hash>.json
+
+## /s-fr.<hash>.json
+> GET /s-fr.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-fr.<hash>.json
+
+## /s-hu.<hash>.json
+> GET /s-hu.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-hu.<hash>.json
+
+## /s-it.<hash>.json
+> GET /s-it.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-it.<hash>.json
+
+## /s-ja.<hash>.json
+> GET /s-ja.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-ja.<hash>.json
+
+## /s-nl.<hash>.json
+> GET /s-nl.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-nl.<hash>.json
+
+## /s-pl.<hash>.json
+> GET /s-pl.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-pl.<hash>.json
+
+## /s-pt.<hash>.json
+> GET /s-pt.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-pt.<hash>.json
+
+## /s-ro.<hash>.json
+> GET /s-ro.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-ro.<hash>.json
+
+## /s-sk.<hash>.json
+> GET /s-sk.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-sk.<hash>.json
+
+## /s-tr.<hash>.json
+> GET /s-tr.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-tr.<hash>.json
+
+## /s-uk.<hash>.json
+> GET /s-uk.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-uk.<hash>.json
+
+## /s-zh.<hash>.json
+> GET /s-zh.<hash>.json
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /s-zh.<hash>.json
+
+## /share.<hash>.css
+> GET /share.<hash>.css
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/css; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /share.<hash>.css
+
+## /share.<hash>.js
+> GET /share.<hash>.js
+< 200
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /share.<hash>.js
+
+## /l-cs.<hash>.json with If-None-Match of its ETag (304)
+> GET /l-cs.<hash>.json
+> if-none-match: <its etag>
+< 304
+< cache-control: public, max-age=31536000, immutable
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: application/json
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: GET /l-cs.<hash>.json {if-none-match: <its etag>}
+
+## /shell.js HEAD
+> HEAD /shell.js
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /shell.js
+
+## /shell.js with Range (passes to ASSETS)
+> GET /shell.js
+> range: bytes=0-9
+< 200
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /shell.js {range: bytes=0-9}
+
+## /shell.js?v=1
+> GET /shell.js?v=1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/javascript; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: <build>
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <build output>
+do: -
+slots: -
+assets: GET /shell.js
+
+## /shell.js POST (405)
+> POST /shell.js
+< 405
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## /shell.js PUT (405)
+> PUT /shell.js
+< 405
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## /shell.js DELETE (405)
+> DELETE /shell.js
+< 405
+< allow: GET, HEAD
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## /l-uk.00000000.json (404)
+> GET /l-uk.<hash>.json
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+assets: GET /l-uk.<hash>.json
+
+## /s-uk.00000000.json (404)
+> GET /s-uk.<hash>.json
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+assets: GET /s-uk.<hash>.json
+
+## /share.00000000.js (404)
+> GET /share.<hash>.js
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+assets: GET /share.<hash>.js
+
+## /_headers (404)
+> GET /_headers
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+assets: GET /_headers
+
+## /nope.txt (404)
+> GET /nope.txt
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+assets: GET /nope.txt
+
+## /index.htm (404)
+> GET /index.htm
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+assets: GET /index.htm
+
+## /nope.txt HEAD (404)
+> HEAD /nope.txt
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /nope.txt

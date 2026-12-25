@@ -1,6 +1,6 @@
 // Navigation inside a card, the page's half (ARCHITECTURE 9.12): rt's history and dialog wrappers, links, Esc,
 // nav.state and the start entry, the position report, and the version skew (no `nav` in the port: all native).
-import { NAV_HASH_RE, NAV_KEY_RE, NAV_POS_IDLE_MS, NAV_STATE_MAX_BYTES, NAV_VERSION } from "@kartka/proto/bridge";
+import { NAV_HASH_RE, NAV_KEY_RE, NAV_POS_IDLE_MS, NAV_STATE_MAX_BYTES, NAV_VERSION } from "@kartka/proto/nav";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { click, connect, esc, events, keys, link, stopAll, stopEvents, task, tick } from "./rt-fakes.ts";
 
@@ -51,7 +51,11 @@ describe("version skew: no nav, no takeover", () => {
     history.back();
     history.forward();
     history.go(-2);
-    expect([nativeBack.mock.calls.length, nativeForward.mock.calls.length, nativeGo.mock.calls]).toEqual([1, 1, [[-2]]]);
+    expect([nativeBack.mock.calls.length, nativeForward.mock.calls.length, nativeGo.mock.calls]).toEqual([
+      1,
+      1,
+      [[-2]],
+    ]);
     expect(click(link("#y"))).toBe(false);
     const d = document.createElement("dialog");
     document.body.append(d);
@@ -64,7 +68,12 @@ describe("version skew: no nav, no takeover", () => {
   });
 
   it("another nav version or a malformed start entry is the same as no nav", async () => {
-    for (const nav of [{ v: 2, at: { i: 0, h: "" } }, { v: NAV_VERSION, at: { i: -1, h: "" } }, { v: NAV_VERSION, at: { i: 0, h: "#a b" } }, { v: NAV_VERSION }]) {
+    for (const nav of [
+      { v: 2, at: { i: 0, h: "" } },
+      { v: NAV_VERSION, at: { i: -1, h: "" } },
+      { v: NAV_VERSION, at: { i: 0, h: "#a b" } },
+      { v: NAV_VERSION },
+    ]) {
       const s = connect({ nav });
       await tick();
       history.pushState(null, "", "#z");
@@ -84,7 +93,9 @@ describe("version skew: no nav, no takeover", () => {
     await tick();
     expect(s.all("nav.push")).toEqual([]);
     // The first open: the page's own view becomes the entry's.
-    expect(s.all("nav.replace").map((r) => r.params)).toStrictEqual([{ kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#early" }]);
+    expect(s.all("nav.replace").map((r) => r.params)).toStrictEqual([
+      { kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#early" },
+    ]);
     history.pushState(null, "", "#late");
     await tick();
     expect(history.length).toBe(len + 1);
@@ -104,7 +115,12 @@ describe("history calls", () => {
     const [first] = s.all("nav.replace");
     const [push] = s.all("nav.push");
     expect(keys(push)).toEqual(["e", "h", "kind", "s"]);
-    expect(push!.params).toStrictEqual({ kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#photo-3", s: { photo: 3 } });
+    expect(push!.params).toStrictEqual({
+      kind: "view",
+      e: expect.stringMatching(NAV_KEY_RE),
+      h: "#photo-3",
+      s: { photo: 3 },
+    });
     expect(push!.params.e).not.toBe(first!.params.e);
   });
 
@@ -191,7 +207,9 @@ describe("links", () => {
     expect(replace).toHaveBeenCalledWith(`${location.origin}${PAGE}#sec`);
     expect(location.hash).toBe("#sec");
     await tick();
-    expect(s.all("nav.push").map((r) => r.params)).toStrictEqual([{ kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#sec" }]);
+    expect(s.all("nav.push").map((r) => r.params)).toStrictEqual([
+      { kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#sec" },
+    ]);
     // happy-dom's fragment navigation adds an entry of its own; a browser's location.replace adds none (M12).
     expect(history.length - len).toBeLessThanOrEqual(1);
   });
@@ -208,7 +226,12 @@ describe("links", () => {
     });
     click(link("#sec"));
     await tick();
-    expect(s.nav().map((r) => [r.method, (r.params as { y?: number } | undefined)?.y]).slice(-3)).toEqual([
+    expect(
+      s
+        .nav()
+        .map((r) => [r.method, (r.params as { y?: number } | undefined)?.y])
+        .slice(-3),
+    ).toEqual([
       ["ui.pos", 300],
       ["nav.push", undefined],
       ["ui.pos", 3028],
@@ -406,7 +429,12 @@ describe("dialogs", () => {
     await tick();
     // Before: the anchor of the entry the person leaves. After: the dialog covers the page, and the dialog's entry
     // keeps the same anchor, not a bare y.
-    expect(s.nav().map((r) => [r.method, r.params]).slice(-3)).toEqual([
+    expect(
+      s
+        .nav()
+        .map((r) => [r.method, r.params])
+        .slice(-3),
+    ).toEqual([
       ["ui.pos", { y: 2500, a: "r050", ay: -12 }],
       ["nav.push", { kind: "dialog" }],
       ["ui.pos", { y: 2500, a: "r050", ay: -12 }],
@@ -799,7 +827,7 @@ describe("start entry (a new frame)", () => {
   });
 
   it("a page that moved on before the start keeps its own view", async () => {
-    const s = connect({ at: { i: 1, e: "abc.6", h: "", s: { old: true } } });
+    connect({ at: { i: 1, e: "abc.6", h: "", s: { old: true } } });
     await task();
     history.replaceState({ mine: true }, "");
     await task();
@@ -881,7 +909,6 @@ describe("start entry (a new frame)", () => {
     expect(window.scrollY).toBe(1470);
     expect(s.all("nav.ready")).toHaveLength(1);
   });
-
 });
 
 describe("position report", () => {
@@ -918,7 +945,12 @@ describe("position report", () => {
     document.documentElement.scrollTop = 300;
     history.pushState(null, "", "#next");
     await tick();
-    expect(s.nav().map((r) => [r.method, (r.params as { y?: number } | undefined)?.y]).slice(-3)).toEqual([
+    expect(
+      s
+        .nav()
+        .map((r) => [r.method, (r.params as { y?: number } | undefined)?.y])
+        .slice(-3),
+    ).toEqual([
       ["ui.pos", 300],
       ["nav.push", undefined],
       ["ui.pos", 300],
@@ -926,6 +958,11 @@ describe("position report", () => {
     // Not after a push of another file: that entry belongs to the next frame.
     click(link("other.html"));
     await tick();
-    expect(s.nav().map((r) => r.method).slice(-1)).toEqual(["nav.push"]);
+    expect(
+      s
+        .nav()
+        .map((r) => r.method)
+        .slice(-1),
+    ).toEqual(["nav.push"]);
   });
 });

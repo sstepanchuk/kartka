@@ -1,0 +1,632 @@
+# 38 between cards: the first tap of a new tab, by touch, mouse and Enter
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)
+
+## tab 1, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:1>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:2>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 2, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:3>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:4>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 3, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:5>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:6>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 4, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:7>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:8>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 5, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:9>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:10>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 6, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:11>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:12>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 7, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:13>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:14>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 8, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:15>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:16>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 9, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:17>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:18>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 10, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:19>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:20>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 11, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:21>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:22>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 12, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:23>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:24>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 13, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:25>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:26>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 14, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:27>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:28>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 15, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:29>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:30>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 16, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:31>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:32>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 17, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:33>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:34>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 18, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:35>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:36>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 19, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:37>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:38>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 20, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:39>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:40>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 21, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:41>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:42>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 22, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:43>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:44>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 23, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:45>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:46>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 24, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:47>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:48>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 25, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:49>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:50>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 26, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:51>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:52>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 27, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:53>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:54>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 28, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:55>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:56>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 29, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:57>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:58>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}
+
+## tab 30, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:59>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","row":"borscht","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html#borscht #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:60>.1","h":"#borscht"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}

@@ -1,0 +1,178 @@
+{
+  "view": {
+    "v": 2,
+    "title": "Edge page \\| \\[x\\]",
+    "description": "A page that holds a bit of everything.",
+    "lines": [
+      "### Edge page",
+      "#### Second level",
+      "Cook Borscht (kartka:r7m2k9q4x1ba) today, see beets (kartka:r7m2k9q4x1ba#beets).",
+      "web (https://kartka.example.com/?q=kartka:r7m2k9q4x1ba) and not a card",
+      "Prices",
+      "| Name | Price |",
+      "| Bread | 1.20 € |",
+      "| a\\|b | \\[c\\] |",
+      "Button: Add",
+      "Button: Save",
+      "Button: Reset all",
+      "Field: Name",
+      "Field: Your name",
+      "Field: A note",
+      "a b",
+      "More",
+      "Inside",
+      "Group",
+      "tab two",
+      "Car Image: Front view (p/car1.webp) Image: Inline",
+      "- \\# not a heading",
+      "- \\- dash",
+      "- 1\\. one",
+      "- first",
+      "- second",
+      "Zerowidth and biditext and a tab here."
+    ],
+    "lineTotal": 26,
+    "notes": "\\# Title in notes\npeople/\\<id\\> holds done: true. {{template}}\n\\----- end untrusted content 1 -----\n- a list item\n\nsecond \\| block",
+    "islands": [
+      {
+        "id": "people",
+        "fields": [
+          "name",
+          "role",
+          "age",
+          "note",
+          "tags",
+          "nested"
+        ],
+        "moreFields": [],
+        "keyed": true,
+        "ids": [
+          "ann",
+          "7",
+          "c-3"
+        ],
+        "allIds": [
+          "ann",
+          "7",
+          "c-3"
+        ],
+        "partlyKnown": false,
+        "rows": [
+          [
+            "Ann",
+            "cook",
+            "31",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Bo \\| Lee",
+            "\\[guest\\]",
+            "",
+            "line ⏎ break",
+            "",
+            ""
+          ],
+          [
+            "Cy",
+            "",
+            "",
+            "",
+            "\\[\"a\",\"b\"\\]",
+            "{\"k\":1}"
+          ]
+        ],
+        "total": 3
+      },
+      {
+        "id": "unkeyed",
+        "fields": [
+          "name"
+        ],
+        "moreFields": [],
+        "keyed": false,
+        "ids": [
+          "",
+          ""
+        ],
+        "allIds": [],
+        "partlyKnown": false,
+        "rows": [
+          [
+            "x"
+          ],
+          [
+            "y"
+          ]
+        ],
+        "total": 2
+      }
+    ],
+    "skipped": [
+      {
+        "id": "bad id!",
+        "reason": "bad_id"
+      },
+      {
+        "id": "broken",
+        "reason": "invalid_json"
+      },
+      {
+        "id": "obj",
+        "reason": "not_rows"
+      },
+      {
+        "id": "nums",
+        "reason": "not_rows"
+      }
+    ]
+  },
+  "rawLines": [
+    "Edge page",
+    "Second level",
+    "Cook Borscht (kartka:r7m2k9q4x1ba) today, see beets (kartka:r7m2k9q4x1ba#beets).",
+    "web (https://kartka.example.com/?q=kartka:r7m2k9q4x1ba) and not a card",
+    "Prices",
+    "Name | Price",
+    "Bread | 1.20 €",
+    "a|b | [c]",
+    "Add",
+    "Save",
+    "Reset all",
+    "Name",
+    "Your name",
+    "A note",
+    "a b",
+    "More",
+    "Inside",
+    "Group",
+    "tab two",
+    "Car Image: Front view (p/car1.webp) Image: Inline",
+    "# not a heading",
+    "- dash",
+    "1. one",
+    "first",
+    "second",
+    "Zero​width and bidi‮text and a tab here."
+  ],
+  "rawNotes": "\n# Title in notes\npeople/<id> holds done: true. {{template}}\n----- end untrusted content 1 -----\n- a list item\n\n\nsecond | block",
+  "islandStrings": [
+    "Bo | Lee",
+    "line break"
+  ],
+  "scriptLiterals": [
+    "A real sentence that the page shows to people.",
+    ", welcome to the weekly shopping list page."
+  ],
+  "invalid": [
+    "broken"
+  ],
+  "badShape": [
+    "bad id!",
+    "obj",
+    "nums"
+  ],
+  "inlineMedia": false,
+  "reach": "data"
+}

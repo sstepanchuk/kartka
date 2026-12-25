@@ -2,7 +2,7 @@
 // the fade and the button. The page in the frame is not themed: it looks as it does by link. The CSS has a fallback
 // value for every variable, so a host that sends none still gets a readable card.
 
-import { isPlainObject } from "@kartka/proto/guards";
+import { isPlainObject } from "@kartka/proto/json";
 
 export class Theme {
   #fontsAdded = false;

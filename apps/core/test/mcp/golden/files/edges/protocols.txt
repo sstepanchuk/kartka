@@ -1,0 +1,98 @@
+=== kartka_show by id (2025-11-25)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-11-25
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_show","arguments":{"ref":"it64ktw4n8gr"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 106 bytes (cap 24576)
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr"}
+
+=== not_found (2025-11-25)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-11-25
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"zzzzzzzzzzzy"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== the SDK's schema refusal (2025-11-25)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-11-25
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"Invalid input: expected string, received undefined\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 95 bytes (cap 10000)
+{"error":"invalid","field":"ref","reason":"Invalid input: expected string, received undefined"}
+
+=== kartka_show by id (2026-07-28)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2026-07-28
+> Mcp-Method: tools/call
+> Mcp-Name: kartka_show
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_show","arguments":{"ref":"it64ktw4n8gr"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"golden","version":"1"}}}}
+< HTTP 200
+< content-type: application/json
+
+{"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\"}"}],"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}
+--- the text, decoded: 106 bytes (cap 24576)
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr"}
+
+=== not_found (2026-07-28)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2026-07-28
+> Mcp-Method: tools/call
+> Mcp-Name: kartka_read
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"zzzzzzzzzzzy"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"golden","version":"1"}}}}
+< HTTP 200
+< content-type: application/json
+
+{"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true,"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== the SDK's schema refusal (2026-07-28)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2026-07-28
+> Mcp-Method: tools/call
+> Mcp-Name: kartka_read
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"golden","version":"1"}}}}
+< HTTP 200
+< content-type: application/json
+
+{"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"Invalid input: expected string, received undefined\"}"}],"isError":true,"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}
+--- the text, decoded: 95 bytes (cap 10000)
+{"error":"invalid","field":"ref","reason":"Invalid input: expected string, received undefined"}

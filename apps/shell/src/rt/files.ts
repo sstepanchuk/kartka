@@ -3,13 +3,18 @@
 
 import { FILE_MAX_BYTES, IMAGE_MAX_PX } from "@kartka/proto/data";
 import { isFileId } from "@kartka/proto/ids";
-import type { Page } from "@kartka/proto";
-import { frameBase } from "./base.ts";
+import type * as Page from "@kartka/proto/page-api";
 import type { Bridge } from "./bridge.ts";
 import { KartkaError } from "./errors.ts";
 
 // GIF (animation) and SVG (vector) are left alone; HEIC/HEIF only work where the browser can decode them.
-const COMPRESSIBLE: ReadonlySet<string> = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
+const COMPRESSIBLE: ReadonlySet<string> = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+]);
 const QUALITY = 0.85;
 const EXT: Readonly<Record<string, string>> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
@@ -42,7 +47,7 @@ async function encode(img: Drawable, w: number, h: number, type: string): Promis
 }
 
 /** The blob to upload: a smaller re-encoding of an image, or `blob` itself. */
-export async function shrink(blob: Blob): Promise<Blob> {
+async function shrink(blob: Blob): Promise<Blob> {
   if (!COMPRESSIBLE.has(blob.type) || typeof createImageBitmap !== "function") return blob;
   let img: Drawable;
   try {
@@ -75,14 +80,15 @@ function rename(name: string, type: string): string {
   return `${dot > 0 ? name.slice(0, dot) : name}.${ext}`;
 }
 
-/** The token in the base is signed for its rev, so a file URL keeps both (4.3). */
-function fileUrl(bridge: Bridge, id: string): string {
-  if (!isFileId(id)) throw new TypeError(`kartka: invalid file id: ${String(id)}`);
-  const base = frameBase(bridge.base);
-  return base === null ? `_f/${id}` : `${base}/_f/${id}`;
-}
-
-export function createFiles(bridge: Bridge): Page.FileStore {
+/**
+ * `kartka.use("files")`. `frame`: the frame's own base (boot.ts), under the port's. The token in the base is signed
+ * for its rev, so a file URL keeps both (4.3).
+ */
+export function createFiles(bridge: Bridge, frame: string | null): Page.FileStore {
+  const fileUrl = (id: string): string => {
+    if (!isFileId(id)) throw new TypeError(`kartka: invalid file id: ${String(id)}`);
+    return `${bridge.base ?? frame ?? ""}_f/${id}`;
+  };
   return Object.freeze({
     async upload(blob: Blob, options?: { name?: string }): Promise<Page.UploadedFile> {
       if (!(blob instanceof Blob)) throw new KartkaError("invalid", "upload needs a Blob or File");
@@ -91,8 +97,8 @@ export function createFiles(bridge: Bridge): Page.FileStore {
       if (out.size > FILE_MAX_BYTES) throw new KartkaError("too_large", "files are limited to 25 MB");
       const name = out === blob ? original : rename(original, out.type);
       const r = await bridge.call("files.upload", { blob: out, name, type: out.type });
-      return { id: r.id, url: fileUrl(bridge, r.id) };
+      return { id: r.id, url: fileUrl(r.id) };
     },
-    url: (id: string) => fileUrl(bridge, id),
+    url: fileUrl,
   });
 }

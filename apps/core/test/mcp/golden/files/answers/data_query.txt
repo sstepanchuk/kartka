@@ -1,0 +1,71 @@
+=== the collections (only ref)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"09pm6fi6jjb9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"collections\":{\"tasks\":2},\"seq\":2}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","collections":{"tasks":2},"seq":2}
+
+=== where and orderBy
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"09pm6fi6jjb9","collection":"tasks","where":[{"field":"done","op":"==","value":true}],"orderBy":{"field":"title","dir":"asc"}}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"collection\":\"tasks\",\"docs\":[{\"id\":\"t2\",\"v\":1,\"data\":{\"title\":\"Bread\",\"done\":true}},{\"id\":\"t1\",\"v\":2,\"data\":{\"title\":\"Milk\",\"done\":true}}],\"seq\":2}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","collection":"tasks","docs":[{"id":"t2","v":1,"data":{"title":"Bread","done":true}},{"id":"t1","v":2,"data":{"title":"Milk","done":true}}],"seq":2}
+
+=== a page of one, with a cursor
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"09pm6fi6jjb9","collection":"tasks","limit":1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"collection\":\"tasks\",\"docs\":[{\"id\":\"t1\",\"v\":2,\"data\":{\"title\":\"Milk\",\"done\":true}}],\"cursor\":\"eyJrIjoicSIsInQiOiJxZHF0ZjAiLCJzIjoyLCJjIjp7ImJ5IjoicGF0aCIsInBhdGgiOiJ0YXNrcy90MSJ9fQ\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","collection":"tasks","docs":[{"id":"t1","v":2,"data":{"title":"Milk","done":true}}],"cursor":"eyJrIjoicSIsInQiOiJxZHF0ZjAiLCJzIjoyLCJjIjp7ImJ5IjoicGF0aCIsInBhdGgiOiJ0YXNrcy90MSJ9fQ"}
+
+=== since: the changes after a seq
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"09pm6fi6jjb9","collection":"tasks","since":1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"collection\":\"tasks\",\"docs\":[{\"id\":\"t1\",\"v\":2,\"data\":{\"title\":\"Milk\",\"done\":true}}],\"seq\":2}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","collection":"tasks","docs":[{"id":"t1","v":2,"data":{"title":"Milk","done":true}}],"seq":2}

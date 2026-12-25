@@ -1,6 +1,6 @@
-// The row of a kartka:ID#ROW link (ARCHITECTURE 9.13 item 6, MODULES 17.3 "Hit"): rt waits for the element, scrolls
+// The row of a kartka:ID#ROW link (ARCHITECTURE 9.13 item 6): rt waits for the element, scrolls
 // it to the middle, marks it for NAV_HIT_MS with CSSOM only, and sends nav.ready after that.
-import { NAV_HIT_MS, NAV_HIT_WAIT_MS, NAV_VERSION } from "@kartka/proto/bridge";
+import { NAV_HIT_MS, NAV_HIT_WAIT_MS, NAV_VERSION } from "@kartka/proto/nav";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HIT_FADE_MS, HIT_OFFSET, HIT_OUTLINE, showHit } from "../../src/rt/hit.ts";
 import { connect, stopAll, stopEvents, tick } from "./rt-fakes.ts";
@@ -61,7 +61,10 @@ describe("showHit", () => {
     showHit(document, "borscht", done);
     expect(scrolled).toEqual([{ block: "center", behavior: "instant" }]);
     expect(el.hasAttribute("data-k-hit")).toBe(true);
-    expect([el.style.getPropertyValue("outline"), el.style.getPropertyValue("outline-offset")]).toEqual([outline(HIT_OUTLINE), HIT_OFFSET]);
+    expect([el.style.getPropertyValue("outline"), el.style.getPropertyValue("outline-offset")]).toEqual([
+      outline(HIT_OUTLINE),
+      HIT_OFFSET,
+    ]);
     expect(done).toHaveBeenCalledTimes(1);
   });
 
@@ -133,7 +136,10 @@ describe("showHit", () => {
     expect(el.hasAttribute("data-k-hit")).toBe(true);
     vi.advanceTimersByTime(1);
     expect(el.hasAttribute("data-k-hit")).toBe(false);
-    expect([el.style.getPropertyValue("outline"), el.style.getPropertyPriority("outline")]).toEqual([outline("1px dotted red"), "important"]);
+    expect([el.style.getPropertyValue("outline"), el.style.getPropertyPriority("outline")]).toEqual([
+      outline("1px dotted red"),
+      "important",
+    ]);
     expect(el.style.getPropertyValue("outline-offset")).toBe("");
     expect(el.style.getPropertyValue("color")).toBe("blue");
     expect(animations[0]!.cancel).toHaveBeenCalled();
@@ -247,7 +253,12 @@ describe("nav.ready with a hit", () => {
   });
 
   it("a hit with a view key, a position or out of form is dropped: nav.ready at once, nothing marked", async () => {
-    for (const at of [{ hit: "borscht", e: "k.abc.1" }, { hit: "borscht", pos: { y: 10 } }, { hit: "a.b" }, { hit: 3 }]) {
+    for (const at of [
+      { hit: "borscht", e: "k.abc.1" },
+      { hit: "borscht", pos: { y: 10 } },
+      { hit: "a.b" },
+      { hit: 3 },
+    ]) {
       document.body.append(row("borscht"));
       const s = connect({ nav: GO(at) });
       vi.advanceTimersByTime(0);

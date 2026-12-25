@@ -22,8 +22,7 @@
  * await db.doc("tasks/t1").update({ photo: id });   // store only the id
  * img.src = files.url(id);
  *
- * const local = await kartka.use("local");      // this device only; use instead of localStorage
- * await local.set("filter", "done");
+ * localStorage.setItem("filter", "done");       // as in a browser: this page, this device, 64 KiB
  * ```
  *
  * Values from data are never markup: put them in the page with `textContent`, never `innerHTML`.
@@ -49,7 +48,6 @@ export interface ClaudeCompat {
 export interface KartkaCapabilities {
   db: Db;
   files: FileStore;
-  local: LocalStore;
   storage: KvStore;
 }
 
@@ -267,21 +265,6 @@ export interface FileStore {
 
   /** URL of an uploaded file, from its id. Synchronous. */
   url(id: string): string;
-}
-
-// ---------------------------------------------------------------------------------------------------------
-// local
-
-/**
- * Memory of this device only, for UI state such as a filter or a draft (use it instead of `localStorage`,
- * which does not work here). Loaded before `kartka.use("local")` resolves, so reads are synchronous. At most
- * 64 KiB in total. In chat it lasts only while the page is open.
- */
-export interface LocalStore {
-  get(key: string): JsonValue | undefined;
-  set(key: string, value: JsonValue): Promise<void>;
-  delete(key: string): Promise<void>;
-  keys(): string[];
 }
 
 // ---------------------------------------------------------------------------------------------------------

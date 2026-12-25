@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - scripts
 
 # pnpm blocks dependency build scripts by default (strictDepBuilds); these two need theirs.
 allowBuilds:

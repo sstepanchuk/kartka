@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Se încarcă…",
+    "offline": "Sunteți offline. Modificările se vor salva când reveniți online.",
+    "failing": "Fără conexiune.",
+    "gone": "Acest link nu funcționează.",
+    "goneAsk": "Cereți un link nou persoanei care l-a distribuit.",
+    "session": "Sesiunea a expirat.",
+    "signIn": "Conectați-vă din nou",
+    "unloadable": "Pagina nu a putut fi încărcată.",
+    "opening": "Se deschide…",
+    "notOpen": "Nu aveți acces la acest card.",
+    "notShared": "Acest card nu poate fi deschis printr-un link.",
+    "openAsMember": "Deschideți ca membru",
+    "cannotOpen": "Cardul nu a putut fi deschis. Încercați din nou.",
+    "back": "Înapoi",
+    "backTo": "Înapoi la „{title}”",
+    "frame": "Artefact",
+    "online": "Din nou online",
+    "hide": "Ascundeți",
+    "late": "Încă se conectează…",
+    "netLine": "Verificați conexiunea la internet.",
+    "retry": "Încercați din nou",
+    "orPress": "sau apăsați {key}",
+    "sessionLine": "Conectați-vă pentru a redeschide acest card.",
+    "share": "Distribuiți",
+    "close": "Închideți"
+  }
+}

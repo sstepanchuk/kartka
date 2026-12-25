@@ -1,8 +1,8 @@
 // Which artifact and whose card (ARCHITECTURE 9.7 step 2). The viewer never reads tool-input: `kartka_publish`
-// without `ref` has no id there, and the server's result already says whom the card acts for.
+// has no id there (it only creates), and the server's result already says whom the card acts for.
 
-import { isOpenUrl, openUrl, ORIGIN } from "@kartka/core/hosts";
-import { parseRef } from "@kartka/core/tokens";
+import { isOpenUrl, openUrl, parseRef } from "@kartka/site/address";
+import { ORIGIN } from "@kartka/site/hosts";
 import type { CardToolResult } from "@kartka/proto/viewer";
 
 /**
@@ -10,7 +10,7 @@ import type { CardToolResult } from "@kartka/proto/viewer";
  * domain, or on an mcp alias host for a card from before the move to one host, Q97), or a person's link
  * `https://<domain>/<id>/<token>/` exactly. An address for another artifact never counts.
  */
-export function namesCard(card: CardToolResult): boolean {
+function namesCard(card: CardToolResult): boolean {
   const url = card.open_url;
   if (url === undefined) return false;
   if (isOpenUrl(url, card.id)) return true;
@@ -21,7 +21,7 @@ export function namesCard(card: CardToolResult): boolean {
 
 /**
  * The `ref` for `viewer_open`: the result's `open_url` when it names the result's id, else the id. `kartka_publish`
- * and `kartka_edit` return `/open/<id>` (the member); `kartka_show` returns the person's link only when given one.
+ * returns `/open/<id>` (the member); `kartka_show` returns the person's link only when given one.
  */
 export function cardRef(card: CardToolResult): string {
   return namesCard(card) && card.open_url !== undefined ? card.open_url : card.id;

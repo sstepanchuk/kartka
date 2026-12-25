@@ -1,12 +1,12 @@
 // The media cleaner (ARCHITECTURE 9.8, decision 56): removes location and camera metadata from photos and videos
 // before they are stored. Pure code over Uint8Array. MCP uses it for inline media in kartka_publish and
-// kartka_edit; the shell host uses it for `/up` and `/api/<id>/files` (src/shell/).
+// kartka_edit; the shell host uses it for `/up` and `/api/<id>/files` (routes/people/).
 //
-// The types are frozen (MODULES 11.1). The parsers live in sibling files, one per format family; each returns the
+// The parsers live in sibling files, one per format family; each returns the
 // cleaned bytes or null when the structure does not parse, and this module turns null into a refusal.
 
 import { type Cleaned, sameBytes } from "./bytes.ts";
-import { type Sniffed, sniff } from "./detect.ts";
+import { sniff, type Sniffed } from "./sniff.ts";
 import { cleanGif } from "./gif.ts";
 import { cleanIsobmff } from "./isobmff.ts";
 import { cleanJpeg } from "./jpeg.ts";
@@ -33,7 +33,7 @@ export type MediaFormat =
   | "m4v"
   | "webm";
 
-export type CleanResult =
+type CleanResult =
   | {
       ok: true;
       /** The bytes to store: the input array itself when nothing was removed, else a new array. */

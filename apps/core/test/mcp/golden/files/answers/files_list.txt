@@ -1,0 +1,17 @@
+=== two files
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"files_list","arguments":{"ref":"09pm6fi6jjb9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"url_base\":\"https://u.kartka.example.com/09pm6fi6jjb9/2056683996.VchPPVQCGg--qerYRX5jpw/v2-6niq88yb/_f/\",\"url_expires_at\":\"2035-03-05T05:06:36Z\",\"files\":[{\"id\":\"goldenfile000001\",\"name\":\"receipt.webp\",\"type\":\"image/webp\",\"size\":2048,\"at\":\"2035-03-04T05:06:34Z\"},{\"id\":\"goldenfile000002\",\"name\":\"list.pdf\",\"type\":\"application/pdf\",\"size\":4096,\"at\":\"2035-03-04T05:06:35Z\",\"by\":\"Alice\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","url_base":"https://u.kartka.example.com/09pm6fi6jjb9/2056683996.VchPPVQCGg--qerYRX5jpw/v2-6niq88yb/_f/","url_expires_at":"2035-03-05T05:06:36Z","files":[{"id":"goldenfile000001","name":"receipt.webp","type":"image/webp","size":2048,"at":"2035-03-04T05:06:34Z"},{"id":"goldenfile000002","name":"list.pdf","type":"application/pdf","size":4096,"at":"2035-03-04T05:06:35Z","by":"Alice"}]}

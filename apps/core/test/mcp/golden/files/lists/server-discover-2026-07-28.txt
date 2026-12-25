@@ -1,0 +1,11 @@
+=== server/discover (2026-07-28)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2026-07-28
+> Mcp-Method: server/discover
+> {"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"golden","version":"1"}}}}
+< HTTP 200
+< content-type: application/json
+
+{"result":{"supportedVersions":["2026-07-28"],"capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page.","resultType":"complete","ttlMs":300000,"cacheScope":"private","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}

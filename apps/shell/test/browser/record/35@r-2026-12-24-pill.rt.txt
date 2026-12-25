@@ -1,0 +1,27 @@
+# 35 the back pill: free, busy and old-rt corners, folds after 3 s, a tap unfolds, a tap goes back, reduced motion @ r-2026-12-24-pill.rt
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)
+
+## tab 1, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+hello from <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:1>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.go#1","method":"nav.go","params":{"id":"recipes00001","title":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.go#1","result":null}
+
+### port <content>/recipes00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:2>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"local.load#1","method":"local.load"}
+shell > rt {"jsonrpc":"2.0","id":"local.load#1","error":{"code":-32601,"message":"Method not found"}}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.busy#1","method":"nav.busy","params":{"n":1,"busy":"<timing>"}}
+shell > rt {"jsonrpc":"2.0","id":"nav.busy#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.resize#any","method":"ui.resize","params":{"height":"<layout>"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.resize#any","result":null}
+shell > rt {"jsonrpc":"2.0","method":"nav.probe","params":{"n":1,"x":8,"y":8,"w":136,"h":36}}

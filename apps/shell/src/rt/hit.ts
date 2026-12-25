@@ -2,9 +2,9 @@
 // element with id ROW: rt waits for it (a script may render it after the data comes), scrolls it to the middle of
 // the viewport and marks it for a moment. One-shot: the first frame of a switch only. Styles go through CSSOM only.
 
-import { NAV_HIT_MS, NAV_HIT_WAIT_MS } from "@kartka/proto/bridge";
+import { NAV_HIT_MS, NAV_HIT_WAIT_MS } from "@kartka/proto/nav";
 import { waitFor } from "./restore.ts";
-import { motion } from "./zoom.ts";
+import { motion } from "./motion.ts";
 
 export const HIT_OUTLINE = "3px solid #f5a623";
 export const HIT_OFFSET = "2px";
@@ -19,11 +19,14 @@ function mark(el: HTMLElement): void {
   s.setProperty("outline-offset", HIT_OFFSET);
   // The fade in the last HIT_FADE_MS, only with motion allowed.
   const fade = motion()
-    ? el.animate?.({ outlineColor: ["#f5a623", "transparent"] }, {
-        duration: HIT_FADE_MS,
-        delay: NAV_HIT_MS - HIT_FADE_MS,
-        fill: "forwards",
-      })
+    ? el.animate?.(
+        { outlineColor: ["#f5a623", "transparent"] },
+        {
+          duration: HIT_FADE_MS,
+          delay: NAV_HIT_MS - HIT_FADE_MS,
+          fill: "forwards",
+        },
+      )
     : undefined;
   setTimeout(() => {
     fade?.cancel();

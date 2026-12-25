@@ -1,0 +1,125 @@
+=== not_found: an id that does not exist
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"zzzzzzzzzzzy"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== restore a card not in the trash (no change)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"25l25txf7s43","restore":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"restored\":true}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 37 bytes (cap 24576)
+{"id":"25l25txf7s43","restored":true}
+
+=== forbidden: the editor trashes
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"25l25txf7s43"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"hint\":\"Your access level does not allow this.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 69 bytes (cap 10000)
+{"error":"forbidden","hint":"Your access level does not allow this."}
+
+=== trash M
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"25l25txf7s43"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"purge_at\":\"2036-02-01T03:08:08Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 55 bytes (cap 24576)
+{"id":"25l25txf7s43","purge_at":"2036-02-01T03:08:08Z"}
+
+=== trash M again (no change)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"25l25txf7s43"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"purge_at\":\"2036-02-01T03:08:08Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 55 bytes (cap 24576)
+{"id":"25l25txf7s43","purge_at":"2036-02-01T03:08:08Z"}
+
+=== forbidden: the editor restores
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"25l25txf7s43","restore":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"hint\":\"Your access level does not allow this.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 69 bytes (cap 10000)
+{"error":"forbidden","hint":"Your access level does not allow this."}
+
+=== trashed: restore once the purge is due
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"25l25txf7s43","restore":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"trashed\",\"reason\":\"the trash is being emptied; it cannot be restored\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 80 bytes (cap 10000)
+{"error":"trashed","reason":"the trash is being emptied; it cannot be restored"}

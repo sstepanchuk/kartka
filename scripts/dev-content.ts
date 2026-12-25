@@ -9,7 +9,8 @@ import { configure } from "./configure.ts";
 
 await configure();
 // Imported after configure: the module is generated from the config.
-const { HOST, WORKER } = await import("../apps/core/src/generated/deploy.gen.ts");
+const { WORKER } = await import("../apps/core/src/generated/deploy.gen.ts");
+const { HOST } = await import("../packages/site/src/hosts.ts");
 
 const args = [
   "dev",

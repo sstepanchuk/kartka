@@ -1,14 +1,13 @@
-// images/proxy.ts and images/sniff.ts: the image proxy under /img/ on u.kartka (ARCHITECTURE 9.9 step 5, 10.1). The
-// outside sites are a stubbed fetch, so every rule is seen hop by hop.
+// images/proxy.ts: the image proxy under /img/ on u.kartka (ARCHITECTURE 9.9 step 5, 10.1). The outside sites are a
+// stubbed fetch, so every rule is seen hop by hop. The sniffer's own cases are in test/media/sniff.test.ts.
 import { imageProxyUrl } from "@kartka/proto/images";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { ZONE } from "../src/generated/deploy.gen.ts";
-import { ORIGIN } from "../src/hosts.ts";
+import { ORIGIN } from "@kartka/site/hosts";
 import { IMAGE_MAX_BYTES, serveImage, type ProxyDeps } from "../src/images/proxy.ts";
 import { imageMac } from "../src/images/sign.ts";
-import { sniffRaster } from "../src/images/sniff.ts";
 
 const bytes = (...parts: (string | number[])[]): Uint8Array => {
   const out: number[] = [];
@@ -30,42 +29,11 @@ const JPEG = bytes([0xff, 0xd8, 0xff, 0xe0], zeros(60));
 const GIF = bytes("GIF89a", [1, 0, 1, 0, 0, 0, 0], zeros(30));
 const WEBP = bytes("RIFF", [36, 0, 0, 0], "WEBPVP8 ", zeros(40));
 const AVIF = bytes(be32(28), "ftyp", "avif", zeros(4), "mif1", "miaf", "MA1B", zeros(30));
-const AVIF_COMPAT = bytes(be32(24), "ftyp", "mif1", zeros(4), "miaf", "avif", zeros(30));
 const HEIC = bytes(be32(24), "ftyp", "heic", zeros(4), "mif1", "heic", zeros(30));
 const BMP = bytes("BM", zeros(12), [40, 0, 0, 0], zeros(40));
 const ICO = bytes([0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0], zeros(40));
 const SVG = bytes(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`);
 const HTML = bytes("<!doctype html><html><body>hi</body></html>");
-
-describe("sniffRaster", () => {
-  it("names each raster format by its first bytes", () => {
-    expect(sniffRaster(PNG)).toBe("image/png");
-    expect(sniffRaster(JPEG)).toBe("image/jpeg");
-    expect(sniffRaster(GIF)).toBe("image/gif");
-    expect(sniffRaster(WEBP)).toBe("image/webp");
-    expect(sniffRaster(AVIF)).toBe("image/avif");
-    expect(sniffRaster(AVIF_COMPAT)).toBe("image/avif");
-    expect(sniffRaster(BMP)).toBe("image/bmp");
-    expect(sniffRaster(ICO)).toBe("image/x-icon");
-  });
-
-  it("refuses SVG, HTML, HEIC, text that starts like a bitmap, cursors and short heads", () => {
-    for (const b of [
-      SVG,
-      HTML,
-      HEIC,
-      bytes("BMW is a car brand, not a bitmap at all"),
-      bytes([0, 0, 2, 0, 1, 0], zeros(20)),
-      bytes([0, 0, 1, 0, 0, 0], zeros(20)),
-      bytes("RIFF", zeros(4), "WAVE"),
-      bytes([0xff, 0xd8]),
-      bytes("GIF8"),
-      new Uint8Array(0),
-    ]) {
-      expect(sniffRaster(b)).toBeNull();
-    }
-  });
-});
 
 // ---------------------------------------------------------------------------------------------------------
 // The proxy against a stubbed web
@@ -81,6 +49,7 @@ function web(routes: Record<string, Route>, timeoutMs = 5_000) {
   const calls: Call[] = [];
   const deps: ProxyDeps = {
     timeoutMs,
+    key: env.K_IMAGE,
     fetch: async (url, init) => {
       calls.push({ url, init });
       const route = routes[url];
@@ -90,8 +59,14 @@ function web(routes: Record<string, Route>, timeoutMs = 5_000) {
   return { calls, deps };
 }
 
-const image = (body: Uint8Array, headers: Record<string, string> = {}): Route => () => new Response(body, { headers });
-const redirect = (to: string, status = 302): Route => () => new Response(null, { status, headers: { Location: to } });
+const image =
+  (body: Uint8Array, headers: Record<string, string> = {}): Route =>
+  () =>
+    new Response(body, { headers });
+const redirect =
+  (to: string, status = 302): Route =>
+  () =>
+    new Response(null, { status, headers: { Location: to } });
 
 async function proxyUrl(url: string): Promise<string> {
   return imageProxyUrl(ORIGIN.content, await imageMac(env.K_IMAGE, url), url);
@@ -118,7 +93,8 @@ const IMAGE_HEADERS = (type: string): [string, string][] =>
     ["x-robots-tag", "none"],
   ] as [string, string][];
 
-const headerList = (res: Response): [string, string][] => [...res.headers].filter(([k]) => k !== "content-length").sort();
+const headerList = (res: Response): [string, string][] =>
+  [...res.headers].filter(([k]) => k !== "content-length").sort();
 
 describe("the proxy: MAC and shape", () => {
   it("answers 404 without fetching for a bad MAC, another shape, a query or a non-canonical URL", async () => {
@@ -190,7 +166,12 @@ describe("the proxy: fetching", () => {
   it("serves a PNG with the sniffed type and its own headers only, asking with a bare request", async () => {
     const url = `https://${host()}/a.png`;
     const { calls, deps } = web({
-      [url]: image(PNG, { "Content-Type": "text/html", "Set-Cookie": "a=b", "X-Site": "1", "Access-Control-Allow-Origin": "https://evil.test" }),
+      [url]: image(PNG, {
+        "Content-Type": "text/html",
+        "Set-Cookie": "a=b",
+        "X-Site": "1",
+        "Access-Control-Allow-Origin": "https://evil.test",
+      }),
     });
     const res = await ask(deps, await proxyUrl(url));
     expect(res.status).toBe(200);
@@ -303,7 +284,13 @@ describe("the proxy: redirects", () => {
   });
 
   it("refuses a redirect to a host the rules do not allow with 400, without following it", async () => {
-    for (const to of ["http://plain.test/a.png", "https://127.0.0.1/a.png", "https://localhost/", `https://u.${ZONE}/x`, "https://[::1]/"]) {
+    for (const to of [
+      "http://plain.test/a.png",
+      "https://127.0.0.1/a.png",
+      "https://localhost/",
+      `https://u.${ZONE}/x`,
+      "https://[::1]/",
+    ]) {
       const h = host();
       const { calls, deps } = web({ [`https://${h}/0`]: redirect(to) });
       const res = await ask(deps, await proxyUrl(`https://${h}/0`));

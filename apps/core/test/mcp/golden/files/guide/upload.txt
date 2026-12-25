@@ -1,0 +1,18 @@
+# Upload: photos, videos and big files
+
+Inline base64 is at most 2 MB a file. Send bigger media (up to 25 MB) from your shell:
+1. Per file: sha256sum FILE and stat -c %s FILE (or wc -c < FILE).
+2. kartka_upload {ref?, files: [{path: "photos/cat.jpg", size, sha256}]}, up to 20 files. The extension
+   decides the type. With ref only that artifact may use them.
+3. Run each answer's curl line: curl --fail-with-body -sS -X PUT -H 'Content-Type: <type>' --data-binary @FILE
+   '<url>'. A refusal prints its reason. The url works for 15 minutes; a wrong size or sha256 is refused and the
+   url stays usable.
+4. Within 24 hours: kartka_publish or kartka_edit with files: [{path, upload: "<id>"}]. kartka_edit keeps what
+   it does not change. With replace: true it keeps only the files it names: {path, keep: true} keeps one
+   without sending it again.
+- Send the original: do not compress or resize. Convert HEIC to JPEG at full size first.
+- The server removes location and camera data from photos and videos; orientation stays. A photo inlined as a
+  data:image URI in a text file is refused when it carries such data: upload it and use its path.
+- curl fails with a proxy 403 or "connection refused": your sandbox cannot reach kartka.example.com. Tell the
+  person to add kartka.example.com to the allowed domains in their Claude or Duet settings, then try again.
+- Per person: 500 uploads and 2 GB in 24 hours. Files that are not media: 2 MB.

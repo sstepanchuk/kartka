@@ -113,13 +113,13 @@ export const IMAGE_MAX_PX = 2048;
 // whole write with `conflict`. Versions start at 1.
 
 /** Replace the whole document, creating it if absent. */
-export type SetOp = { op: "set"; path: DocPath; data: JsonObject; ifVersion?: number };
+type SetOp = { op: "set"; path: DocPath; data: JsonObject; ifVersion?: number };
 
 /** Merge into an existing document (fails with `not_found` if it does not exist). */
-export type UpdateOp = { op: "update"; path: DocPath; data: PatchObject; ifVersion?: number };
+type UpdateOp = { op: "update"; path: DocPath; data: PatchObject; ifVersion?: number };
 
 /** Delete the document, leaving a tombstone. Idempotent. Nested documents are not touched. */
-export type DeleteOp = { op: "delete"; path: DocPath; ifVersion?: number };
+type DeleteOp = { op: "delete"; path: DocPath; ifVersion?: number };
 
 export type WriteOp = SetOp | UpdateOp | DeleteOp;
 
@@ -142,7 +142,7 @@ export type WhereClause =
   | { field: FieldPath; op: "in"; value: JsonPrimitive[] };
 
 /** Documents missing the field sort last. */
-export type OrderBy = { field: FieldPath; dir: "asc" | "desc" };
+type OrderBy = { field: FieldPath; dir: "asc" | "desc" };
 
 /**
  * Direct children of one collection (not documents of nested subcollections). Without `orderBy` the order is
@@ -197,15 +197,7 @@ export type DocSnapshot = LiveDoc | Tombstone;
  * - `expired` / `revoked`: the link or token no longer works.
  */
 export type ErrorCode =
-  | "conflict"
-  | "forbidden"
-  | "too_large"
-  | "offline"
-  | "not_found"
-  | "invalid"
-  | "rate_limited"
-  | "expired"
-  | "revoked";
+  "conflict" | "forbidden" | "too_large" | "offline" | "not_found" | "invalid" | "rate_limited" | "expired" | "revoked";
 
 export const ERROR_CODES: readonly ErrorCode[] = [
   "conflict",

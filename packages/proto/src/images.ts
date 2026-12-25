@@ -7,7 +7,7 @@ export const IMAGE_MAP_ATTR = "data-kartka-img";
 /** Longest outside image URL (its `new URL().href`) that is listed, signed and proxied. */
 export const IMAGE_URL_MAX = 2048;
 /** HMAC-SHA256 truncated to 16 bytes, base64url without padding: the same MAC shape as the tokens (4.2). */
-export const IMAGE_MAC_RE = /^[A-Za-z0-9_-]{22}$/;
+const IMAGE_MAC_RE = /^[A-Za-z0-9_-]{22}$/;
 
 /**
  * What rt gets: `o` is the proxy's origin (the content host, decision Q92), `u` the version's listed URLs with their
@@ -49,17 +49,13 @@ export function imageProxyUrl(origin: string, mac: string, url: string): string 
 
 // base64url of IMAGE_URL_MAX bytes is at most 2731 characters.
 const PROXY_PATH_RE = /^\/img\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{1,2731})$/;
-// The shape of the separate image host before Q92 (`/<mac>/<b64>`), still served on an `images` alias host so old
-// cached pages keep their images.
-const LEGACY_PROXY_PATH_RE = /^\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{1,2731})$/;
 
 /**
  * The MAC and URL of a proxy path, or null. The encoding must be the canonical one `imageProxyUrl` writes (no
- * padding, no stray bits), so one URL has exactly one proxy path and one cache entry. `legacy` takes the old
- * image host's shape, without the /img prefix.
+ * padding, no stray bits), so one URL has exactly one proxy path and one cache entry.
  */
-export function parseImageProxyPath(pathname: string, legacy = false): { mac: string; url: string } | null {
-  const m = (legacy ? LEGACY_PROXY_PATH_RE : PROXY_PATH_RE).exec(pathname);
+export function parseImageProxyPath(pathname: string): { mac: string; url: string } | null {
+  const m = PROXY_PATH_RE.exec(pathname);
   if (!m) return null;
   const url = decode(m[2]!);
   if (url === null || url.length > IMAGE_URL_MAX || encode(url) !== m[2]) return null;

@@ -1,14 +1,26 @@
-// Navigation inside a card in the link shell (ARCHITECTURE 9.12, MODULES 16.3): the Shell with a navigator over a
+// Navigation inside a card in the link shell (ARCHITECTURE 9.12): the Shell with a navigator over a
 // memory history that stands in for the top document's. Frames are fakes first (what the shell mounts, waits for and
 // removes), then the real rt runs as the page over one bridge (a push, Back, a new version that brings the view and
 // the position back), and the two version-skew cases.
-import { NAV_REVEAL_MAX_MS, NAV_VERSION, type NavStateParams, type ShellToPage } from "@kartka/proto/bridge";
+import { type ShellToPage } from "@kartka/proto/bridge";
+import { NAV_REVEAL_MAX_MS, NAV_VERSION, type NavStateParams } from "@kartka/proto/nav";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startRuntime, type Runtime } from "../../src/rt/runtime.ts";
 import { WS_CLOSE, WS_SUBPROTOCOL } from "@kartka/proto/ws";
 import { parseLocation, tokenExpiry } from "../../src/paths.ts";
-import { MemoryHistory, Navigator, windowHistory, type HistoryLike, type NavEntry } from "../../src/shell/nav.ts";
-import { CONTENT, FakeMessageChannel, harness, HOUR, ID, tick, TOKEN, type Harness, type Page } from "./shell-fakes.ts";
+import { Navigator, windowHistory, type HistoryLike, type NavEntry } from "../../src/shell/nav.ts";
+import {
+  CONTENT,
+  FakeMessageChannel,
+  harness,
+  HOUR,
+  ID,
+  IndexedHistory,
+  tick,
+  TOKEN,
+  type Harness,
+  type Page,
+} from "./shell-fakes.ts";
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 const REV2 = "v2-bbbbbbbb";
@@ -32,7 +44,7 @@ afterEach(() => {
 });
 
 /** A memory history with a fragment in the address at start. */
-class TopHistory extends MemoryHistory {
+class TopHistory extends IndexedHistory {
   override readonly hash: string;
   constructor(hash = "") {
     super();
@@ -52,7 +64,7 @@ function navFor(top: HistoryLike, active = () => true): Navigator {
 }
 
 /** A started shell with a navigator over `top`, connected; the first frame is mounted. */
-function linked(top: MemoryHistory = new TopHistory()) {
+function linked(top: IndexedHistory = new TopHistory()) {
   const nav = navFor(top);
   const h = harness({ nav });
   h.shell.start();
@@ -76,29 +88,12 @@ function navStates(page: Page): NavStateParams[] {
 
 describe("the shell with a navigator, fake frames", () => {
   it("a first open: the frame at index.html plus the address's fragment, and nav in the port message", () => {
-    const { h, top } = linked(new TopHistory("#photo-2"));
+    const { h, top, nav } = linked(new TopHistory("#photo-2"));
     expect(h.frame().src).toBe(`${BASE1}index.html#photo-2`);
     expect(h.frame().waiting).toBe(false);
-    expect(top.state).toEqual({ kartka: NAV_VERSION, c: ID, i: 0, h: "#photo-2" });
+    expect(top.state).toEqual({ kartka: NAV_VERSION, c: ID, i: 0, h: "#photo-2", r: nav.run });
     h.handshake();
-    expect(portOf(h)).toEqual({ kartka: "port", v: 1, nav: { v: NAV_VERSION, at: { i: 0, h: "#photo-2" } } });
-  });
-
-  it("without a navigator the nav calls change nothing, and the port message has no nav", async () => {
-    const h = harness();
-    h.shell.start();
-    h.connect();
-    const page = h.handshake();
-    expect(portOf(h)).toEqual({ kartka: "port", v: 1 });
-    expect(await page.call("nav.push", { kind: "view", e: "a.1", h: "#x" })).toMatchObject({ result: { pushed: false, i: 0 } });
-    for (const [m, p] of [
-      ["nav.replace", { kind: "view", e: "a.1", h: "" }],
-      ["nav.step", { n: -1 }],
-      ["ui.pos", { y: 3 }],
-      ["nav.ready", undefined],
-    ] as const) {
-      expect(await page.call(m, p), m).toMatchObject({ result: null });
-    }
+    expect(portOf(h)).toEqual({ kartka: "port", v: 1, nav: { v: NAV_VERSION, at: { i: 0, h: "#photo-2" }, go: true } });
   });
 
   it("checks params: a state over 16 KB is too_large and changes nothing", async () => {
@@ -145,7 +140,11 @@ describe("the shell with a navigator, fake frames", () => {
     expect(portOf(h)).toEqual({
       kartka: "port",
       v: 1,
-      nav: { v: NAV_VERSION, at: { i: 1, e: "a.2", h: "#photo", s: { photo: 2 }, pos: { y: 1200, a: "row-30", ay: -4 } } },
+      nav: {
+        v: NAV_VERSION,
+        at: { i: 1, e: "a.2", h: "#photo", s: { photo: 2 }, pos: { y: 1200, a: "row-30", ay: -4 } },
+        go: true,
+      },
     });
     // The old page's port only drains: its nav.ready changes nothing.
     page.send("nav.ready");
@@ -156,7 +155,7 @@ describe("the shell with a navigator, fake frames", () => {
     expect(top.index).toBe(1);
   });
 
-  it("an old rt never says nav.ready: the new frame shows after NAV_REVEAL_MAX_MS", () => {
+  it("no nav.ready in NAV_REVEAL_MAX_MS (a slow restore, a frame with no rt): the new frame shows then", () => {
     const { h } = linked();
     h.handshake();
     reload(h);
@@ -236,7 +235,13 @@ describe("the shell with a navigator, fake frames", () => {
     // A first frame with a position to restore waits too.
     expect(again.h.frame().waiting).toBe(true);
     again.h.handshake();
-    expect((portOf(again.h)["nav"] as { at: unknown }).at).toEqual({ i: 1, e: "a.2", h: "#photo", s: { photo: 4 }, pos: { y: 640 } });
+    expect((portOf(again.h)["nav"] as { at: unknown }).at).toEqual({
+      i: 1,
+      e: "a.2",
+      h: "#photo",
+      s: { photo: 4 },
+      pos: { y: 640 },
+    });
     // The page's history.forward() right after the reload does nothing: `last` starts at the current entry.
     expect(top.index).toBe(1);
   });
@@ -293,25 +298,31 @@ describe("a card opened at a follow address (ARCHITECTURE 4.11, 9.12)", () => {
     again.connect();
     expect(again.frame().src).toBe(`${BASE1}index.html#photo`);
     again.handshake();
-    expect((portOf(again)["nav"] as { at: unknown }).at).toMatchObject({ i: 1, e: "a.2", h: "#photo", s: { photo: 2 } });
+    expect((portOf(again)["nav"] as { at: unknown }).at).toMatchObject({
+      i: 1,
+      e: "a.2",
+      h: "#photo",
+      s: { photo: 2 },
+    });
     expect(location.pathname).toBe(PATH);
     again.shell.stop();
   });
 
-  it("an owner root works the same: the shell starts at the follow path, and tokenExpiry reads the root's exp", () => {
+  it("an owner root works the same: the shell starts at its owner address, and tokenExpiry reads the root's exp", () => {
     const exp = Math.floor(NOW / 1000) + 3600;
     const owner = `zzz000000001~oAb3_x-Z9.${exp}.SECRETSECRETSECRETSECR`;
-    const path = `/${ID}/${owner}/`;
-    expect(parseLocation(path)).toEqual({ id: ID, token: owner });
+    // The path form of that token is no card (item B3): the owner address holds none.
+    expect(parseLocation(`/${ID}/${owner}/`)).toBeNull();
     expect(tokenExpiry(owner)).toBe(exp * 1000);
-    history.replaceState(null, "", path);
+    history.replaceState(null, "", `/open/${ID}?via=zzz000000001`);
     const h = harness({ token: owner, nav: navFor(windowHistory(window)) });
     h.shell.start();
     expect(h.socket().protocols).toEqual([WS_SUBPROTOCOL, owner]);
     h.connect();
     expect(h.frame().src).toBe(`${BASE1}index.html`);
     expect(history.state).toMatchObject({ c: ID, i: 0 });
-    expect(location.pathname).toBe(path);
+    // The first entry's write keeps the owner address: no entry holds the owner token (decision 118).
+    expect(location.pathname + location.search).toBe(`/open/${ID}?via=zzz000000001`);
     h.shell.stop();
   });
 });
@@ -331,7 +342,11 @@ async function attachPage(h: Harness): Promise<{ rt: Runtime; got: ShellToPage[]
   const handed = frame.window.posted[before];
   if (!handed) throw new Error("the shell answered rt's hello with no port");
   window.dispatchEvent(
-    new MessageEvent("message", { data: handed.message, source: parent as unknown as Window, ports: handed.transfer as unknown as MessagePort[] }),
+    new MessageEvent("message", {
+      data: handed.message,
+      source: parent as unknown as Window,
+      ports: handed.transfer as unknown as MessagePort[],
+    }),
   );
   const port = handed.transfer[0] as unknown as { onmessage: ((e: { data: unknown }) => void) | null };
   const got: ShellToPage[] = [];
@@ -404,23 +419,11 @@ describe("the real rt over one bridge", () => {
     expect(b.got.some((m) => "id" in m)).toBe(true);
   });
 
-  it("version skew: a shell without a navigator leaves the new rt native", async () => {
-    history.replaceState(null, "", "/");
-    const h = harness();
-    h.shell.start();
-    h.connect();
-    await attachPage(h);
-    const len = history.length;
-    history.pushState({ a: 1 }, "", "#native");
-    expect(history.length).toBe(len + 1);
-    expect(location.hash).toBe("#native");
-  });
-
-  it("version skew: an old rt (hello, never nav.*) with the new shell shows after NAV_REVEAL_MAX_MS and writes as before", async () => {
+  it("a frame that says hello and writes but sends no nav.* in time shows after NAV_REVEAL_MAX_MS, and its write goes", async () => {
     const { h, s, top } = linked();
     const page = h.handshake();
     reload(h);
-    // The old rt says hello and uses the data methods only.
+    // rt's first nav.* waits for the page's scripts and its restore; the data methods work before that.
     const fresh = h.handshake();
     const r = fresh.send("db.write", { ops: [{ op: "set", path: "tasks/t9", data: { a: 1 } }] });
     await vi.advanceTimersByTimeAsync(NAV_REVEAL_MAX_MS);

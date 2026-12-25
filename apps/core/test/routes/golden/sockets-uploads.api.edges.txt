@@ -1,0 +1,378 @@
+# sockets-uploads.api.edges
+
+/api: the preflight, methods, ids, the Authorization, the length checks, the cleaner, the DO and R2 failures, the 500.
+
+
+## OPTIONS preflight (no token check, no DO)
+> OPTIONS /api/<A>/files
+> access-control-request-headers: authorization, x-file-name
+> access-control-request-method: POST
+> origin: https://claude.ai
+< 204
+< access-control-allow-headers: authorization, content-type, x-file-name
+< access-control-allow-methods: POST
+< access-control-allow-origin: *
+< access-control-max-age: 600
+< cache-control: no-store
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+
+## method GET
+> GET /api/<A>/files
+> authorization: Bearer <A.data>
+< 405
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## method PUT
+> PUT /api/<A>/files
+> authorization: Bearer <A.data>
+< 405
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## method DELETE
+> DELETE /api/<A>/files
+> authorization: Bearer <A.data>
+< 405
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## bad id
+> POST /api/NOT-AN-ID/files
+> authorization: Bearer <A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 404
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## no Authorization
+> POST /api/<A>/files
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## Authorization not Bearer
+> POST /api/<A>/files
+> authorization: Basic <A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 401
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## no Content-Length (a stream)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> x-file-name: s.txt
+< 411
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## Content-Length 0
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 0
+> x-file-name: note.txt
+< 400
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## Content-Length not digits (400)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5.0
+> x-file-name: note.txt
+< 400
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## Content-Length over the file limit (413, no DO)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 26214401
+> x-file-name: note.txt
+< 413
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"too_large"}
+do: -
+slots: -
+
+## a body longer than its Content-Length (no DO)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 3
+> x-file-name: note.txt
+< 400
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## a body shorter than its Content-Length (no DO)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 9
+> x-file-name: note.txt
+< 400
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid"}
+do: -
+slots: -
+
+## no file name header
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:25>","url":"https://u.kartka.example.com/<A>/1798200320.ttUSYGTkoh0VPlLGkZEzCg/<A.rev>/_f/<file:25>"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:25>","name":"file","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:25> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"file"}}
+
+## a file name with spaces and Cyrillic
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5
+> x-file-name: %D0%9C%D1%96%D0%B9%20%D1%84%D0%B0%D0%B9%D0%BB%20(1).txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:26>","url":"https://u.kartka.example.com/<A>/1798200320.ttUSYGTkoh0VPlLGkZEzCg/<A.rev>/_f/<file:26>"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:26>","name":"Мій файл (1).txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:26> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"Мій файл (1).txt"}}
+
+## a cleaner refusal: a broken PNG (415)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 16
+> x-file-name: broken.png
+< 415
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","reason":"The PNG file is damaged or has a structure the server cannot check, so it was not stored; export it again and upload the new file."}
+do: <A>.canUpload({"kind":"link","linkId":"<A.data#id>"}, 16)
+slots: -
+
+## follow: A.data through A on B (reach data)
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.data>
+> content-length: 68
+> x-file-name: photo.png
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:27>","url":"https://u.kartka.example.com/<B>/1798200320.1IutqciWHuP3E7O-Nl225w/<B.rev>/_f/<file:27>"}
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", undefined)
+  <B>.canUpload({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, 68)
+  <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", undefined)
+  <B>.recordFile({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, {"id":"<file:27>","name":"photo.png","type":"image/png","size":68})
+slots: -
+r2: put f/<B>/<file:27> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+
+## follow: A's vouch throws (502)
+> POST /api/<B>/files
+> authorization: Bearer <A>~<A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 502
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", undefined)
+slots: -
+
+## recordFile throws (502)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 502
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:28>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+
+## canUpload throws (502)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 68
+> x-file-name: photo.png
+< 502
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.data#id>"}, 68)
+slots: -
+
+## the R2 put fails: the row is forgotten (502)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 68
+> x-file-name: photo.png
+< 502
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.data#id>"}, 68)
+  <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:29>","name":"photo.png","type":"image/png","size":68})
+  <A>.forgetFile({"kind":"link","linkId":"<A.data#id>"}, "<file:29>")
+slots: -
+r2: put f/<A>/<file:29> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"name":"photo.png"}}
+  delete "f/<A>/<file:29>"
+
+## the R2 put fails while the body streams: the row is forgotten (502, item B27)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 300
+> x-file-name: notes.txt
+< 502
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:30>","name":"notes.txt","type":"application/octet-stream","size":300})
+  <A>.forgetFile({"kind":"link","linkId":"<A.data#id>"}, "<file:30>")
+slots: -
+r2: put f/<A>/<file:30> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"notes.txt"}}
+  delete "f/<A>/<file:30>"
+
+## every HMAC throws (500)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5
+> x-file-name: note.txt
+< 500
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Internal error
+do: -
+slots: -

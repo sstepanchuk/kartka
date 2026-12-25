@@ -1,13 +1,24 @@
 // proto query.ts (run by the shell's cache and rt's optimistic overlay) must give the same answer as the real
 // DocStore for every query. Seeded random documents of mixed JSON types and random valid queries; both sides
 // see the same live documents.
-import type { DocPath, JsonObject, LiveDoc, JsonPrimitive, JsonValue, Query, WhereClause, WhereOp, WriteOp } from "@kartka/proto/data";
+import type {
+  DocPath,
+  JsonObject,
+  LiveDoc,
+  JsonPrimitive,
+  JsonValue,
+  Query,
+  WhereClause,
+  WhereOp,
+  WriteOp,
+} from "@kartka/proto/data";
 import { WHERE_OPS } from "@kartka/proto/data";
 import { validateQuery } from "@kartka/proto/guards";
 import { runQuery } from "@kartka/proto/query";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { ARTIFACT_MIGRATIONS, migrate } from "../src/do/schema.ts";
 import { DocStore } from "../src/do/store.ts";
 
 // Small deterministic PRNG (mulberry32), so a failure reproduces.
@@ -68,10 +79,13 @@ describe("proto runQuery matches DocStore.page", () => {
   it("on 1,500 random queries over 60 mixed documents (with nested and sibling collections present)", async () => {
     const stub = env.ARTIFACT.get(env.ARTIFACT.idFromName("query-parity"));
     await runInDurableObject(stub, (_instance, state) => {
+      // A DO of an id never created has no table (item B10): the store's tables first.
+      migrate(state.storage, ARTIFACT_MIGRATIONS);
       const store = new DocStore(state.storage, () => Date.UTC(2026, 11, 20));
       const r = rng(20261220);
       const ops: WriteOp[] = [];
-      for (let i = 0; i < 60; i++) ops.push({ op: "set", path: `items/d${String(i).padStart(2, "0")}` as DocPath, data: doc(r) });
+      for (let i = 0; i < 60; i++)
+        ops.push({ op: "set", path: `items/d${String(i).padStart(2, "0")}` as DocPath, data: doc(r) });
       // Noise the collection query must not see.
       ops.push({ op: "set", path: "items/d00/sub/s1" as DocPath, data: { a: 1 } });
       ops.push({ op: "set", path: "itemsx/z" as DocPath, data: { a: 1 } });

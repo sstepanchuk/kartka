@@ -1,6 +1,6 @@
 // Scroll and view restore, the page's half (ARCHITECTURE 9.12 "Scroll and view restore"): the anchor pick, the
 // position report, the target, and the retry loop. happy-dom has no layout, so the tests give each element its place.
-import { NAV_ANCHOR_MAX, NAV_POS_MAX, NAV_RESTORE_MAX_MS } from "@kartka/proto/bridge";
+import { NAV_ANCHOR_MAX, NAV_POS_MAX, NAV_RESTORE_MAX_MS } from "@kartka/proto/nav";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { currentPos, pickAnchor, restorePos, targetY } from "../../src/rt/restore.ts";
 
@@ -38,7 +38,11 @@ describe("pickAnchor", () => {
   });
 
   it("looks lower when the top line is a fixed or sticky header, or an open dialog", () => {
-    for (const cover of [el("header", "bar", "position: fixed"), el("div", "s", "position: sticky"), el("dialog", "d")]) {
+    for (const cover of [
+      el("header", "bar", "position: fixed"),
+      el("div", "s", "position: sticky"),
+      el("dialog", "d"),
+    ]) {
       if (cover.localName === "dialog") cover.setAttribute("open", "");
       const inner = el("b");
       cover.append(inner);

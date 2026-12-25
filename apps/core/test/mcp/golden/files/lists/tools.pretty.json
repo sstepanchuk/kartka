@@ -1,0 +1,901 @@
+[
+  {
+    "name": "guide",
+    "title": "Page contract",
+    "description": "How to write a kartka page: runtime API, page rules, limits. Read it before writing or editing a page. Topics: api (kartka.d.ts), data, tools, upload, limits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "description": "Omit for the basics.",
+          "type": "string",
+          "enum": [
+            "api",
+            "data",
+            "tools",
+            "upload",
+            "limits",
+            "links",
+            "nav"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "kartka_publish",
+    "title": "Publish artifact",
+    "description": "Create an artifact (title, files); links makes share links in the same call. To change one: kartka_edit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "files": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "base64": {
+                "type": "string"
+              },
+              "upload": {
+                "type": "string"
+              },
+              "keep": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "path"
+            ]
+          },
+          "description": "{path} with one of text, base64 or upload; must include index.html."
+        },
+        "links": {
+          "description": "{person, level: view or data, expires_in? (seconds)}, as in link_create; at most 20.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "person": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              },
+              "expires_in": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "person",
+              "level"
+            ]
+          }
+        }
+      },
+      "required": [
+        "files"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ],
+        "resourceUri": "ui://kartka/viewer-v1"
+      },
+      "ui/resourceUri": "ui://kartka/viewer-v1"
+    }
+  },
+  {
+    "name": "kartka_edit",
+    "title": "Edit artifact files",
+    "description": "Replace text in one file (each old exactly once), add, replace or delete files, or with replace: true send the whole file set: one new version.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "base_version": {
+          "type": "integer"
+        },
+        "path": {
+          "description": "Default index.html.",
+          "type": "string"
+        },
+        "edits": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "old": {
+                "type": "string"
+              },
+              "new": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "old",
+              "new"
+            ]
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "base64": {
+                "type": "string"
+              },
+              "upload": {
+                "type": "string"
+              },
+              "keep": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        },
+        "delete": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "replace": {
+          "description": "true: files is the whole new file set; {path, keep: true} keeps a file.",
+          "type": "boolean"
+        },
+        "title": {
+          "description": "With replace: true.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "base_version"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "kartka_upload",
+    "title": "Upload files",
+    "description": "Declare big files (photos, video) to send by HTTP PUT with curl; then publish them as {path, upload}.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "size",
+              "sha256"
+            ]
+          }
+        }
+      },
+      "required": [
+        "files"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "kartka_read",
+    "title": "Read artifact file",
+    "description": "Read an artifact: only ref gives an outline (files, text, islands). path or find reads a file (default index.html): a JSON header line, then the text, inline base64 elided; a long file comes in pieces (next_offset).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "path": {
+          "type": "string"
+        },
+        "offset": {
+          "description": "Characters to skip; next_offset of the previous result.",
+          "type": "integer"
+        },
+        "limit": {
+          "description": "At most this many characters.",
+          "type": "integer"
+        },
+        "find": {
+          "description": "Exact text to find: snippets with offsets.",
+          "type": "string"
+        },
+        "around": {
+          "description": "Characters of context on each side, default 150.",
+          "type": "integer"
+        },
+        "known_version": {
+          "description": "The version you read this file at: if still current, the answer is one line, no text.",
+          "type": "integer"
+        },
+        "raw": {
+          "description": "true keeps inline base64.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "kartka_list",
+    "title": "List artifacts",
+    "description": "List your artifacts and those shared with you, newest first; query searches titles.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "trashed": {
+          "description": "Only artifacts in the trash.",
+          "type": "boolean"
+        },
+        "cursor": {
+          "description": "From the previous result.",
+          "type": "string"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "kartka_trash",
+    "title": "Trash or restore artifact",
+    "description": "Author only: move an artifact to the trash (links stop at once, deleted after 30 days), or restore: true brings it back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "restore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "link_create",
+    "title": "Create personal link",
+    "description": "Create a share link for one person; give them the returned url.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "person": {
+          "type": "string",
+          "description": "Who it is for (1-64 chars); the page sees it as kartka.me().person."
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "view",
+            "data"
+          ],
+          "description": "view reads; data also writes data and uploads files."
+        },
+        "expires_in": {
+          "description": "Seconds; omit for no expiry.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ref",
+        "person",
+        "level"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "link_list",
+    "title": "List links",
+    "description": "Every share link of an artifact, oldest first, with the url of each active one; also the members.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "cursor": {
+          "description": "From the previous result.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "link_revoke",
+    "title": "Revoke link",
+    "description": "Revoke a share link: it stops working at once and open pages close.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "link_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "link_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "link_log",
+    "title": "Link opens",
+    "description": "Who opened the artifact: one row per person with opens, first, last, via and countries; events: true lists each open, newest first. Kept about 3 months.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "link_id": {
+          "type": "string"
+        },
+        "since": {
+          "description": "ISO time or epoch ms.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "events": {
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "With events: per page, 1-1000.",
+          "type": "integer"
+        },
+        "cursor": {
+          "description": "From the previous result.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "member",
+    "title": "Add or remove editor",
+    "description": "Author only: add an editor (another kartka owner, by email); remove: true removes one. An editor passes their own email with remove: true to leave.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "email": {
+          "type": "string"
+        },
+        "remove": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ref",
+        "email"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "data_get",
+    "title": "Get document",
+    "description": "One document by path (collection/id), with its version v. A large one comes as JSON text in pieces: next_offset.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "path": {
+          "type": "string",
+          "description": "Document path, e.g. \"tasks/t1\"."
+        },
+        "offset": {
+          "description": "Read the document's JSON text from here (large documents).",
+          "type": "integer"
+        },
+        "limit": {
+          "description": "At most this many characters.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ref",
+        "path"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "data_query",
+    "title": "Query collection",
+    "description": "Documents of one collection (where, orderBy, limit), or with since only the changes after that seq. Without collection: the collection names with counts. Details: guide topic data.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "collection": {
+          "description": "e.g. \"tasks\"",
+          "type": "string"
+        },
+        "where": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "==",
+                  "!=",
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "in",
+                  "array-contains"
+                ]
+              },
+              "value": {
+                "description": "A value, or a list for in."
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "value"
+            ]
+          }
+        },
+        "orderBy": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          "required": [
+            "field",
+            "dir"
+          ]
+        },
+        "limit": {
+          "description": "Documents per page.",
+          "type": "integer"
+        },
+        "since": {
+          "description": "A seq from an earlier result: only changes after it.",
+          "type": "integer"
+        },
+        "cursor": {
+          "description": "From the previous result.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "data_write",
+    "title": "Write documents",
+    "description": "Set, update or delete documents, all or nothing. ifVersion is required for documents that exist.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "set",
+                  "update",
+                  "delete"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "description": "collection/id"
+              },
+              "data": {
+                "type": "object"
+              },
+              "ifVersion": {
+                "description": "Required for existing documents; 0 = must not exist.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "op",
+              "path"
+            ]
+          }
+        },
+        "writeId": {
+          "description": "<client>.<n> to retry safely: guide data.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "ops"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "files_list",
+    "title": "List uploaded files",
+    "description": "Files people uploaded, oldest first (no by: you uploaded it); a file's URL is url_base + id, valid for 24 hours.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        },
+        "cursor": {
+          "description": "From the previous result.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      }
+    }
+  },
+  {
+    "name": "kartka_show",
+    "title": "Show artifact",
+    "description": "Show an artifact as a live card in this chat, only when the person asks; a shown card updates itself.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "model"
+        ],
+        "resourceUri": "ui://kartka/viewer-v1"
+      },
+      "ui/resourceUri": "ui://kartka/viewer-v1"
+    }
+  },
+  {
+    "name": "viewer_open",
+    "title": "View session",
+    "description": "Used by the kartka card only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "description": "id, open_url or share link"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    }
+  }
+]

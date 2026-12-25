@@ -1,0 +1,26 @@
+{
+  "assetPrefix": "a/ra0000000001/v2-ffffffff/",
+  "assetKey": "a/ra0000000001/v2-ffffffff/img/a.png",
+  "fileKey": "f/ra0000000001/f000000000000001",
+  "artifactPrefixes": [
+    "a/ra0000000001/",
+    "f/ra0000000001/"
+  ],
+  "stagedKey": "up/<space:author@r.seed.example>/0nw855XVTDJZtjnljZ9c5g",
+  "imageList": "a/ra0000000001/v2-ffffffff/_img.json",
+  "contentUrl": "https://u.kartka.example.com/ra0000000001/<ct>/v2-ffffffff/index.html",
+  "contentFileUrl": "https://u.kartka.example.com/ra0000000001/<ct>/v2-ffffffff/_f/f000000000000001",
+  "extractCacheKey": "https://kartka.example.com/__extract/ra0000000001/v2-ffffffff/2",
+  "readCacheKey": "https://kartka.example.com/__read/v1/ra0000000001/v2-ffffffff/img%2Fa%20b.png",
+  "seeded": [
+    "a/ra0000000001/v2-ffffffff/app.js",
+    "a/ra0000000001/v2-ffffffff/index.html",
+    "a/rt0000000004/v1-dddddddd/index.html",
+    "a/ru0000000007/v1-dddddddd/index.html",
+    "f/ra0000000001/f000000000000001",
+    "f/rp0000000006/f00000000000000b",
+    "f/rt0000000004/f00000000000000a",
+    "up/<space:author@r.seed.example>/SlNui-PZKX7UHFwzENSHAw",
+    "up/<space:author@r.seed.example>/U5fbjp22IttQa1zCKvwL9Q"
+  ]
+}

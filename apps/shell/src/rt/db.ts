@@ -6,11 +6,13 @@
 // page's own target: the shell evaluates it over its cache, pending writes included, and posts only the result,
 // which rt freezes and hands on.
 
-import { isChildOf, isCollectionPath, isDocPath, isPathSegment, isPlainObject, validateQuery, validateWriteOps } from "@kartka/proto/guards";
+import { validateQuery, validateWriteOps } from "@kartka/proto/guards";
+import { isChildOf, isCollectionPath, isDocPath, isPathSegment } from "@kartka/proto/paths";
+import { isPlainObject } from "@kartka/proto/json";
 import type { BridgeDoc } from "@kartka/proto/bridge";
 import type { JsonPrimitive, Query, WhereOp, WriteOp } from "@kartka/proto/data";
 import { newDocId } from "@kartka/proto/ids";
-import type { Page } from "@kartka/proto";
+import type * as Page from "@kartka/proto/page-api";
 import type { Bridge } from "./bridge.ts";
 import { KartkaError, isErrorCode, rejectWith } from "./errors.ts";
 import { docSnapshot, querySnapshot } from "./snap.ts";
@@ -74,7 +76,12 @@ export class Store {
     return querySnapshot(r.docs, r.metadata);
   }
 
-  subscribe(path: string, q: Query | null, next: (s: Snap) => void, error?: (e: KartkaError) => void): Page.Unsubscribe {
+  subscribe(
+    path: string,
+    q: Query | null,
+    next: (s: Snap) => void,
+    error?: (e: KartkaError) => void,
+  ): Page.Unsubscribe {
     const sid = this.nextSid++;
     this.subs.set(sid, { path, query: q !== null, next, error });
     const target = q === null ? { kind: "doc" as const, path } : { kind: "query" as const, query: q };
@@ -108,7 +115,12 @@ function lastSegment(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
-function writeOp(op: "set" | "update" | "delete", path: string, data: unknown, opts: Page.WriteOptions | undefined): WriteOp {
+function writeOp(
+  op: "set" | "update" | "delete",
+  path: string,
+  data: unknown,
+  opts: Page.WriteOptions | undefined,
+): WriteOp {
   const o: Record<string, unknown> = { op, path };
   if (op !== "delete") o["data"] = data;
   if (opts?.ifVersion !== undefined) o["ifVersion"] = opts.ifVersion;
@@ -164,7 +176,10 @@ class QueryImpl implements Page.Query {
 
   where(field: string, op: WhereOp, value: JsonPrimitive | JsonPrimitive[]): Page.Query {
     const v = Array.isArray(value) ? [...value] : value;
-    return this.with({ ...this.q, where: [...(this.q.where ?? []), { field, op, value: v } as NonNullable<Query["where"]>[number]] });
+    return this.with({
+      ...this.q,
+      where: [...(this.q.where ?? []), { field, op, value: v } as NonNullable<Query["where"]>[number]],
+    });
   }
 
   orderBy(field: string, dir: "asc" | "desc" = "asc"): Page.Query {

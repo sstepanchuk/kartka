@@ -1,0 +1,255 @@
+{
+  "T getMeta author (trashed)": {
+    "ok": true,
+    "meta": {
+      "id": "rt0000000004",
+      "title": "Old notes",
+      "author": "author@r.seed.example",
+      "version": 1,
+      "rev": "v1-dddddddd",
+      "manifest": [
+        {
+          "path": "index.html",
+          "size": 120,
+          "type": "text/html; charset=utf-8",
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "createdAt": 3816234000000,
+      "updatedAt": 3816234000000,
+      "trashedAt": 3819517200000,
+      "reach": null
+    },
+    "access": {
+      "ok": true,
+      "level": "owner",
+      "person": "author",
+      "subject": {
+        "kind": "member",
+        "mid": "OueOtuIY",
+        "email": "author@r.seed.example",
+        "role": "author",
+        "person": "author",
+        "level": "owner"
+      }
+    }
+  },
+  "T resolveAccess author": {
+    "ok": false,
+    "error": "trashed"
+  },
+  "T dataJson owner token": {
+    "ok": false,
+    "error": "trashed"
+  },
+  "T alarm before due (re-arms)": {
+    "ran": true,
+    "alarm": 3822109200000,
+    "due": 3822109200000
+  },
+  "T alarm when due": true,
+  "T storage after the purge": {
+    "schema": [
+      {
+        "type": "table",
+        "name": "meta",
+        "tbl_name": "meta",
+        "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+      }
+    ],
+    "tables": {
+      "meta": [
+        {
+          "k": "gone",
+          "v": "3822109200000"
+        }
+      ]
+    },
+    "alarm": null,
+    "kv": []
+  },
+  "R2 after the purge of T": {
+    "t": [],
+    "a": [
+      "a/ra0000000001/v2-ffffffff/app.js",
+      "a/ra0000000001/v2-ffffffff/index.html",
+      "f/ra0000000001/f000000000000001"
+    ]
+  },
+  "T Space row of the author": false,
+  "T after: resolveAccess, create": {
+    "access": {
+      "ok": false,
+      "error": "not_found"
+    },
+    "create": {
+      "ok": false,
+      "error": "exists"
+    }
+  },
+  "U restore": {
+    "ok": true
+  },
+  "U storage after": {
+    "schema": [
+      {
+        "type": "table",
+        "name": "docs",
+        "tbl_name": "docs",
+        "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "files",
+        "tbl_name": "files",
+        "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "links",
+        "tbl_name": "links",
+        "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "members",
+        "tbl_name": "members",
+        "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "meta",
+        "tbl_name": "meta",
+        "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+      }
+    ],
+    "tables": {
+      "docs": [],
+      "files": [],
+      "links": [],
+      "members": [
+        {
+          "email": "author@r.seed.example",
+          "mid": "OueOtuIY",
+          "role": "author",
+          "added_at": 3816234000000
+        }
+      ],
+      "meta": [
+        {
+          "k": "author",
+          "v": "author@r.seed.example"
+        },
+        {
+          "k": "created_at",
+          "v": "3816234000000"
+        },
+        {
+          "k": "id",
+          "v": "ru0000000007"
+        },
+        {
+          "k": "manifest",
+          "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}]"
+        },
+        {
+          "k": "rev",
+          "v": "v1-dddddddd"
+        },
+        {
+          "k": "schema_version",
+          "v": "1"
+        },
+        {
+          "k": "title",
+          "v": "Old notes 2"
+        },
+        {
+          "k": "updated_at",
+          "v": "3816234000000"
+        },
+        {
+          "k": "version",
+          "v": "1"
+        }
+      ]
+    },
+    "alarm": null,
+    "kv": []
+  },
+  "U Space row": {
+    "id": "ru0000000007",
+    "title": "Old notes 2",
+    "role": "author",
+    "updatedAt": 3816234000000,
+    "trashedAt": null
+  },
+  "P restore (purging marker)": {
+    "ok": false,
+    "error": "trashed"
+  },
+  "P alarm retry": true,
+  "P storage after": {
+    "schema": [
+      {
+        "type": "table",
+        "name": "meta",
+        "tbl_name": "meta",
+        "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+      }
+    ],
+    "tables": {
+      "meta": [
+        {
+          "k": "gone",
+          "v": "3822112800000"
+        }
+      ]
+    },
+    "alarm": null,
+    "kv": []
+  },
+  "R2 of P after": [],
+  "G resolveAccess": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "G getMeta": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "G getMemberByEmail": null,
+  "G dataJson link": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "G agentView owner": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "G socket link": {
+    "first": {
+      "t": "bye",
+      "reason": "revoked"
+    },
+    "close": {
+      "code": 4000,
+      "reason": "bye"
+    }
+  },
+  "G socket owner": {
+    "first": {
+      "t": "bye",
+      "reason": "deleted"
+    },
+    "close": {
+      "code": 4000,
+      "reason": "bye"
+    }
+  },
+  "G create": {
+    "ok": false,
+    "error": "exists"
+  },
+  "G alarm": false
+}

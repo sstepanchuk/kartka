@@ -1,0 +1,197 @@
+=== too_large: the 101st working link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"si7024ucuclx","person":"One too many","level":"view"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"reason\":\"at most 100 working links; revoke one with link_revoke\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 87 bytes (cap 10000)
+{"error":"too_large","reason":"at most 100 working links; revoke one with link_revoke"}
+
+=== invalid: person of 65 characters
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"it64ktw4n8gr","person":"ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp","level":"view"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"person\",\"reason\":\"1 to 64 characters\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 66 bytes (cap 10000)
+{"error":"invalid","field":"person","reason":"1 to 64 characters"}
+
+=== invalid: person with a control character
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"it64ktw4n8gr","person":"Pat\u0007","level":"view"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"person\",\"reason\":\"no control, bidi, line break or invisible format characters (joiners pass)\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 122 bytes (cap 10000)
+{"error":"invalid","field":"person","reason":"no control, bidi, line break or invisible format characters (joiners pass)"}
+
+=== invalid: person with a lone surrogate
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"it64ktw4n8gr","person":"Pat\ud800","level":"view"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"person\",\"reason\":\"well-formed Unicode text (no lone surrogate)\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"invalid","field":"person","reason":"well-formed Unicode text (no lone surrogate)"}
+
+=== invalid: expires_in 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"it64ktw4n8gr","person":"Pat","level":"view","expires_in":0}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"expires_in\",\"reason\":\"between 60 and 31622400 seconds\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 83 bytes (cap 10000)
+{"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+
+=== invalid: expires_in over the most
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"it64ktw4n8gr","person":"Pat","level":"view","expires_in":1000000000}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"expires_in\",\"reason\":\"between 60 and 31622400 seconds\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 83 bytes (cap 10000)
+{"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+
+=== not_found: a card that does not exist
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"zzzzzzzzzzzy","person":"Pat","level":"view"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== not_found: revoke a link id no link has
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_revoke","arguments":{"ref":"it64ktw4n8gr","link_id":"AbCdEfGh"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"reason\":\"no such link or artifact; link_list shows the link ids\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 87 bytes (cap 10000)
+{"error":"not_found","reason":"no such link or artifact; link_list shows the link ids"}
+
+=== not_found: a stranger revokes Ann's link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_revoke","arguments":{"ref":"si7024ucuclx","link_id":"AHjDxgT9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"reason\":\"no such link or artifact; link_list shows the link ids\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 87 bytes (cap 10000)
+{"error":"not_found","reason":"no such link or artifact; link_list shows the link ids"}
+
+=== not_found: a stranger lists A's links
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_list","arguments":{"ref":"si7024ucuclx"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== revoke Ann's link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_revoke","arguments":{"ref":"si7024ucuclx","link_id":"AHjDxgT9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"link_id\":\"AHjDxgT9\",\"person\":\"Ann\",\"revoked_at\":\"2036-01-02T03:07:28Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 93 bytes (cap 24576)
+{"id":"si7024ucuclx","link_id":"AHjDxgT9","person":"Ann","revoked_at":"2036-01-02T03:07:28Z"}

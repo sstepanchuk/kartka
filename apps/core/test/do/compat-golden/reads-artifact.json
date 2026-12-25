@@ -1,0 +1,1797 @@
+{
+  "getMeta member author": {
+    "ok": true,
+    "meta": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "author": "author@r.seed.example",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "manifest": [
+        {
+          "path": "app.js",
+          "size": 300,
+          "type": "text/javascript; charset=utf-8",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "path": "index.html",
+          "size": 140,
+          "type": "text/html; charset=utf-8",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "createdAt": 3816234000000,
+      "updatedAt": 3819690240000,
+      "trashedAt": null,
+      "reach": "data"
+    },
+    "access": {
+      "ok": true,
+      "level": "owner",
+      "person": "author",
+      "subject": {
+        "kind": "member",
+        "mid": "mNpjLSzw",
+        "email": "author@r.seed.example",
+        "role": "author",
+        "person": "author",
+        "level": "owner"
+      }
+    }
+  },
+  "getMeta member editor": {
+    "ok": true,
+    "meta": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "author": "author@r.seed.example",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "manifest": [
+        {
+          "path": "app.js",
+          "size": 300,
+          "type": "text/javascript; charset=utf-8",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "path": "index.html",
+          "size": 140,
+          "type": "text/html; charset=utf-8",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "createdAt": 3816234000000,
+      "updatedAt": 3819690240000,
+      "trashedAt": null,
+      "reach": "data"
+    },
+    "access": {
+      "ok": true,
+      "level": "owner",
+      "person": "editor",
+      "subject": {
+        "kind": "member",
+        "mid": "WF3ADDe1",
+        "email": "editor@r.seed.example",
+        "role": "editor",
+        "person": "editor",
+        "level": "owner"
+      }
+    }
+  },
+  "getMeta stranger": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "getMeta owner token editor": {
+    "ok": true,
+    "meta": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "author": "author@r.seed.example",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "manifest": [
+        {
+          "path": "app.js",
+          "size": 300,
+          "type": "text/javascript; charset=utf-8",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "path": "index.html",
+          "size": 140,
+          "type": "text/html; charset=utf-8",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "createdAt": 3816234000000,
+      "updatedAt": 3819690240000,
+      "trashedAt": null,
+      "reach": "data"
+    },
+    "access": {
+      "ok": true,
+      "level": "owner",
+      "person": "editor",
+      "subject": {
+        "kind": "member",
+        "mid": "WF3ADDe1",
+        "email": "editor@r.seed.example",
+        "role": "editor",
+        "person": "editor",
+        "level": "owner"
+      }
+    }
+  },
+  "getMeta view session link Alice": {
+    "ok": true,
+    "meta": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "author": "author@r.seed.example",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "manifest": [
+        {
+          "path": "app.js",
+          "size": 300,
+          "type": "text/javascript; charset=utf-8",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "path": "index.html",
+          "size": 140,
+          "type": "text/html; charset=utf-8",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "createdAt": 3816234000000,
+      "updatedAt": 3819690240000,
+      "trashedAt": null,
+      "reach": "data"
+    },
+    "access": {
+      "ok": true,
+      "level": "view",
+      "person": "Alice",
+      "subject": {
+        "kind": "link",
+        "linkId": "qE6XNbFL",
+        "person": "Alice",
+        "level": "view"
+      }
+    }
+  },
+  "resolveAccess link Alice": {
+    "ok": true,
+    "level": "view",
+    "person": "Alice",
+    "subject": {
+      "kind": "link",
+      "linkId": "qE6XNbFL",
+      "person": "Alice",
+      "level": "view"
+    }
+  },
+  "resolveAccess link Bob": {
+    "ok": true,
+    "level": "data",
+    "person": "Bob",
+    "subject": {
+      "kind": "link",
+      "linkId": "NFwhMGGz",
+      "person": "Bob",
+      "level": "data"
+    }
+  },
+  "resolveAccess link Carol": {
+    "ok": false,
+    "error": "expired"
+  },
+  "resolveAccess link Dan": {
+    "ok": false,
+    "error": "revoked"
+  },
+  "resolveAccess link Eve": {
+    "ok": true,
+    "level": "view",
+    "person": "Eve",
+    "subject": {
+      "kind": "link",
+      "linkId": "E6EvO4Q6",
+      "person": "Eve",
+      "level": "view"
+    }
+  },
+  "resolveAccess link Fay": {
+    "ok": true,
+    "level": "data",
+    "person": "Fay",
+    "subject": {
+      "kind": "link",
+      "linkId": "itFPzlkt",
+      "person": "Fay",
+      "level": "data"
+    }
+  },
+  "resolveAccess link Gus": {
+    "ok": false,
+    "error": "expired"
+  },
+  "resolveAccess link unknown": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "resolveAccess member author": {
+    "ok": true,
+    "level": "owner",
+    "person": "author",
+    "subject": {
+      "kind": "member",
+      "mid": "mNpjLSzw",
+      "email": "author@r.seed.example",
+      "role": "author",
+      "person": "author",
+      "level": "owner"
+    }
+  },
+  "resolveAccess member editor, case and spaces": {
+    "ok": true,
+    "level": "owner",
+    "person": "editor",
+    "subject": {
+      "kind": "member",
+      "mid": "WF3ADDe1",
+      "email": "editor@r.seed.example",
+      "role": "editor",
+      "person": "editor",
+      "level": "owner"
+    }
+  },
+  "resolveAccess owner token author": {
+    "ok": true,
+    "level": "owner",
+    "person": "author",
+    "subject": {
+      "kind": "member",
+      "mid": "mNpjLSzw",
+      "email": "author@r.seed.example",
+      "role": "author",
+      "person": "author",
+      "level": "owner"
+    }
+  },
+  "resolveAccess owner token expired": {
+    "ok": false,
+    "error": "expired"
+  },
+  "resolveAccess owner token unknown mid": {
+    "ok": false,
+    "error": "revoked"
+  },
+  "resolveAccess view session member": {
+    "ok": true,
+    "level": "owner",
+    "person": "editor",
+    "subject": {
+      "kind": "member",
+      "mid": "WF3ADDe1",
+      "email": "editor@r.seed.example",
+      "role": "editor",
+      "person": "editor",
+      "level": "owner"
+    }
+  },
+  "resolveAccess view session link Carol (ended)": {
+    "ok": false,
+    "error": "expired"
+  },
+  "resolveAccess follow (not a person route)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "getMemberByEmail author": {
+    "email": "author@r.seed.example",
+    "mid": "mNpjLSzw",
+    "role": "author",
+    "addedAt": 3816234000000
+  },
+  "getMemberByEmail editor, case and spaces": {
+    "email": "editor@r.seed.example",
+    "mid": "WF3ADDe1",
+    "role": "editor",
+    "addedAt": 3816234060000
+  },
+  "getMemberByEmail stranger": null,
+  "listLinks member author": {
+    "ok": true,
+    "links": [
+      {
+        "id": "qE6XNbFL",
+        "person": "Alice",
+        "level": "view",
+        "expiresAt": null,
+        "revokedAt": null,
+        "createdAt": 3819603600000
+      },
+      {
+        "id": "NFwhMGGz",
+        "person": "Bob",
+        "level": "data",
+        "expiresAt": 3820381200000,
+        "revokedAt": null,
+        "createdAt": 3819603660000
+      },
+      {
+        "id": "SxC5xt-p",
+        "person": "Carol",
+        "level": "view",
+        "expiresAt": 3819691800000,
+        "revokedAt": null,
+        "createdAt": 3819603720000
+      },
+      {
+        "id": "e3DzVJqc",
+        "person": "Dan",
+        "level": "data",
+        "expiresAt": null,
+        "revokedAt": 3819603840000,
+        "createdAt": 3819603780000
+      },
+      {
+        "id": "E6EvO4Q6",
+        "person": "Eve",
+        "level": "view",
+        "expiresAt": null,
+        "revokedAt": null,
+        "createdAt": 3819603900000
+      },
+      {
+        "id": "itFPzlkt",
+        "person": "Fay",
+        "level": "data",
+        "expiresAt": 3819862800000,
+        "revokedAt": null,
+        "createdAt": 3819603960000
+      },
+      {
+        "id": "06GEKl6w",
+        "person": "Gus",
+        "level": "view",
+        "expiresAt": 3819690660000,
+        "revokedAt": null,
+        "createdAt": 3819604020000
+      }
+    ],
+    "members": [
+      {
+        "email": "author@r.seed.example",
+        "mid": "mNpjLSzw",
+        "role": "author",
+        "addedAt": 3816234000000
+      },
+      {
+        "email": "editor@r.seed.example",
+        "mid": "WF3ADDe1",
+        "role": "editor",
+        "addedAt": 3816234060000
+      }
+    ]
+  },
+  "listLinks owner token (links only for the Access caller)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "dataGet items/bread": {
+    "ok": true,
+    "doc": {
+      "path": "items/bread",
+      "id": "bread",
+      "data": {
+        "name": "Bread",
+        "n": 1
+      },
+      "v": 1,
+      "seq": 1
+    },
+    "seq": 17
+  },
+  "dataGet items/milk": {
+    "ok": true,
+    "doc": null,
+    "seq": 17
+  },
+  "dataGet misc/plain": {
+    "ok": true,
+    "doc": null,
+    "seq": 17
+  },
+  "dataGet ticks/bread": {
+    "ok": true,
+    "doc": {
+      "path": "ticks/bread",
+      "id": "bread",
+      "data": {
+        "done": true,
+        "at": 3
+      },
+      "v": 2,
+      "seq": 15
+    },
+    "seq": 17
+  },
+  "dataGet shared/note": {
+    "ok": true,
+    "doc": {
+      "path": "shared/note",
+      "id": "note",
+      "data": {
+        "n": 8
+      },
+      "v": 9,
+      "seq": 11
+    },
+    "seq": 17
+  },
+  "dataGet items/bread/notes/n1": {
+    "ok": true,
+    "doc": {
+      "path": "items/bread/notes/n1",
+      "id": "n1",
+      "data": {
+        "text": "fresh"
+      },
+      "v": 1,
+      "seq": 1
+    },
+    "seq": 17
+  },
+  "dataGet nope/x": {
+    "ok": true,
+    "doc": null,
+    "seq": 17
+  },
+  "dataGet link Alice (view)": {
+    "ok": true,
+    "doc": {
+      "path": "items/bread",
+      "id": "bread",
+      "data": {
+        "name": "Bread",
+        "n": 1
+      },
+      "v": 1,
+      "seq": 1
+    },
+    "seq": 17
+  },
+  "dataQuery items": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/bread",
+        "id": "bread",
+        "data": {
+          "name": "Bread",
+          "n": 1
+        },
+        "v": 1,
+        "seq": 1
+      },
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items orderBy n desc": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      },
+      {
+        "path": "items/bread",
+        "id": "bread",
+        "data": {
+          "name": "Bread",
+          "n": 1
+        },
+        "v": 1,
+        "seq": 1
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items where n >= 2": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items in + orderBy name": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/bread",
+        "id": "bread",
+        "data": {
+          "name": "Bread",
+          "n": 1
+        },
+        "v": 1,
+        "seq": 1
+      },
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items since 0 (below seq_floor: reset)": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/bread",
+        "id": "bread",
+        "data": {
+          "name": "Bread",
+          "n": 1
+        },
+        "v": 1,
+        "seq": 1
+      },
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      }
+    ],
+    "seq": 17,
+    "reset": true
+  },
+  "dataQuery items since 2 (at seq_floor: a feed)": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery misc since 13 (a feed with a tombstone)": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "misc/plain",
+        "id": "plain",
+        "data": null,
+        "v": 2,
+        "seq": 17,
+        "deleted": true
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items where n == 10 since 2 (a filtered feed)": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/eggs",
+        "id": "eggs",
+        "data": {
+          "name": "Eggs",
+          "n": 10
+        },
+        "v": 1,
+        "seq": 16
+      }
+    ],
+    "seq": 17,
+    "reset": false,
+    "left": []
+  },
+  "dataQuery items where n == 1 since 0 (a filtered reset)": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/bread",
+        "id": "bread",
+        "data": {
+          "name": "Bread",
+          "n": 1
+        },
+        "v": 1,
+        "seq": 1
+      }
+    ],
+    "seq": 17,
+    "reset": true
+  },
+  "dataQuery big maxBytes 4096 (a stub)": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "big/one",
+        "v": 1,
+        "seq": 13,
+        "size": 5011,
+        "truncated": true
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items/bread/notes": {
+    "ok": true,
+    "docs": [
+      {
+        "path": "items/bread/notes/n1",
+        "id": "n1",
+        "data": {
+          "text": "fresh"
+        },
+        "v": 1,
+        "seq": 1
+      }
+    ],
+    "seq": 17,
+    "reset": false
+  },
+  "dataQuery items limit 1, then its cursor": {
+    "first": {
+      "ok": true,
+      "docs": [
+        {
+          "path": "items/bread",
+          "id": "bread",
+          "data": {
+            "name": "Bread",
+            "n": 1
+          },
+          "v": 1,
+          "seq": 1
+        }
+      ],
+      "seq": 17,
+      "next": {
+        "by": "path",
+        "path": "items/bread"
+      },
+      "reset": false
+    },
+    "second": {
+      "ok": true,
+      "docs": [
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        }
+      ],
+      "seq": 17,
+      "reset": false
+    }
+  },
+  "dataQuery items orderBy name limit 1, then its cursor": {
+    "first": {
+      "ok": true,
+      "docs": [
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        }
+      ],
+      "seq": 17,
+      "next": {
+        "by": "order",
+        "missing": false,
+        "rank": 3,
+        "value": "Eggs",
+        "cut": false,
+        "path": "items/eggs",
+        "seq": 16
+      },
+      "reset": false
+    },
+    "second": {
+      "ok": true,
+      "docs": [
+        {
+          "path": "items/bread",
+          "id": "bread",
+          "data": {
+            "name": "Bread",
+            "n": 1
+          },
+          "v": 1,
+          "seq": 1
+        }
+      ],
+      "seq": 17,
+      "reset": false
+    }
+  },
+  "dataCollections member": {
+    "ok": true,
+    "collections": {
+      "big": 1,
+      "items": 2,
+      "items/bread/notes": 1,
+      "shared": 1,
+      "ticks": 1
+    },
+    "cut": false,
+    "seq": 17
+  },
+  "dataCollections link Alice": {
+    "ok": true,
+    "collections": {
+      "big": 1,
+      "items": 2,
+      "items/bread/notes": 1,
+      "shared": 1,
+      "ticks": 1
+    },
+    "cut": false,
+    "seq": 17
+  },
+  "dataJson link Bob": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "level": "data",
+      "seq": 17,
+      "docs": [
+        {
+          "path": "big/one",
+          "id": "one",
+          "data": {
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "v": 1,
+          "seq": 13
+        },
+        {
+          "path": "items/bread",
+          "id": "bread",
+          "data": {
+            "name": "Bread",
+            "n": 1
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/bread/notes/n1",
+          "id": "n1",
+          "data": {
+            "text": "fresh"
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        },
+        {
+          "path": "shared/note",
+          "id": "note",
+          "data": {
+            "n": 8
+          },
+          "v": 9,
+          "seq": 11
+        },
+        {
+          "path": "ticks/bread",
+          "id": "bread",
+          "data": {
+            "done": true,
+            "at": 3
+          },
+          "v": 2,
+          "seq": 15
+        }
+      ]
+    }
+  },
+  "dataJson link Alice items": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "level": "view",
+      "seq": 17,
+      "docs": [
+        {
+          "path": "items/bread",
+          "id": "bread",
+          "data": {
+            "name": "Bread",
+            "n": 1
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        }
+      ]
+    }
+  },
+  "dataJson link Alice items after bread": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "level": "view",
+      "seq": 17,
+      "docs": [
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        }
+      ]
+    }
+  },
+  "dataJson owner token since 13": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "level": "owner",
+      "seq": 17,
+      "docs": [
+        {
+          "path": "ticks/bread",
+          "id": "bread",
+          "data": {
+            "done": true,
+            "at": 3
+          },
+          "v": 2,
+          "seq": 15
+        },
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        },
+        {
+          "path": "misc/plain",
+          "id": "plain",
+          "data": null,
+          "v": 2,
+          "seq": 17,
+          "deleted": true
+        }
+      ]
+    }
+  },
+  "dataJson link Bob since 0 (reset)": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "level": "data",
+      "seq": 17,
+      "docs": [
+        {
+          "path": "big/one",
+          "id": "one",
+          "data": {
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "v": 1,
+          "seq": 13
+        },
+        {
+          "path": "items/bread",
+          "id": "bread",
+          "data": {
+            "name": "Bread",
+            "n": 1
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/bread/notes/n1",
+          "id": "n1",
+          "data": {
+            "text": "fresh"
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        },
+        {
+          "path": "shared/note",
+          "id": "note",
+          "data": {
+            "n": 8
+          },
+          "v": 9,
+          "seq": 11
+        },
+        {
+          "path": "ticks/bread",
+          "id": "bread",
+          "data": {
+            "done": true,
+            "at": 3
+          },
+          "v": 2,
+          "seq": 15
+        }
+      ],
+      "reset": true
+    }
+  },
+  "dataJson link Bob since 14 after ticks/bread": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "level": "data",
+      "seq": 17,
+      "docs": [
+        {
+          "path": "ticks/bread",
+          "id": "bread",
+          "data": {
+            "done": true,
+            "at": 3
+          },
+          "v": 2,
+          "seq": 15
+        },
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        },
+        {
+          "path": "misc/plain",
+          "id": "plain",
+          "data": null,
+          "v": 2,
+          "seq": 17,
+          "deleted": true
+        }
+      ]
+    }
+  },
+  "dataJson link Carol (ended)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "dataJson link Dan (revoked)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "dataJson owner token expired": {
+    "ok": false,
+    "error": "expired"
+  },
+  "dataJson view session (never)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "agentView link Bob": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "data",
+      "person": "Bob",
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ],
+      "data": {
+        "seq": 17,
+        "docs": [
+          {
+            "path": "big/one",
+            "id": "one",
+            "data": {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "v": 1,
+            "seq": 13
+          },
+          {
+            "path": "items/bread",
+            "id": "bread",
+            "data": {
+              "name": "Bread",
+              "n": 1
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/bread/notes/n1",
+            "id": "n1",
+            "data": {
+              "text": "fresh"
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/eggs",
+            "id": "eggs",
+            "data": {
+              "name": "Eggs",
+              "n": 10
+            },
+            "v": 1,
+            "seq": 16
+          },
+          {
+            "path": "shared/note",
+            "id": "note",
+            "data": {
+              "n": 8
+            },
+            "v": 9,
+            "seq": 11
+          },
+          {
+            "path": "ticks/bread",
+            "id": "bread",
+            "data": {
+              "done": true,
+              "at": 3
+            },
+            "v": 2,
+            "seq": 15
+          }
+        ],
+        "counts": {
+          "big": 1,
+          "items": 2,
+          "items/bread/notes": 1,
+          "shared": 1,
+          "ticks": 1
+        }
+      }
+    }
+  },
+  "agentView link Bob head": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "data",
+      "person": "Bob",
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ]
+    }
+  },
+  "agentView link Bob preview head": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "data",
+      "person": "Bob",
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ]
+    }
+  },
+  "agentView link Bob after items/bread noOpen": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "data",
+      "person": "Bob",
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ],
+      "data": {
+        "seq": 17,
+        "docs": [
+          {
+            "path": "items/bread/notes/n1",
+            "id": "n1",
+            "data": {
+              "text": "fresh"
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/eggs",
+            "id": "eggs",
+            "data": {
+              "name": "Eggs",
+              "n": 10
+            },
+            "v": 1,
+            "seq": 16
+          },
+          {
+            "path": "shared/note",
+            "id": "note",
+            "data": {
+              "n": 8
+            },
+            "v": 9,
+            "seq": 11
+          },
+          {
+            "path": "ticks/bread",
+            "id": "bread",
+            "data": {
+              "done": true,
+              "at": 3
+            },
+            "v": 2,
+            "seq": 15
+          }
+        ],
+        "counts": {
+          "big": 1,
+          "items": 2,
+          "items/bread/notes": 1,
+          "shared": 1,
+          "ticks": 1
+        }
+      }
+    }
+  },
+  "agentView link Alice (view)": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "view",
+      "person": "Alice",
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ],
+      "data": {
+        "seq": 17,
+        "docs": [
+          {
+            "path": "big/one",
+            "id": "one",
+            "data": {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "v": 1,
+            "seq": 13
+          },
+          {
+            "path": "items/bread",
+            "id": "bread",
+            "data": {
+              "name": "Bread",
+              "n": 1
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/bread/notes/n1",
+            "id": "n1",
+            "data": {
+              "text": "fresh"
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/eggs",
+            "id": "eggs",
+            "data": {
+              "name": "Eggs",
+              "n": 10
+            },
+            "v": 1,
+            "seq": 16
+          },
+          {
+            "path": "shared/note",
+            "id": "note",
+            "data": {
+              "n": 8
+            },
+            "v": 9,
+            "seq": 11
+          },
+          {
+            "path": "ticks/bread",
+            "id": "bread",
+            "data": {
+              "done": true,
+              "at": 3
+            },
+            "v": 2,
+            "seq": 15
+          }
+        ],
+        "counts": {
+          "big": 1,
+          "items": 2,
+          "items/bread/notes": 1,
+          "shared": 1,
+          "ticks": 1
+        }
+      }
+    }
+  },
+  "agentView owner token": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "owner",
+      "person": null,
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ],
+      "data": {
+        "seq": 17,
+        "docs": [
+          {
+            "path": "big/one",
+            "id": "one",
+            "data": {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "v": 1,
+            "seq": 13
+          },
+          {
+            "path": "items/bread",
+            "id": "bread",
+            "data": {
+              "name": "Bread",
+              "n": 1
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/bread/notes/n1",
+            "id": "n1",
+            "data": {
+              "text": "fresh"
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/eggs",
+            "id": "eggs",
+            "data": {
+              "name": "Eggs",
+              "n": 10
+            },
+            "v": 1,
+            "seq": 16
+          },
+          {
+            "path": "shared/note",
+            "id": "note",
+            "data": {
+              "n": 8
+            },
+            "v": 9,
+            "seq": 11
+          },
+          {
+            "path": "ticks/bread",
+            "id": "bread",
+            "data": {
+              "done": true,
+              "at": 3
+            },
+            "v": 2,
+            "seq": 15
+          }
+        ],
+        "counts": {
+          "big": 1,
+          "items": 2,
+          "items/bread/notes": 1,
+          "shared": 1,
+          "ticks": 1
+        }
+      }
+    }
+  },
+  "agentView member (the publish orphan check)": {
+    "ok": true,
+    "body": {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "version": 2,
+      "rev": "v2-ffffffff",
+      "level": "owner",
+      "person": null,
+      "updatedAt": 3819690240000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ],
+      "data": {
+        "seq": 17,
+        "docs": [
+          {
+            "path": "big/one",
+            "id": "one",
+            "data": {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "v": 1,
+            "seq": 13
+          },
+          {
+            "path": "items/bread",
+            "id": "bread",
+            "data": {
+              "name": "Bread",
+              "n": 1
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/bread/notes/n1",
+            "id": "n1",
+            "data": {
+              "text": "fresh"
+            },
+            "v": 1,
+            "seq": 1
+          },
+          {
+            "path": "items/eggs",
+            "id": "eggs",
+            "data": {
+              "name": "Eggs",
+              "n": 10
+            },
+            "v": 1,
+            "seq": 16
+          },
+          {
+            "path": "shared/note",
+            "id": "note",
+            "data": {
+              "n": 8
+            },
+            "v": 9,
+            "seq": 11
+          },
+          {
+            "path": "ticks/bread",
+            "id": "bread",
+            "data": {
+              "done": true,
+              "at": 3
+            },
+            "v": 2,
+            "seq": 15
+          }
+        ],
+        "counts": {}
+      }
+    }
+  },
+  "agentView head with after (invalid)": {
+    "ok": false,
+    "error": "invalid"
+  },
+  "listFiles member": {
+    "ok": true,
+    "files": [
+      {
+        "id": "f000000000000001",
+        "name": "receipt.jpg",
+        "type": "image/jpeg",
+        "size": 2048,
+        "by": "Bob",
+        "at": 3819690060000
+      },
+      {
+        "id": "f000000000000002",
+        "name": "notes.txt",
+        "type": "application/octet-stream",
+        "size": 10,
+        "by": "author@r.seed.example",
+        "at": 3819690120000
+      }
+    ],
+    "rev": "v2-ffffffff"
+  },
+  "listFiles link Alice": {
+    "ok": true,
+    "files": [
+      {
+        "id": "f000000000000001",
+        "name": "receipt.jpg",
+        "type": "image/jpeg",
+        "size": 2048,
+        "by": "Bob",
+        "at": 3819690060000
+      },
+      {
+        "id": "f000000000000002",
+        "name": "notes.txt",
+        "type": "application/octet-stream",
+        "size": 10,
+        "by": "author@r.seed.example",
+        "at": 3819690120000
+      }
+    ],
+    "rev": "v2-ffffffff"
+  },
+  "getFile link Bob f1": {
+    "ok": true,
+    "file": {
+      "id": "f000000000000001",
+      "name": "receipt.jpg",
+      "type": "image/jpeg",
+      "size": 2048,
+      "by": "Bob",
+      "at": 3819690060000
+    }
+  },
+  "getFile forgotten f3": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "canUpload link Bob": {
+    "ok": true
+  },
+  "canUpload link Alice (view)": {
+    "ok": false,
+    "error": "forbidden"
+  },
+  "vouch link Alice to B": {
+    "ok": true,
+    "vouch": {
+      "root": "link",
+      "rootId": "qE6XNbFL",
+      "level": "view",
+      "person": "Alice",
+      "publisher": "author@r.seed.example",
+      "member": null,
+      "until": null
+    }
+  },
+  "vouch owner token author to C (the editor's edge)": {
+    "ok": true,
+    "vouch": {
+      "root": "member",
+      "rootId": "mNpjLSzw",
+      "level": "owner",
+      "person": "author",
+      "publisher": "editor@r.seed.example",
+      "member": "author@r.seed.example",
+      "until": null
+    }
+  },
+  "vouch link Bob to C counted": {
+    "ok": true,
+    "vouch": {
+      "root": "link",
+      "rootId": "NFwhMGGz",
+      "level": "data",
+      "person": "Bob",
+      "publisher": "editor@r.seed.example",
+      "member": null,
+      "until": 3820381200000
+    }
+  },
+  "vouch link Alice to X (no edge)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "vouch link Carol (ended) to B": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "vouch link Alice to A itself": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "B getMeta member author": {
+    "ok": true,
+    "meta": {
+      "id": "rb0000000002",
+      "title": "Recipes",
+      "author": "author@r.seed.example",
+      "version": 1,
+      "rev": "v1-bbbbbbbb",
+      "manifest": [
+        {
+          "path": "index.html",
+          "size": 120,
+          "type": "text/html; charset=utf-8",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "createdAt": 3816234000000,
+      "updatedAt": 3816234000000,
+      "trashedAt": null,
+      "reach": "view"
+    },
+    "access": {
+      "ok": true,
+      "level": "owner",
+      "person": "author",
+      "subject": {
+        "kind": "member",
+        "mid": "58F4wxKb",
+        "email": "author@r.seed.example",
+        "role": "author",
+        "person": "author",
+        "level": "owner"
+      }
+    }
+  },
+  "B dataJson follow link Alice": {
+    "ok": true,
+    "body": {
+      "id": "rb0000000002",
+      "title": "Recipes",
+      "version": 1,
+      "level": "view",
+      "seq": 0,
+      "docs": []
+    }
+  },
+  "B agentView follow link Alice": {
+    "ok": true,
+    "body": {
+      "id": "rb0000000002",
+      "title": "Recipes",
+      "version": 1,
+      "rev": "v1-bbbbbbbb",
+      "level": "view",
+      "person": "Alice",
+      "updatedAt": 3816234000000,
+      "data": {
+        "seq": 0,
+        "docs": [],
+        "counts": {}
+      }
+    }
+  },
+  "B dataJson follow owner root (a member of B)": {
+    "ok": true,
+    "body": {
+      "id": "rb0000000002",
+      "title": "Recipes",
+      "version": 1,
+      "level": "owner",
+      "seq": 0,
+      "docs": []
+    }
+  },
+  "B dataJson follow, publisher not a member": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "B dataJson follow from B itself": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "B dataJson follow root ended": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "C dataJson follow link Bob (the editor's edge)": {
+    "ok": true,
+    "body": {
+      "id": "rc0000000003",
+      "title": "Trip",
+      "version": 1,
+      "level": "data",
+      "seq": 0,
+      "docs": []
+    }
+  },
+  "C dataJson follow, publisher the author (not a member of C)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "X vouch link Zoe to B (no voucher)": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "X vouch link Zoe to C": {
+    "ok": true,
+    "vouch": {
+      "root": "link",
+      "rootId": "AAAAAAAA",
+      "level": "data",
+      "person": "Zoe",
+      "publisher": "author@r.seed.example",
+      "member": null,
+      "until": null
+    }
+  },
+  "X agentView link Zoe head": {
+    "ok": true,
+    "body": {
+      "id": "rx0000000008",
+      "title": "Odd shapes",
+      "version": 1,
+      "rev": "v1-bbbbbbbb",
+      "level": "data",
+      "person": "Zoe",
+      "updatedAt": 3816234000000,
+      "links": [
+        "rb0000000002",
+        "rc0000000003"
+      ]
+    }
+  },
+  "X dataGet notes/x": {
+    "ok": true,
+    "doc": {
+      "path": "notes/x",
+      "id": "x",
+      "data": {
+        "t": "x"
+      },
+      "v": 3,
+      "seq": 3
+    },
+    "seq": 3
+  },
+  "fresh DO resolveAccess": {
+    "ok": false,
+    "error": "not_found"
+  },
+  "fresh DO storage": {
+    "schema": [],
+    "tables": {},
+    "alarm": null,
+    "kv": []
+  }
+}

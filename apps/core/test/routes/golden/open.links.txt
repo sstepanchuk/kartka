@@ -1,0 +1,1631 @@
+# open.links
+
+GET|POST /open/<id> with `Kartka-Request: links` (the share panel): the guards, the framing, each op and each 4xx.
+
+
+## list (author)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"links":[{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","expires_at":"2027-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"},{"link_id":"<O.ending#id>","person":"Cat","level":"data","created_at":"2026-12-24T12:00:06Z","expires_at":"2026-12-25T12:00:06Z","url":"https://kartka.example.com/<O>/<O.ending>/"},{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","url":"https://kartka.example.com/<O>/<O.data>/"},{"link_id":"<O.view#id>","person":"Ann","level":"view","created_at":"2026-12-24T12:00:04Z","url":"https://kartka.example.com/<O>/<O.view>/"},{"link_id":"<O.revoked#id>","person":"Dan","level":"view","created_at":"2026-12-24T12:00:07Z","revoked_at":"2026-12-24T12:00:09Z"}],"working":4,"working_max":100,"ended":1}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.listLinks({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## list (editor)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"links":[{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","expires_at":"2027-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"},{"link_id":"<O.ending#id>","person":"Cat","level":"data","created_at":"2026-12-24T12:00:06Z","expires_at":"2026-12-25T12:00:06Z","url":"https://kartka.example.com/<O>/<O.ending>/"},{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","url":"https://kartka.example.com/<O>/<O.data>/"},{"link_id":"<O.view#id>","person":"Ann","level":"view","created_at":"2026-12-24T12:00:04Z","url":"https://kartka.example.com/<O>/<O.view>/"},{"link_id":"<O.revoked#id>","person":"Dan","level":"view","created_at":"2026-12-24T12:00:07Z","revoked_at":"2026-12-24T12:00:09Z"}],"working":4,"working_max":100,"ended":1}
+do: <O>.getMemberByEmail("editor@example.com")
+  <O>.listLinks({"kind":"member","email":"editor@example.com"})
+slots: <O>:k:m:<O.mid:editor>
+
+## list with the shell's Origin
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"links":[{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","expires_at":"2027-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"},{"link_id":"<O.ending#id>","person":"Cat","level":"data","created_at":"2026-12-24T12:00:06Z","expires_at":"2026-12-25T12:00:06Z","url":"https://kartka.example.com/<O>/<O.ending>/"},{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","url":"https://kartka.example.com/<O>/<O.data>/"},{"link_id":"<O.view#id>","person":"Ann","level":"view","created_at":"2026-12-24T12:00:04Z","url":"https://kartka.example.com/<O>/<O.view>/"},{"link_id":"<O.revoked#id>","person":"Dan","level":"view","created_at":"2026-12-24T12:00:07Z","revoked_at":"2026-12-24T12:00:09Z"}],"working":4,"working_max":100,"ended":1}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.listLinks({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## list without Sec-Fetch-Site
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"links":[{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","expires_at":"2027-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"},{"link_id":"<O.ending#id>","person":"Cat","level":"data","created_at":"2026-12-24T12:00:06Z","expires_at":"2026-12-25T12:00:06Z","url":"https://kartka.example.com/<O>/<O.ending>/"},{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","url":"https://kartka.example.com/<O>/<O.data>/"},{"link_id":"<O.view#id>","person":"Ann","level":"view","created_at":"2026-12-24T12:00:04Z","url":"https://kartka.example.com/<O>/<O.view>/"},{"link_id":"<O.revoked#id>","person":"Dan","level":"view","created_at":"2026-12-24T12:00:07Z","revoked_at":"2026-12-24T12:00:09Z"}],"working":4,"working_max":100,"ended":1}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.listLinks({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## list: cross-site (plain 404, no DO)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: cross-site
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## list: another Origin (plain 404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> origin: https://claude.ai
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## list: with via (plain 404)
+> GET /open/<O>?via=<P>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## list: HEAD (plain 404)
+> HEAD /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## list: PUT (plain 404)
+> PUT /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## list: a stranger (plain 404 after one DO request)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:stranger@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <O>.getMemberByEmail("stranger@example.com")
+slots: -
+
+## list: a removed member (plain 404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:removed@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <O>.getMemberByEmail("removed@example.com")
+slots: -
+
+## list: a trashed card's member
+> GET /open/<Q>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 410
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <Q>.getMemberByEmail("editor@example.com")
+  <Q>.listLinks({"kind":"member","email":"editor@example.com"})
+slots: <Q>:k:m:<Q.mid:editor>
+
+## list: no Access assertion (401)
+> GET /open/<O>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## POST without Origin (plain 404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## POST with Origin: null (plain 404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: null
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## POST cross-site (plain 404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: cross-site
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## POST text/plain (415)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: text/plain
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 415
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","reason":"application/json"}
+do: -
+slots: -
+
+## POST application/json; charset=utf-8 passes the type
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 13
+> content-type: application/json; charset=utf-8
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"op","reason":"\"create\", \"revoke\" or \"extend\""}
+do: -
+slots: -
+
+## POST without Content-Length (411)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 411
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","reason":"Content-Length"}
+do: -
+slots: -
+
+## POST of 1,1xx bytes (413)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 1142
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 413
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"too_large","field":"body"}
+do: -
+slots: -
+
+## POST: Content-Length not digits (400)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 4.6e1
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"Content-Length"}
+do: -
+slots: -
+
+## POST: a body longer than its Content-Length (400)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 10
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"Content-Length"}
+do: -
+slots: -
+
+## POST: a body shorter than its Content-Length (400)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 100
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"Content-Length"}
+do: -
+slots: -
+
+## POST: over 1,024 bytes under a small Content-Length (413)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 10
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 413
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"too_large","field":"body"}
+do: -
+slots: -
+
+## POST: not UTF-8 (400)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 3
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"a JSON object"}
+do: -
+slots: -
+
+## POST: not JSON
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 12
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"a JSON object"}
+do: -
+slots: -
+
+## POST: a JSON array
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 2
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"a JSON object"}
+do: -
+slots: -
+
+## POST: JSON null
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 4
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"a JSON object"}
+do: -
+slots: -
+
+## POST: no op
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 16
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"op","reason":"\"create\", \"revoke\" or \"extend\""}
+do: -
+slots: -
+
+## POST: an unknown op
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 36
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"op","reason":"\"create\", \"revoke\" or \"extend\""}
+do: -
+slots: -
+
+## create: an unknown key
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 56
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"op, person, level and expires_in (optional) only"}
+do: -
+slots: -
+
+## create: no person
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 30
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"person","reason":"1 to 64 characters"}
+do: -
+slots: -
+
+## create: an empty person
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"person","reason":"1 to 64 characters"}
+do: -
+slots: -
+
+## create: a person of 65
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 107
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"person","reason":"1 to 64 characters"}
+do: -
+slots: -
+
+## create: a person with a line break
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 50
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"person","reason":"no control, bidi, line break or invisible format characters (joiners pass)"}
+do: -
+slots: -
+
+## create: a person with a lone surrogate
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 52
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"person","reason":"well-formed Unicode text (no lone surrogate)"}
+do: -
+slots: -
+
+## create: a person that is a number
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 41
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"person","reason":"1 to 64 characters"}
+do: -
+slots: -
+
+## create: level owner
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 46
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"level","reason":"view or data"}
+do: -
+slots: -
+
+## create: no level
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 30
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"level","reason":"view or data"}
+do: -
+slots: -
+
+## create: expires_in 59
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 61
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+do: -
+slots: -
+
+## create: expires_in null
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 63
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+do: -
+slots: -
+
+## create: expires_in a string
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 65
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+do: -
+slots: -
+
+## create: expires_in 1.5
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 62
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+do: -
+slots: -
+
+## create: expires_in 366 days + 1 s
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 67
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"between 60 and 31622400 seconds"}
+do: -
+slots: -
+
+## create: a view link that never ends (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 49
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<made:5#id>","person":"Zed","level":"view","created_at":"2026-12-24T12:00:10Z","url":"https://kartka.example.com/<O>/<made:5>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.createLink({"kind":"member","email":"author@example.com"}, {"person":"Zed","level":"view","expiresAt":null})
+slots: <O>:k:m:<O.mid:author>
+
+## create: a data link for an hour (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 68
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<made:6#id>","person":"Yan 🙂","level":"data","created_at":"2026-12-24T12:00:11Z","expires_at":"2026-12-24T13:00:11Z","url":"https://kartka.example.com/<O>/<made:6>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.createLink({"kind":"member","email":"author@example.com"}, {"person":"Yan 🙂","level":"data","expiresAt":1798117211000})
+slots: <O>:k:m:<O.mid:author>
+
+## create: 366 days exactly (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 67
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<made:7#id>","person":"Xia","level":"view","created_at":"2026-12-24T12:00:12Z","expires_at":"2027-12-25T12:00:12Z","url":"https://kartka.example.com/<O>/<made:7>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.createLink({"kind":"member","email":"author@example.com"}, {"person":"Xia","level":"view","expiresAt":1829736012000})
+slots: <O>:k:m:<O.mid:author>
+
+## create by the editor (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> content-length: 44
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<made:8#id>","person":"Wu","level":"view","created_at":"2026-12-24T12:00:13Z","url":"https://kartka.example.com/<O>/<made:8>/"}}
+do: <O>.getMemberByEmail("editor@example.com")
+  <O>.createLink({"kind":"member","email":"editor@example.com"}, {"person":"Wu","level":"view","expiresAt":null})
+slots: <O>:k:m:<O.mid:editor>
+
+## create: a stranger (plain 404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:stranger@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <O>.getMemberByEmail("stranger@example.com")
+slots: -
+
+## create past the cap of working links (413 with a reason)
+> POST /open/<R>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 413
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"too_large","reason":"at most 100 working links; revoke one first"}
+do: <R>.getMemberByEmail("author@example.com")
+  <R>.createLink({"kind":"member","email":"author@example.com"}, {"person":"Zed","level":"view","expiresAt":null})
+slots: <R>:k:m:<R.mid:author>
+
+## revoke: an unknown key
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 42
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"op and link_id only"}
+do: -
+slots: -
+
+## revoke: a bad link_id
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 32
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"link_id","reason":"a link_id of the list"}
+do: -
+slots: -
+
+## revoke: no link_id
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 15
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"link_id","reason":"a link_id of the list"}
+do: -
+slots: -
+
+## revoke: a link_id of no link (404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 36
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.revokeLink({"kind":"member","email":"author@example.com"}, "AAAAAAAA")
+slots: <O>:k:m:<O.mid:author>
+
+## revoke (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 36
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","revoked_at":"2026-12-24T12:00:14Z"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.revokeLink({"kind":"member","email":"author@example.com"}, "<O.data#id>")
+slots: <O>:k:m:<O.mid:author>
+
+## revoke again (200, idempotent)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 36
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","revoked_at":"2026-12-24T12:00:14Z"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.revokeLink({"kind":"member","email":"author@example.com"}, "<O.data#id>")
+slots: <O>:k:m:<O.mid:author>
+
+## extend: an unknown key
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 61
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"body","reason":"op, link_id, expires_in and from (optional) only"}
+do: -
+slots: -
+
+## extend: no expires_in
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 36
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"86400, 604800, 2592000 seconds, or null (no end)"}
+do: -
+slots: -
+
+## extend: expires_in 3600 (not a step)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 54
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"86400, 604800, 2592000 seconds, or null (no end)"}
+do: -
+slots: -
+
+## extend: from 'later'
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 70
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"from","reason":"\"now\" with a number of seconds, for a link with no end only"}
+do: -
+slots: -
+
+## extend: from now with null
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 67
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"from","reason":"\"now\" with a number of seconds, for a link with no end only"}
+do: -
+slots: -
+
+## extend: a bad link_id
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 51
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"link_id","reason":"a link_id of the list"}
+do: -
+slots: -
+
+## extend: from now on a link with an end (the DO's reason)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 68
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"from","reason":"\"now\" with a number of seconds, for a link with no end only"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.ending#id>", {"by":86400,"fromNow":true})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: past 366 days (the DO's reason)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 57
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 400
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"invalid","field":"expires_in","reason":"the new end must be at most 366 days from now"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.far#id>", {"by":2592000,"fromNow":false})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: a revoked link (404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 55
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.revoked#id>", {"by":86400,"fromNow":false})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: a link_id of no link (404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 55
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"not_found"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "AAAAAAAA", {"by":86400,"fromNow":false})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: 7 days after its end (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 56
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<O.ending#id>","person":"Cat","level":"data","created_at":"2026-12-24T12:00:06Z","expires_at":"2027-01-01T12:00:06Z","url":"https://kartka.example.com/<O>/<O.ending>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.ending#id>", {"by":604800,"fromNow":false})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: 1 day from now, a link with no end (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 68
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<O.view#id>","person":"Ann","level":"view","created_at":"2026-12-24T12:00:04Z","expires_at":"2026-12-25T12:00:16Z","url":"https://kartka.example.com/<O>/<O.view>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.view#id>", {"by":86400,"fromNow":true})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: no end (200)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 54
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.far#id>", {"by":null,"fromNow":false})
+slots: <O>:k:m:<O.mid:author>
+
+## extend: no end on a link with no end (200, unchanged)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 54
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"link":{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"}}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.extendLink({"kind":"member","email":"author@example.com"}, "<O.far#id>", {"by":null,"fromNow":false})
+slots: <O>:k:m:<O.mid:author>
+
+## list after the changes
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"links":[{"link_id":"<made:8#id>","person":"Wu","level":"view","created_at":"2026-12-24T12:00:13Z","url":"https://kartka.example.com/<O>/<made:8>/"},{"link_id":"<made:7#id>","person":"Xia","level":"view","created_at":"2026-12-24T12:00:12Z","expires_at":"2027-12-25T12:00:12Z","url":"https://kartka.example.com/<O>/<made:7>/"},{"link_id":"<made:6#id>","person":"Yan 🙂","level":"data","created_at":"2026-12-24T12:00:11Z","expires_at":"2026-12-24T13:00:11Z","url":"https://kartka.example.com/<O>/<made:6>/"},{"link_id":"<made:5#id>","person":"Zed","level":"view","created_at":"2026-12-24T12:00:10Z","url":"https://kartka.example.com/<O>/<made:5>/"},{"link_id":"<O.far#id>","person":"Eve","level":"view","created_at":"2026-12-24T12:00:08Z","url":"https://kartka.example.com/<O>/<O.far>/"},{"link_id":"<O.ending#id>","person":"Cat","level":"data","created_at":"2026-12-24T12:00:06Z","expires_at":"2027-01-01T12:00:06Z","url":"https://kartka.example.com/<O>/<O.ending>/"},{"link_id":"<O.view#id>","person":"Ann","level":"view","created_at":"2026-12-24T12:00:04Z","expires_at":"2026-12-25T12:00:16Z","url":"https://kartka.example.com/<O>/<O.view>/"},{"link_id":"<O.data#id>","person":"Bob","level":"data","created_at":"2026-12-24T12:00:05Z","revoked_at":"2026-12-24T12:00:14Z"},{"link_id":"<O.revoked#id>","person":"Dan","level":"view","created_at":"2026-12-24T12:00:07Z","revoked_at":"2026-12-24T12:00:09Z"}],"working":7,"working_max":100,"ended":2}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.listLinks({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## create on a trashed card (410)
+> POST /open/<Q>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 410
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <Q>.getMemberByEmail("editor@example.com")
+  <Q>.createLink({"kind":"member","email":"editor@example.com"}, {"person":"Zed","level":"view","expiresAt":null})
+slots: <Q>:k:m:<Q.mid:editor>
+
+## revoke on a trashed card (410)
+> POST /open/<Q>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> content-length: 36
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 410
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <Q>.getMemberByEmail("editor@example.com")
+  <Q>.revokeLink({"kind":"member","email":"editor@example.com"}, "<O.view#id>")
+slots: <Q>:k:m:<Q.mid:editor>
+
+## extend on a trashed card (410)
+> POST /open/<Q>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> content-length: 55
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 410
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <Q>.getMemberByEmail("editor@example.com")
+  <Q>.extendLink({"kind":"member","email":"editor@example.com"}, "<O.view#id>", {"by":86400,"fromNow":false})
+slots: <Q>:k:m:<Q.mid:editor>
+
+## list: the member's links budget is full (429)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 429
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< retry-after: 60
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"rate_limited"}
+do: <O>.getMemberByEmail("author@example.com")
+slots: <O>:k:m:<O.mid:author> (refused)
+
+## create: the member's links budget is full (429)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 429
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< retry-after: 60
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"rate_limited"}
+do: <O>.getMemberByEmail("author@example.com")
+slots: <O>:k:m:<O.mid:author> (refused)
+
+## list: the DO throws (502)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.listLinks({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## list: the member lookup throws (502)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <O>.getMemberByEmail("author@example.com")
+slots: -
+
+## list: every HMAC throws (502)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: links
+> sec-fetch-site: same-origin
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.listLinks({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## create: every HMAC throws (502)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> content-length: 45
+> content-type: application/json
+> kartka-request: links
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <O>.getMemberByEmail("author@example.com")
+  <O>.createLink({"kind":"member","email":"author@example.com"}, {"person":"Zed","level":"view","expiresAt":null})
+slots: <O>:k:m:<O.mid:author>

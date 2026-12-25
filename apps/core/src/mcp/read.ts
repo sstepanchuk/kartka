@@ -1,11 +1,8 @@
-// kartka_read text (ARCHITECTURE 7.1): the outline, inline base64 elided, a literal search with snippets, and the
-// Cache API copy of the text per (id, rev, path). publish.ts imports the marker from here, so this module imports
-// neither publish.ts nor page.ts (page.ts imports publish.ts).
+// kartka_read text (ARCHITECTURE 7.1): the outline, and a literal search with snippets. The file's own text, inline
+// base64 elided, and its Cache API copy are publish/read-cache.ts's: a publish primes that copy.
 
-import type { ArtifactId, Revision } from "@kartka/proto/ids";
-import type { Extract } from "../agent/extract.ts";
-import { cutText, mdValue, skipLine } from "../agent/render.ts";
-import { ORIGIN } from "../hosts.ts";
+import type { Extract } from "../view/extract/model.ts";
+import { cutText, mdValue, skipLine } from "../view/markdown.ts";
 import { utf8Bytes } from "./result.ts";
 
 // ---------------------------------------------------------------------------------------------------------
@@ -67,24 +64,17 @@ export function outlineText(x: Extract | null): string {
   if (x.notes !== "") out.push(`Notes: ${upTo(x.notes, OUTLINE_NOTES_CHARS)}`);
   for (const i of x.islands) {
     const fields = upTo([...i.fields, ...i.moreFields].join(", "), OUTLINE_FIELDS_CHARS);
-    const ids = i.ids.filter((id) => id !== "").slice(0, OUTLINE_IDS).map((id) => mdValue(id, OUTLINE_ID_CHARS));
-    out.push(`Island ${i.id}: ${i.total} ${i.total === 1 ? "row" : "rows"}; fields ${fields}${ids.length > 0 ? `; ids ${ids.join(", ")}` : ""}`);
+    const ids = i.ids
+      .filter((id) => id !== "")
+      .slice(0, OUTLINE_IDS)
+      .map((id) => mdValue(id, OUTLINE_ID_CHARS));
+    out.push(
+      `Island ${i.id}: ${i.total} ${i.total === 1 ? "row" : "rows"}; fields ${fields}${ids.length > 0 ? `; ids ${ids.join(", ")}` : ""}`,
+    );
   }
   for (const sk of x.skipped) out.push(skipLine(sk));
   return `${OUTLINE_HINT}\n${upTo(out.join("\n"), OUTLINE_MAX_CHARS)}`;
 }
-
-/**
- * `data:`, at most 100 characters of type and parameters, `;base64,`, then a run of more than 1,024 base64
- * characters (a smaller icon costs little). Only the run is replaced.
- */
-const DATA_URI_RE = /data:[^,"'`\s]{0,100};base64,([A-Za-z0-9+/=]{1025,})/g;
-
-/**
- * The bracket part of what kartka_read puts in place of an elided run. Text that holds it is refused by
- * kartka_publish and kartka_edit. The ellipsis is left out on purpose: an agent may retype it as "..." or drop it.
- */
-export const ELISION_MARKER_RE = /\[\d+ KB elided\]/;
 
 /** Characters of context on each side of a `find` match, by default and at most. */
 export const FIND_AROUND_DEFAULT = 150;
@@ -97,15 +87,8 @@ export const FIND_SNIPPETS_MAX = 20;
  * The body of a `find` answer with no match. Text copied from the outline often matches nothing: the outline joins
  * and decodes the page text, and the file holds tags and character references.
  */
-export const FIND_NONE = "No exact match. find takes the file's own text (tags, entities such as &amp;), not the outline's: search one or two words.";
-
-/** The text with every long inline base64 run replaced by `…[<n> KB elided]` (n: decoded size, at least 1). */
-export function elide(text: string): string {
-  return text.replace(DATA_URI_RE, (m: string, run: string) => {
-    const kb = Math.max(1, Math.round((run.length * 3) / 4096));
-    return `${m.slice(0, m.length - run.length)}…[${kb} KB elided]`;
-  });
-}
+export const FIND_NONE =
+  "No exact match. find takes the file's own text (tags, entities such as &amp;), not the outline's: search one or two words.";
 
 const isHigh = (c: number): boolean => c >= 0xd800 && c <= 0xdbff;
 const isLow = (c: number): boolean => c >= 0xdc00 && c <= 0xdfff;
@@ -116,7 +99,12 @@ const isLow = (c: number): boolean => c >= 0xdc00 && c <= 0xdfff;
  * overlap join. At most FIND_SNIPPETS_MAX snippets, while they fit `maxBytes`; each is `@<offset>\n<text>\n`. A
  * snippet that does not fit whole is cut, and no other follows.
  */
-export function findSnippets(text: string, find: string, around: number, maxBytes: number): { matches: number; body: string } {
+export function findSnippets(
+  text: string,
+  find: string,
+  around: number,
+  maxBytes: number,
+): { matches: number; body: string } {
   const spans: [number, number][] = [];
   let matches = 0;
   let full = false;
@@ -153,44 +141,4 @@ export function findSnippets(text: string, find: string, around: number, maxByte
     if (cut < e) break;
   }
   return { matches, body };
-}
-
-/**
- * Cache API key of a file's elided text: an id, rev and path name immutable bytes. The text also depends on elide(),
- * so the key carries its format version: bump READ_CACHE_FORMAT whenever elide() or the marker changes.
- */
-const READ_CACHE_FORMAT = "v1";
-export function readCacheKey(id: ArtifactId, rev: Revision, path: string): string {
-  return `${ORIGIN.shell}/__read/${READ_CACHE_FORMAT}/${id}/${rev}/${encodeURIComponent(path)}`;
-}
-
-/** A stored text file as kartka_read shows it: UTF-8, a leading BOM dropped, bad bytes as U+FFFD. */
-export function decodeText(bytes: Uint8Array): string {
-  return new TextDecoder().decode(bytes);
-}
-
-/**
- * After a publish or edit: the elided text of a text file it wrote, put in the cache in the background, so the
- * agent's next kartka_read or find of the new version is a hit (7.1). Decoded from the stored bytes, as on a miss.
- */
-export function primeRead(cache: Cache, defer: (work: Promise<unknown>) => void, id: ArtifactId, rev: Revision, path: string, bytes: Uint8Array): void {
-  cacheText(cache, readCacheKey(id, rev, path), elide(decodeText(bytes)), defer);
-}
-
-/** Puts a file's text in the cache for one day, in the background; a failing cache is ignored. */
-export function cacheText(cache: Cache, key: string, text: string, defer: (work: Promise<unknown>) => void): void {
-  const entry = new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "max-age=86400" } });
-  defer(cache.put(key, entry).catch(() => {}));
-}
-
-/**
- * A file's text from the Cache API or from `load` (R2, decode, then elide unless raw); a miss is put back in the
- * background for one day. A failing cache is a miss. Call it only after the access check.
- */
-export async function readCached(cache: Cache, key: string, load: () => Promise<string>, defer: (work: Promise<unknown>) => void): Promise<string> {
-  const hit = await cache.match(key).catch(() => undefined);
-  if (hit !== undefined) return hit.text();
-  const text = await load();
-  cacheText(cache, key, text, defer);
-  return text;
 }

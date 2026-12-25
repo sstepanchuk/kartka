@@ -1,0 +1,2 @@
+# Golden files are compared byte for byte: no end-of-line conversion, no diff as text merges.
+files/** -text diff

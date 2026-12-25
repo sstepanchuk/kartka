@@ -1,5 +1,8 @@
 // The viewer's own DOM (ARCHITECTURE 9.7): the card, the back bar (9.12), the stage for the page's frame, the loading
-// line, the fade with the "Open fully" button, and the fallback card. Text only through textContent (10.2 rule 1).
+// line, the fade with the "Open fully" button, and the fallback card. Text only through textContent (10.2 rule 1). The
+// words come from strings.ts; the viewer stays English at runtime (decision 121).
+
+import { STATUS_TEXT, VIEWER_TEXT } from "../shell/strings.ts";
 
 export type Chrome = {
   card: HTMLDivElement;
@@ -16,9 +19,14 @@ export type Chrome = {
   open: HTMLButtonElement;
 };
 
-export const LOADING = "Loading…";
+const LOADING = STATUS_TEXT.loading;
 
-function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls: string, text = ""): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  cls: string,
+  text = "",
+): HTMLElementTagNameMap[K] {
   const e = doc.createElement(tag);
   e.className = cls;
   if (text !== "") e.textContent = text;
@@ -30,7 +38,7 @@ export function buildChrome(doc: Document): Chrome {
   const bar = el(doc, "div", "bar");
   const back = el(doc, "button", "back", "‹");
   back.type = "button";
-  back.setAttribute("aria-label", "Back");
+  back.setAttribute("aria-label", VIEWER_TEXT.back);
   bar.append(back);
   bar.hidden = true;
   const stage = el(doc, "div", "stage");
@@ -44,7 +52,7 @@ export function buildChrome(doc: Document): Chrome {
   const text = el(doc, "div", "text");
   const title = el(doc, "p", "title");
   const reason = el(doc, "p", "reason");
-  const open = el(doc, "button", "open", "Open");
+  const open = el(doc, "button", "open", VIEWER_TEXT.open);
   open.type = "button";
   text.append(title, reason);
   fallback.append(text, open);
@@ -53,18 +61,4 @@ export function buildChrome(doc: Document): Chrome {
   card.append(bar, stage, line, fade, fallback);
   doc.body.append(card);
   return { card, bar, back, stage, line, fade, more, fallback, title, reason, open };
-}
-
-/**
- * The page's frame (9.7 step 6): an opaque origin with scripts and form events only, no referrer. The sandbox is set
- * before the document and before the frame is attached, so the page never exists without it.
- */
-export function createDocFrame(doc: Document, srcdoc: string): HTMLIFrameElement {
-  const frame = doc.createElement("iframe");
-  frame.setAttribute("sandbox", "allow-scripts allow-forms");
-  frame.setAttribute("referrerpolicy", "no-referrer");
-  frame.title = "Artifact";
-  frame.className = "frame";
-  frame.srcdoc = srcdoc;
-  return frame;
 }

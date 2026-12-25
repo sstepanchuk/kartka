@@ -3,26 +3,24 @@
 // details for agents are topics fetched only when needed (decision Q52: about 2k tokens once per chat).
 // kartka.d.ts is generated from packages/proto/src/page-api.ts, so the types here never drift from rt.
 
-import { DOC_MAX_BYTES, OPS_PER_WRITE_MAX, ROWS_PER_DAY_MAX, UPLOAD_BYTES_PER_DAY_MAX, UPLOAD_FILES_PER_DAY_MAX } from "@kartka/proto/data";
+import {
+  DOC_MAX_BYTES,
+  OPS_PER_WRITE_MAX,
+  ROWS_PER_DAY_MAX,
+  UPLOAD_BYTES_PER_DAY_MAX,
+  UPLOAD_FILES_PER_DAY_MAX,
+} from "@kartka/proto/data";
 import { CARD_INLINE_MAX_PX } from "@kartka/proto/viewer";
 import KARTKA_D_TS from "../generated/kartka-d.gen.ts";
-import { AGENT_HTML_CSP } from "../content.ts";
-import {
-  ASSET_ENTRY,
-  ASSET_MAX_BYTES,
-  ASSET_PATH_MAX,
-  LINKS_MAX,
-  MANIFEST_MAX_FILES,
-  MCP_WRITE_CLIENT_MIN,
-  TRASH_TTL_MS,
-  UPLOAD_BYTES_PER_SPACE_MAX,
-  UPLOAD_DECLARE_MAX,
-  UPLOADS_PER_SPACE_MAX,
-  VERSION_MAX_BYTES,
-} from "../contracts.ts";
-import { HOST, ORIGIN } from "../hosts.ts";
-import { NON_MEDIA_VERSION_MAX_BYTES, PUBLISH_FILE_MAX_BYTES, PUBLISH_TOTAL_MAX_BYTES } from "../publish.ts";
-import { MCP_RESULT_MAX_BYTES } from "./result.ts";
+import { AGENT_HTML_CSP } from "../edge/headers.ts";
+import { EDGES_MAX, MCP_WRITE_CLIENT_MIN, TRASH_TTL_MS } from "../contracts/artifact-rpc.ts";
+import { UPLOAD_DECLARE_MAX } from "../contracts/space-rpc.ts";
+import { MCP_RESULT_MAX_BYTES, UPLOAD_BYTES_PER_SPACE_MAX, UPLOADS_PER_SPACE_MAX } from "../contracts/quotas.ts";
+import { ASSET_PATH_MAX } from "@kartka/proto/files";
+import { ASSET_ENTRY, ASSET_MAX_BYTES, MANIFEST_MAX_FILES, VERSION_MAX_BYTES } from "../contracts/r2-keys.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
+import { DAY_MS } from "../lib/time.ts";
+import { NON_MEDIA_VERSION_MAX_BYTES, PUBLISH_FILE_MAX_BYTES, PUBLISH_TOTAL_MAX_BYTES } from "../publish/inputs.ts";
 
 /** Script, style and font hosts the u.kartka CSP allows (ARCHITECTURE 10.1). fetch() to anything else is blocked. */
 export const ALLOWED_CDNS = [
@@ -34,72 +32,84 @@ export const ALLOWED_CDNS = [
 ] as const;
 
 export const GUIDE_TOPICS = ["api", "data", "tools", "upload", "limits", "links", "nav"] as const;
-export type GuideTopic = (typeof GUIDE_TOPICS)[number];
+type GuideTopic = (typeof GUIDE_TOPICS)[number];
 
 const MB = 1024 * 1024;
 const KB = 1024;
 const GB = 1024 * MB;
-const DAYS = TRASH_TTL_MS / (24 * 60 * 60 * 1000);
+const DAYS = TRASH_TTL_MS / DAY_MS;
 
 /**
- * The chat card in one paragraph of the basics (9.7, Q67), at most 300 bytes: it changes how a page should be laid
- * out (the top shows first) and what kartka.use("local") keeps.
+ * The chat card in one paragraph of the basics (9.7, Q67), at most 300 bytes: when a card shows (decision 117: on a
+ * create and on request; an edit updates the card in place), how a page should be laid out (the top shows first) and
+ * how long localStorage lasts.
  */
-export const CARD_NOTE = `In Claude chat, kartka_publish, kartka_edit and kartka_show also show the page as a live card: under ${CARD_INLINE_MAX_PX} px
-tall it shows whole, else its top with an Open fully button. Put what matters first.
-kartka.use("local") lasts only while the card is open.`;
+export const CARD_NOTE = `In Claude chat, kartka_publish shows the page as a live card, kartka_edit updates it, and kartka_show shows
+it again when asked. Under ${CARD_INLINE_MAX_PX} px tall it shows whole, else its top with an Open fully button.
+Put what matters first. localStorage lasts only while the card is open.`;
 
+// The base: at most 6 KiB (decision 79; test/mcp/budget.test.ts), as every chat that writes a page loads it. Its "Page
+// runtime" listener updates rows in place by id (decision 115). apps/shell/test/dom/bridge-integration.test.ts cuts
+// that statement out of this text (from the line that starts "db.collection(" to the line "});") and runs it as a page;
+// README.md shows the same statement. It finds a row with getElementById: an ID selector (querySelector("#t-...")) is
+// case-insensitive in a page without a doctype opened by link (quirks mode), and data ids are case-sensitive.
 const BASICS = `# kartka: web pages with live shared data
 
-An artifact is a static web page (${ASSET_ENTRY} plus optional files). People open it by a personal link on any
-device. What they enter is saved in its database and shown live to everyone who has it open. You read and write
-the same data with the data_* tools.
+An artifact is a static web page (${ASSET_ENTRY} plus optional files). People open it by a personal link. What
+they enter is saved in its database and shown live to all who have it open. The data_* tools read and
+write it.
 
 ## Make and share
 1. Write ${ASSET_ENTRY}: plain HTML and JS, no build step.
 2. kartka_publish {title, files: [{path: "${ASSET_ENTRY}", text}], links: [{person: "Alice", level: "data"}]}
-   -> id, version, open_url and Alice's url. "view" only reads; "data" also changes data and uploads files.
+   -> id, version, open_url and Alice's url. "view" only reads; "data" also writes data and uploads files.
    Later: link_create adds a link, link_revoke stops one at once.
-3. To change the page: kartka_read {ref, find: "<text>"} shows where it is; then kartka_edit {ref,
-   base_version, edits: [{old, new}]} (each old exactly once). A stale base_version fails with conflict.
-4. To see what people entered: data_query {ref} lists the collections; then data_query {ref, collection},
-   later with since = the seq it returned.
+3. To change the page: kartka_read {ref, find: "<text>"} shows where; then kartka_edit {ref,
+   base_version, edits: [{old, new}]}. A stale base_version fails with conflict.
+4. To see what people entered: data_query {ref} lists the collections, then data_query {ref, collection}.
 
 ${CARD_NOTE}
 
 ## Page runtime
-Nothing to include: the global \`kartka\` is loaded first in <head>.
+Nothing to include: the global \`kartka\` is loaded first.
 \`\`\`js
 const db = await kartka.use("db"); // null when the view has no data
 const me = await kartka.me(); // { level: "view" | "data" | "owner", person }
 db.collection("tasks").where("done", "==", false).orderBy("at").onSnapshot((snap) => {
-  list.replaceChildren(...snap.docs.map((d) => { const li = document.createElement("li"); li.textContent = d.data().title; return li; }));
+  const ids = new Set(snap.docs.map((d) => "t-" + d.id));
+  for (const li of [...list.children]) if (!ids.has(li.id)) li.remove();
+  snap.docs.forEach((d, k) => { // in place: scroll and focus stay
+    const id = "t-" + d.id, li = document.getElementById(id) ?? document.createElement("li");
+    li.id = id; li.textContent = d.data().title;
+    if (list.children[k] !== li) list.insertBefore(li, list.children[k]);
+  });
 });
 await db.collection("tasks").add({ title: "Bread", done: false, at: Date.now() });
-await db.doc("tasks/t1").update({ done: true }); // { ifVersion: snap.version } writes only if unchanged
+await db.doc("tasks/t1").update({ done: true }); // { ifVersion: d.version } writes only if unchanged
 await db.doc("tasks/t1").delete();
 const files = await kartka.use("files"); // null at level "view"
 const { id } = await files.upload(blob); // images become 2048 px WebP; store only the id in data
 img.src = files.url(id);
-const local = await kartka.use("local"); // this device only; localStorage does not persist here
+localStorage.setItem("filter", "done"); // as in a browser: this page, this device, 64 KiB
 \`\`\`
 - Paths: up to 8 segments of A-Z a-z 0-9 _ -. An even count is a document ("tasks/t1"), an odd count a
-  collection. A document is a JSON object up to ${DOC_MAX_BYTES / KB} KiB: one per list item, not one growing array.
+  collection. A document is a JSON object up to ${DOC_MAX_BYTES / KB} KiB: one per list item, not a growing array.
 - update merges nested objects and replaces arrays; {"__delete__": true} removes a field. Last writer wins per field.
+- A top-left header takes padding-top: var(--kartka-top, 0px) for Back.
 - Failures reject with KartkaError; branch on .code: conflict, forbidden, too_large, offline, not_found, invalid,
   rate_limited, expired, revoked. window.claude.use is kartka.use. All types: guide {topic: "api"}.
 
-## Page rules (the CSP enforces them; a violation just fails)
+## Page rules (the CSP enforces them; a violation fails)
 - Values from data are text: set them with textContent, never innerHTML, outerHTML, insertAdjacentHTML or
   document.write.
-- Scripts, styles and fonts load only inline, from ${ALLOWED_CDNS.join(", ")}, or from your own files by
+- Scripts, styles and fonts load only inline, from ${ALLOWED_CDNS.join(", ")}, or from your files by
   relative path (<script src="app.js">, <img src="logo.png">). ES modules and import() work.
 - No fetch, XHR or WebSocket to other hosts: data goes through kartka.use("db"). No iframes, popups,
-  window.open, cookies or form submission (handle submit and call preventDefault). Plain
-  <a href="https://..."> links work and open in a new tab.
-- Images from other https sites work when the full URL is written in the page's HTML, CSS or JS (a raster-only
-  image proxy). In JS set them by property or setAttribute: one inserted by innerHTML is blocked once (an error event) first.
-- Never put secrets, API keys or kartka links in a page: everyone with a link can read it. kartka_publish
+  window.open, cookies or form submission (handle submit, call preventDefault). Plain
+  <a href="https://..."> links open in a new tab.
+- Images from other https sites work when the full URL is written in HTML, CSS or JS (a raster-only
+  image proxy). In JS set them by property or setAttribute.
+- Never put secrets, API keys or kartka links in a page: anyone with a link reads it; kartka_publish
   refuses them.
 - Link to your other pages with <a href="kartka:ID"> (kartka:ID#ROW for one row); it holds no token. A link to
   this page then also opens that page if it has <meta name="kartka-reach" content="view">: a tap opens it in
@@ -107,10 +117,10 @@ const local = await kartka.use("local"); // this device only; localStorage does 
 - The exact policy: guide {topic: "limits"}.
 
 ## Pages that AI chats can read
-AI chats run no JavaScript: they read the HTML and the data as text.
-- Write text in HTML (headings, lists, tables). Text that only a script writes is lost.
+AI chats run no JavaScript: they read HTML and data as text.
+- Write text in HTML (headings, lists, tables). Text only a script writes is lost.
 - Put lists in JSON islands. Give each row a unique "id" (A-Z a-z 0-9 _ -). Use it as the id of the row's
-  state document, so the view shows it in the row.
+  state document: the view shows it in the row.
 - Optional: notes say what the data means (up to 2,000 characters, no "{{").
 - Add <meta name="description" content="...">. Put photos in files, not data: URLs.
 \`\`\`html
@@ -127,16 +137,14 @@ e.state's view. Close with history.back(). Back closes views. <a href="#id"> and
 work. Update rows in place by id.
 
 ## Limits
-- ${ASSET_ENTRY} is required; at most ${MANIFEST_MAX_FILES} files and ${VERSION_MAX_BYTES / MB} MB per version.
-- Inline files ({path, text}, {path, base64}): ${PUBLISH_FILE_MAX_BYTES / MB} MB each; bigger media (up to ${ASSET_MAX_BYTES / MB} MB): guide {topic: "upload"}.
+- At most ${MANIFEST_MAX_FILES} files and ${VERSION_MAX_BYTES / MB} MB per version.
+- Inline files ({path, text}, {path, base64}): ${PUBLISH_FILE_MAX_BYTES / MB} MB each; bigger media: guide {topic: "upload"}.
 - Past a daily ceiling, writes and uploads fail with rate_limited until 00:00 UTC: guide {topic: "limits"}.
 
 ## More: guide {topic}
-- "api": the full kartka.d.ts.
-- "data": versions, conflicts, change feeds, paging, large documents.
-- "tools": every tool with its arguments and errors.
-- "upload": photos, videos and big files from your shell.
-- "limits": sizes, file paths, files opened directly, image proxy, daily ceilings, the exact CSP.
+- "data": versions, conflicts, change feeds, paging, big documents.
+- "tools": each tool, its arguments and errors.
+- "limits": sizes, file paths, files opened directly, image proxy, daily ceilings, the CSP.
 - "links": links between your pages, with an example.
 - "nav": views, Back, the photo viewer, scroll.`;
 
@@ -192,14 +200,19 @@ A result with a cursor has more: call again with the same arguments plus cursor.
 partial and has no cursor (counts are lower bounds): narrow it (link_log link_id or since, data_query collection).
 
 Pages
-- kartka_publish {title, files, links?} creates; {ref, base_version, files, title?, links?} replaces every file.
-  Files are {path, text}, {path, base64}, {path, upload} (an id from kartka_upload) or {path, keep: true} (the
-  file of base_version). -> id, version, open_url, agent_view. links: [{person, level, expires_in?}] (up to 20, as
-  in link_create) makes share links after the publish: -> links: [{person, link_id, url}], in order; one that
-  failed is {person, error, reason}: make it with link_create.
+- kartka_publish {title, files, links?} creates an artifact; it never takes ref (kartka_edit changes one). Files
+  are {path, text}, {path, base64} or {path, upload} (an id from kartka_upload). -> id, version, open_url, agent_view.
+  links: [{person, level, expires_in?}] (up to 20, as in link_create) makes share links after the publish:
+  -> links: [{person, link_id, url}], in order; one that failed is {person, error, reason}: make it with
+  link_create. In Claude chat a live card shows the new page.
 - kartka_edit {ref, base_version, path?, edits?: [{old, new}], files?, delete?}: exact replacements in one file
-  (default ${ASSET_ENTRY}), in order; files adds or replaces files (as in kartka_publish, without keep); delete
-  removes paths (never ${ASSET_ENTRY}). Every other file is kept. One new version; each old must occur exactly once.
+  (default ${ASSET_ENTRY}), in order; files adds or replaces files (entries as in kartka_publish); delete removes
+  paths (never ${ASSET_ENTRY}). Every other file is kept. One new version; each old must occur exactly once.
+- kartka_edit {ref, base_version, files, replace: true, title?}: files is the whole new file set (with
+  ${ASSET_ENTRY}); every file it does not name is deleted. {path, keep: true} keeps the file of base_version
+  without sending it again; {path, upload} works too. title renames. Not with edits, path or delete; no links
+  (link_create makes them).
+- kartka_edit shows no new card: the card already in the chat updates itself, and so does every older card.
 - agent_view (only for a new or changed ${ASSET_ENTRY}, with what applies): warnings [{code, where?, fix}];
   preview, the start of what an AI chat reads without JavaScript, for a new or much changed page; chars, its
   size, with content_in_script or content_dropped. Codes: island_invalid, island_shape, island_ids,
@@ -218,8 +231,8 @@ Pages
   find: the matches, each as a line @<offset> and the text around it (around characters, default 150).
   known_version: the version you read this file at; if it is still current, a read without find or offset answers
   {unchanged: true} and no text, else compare each file's sha.
-- kartka_show {ref}: shows the artifact as a live card in Claude chat (kartka_publish and kartka_edit show one too).
-  -> id, title, version, open_url (a person's link when ref was one).
+- kartka_show {ref}: shows the artifact as a live card in Claude chat. Call it only when the person asks to see
+  it (kartka_publish shows one by itself). -> id, title, version, open_url (a person's link when ref was one).
 - kartka_list {query?, trashed?, cursor?}: your artifacts and those shared with you (role: editor), newest
   first; open_url is given once, with <id> for each artifact's id.
 - kartka_trash {ref, restore?}: author only; moves the artifact to the trash for ${DAYS} days, links stop at once.
@@ -256,8 +269,9 @@ Inline base64 is at most ${PUBLISH_FILE_MAX_BYTES / MB} MB a file. Send bigger m
 3. Run each answer's curl line: curl --fail-with-body -sS -X PUT -H 'Content-Type: <type>' --data-binary @FILE
    '<url>'. A refusal prints its reason. The url works for 15 minutes; a wrong size or sha256 is refused and the
    url stays usable.
-4. Within 24 hours: kartka_publish or kartka_edit with files: [{path, upload: "<id>"}]. To republish without
-   sending them again: {path, keep: true} in kartka_publish; kartka_edit keeps what it does not change.
+4. Within 24 hours: kartka_publish or kartka_edit with files: [{path, upload: "<id>"}]. kartka_edit keeps what
+   it does not change. With replace: true it keeps only the files it names: {path, keep: true} keeps one
+   without sending it again.
 - Send the original: do not compress or resize. Convert HEIC to JPEG at full size first.
 - The server removes location and camera data from photos and videos; orientation stays. A photo inlined as a
   data:image URI in a text file is refused when it carries such data: upload it and use its path.
@@ -275,7 +289,8 @@ Per version
 - Media (images except SVG, fonts, audio, video, wasm, PDF): up to ${ASSET_MAX_BYTES / MB} MB each through kartka_upload; inline, as
   any file, ${PUBLISH_FILE_MAX_BYTES / MB} MB.
 - Opened directly, a file that is not HTML, an image, audio or video downloads; loading it from the page works.
-- Images from other https sites: raster images up to ${ASSET_MAX_BYTES / MB} MB, at most 500 URLs per version.
+- Images from other https sites: raster images up to ${ASSET_MAX_BYTES / MB} MB, at most 500 URLs per version. In JS set them
+  by property or setAttribute: one inserted by innerHTML is blocked once (an error event) first.
 
 Per call
 - kartka_publish and kartka_edit: inline files ({path, text}, {path, base64}) ${PUBLISH_FILE_MAX_BYTES / MB} MB each, ${PUBLISH_TOTAL_MAX_BYTES / MB} MB in all.
@@ -299,7 +314,7 @@ const LINKS = `# Links between your pages
 
 Write <a href="kartka:ID">Borscht</a>, or kartka:ID#ROW to point at one row (ROW: 1-64 of A-Z a-z 0-9 _ -).
 ID is a page id from kartka_list. Every kartka:ID in the version's text files counts: in HTML, in a JSON island
-value, in a script. At most ${LINKS_MAX} pages count, in the order they first appear. A link holds no token: it
+value, in a script. At most ${EDGES_MAX} pages count, in the order they first appear. A link holds no token: it
 is safe in a page.
 
 In the browser
@@ -329,10 +344,11 @@ kartka_publish and kartka_edit warn in agent_view about links that you added: un
 open), not_yours (another owner's page: it works only while you can edit it), not_reachable (no kartka-reach meta).`;
 
 /**
- * Views, Back and scroll (ARCHITECTURE 6 and 9.12): the details behind the base's "Views and Back", and the rows
- * example that the base leaves out. The viewer example keeps getAttribute("src"), the path as written: img.src holds
+ * Views, Back and scroll (ARCHITECTURE 6 and 9.12): the details behind the base's "Views and Back", and a rows
+ * example with the reason for it. The viewer example keeps getAttribute("src"), the path as written: img.src holds
  * the content token and the rev, which change with each new version. Its Esc handler calls history.back(), so rt's
- * Esc rule sees a history call and steps only once.
+ * Esc rule sees a history call and steps only once. The rows example has the lines of the base's listener in the
+ * same order (decision 115): gone rows go first, so a deletion moves no other row. The shell test runs it as a page.
  */
 const NAV = `# Views, Back and scroll
 
@@ -356,6 +372,8 @@ One history
   never as HTML or code.
 - Avoid location.hash =, location.href = and navigation.navigate(): after a new version Back cannot close
   their entries. Keep views in the hash or the state, not in the query or the path.
+- Opened from another page, the page shows a back button over its top-left corner. A header there takes
+  padding-top: var(--kartka-top, 0px) (52px then, else 0px), so the button covers nothing.
 
 Photo viewer with no script
 - <img src="p1.webp" alt="Kitchen" data-k-zoom> opens full screen on a tap: pinch or double-tap to zoom,
@@ -381,13 +399,15 @@ Scroll
 - After a new version, a reload or Back the page comes back at the same place. Let the document scroll,
   not a box in it (no height: 100vh with overflow: auto).
 - Put ids on rows ("t-" + data id, so no other element matches) and update rows in place by id; do not
-  rebuild a list. The browser then keeps the visible row still when data changes:
+  rebuild a list. Remove gone rows first: a moved row loses the focus. The browser then keeps the visible
+  row still when data changes:
+const ids = new Set(snap.docs.map((d) => "t-" + d.id));
+for (const li of [...list.children]) if (!ids.has(li.id)) li.remove();
 snap.docs.forEach((d, k) => {
-  const id = "t-" + d.id, li = document.getElementById(id) ?? list.appendChild(document.createElement("li"));
+  const id = "t-" + d.id, li = document.getElementById(id) ?? document.createElement("li");
   li.id = id; li.textContent = d.data().title;
   if (list.children[k] !== li) list.insertBefore(li, list.children[k]);
-});
-while (list.children.length > snap.docs.length) list.lastElementChild.remove();`;
+});`;
 
 // Four backticks: the doc comments inside kartka.d.ts contain their own code fences.
 function apiText(): string {

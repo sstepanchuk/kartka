@@ -1,0 +1,409 @@
+{
+  "ref": "r-2026-12-24-pill",
+  "tag": "7758d9534551f716cded9bb7b77d8a3e8c521b3b",
+  "sha": "2f5db8b63ab159ab26012f09711e9fe302fc5422",
+  "subject": "Docs: the 320 px gap of the open pill and the share trigger, measured at rest (x 200 to x 272)",
+  "files": {
+    "apps/core/src/hosts.ts": {
+      "sha256": "3ebd5f79244a77751803962d6c91d5a1ab93f8afc6959a0c0a9e2ca3e62dabe0",
+      "blob": "363ff064915072e5c617cf6df99d2f8f0d9777b2",
+      "rewrites": [
+        [
+          "@kartka/proto/ids",
+          "../../../packages/proto/src/ids.ts"
+        ],
+        [
+          "@kartka/proto/images",
+          "../../../packages/proto/src/images.ts"
+        ],
+        [
+          "./generated/deploy.gen.ts",
+          "../../../../../../../../core/test/oracle/live-config.ts"
+        ]
+      ]
+    },
+    "apps/core/src/tokens.ts": {
+      "sha256": "772f415aaab4a49b0d393bcceed8ed1349b544bf357d666daf49d97f87e38e6e",
+      "blob": "d3f008f0e5bf0d11cad1fa879798ad0dcfeae725",
+      "rewrites": [
+        [
+          "@kartka/proto/ids",
+          "../../../packages/proto/src/ids.ts"
+        ],
+        [
+          "./hosts.ts",
+          "./hosts.ts"
+        ],
+        [
+          "@kartka/proto/ids",
+          "../../../packages/proto/src/ids.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/paths.ts": {
+      "sha256": "10aa3ba840d4b205a2c3bc29bf2b8dfcb2ab6264f2f1bbba96acaa24539ac80c",
+      "blob": "224b7966138ed2828884a3e2c24ecc23e95630d4",
+      "rewrites": [
+        [
+          "@kartka/core/hosts",
+          "../../core/src/hosts.ts"
+        ],
+        [
+          "@kartka/core/tokens",
+          "../../core/src/tokens.ts"
+        ],
+        [
+          "@kartka/proto",
+          "../../../packages/proto/src/index.ts"
+        ],
+        [
+          "@kartka/proto/files",
+          "../../../packages/proto/src/files.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/app.ts": {
+      "sha256": "daeab1f3e96912253427bfffa5272117fb3e22937e051fbb9c053526933ea86e",
+      "blob": "6cb8867f39d35266585057fb096896d0774d7b03",
+      "rewrites": [
+        [
+          "@kartka/proto/bridge",
+          "../../../../packages/proto/src/bridge.ts"
+        ],
+        [
+          "@kartka/core/hosts",
+          "../../../core/src/hosts.ts"
+        ],
+        [
+          "@kartka/core/tokens",
+          "../../../core/src/tokens.ts"
+        ],
+        [
+          "@kartka/proto/data",
+          "../../../../packages/proto/src/data.ts"
+        ],
+        [
+          "@kartka/proto/guards",
+          "../../../../packages/proto/src/guards.ts"
+        ],
+        [
+          "@kartka/proto/html",
+          "../../../../packages/proto/src/html.ts"
+        ],
+        [
+          "@kartka/proto/ids",
+          "../../../../packages/proto/src/ids.ts"
+        ],
+        [
+          "@kartka/proto/query",
+          "../../../../packages/proto/src/query.ts"
+        ],
+        [
+          "@kartka/proto/ws",
+          "../../../../packages/proto/src/ws.ts"
+        ],
+        [
+          "../paths.ts",
+          "../paths.ts"
+        ],
+        [
+          "./bridge.ts",
+          "./bridge.ts"
+        ],
+        [
+          "./cache.ts",
+          "./cache.ts"
+        ],
+        [
+          "./conn.ts",
+          "./conn.ts"
+        ],
+        [
+          "./nav.ts",
+          "./nav.ts"
+        ],
+        [
+          "./state.ts",
+          "./state.ts"
+        ],
+        [
+          "./strings.ts",
+          "./strings.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/bridge.ts": {
+      "sha256": "df8920032b22d6579a14fefb4d1f6a368c9d41f822376a78804362609870a4fb",
+      "blob": "a85fd123ce4060611fb386753dc968f615c6eabb",
+      "rewrites": [
+        [
+          "@kartka/proto/ids",
+          "../../../../packages/proto/src/ids.ts"
+        ],
+        [
+          "@kartka/proto/bridge",
+          "../../../../packages/proto/src/bridge.ts"
+        ],
+        [
+          "@kartka/proto/data",
+          "../../../../packages/proto/src/data.ts"
+        ],
+        [
+          "@kartka/proto/guards",
+          "../../../../packages/proto/src/guards.ts"
+        ],
+        [
+          "@kartka/proto/ids",
+          "../../../../packages/proto/src/ids.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/cache.ts": {
+      "sha256": "a16cb228d890ae88cf9148ae1fd19ad0d71721a13c79e700b8881f5a3e150adf",
+      "blob": "ef2baf19d95408c5793223062d10e9676a864ba7",
+      "rewrites": [
+        [
+          "@kartka/proto/data",
+          "../../../../packages/proto/src/data.ts"
+        ],
+        [
+          "@kartka/proto/bridge",
+          "../../../../packages/proto/src/bridge.ts"
+        ],
+        [
+          "@kartka/proto/guards",
+          "../../../../packages/proto/src/guards.ts"
+        ],
+        [
+          "@kartka/proto/query",
+          "../../../../packages/proto/src/query.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/conn.ts": {
+      "sha256": "d584c15bef8138bc12f2c0a036e954814f670a04d1a29070c8b43f2f75f48059",
+      "blob": "2352ea8bf28bf9b01f346ca44efff0e2c3b53f24",
+      "rewrites": [
+        [
+          "@kartka/proto/ws",
+          "../../../../packages/proto/src/ws.ts"
+        ],
+        [
+          "@kartka/proto/ws",
+          "../../../../packages/proto/src/ws.ts"
+        ],
+        [
+          "@kartka/proto/guards",
+          "../../../../packages/proto/src/guards.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/nav.ts": {
+      "sha256": "355685353b2aa7a1f99af7838f3cb15c80c33afb67cc6d599ae4840a2a07ae05",
+      "blob": "5e71ad91a6428ddecba78a3b67846e9345668f19",
+      "rewrites": [
+        [
+          "@kartka/proto/bridge",
+          "../../../../packages/proto/src/bridge.ts"
+        ],
+        [
+          "@kartka/proto/data",
+          "../../../../packages/proto/src/data.ts"
+        ],
+        [
+          "@kartka/proto/guards",
+          "../../../../packages/proto/src/guards.ts"
+        ],
+        [
+          "@kartka/proto/ids",
+          "../../../../packages/proto/src/ids.ts"
+        ],
+        [
+          "../paths.ts",
+          "../paths.ts"
+        ],
+        [
+          "./bridge.ts",
+          "./bridge.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/state.ts": {
+      "sha256": "35ef5019907658372739992f51a53ddad71fe6549823baee71f08aed49f2165c",
+      "blob": "98ac8e1d1da00bf531ed0ec9779d2d0f6a15f3f0",
+      "rewrites": [
+        [
+          "./app.ts",
+          "./app.ts"
+        ],
+        [
+          "./strings.ts",
+          "./strings.ts"
+        ]
+      ]
+    },
+    "apps/shell/src/shell/strings.ts": {
+      "sha256": "e30c91ea4568faae4aa48fb33e1ee7a1a047dc41e80059706b8c5ada22c9fb3a",
+      "blob": "7c3b53a7db13f9808c8c4fce853021443f3fd416",
+      "rewrites": []
+    },
+    "packages/proto/src/bridge.ts": {
+      "sha256": "6c398ac500d7b52213c959189e949a896686ca8caaa076efb93b056b04f2602d",
+      "blob": "b6dd4066c93b37136f0c380e4ff4c8151f7d8ddf",
+      "rewrites": [
+        [
+          "./data.ts",
+          "./data.ts"
+        ],
+        [
+          "./ids.ts",
+          "./ids.ts"
+        ],
+        [
+          "./ws.ts",
+          "./ws.ts"
+        ]
+      ]
+    },
+    "packages/proto/src/data.ts": {
+      "sha256": "a54f52cba7131092b718120f38cc79696b5a9004894a3ec0d98afe4003e1729a",
+      "blob": "b13f728f2c93a7dab9e5949b4cd526d4ee295db6",
+      "rewrites": []
+    },
+    "packages/proto/src/files.ts": {
+      "sha256": "c667cdd53761f396c3089bcd656947cec89410258478d8e7ee11542d3bcde333",
+      "blob": "a5d372ba59cf9884f327da057f5ba3bf80498638",
+      "rewrites": []
+    },
+    "packages/proto/src/guards.ts": {
+      "sha256": "6bc6b91c8243852ccf1858f81d947b307aa346e4c8520408034e51b7cf15eb9f",
+      "blob": "a9909887d26bd5d118e58e58cfdf9aae2f8ea7b9",
+      "rewrites": [
+        [
+          "./ids.ts",
+          "./ids.ts"
+        ],
+        [
+          "./data.ts",
+          "./data.ts"
+        ],
+        [
+          "./ws.ts",
+          "./ws.ts"
+        ]
+      ]
+    },
+    "packages/proto/src/html.ts": {
+      "sha256": "6fd6ab58adc82155dc516b2edd101959e8ee6224c6d5665e6498e1912d66579c",
+      "blob": "0c4a966ed117af40d926bc6acdb8de459fb6b9e3",
+      "rewrites": []
+    },
+    "packages/proto/src/ids.ts": {
+      "sha256": "1a2467a23d07d78e119299bcffa7c04e538859874720e26d0525378b34ff0b76",
+      "blob": "43837bf7329af00572cd5a5102d8fdfe887e19e5",
+      "rewrites": []
+    },
+    "packages/proto/src/images.ts": {
+      "sha256": "a3eacd513ea23982227120436d73906bed0f796b60c624a224a64ad6ddc57ff3",
+      "blob": "f4461bbb0e7b2a26ca87ed65e321c63e46b0f4b3",
+      "rewrites": []
+    },
+    "packages/proto/src/index.ts": {
+      "sha256": "19ec7f2f5a5d60547432d7357df4f0d296e1cecc381cbbced4f78f6a1b527bb8",
+      "blob": "6d94bc73819969eae07feaa4414694af5c6aa8ad",
+      "rewrites": [
+        [
+          "./ids.ts",
+          "./ids.ts"
+        ],
+        [
+          "./data.ts",
+          "./data.ts"
+        ],
+        [
+          "./ws.ts",
+          "./ws.ts"
+        ],
+        [
+          "./bridge.ts",
+          "./bridge.ts"
+        ],
+        [
+          "./guards.ts",
+          "./guards.ts"
+        ],
+        [
+          "./query.ts",
+          "./query.ts"
+        ],
+        [
+          "./html.ts",
+          "./html.ts"
+        ],
+        [
+          "./viewer.ts",
+          "./viewer.ts"
+        ],
+        [
+          "./images.ts",
+          "./images.ts"
+        ],
+        [
+          "./files.ts",
+          "./files.ts"
+        ],
+        [
+          "./page-api.ts",
+          "./page-api.ts"
+        ]
+      ]
+    },
+    "packages/proto/src/page-api.ts": {
+      "sha256": "2108b65f99091d27cdc89d16f54b65e80ddcfa9d587f19c9625b3a2e36cdf3cb",
+      "blob": "58a5c84f78534ffa8173fe350ed925e475112461",
+      "rewrites": []
+    },
+    "packages/proto/src/query.ts": {
+      "sha256": "3e28ad73e47389bc05a5f0c6c943c2dc952b00eae55e5bf47266baa5eeede566",
+      "blob": "22362c116931d8bdbd24fc2c0b9cf370d02f7d2d",
+      "rewrites": [
+        [
+          "./data.ts",
+          "./data.ts"
+        ],
+        [
+          "./guards.ts",
+          "./guards.ts"
+        ]
+      ]
+    },
+    "packages/proto/src/viewer.ts": {
+      "sha256": "d4b18f5967cac358c2f2990507ac8c7bc49da21ef5e8017187ee0eac6438c895",
+      "blob": "d44b7e6cafdbf93818c0388e3314a45965696b34",
+      "rewrites": [
+        [
+          "./guards.ts",
+          "./guards.ts"
+        ],
+        [
+          "./ids.ts",
+          "./ids.ts"
+        ]
+      ]
+    },
+    "packages/proto/src/ws.ts": {
+      "sha256": "5d444d3111ae4203853146289f0a5b2acf6d5d4a43e0a8cfda4d4249d03adac6",
+      "blob": "47a50d7a45dcb506512bcbfc69060f25069b49c3",
+      "rewrites": [
+        [
+          "./data.ts",
+          "./data.ts"
+        ],
+        [
+          "./ids.ts",
+          "./ids.ts"
+        ]
+      ]
+    }
+  }
+}

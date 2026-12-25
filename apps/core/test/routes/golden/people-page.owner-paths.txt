@@ -1,0 +1,429 @@
+# people-page.owner-paths
+
+An owner-shaped token in the path (an owner page before decision 118) answers exactly as a dead link does (item B3): no redirect, no MAC check, no DO.
+
+
+## browser GET · owner-shaped, no MAC check
+> GET /<A>/<owner-shaped>/
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser HEAD · owner-shaped, no MAC check
+> HEAD /<A>/<owner-shaped>/
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /
+
+## bot GET (title) · owner-shaped, no MAC check
+> GET /<A>/<owner-shaped>/
+> user-agent: TelegramBot (like TwitterBot)
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## agent GET (markdown) · owner-shaped, no MAC check
+> GET /<A>/<owner-shaped>/
+> accept: text/markdown
+> user-agent: curl/8.7.1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser GET · owner-shaped, no last slash
+> GET /<A>/<owner-shaped>
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser HEAD · owner-shaped, no last slash
+> HEAD /<A>/<owner-shaped>
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /
+
+## bot GET (title) · owner-shaped, no last slash
+> GET /<A>/<owner-shaped>
+> user-agent: TelegramBot (like TwitterBot)
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## agent GET (markdown) · owner-shaped, no last slash
+> GET /<A>/<owner-shaped>
+> accept: text/markdown
+> user-agent: curl/8.7.1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser GET · follow with an owner-shaped root
+> GET /<B>/<A>~<owner-shaped>/
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser HEAD · follow with an owner-shaped root
+> HEAD /<B>/<A>~<owner-shaped>/
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /
+
+## bot GET (title) · follow with an owner-shaped root
+> GET /<B>/<A>~<owner-shaped>/
+> user-agent: TelegramBot (like TwitterBot)
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## agent GET (markdown) · follow with an owner-shaped root
+> GET /<B>/<A>~<owner-shaped>/
+> accept: text/markdown
+> user-agent: curl/8.7.1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser GET · follow from its own card (B~owner on B)
+> GET /<B>/<B>~<owner-shaped>/
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser HEAD · follow from its own card (B~owner on B)
+> HEAD /<B>/<B>~<owner-shaped>/
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /
+
+## bot GET (title) · follow from its own card (B~owner on B)
+> GET /<B>/<B>~<owner-shaped>/
+> user-agent: TelegramBot (like TwitterBot)
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## agent GET (markdown) · follow from its own card (B~owner on B)
+> GET /<B>/<B>~<owner-shaped>/
+> accept: text/markdown
+> user-agent: curl/8.7.1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser GET · owner-shaped, with a query and a fragment
+> GET /<A>/<owner-shaped>/?x=1
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## browser HEAD · owner-shaped, with a query and a fragment
+> HEAD /<A>/<owner-shaped>/?x=1
+> sec-fetch-dest: document
+> sec-fetch-mode: navigate
+> user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: -
+slots: -
+assets: HEAD /
+
+## bot GET (title) · owner-shaped, with a query and a fragment
+> GET /<A>/<owner-shaped>/?x=1
+> user-agent: TelegramBot (like TwitterBot)
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /
+
+## agent GET (markdown) · owner-shaped, with a query and a fragment
+> GET /<A>/<owner-shaped>/?x=1
+> accept: text/markdown
+> user-agent: curl/8.7.1
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/html; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: <index.html>
+do: -
+slots: -
+assets: GET /

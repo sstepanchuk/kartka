@@ -3,12 +3,10 @@
 // private addresses through Cloudflare; these rules keep the proxy from being pointed at anything local by name.
 
 import { ZONE } from "../generated/deploy.gen.ts";
-import { aliasHosts, HOST } from "../hosts.ts";
+import { HOST } from "@kartka/site/hosts";
 
-/** kartka's own names: the zone, the domain (whose subdomains include the content host) and every alias host. */
-function ownNames(): string[] {
-  return [ZONE, HOST.shell, ...aliasHosts()];
-}
+/** kartka's own names: the zone and the domain (whose subdomains include the content host). */
+const OWN_NAMES: readonly string[] = [ZONE, HOST.shell];
 
 // Every IPv4 form `new URL` accepts (decimal, octal, hex, short) comes out as a dotted quad.
 const IPV4_RE = /^\d+\.\d+\.\d+\.\d+$/;
@@ -30,7 +28,7 @@ export function proxyableUrl(raw: string): URL | null {
   const tld = host.slice(host.lastIndexOf(".") + 1);
   if (/^(?:\d+|0x[0-9a-f]*)$/.test(tld)) return null;
   if (host === "localhost" || LOCAL_SUFFIXES.some((s) => host.endsWith(s))) return null;
-  // The proxy never fetches kartka itself, whichever name it is asked by. An alias may live in another zone.
-  if (ownNames().some((n) => host === n || host.endsWith(`.${n}`))) return null;
+  // The proxy never fetches kartka itself, whichever name it is asked by.
+  if (OWN_NAMES.some((n) => host === n || host.endsWith(`.${n}`))) return null;
   return u;
 }

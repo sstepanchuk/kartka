@@ -1,0 +1,16 @@
+[
+  {
+    "query": "SELECT blob1 AS via, blob2 AS subject, blob3 AS id, blob4 AS person, blob5 AS country, blob6 AS src, SUM(_sample_interval) AS opens, MIN(timestamp) AS first_at, MAX(timestamp) AS last_at FROM events.analyticsEngine.\"kartka_opens\" WHERE index1 = $artifact AND timestamp >= $since GROUP BY blob1, blob2, blob3, blob4, blob5, blob6 ORDER BY last_at DESC LIMIT 2000",
+    "params": {
+      "artifact": "09pm6fi6jjb9",
+      "since": "2035-03-01T00:00:00Z"
+    }
+  },
+  {
+    "query": "SELECT timestamp, blob1 AS via, blob2 AS subject, blob3 AS id, blob4 AS person, blob5 AS country, blob6 AS src FROM events.analyticsEngine.\"kartka_opens\" WHERE index1 = $artifact AND timestamp >= $since ORDER BY timestamp DESC, blob1, blob2, blob3, blob4, blob5, blob6 LIMIT 3",
+    "params": {
+      "artifact": "09pm6fi6jjb9",
+      "since": "2035-03-01T00:00:00Z"
+    }
+  }
+]

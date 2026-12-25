@@ -3,54 +3,47 @@
 // pointed at a URL that no published code names. Images live only in the edge cache, never in R2: if the original
 // goes away, the image breaks.
 //
-// It answers on the content host under /img/ (decision Q92), and on an `images` alias host in the old image host's
-// path shape, without the prefix, so pages cached before the move keep their images. The MAC covers only the URL
-// (sign.ts), never the host, so a URL signed for the old host verifies on the alias unchanged. Both shapes share
-// one cache entry, keyed by the current URL.
+// It answers on the content host under /img/ (decision Q92). The MAC covers only the URL (sign.ts), never the host,
+// so the cache entry is keyed by the proxy URL itself.
 
 import { FILE_MAX_BYTES } from "@kartka/proto/data";
 import { parseImageProxyPath } from "@kartka/proto/images";
-import { imageKey } from "../env.ts";
-import { imageUrl } from "../hosts.ts";
+import { imageUrl } from "@kartka/site/address";
 import { proxyableUrl } from "./rules.ts";
 import { verifyImageMac } from "./sign.ts";
-import { SNIFF_BYTES, sniffRaster } from "./sniff.ts";
+import { SNIFF_BYTES, sniffRaster } from "../media/sniff.ts";
+import { IMAGE_PROXY } from "../edge/headers.ts";
 
 /** Largest image served, checked on Content-Length and again while streaming. */
 export const IMAGE_MAX_BYTES = FILE_MAX_BYTES;
 /** One deadline over every hop and the body. */
-export const IMAGE_TIMEOUT_MS = 10_000;
-export const IMAGE_REDIRECTS_MAX = 3;
+const IMAGE_TIMEOUT_MS = 10_000;
+const IMAGE_REDIRECTS_MAX = 3;
 /** Edge lifetime of an image (30 days) and of a failure (10 minutes). */
-export const IMAGE_TTL_S = 30 * 24 * 60 * 60;
-export const IMAGE_ERROR_TTL_S = 10 * 60;
+const IMAGE_TTL_S = 30 * 24 * 60 * 60;
+const IMAGE_ERROR_TTL_S = 10 * 60;
 
 // Generic, so the site learns nothing about the page or the person.
 const USER_AGENT = "Mozilla/5.0 (compatible; image-proxy)";
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
-/** On every reply, errors included. No header of the site passes through. */
-const SAFE_HEADERS: Readonly<Record<string, string>> = {
-  "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "default-src 'none'; sandbox",
-  "Cross-Origin-Resource-Policy": "cross-origin",
-  "Access-Control-Allow-Origin": "*",
-  "Referrer-Policy": "no-referrer",
-  "X-Robots-Tag": "none",
-};
-
 // The Cache API may refuse to store a 4xx or 5xx (miniflare does), so a failure is stored as a 200 that carries its
 // real status here and is turned back on the way out. The edge entry is never served without this Worker.
 const ERROR_STATUS_HEADER = "X-Kartka-Status";
 
-/** What the proxy uses from outside; tests swap the fetch and shorten the deadline. */
-export type ProxyDeps = { fetch: (url: string, init: RequestInit) => Promise<Response>; timeoutMs: number };
+/**
+ * What the proxy uses from outside; tests swap the fetch and shorten the deadline. `key`: K_IMAGE (CoreDeps.keys.image),
+ * which signs the URLs it serves.
+ */
+export type ProxyDeps = {
+  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  timeoutMs: number;
+  key: string;
+};
 
-/** Where the request came in: `/img/<mac>/<b64>` on the content host, or `/<mac>/<b64>` on an `images` alias. */
-export type ProxyShape = "content" | "legacy";
-
-export function handleImages(request: Request, env: Env, ctx: ExecutionContext, shape: ProxyShape): Promise<Response> {
-  return serveImage(request, env, ctx, { fetch: (url, init) => fetch(url, init), timeoutMs: IMAGE_TIMEOUT_MS }, shape);
+/** `/img/<mac>/<b64>` on the content host, with the image key of CoreDeps. */
+export function handleImages(request: Request, env: Env, ctx: ExecutionContext, key: string): Promise<Response> {
+  return serveImage(request, env, ctx, { fetch: (url, init) => fetch(url, init), timeoutMs: IMAGE_TIMEOUT_MS, key });
 }
 
 export async function serveImage(
@@ -58,19 +51,18 @@ export async function serveImage(
   env: Env,
   ctx: ExecutionContext,
   deps: ProxyDeps,
-  shape: ProxyShape = "content",
 ): Promise<Response> {
   const head = request.method === "HEAD";
   if (request.method !== "GET" && !head) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
   const { pathname, search } = new URL(request.url);
   // A query would make a second cache entry for the same image.
-  const parsed = search === "" ? parseImageProxyPath(pathname, shape === "legacy") : null;
+  const parsed = search === "" ? parseImageProxyPath(pathname) : null;
   // One spelling per URL, and the MAC before anything else: a guess costs nothing but this Worker.
   const valid = parsed !== null && canonical(parsed.url) === parsed.url;
-  if (!valid || !(await verifyImageMac(imageKey(env), parsed.url, parsed.mac))) return text(404, "Not found");
+  if (!valid || !(await verifyImageMac(deps.key, parsed.url, parsed.mac))) return text(404, "Not found");
 
-  // The current URL of this image, whichever shape asked: one entry per image. The content host runs this Worker
-  // first on every request, so the entry is never served without it.
+  // One entry per image. The content host runs this Worker first on every request, so the entry is never served
+  // without it.
   const key = imageUrl(parsed.mac, parsed.url);
   const hit = await caches.default.match(key);
   if (hit) return reply(fromCache(hit), head);
@@ -80,7 +72,7 @@ export async function serveImage(
   let out: Response;
   if (fresh.ok) {
     const headers = {
-      ...SAFE_HEADERS,
+      ...IMAGE_PROXY,
       "Content-Type": fresh.type,
       "Cache-Control": `public, max-age=${IMAGE_TTL_S}, immutable`,
     };
@@ -106,8 +98,7 @@ function canonical(url: string): string | null {
 }
 
 type Fetched =
-  | { ok: true; type: string; body: ReadableStream<Uint8Array> }
-  | { ok: false; status: 400 | 502 | 504; reason: string };
+  { ok: true; type: string; body: ReadableStream<Uint8Array> } | { ok: false; status: 400 | 502 | 504; reason: string };
 
 const fail = (status: 400 | 502 | 504, reason: string): Fetched => ({ ok: false, status, reason });
 const failed = (signal: AbortSignal): Fetched =>
@@ -215,7 +206,10 @@ function fromCache(hit: Response): Response {
   headers.delete(ERROR_STATUS_HEADER);
   // On a hit the zone's Browser Cache TTL may raise a lower max-age (seen live on 2026-12-22: a cached failure came
   // back with max-age=14400, so a broken image would stay broken for 4 hours). Our own lifetime always wins.
-  headers.set("Cache-Control", status === 200 ? `public, max-age=${IMAGE_TTL_S}, immutable` : `public, max-age=${IMAGE_ERROR_TTL_S}`);
+  headers.set(
+    "Cache-Control",
+    status === 200 ? `public, max-age=${IMAGE_TTL_S}, immutable` : `public, max-age=${IMAGE_ERROR_TTL_S}`,
+  );
   return new Response(hit.body, { status, headers });
 }
 
@@ -228,6 +222,6 @@ function reply(res: Response, head: boolean): Response {
 function text(status: number, body: string, extra: Record<string, string> = {}): Response {
   return new Response(body, {
     status,
-    headers: { ...SAFE_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra },
+    headers: { ...IMAGE_PROXY, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra },
   });
 }

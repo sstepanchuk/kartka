@@ -1,0 +1,173 @@
+# socket transcript: link (refactor P0.6; apps/core/test/sockets/golden/transcript.ts says how to read and rewrite it)
+# A: Shopping (author, editor; items/milk, items/bread; one edge to B, vouched by the author)
+# B: Pasta (author, editor; reach data; steps/boil)
+* A createLink Bob (data) -> done
+
+## 1. open, hello and welcome
+s open /ws/<A> [link Bob] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR",""],"doubles":[1]}
+s > {"t":"hello"}
+s < {"t":"welcome","level":"data","person":"Bob","version":1,"rev":"v1-aaaaaaaa","ct":"<ct:A@v1-aaaaaaaa>","ctExp":2056683967000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"n":1},"v":1,"seq":1}]}
+
+## 2. sub and docs
+s > {"t":"sub","rid":1,"collection":"items"}
+s < {"t":"docs","rid":1,"collection":"items","seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"n":1},"v":1,"seq":1}]}
+
+## 3. write and ack; another socket hears changes, the writer only its ack
+~ T0+1s
+peer open /ws/<A> [owner author of A] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","member","<A.mid:author>","author","FR",""],"doubles":[1]}
+peer > {"t":"hello"}
+peer < {"t":"welcome","level":"owner","person":"author","version":1,"rev":"v1-aaaaaaaa","ct":"<ct:A@v1-aaaaaaaa>","ctExp":2056683968000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"n":1},"v":1,"seq":1}]}
+s > {"t":"write","rid":2,"wid":"tabS.2","ops":[{"op":"set","path":"items/eggs","data":{"n":3}}]}
+s < {"t":"ack","rid":2,"results":[{"path":"items/eggs","v":1,"seq":2}]}
+peer < {"t":"changes","seq":2,"docs":[{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2}]}
+s > {"t":"sub","rid":3,"collection":"zz"}
+s < {"t":"docs","rid":3,"collection":"zz","seq":2,"docs":[]}
+peer > {"t":"sub","rid":1,"collection":"zz"}
+peer < {"t":"docs","rid":1,"collection":"zz","seq":2,"docs":[]}
+
+## 4. a write by an agent reaches both as changes
+~ T0+2s
+* A dataWrite by the author: update items/milk -> ok
+s < {"t":"changes","seq":3,"docs":[{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+peer < {"t":"changes","seq":3,"docs":[{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+
+## 5. ct_req and ct; a second ct_req within 60 s is ignored
+~ T0+3s
+s > {"t":"ct_req"}
+s < {"t":"ct","ct":"<ct:A@v1-aaaaaaaa>","exp":2056683970000,"rev":"v1-aaaaaaaa"}
+~ T0+4s
+s > {"t":"ct_req"}
+s > {"t":"sub","rid":4,"collection":"zz"}
+s < {"t":"docs","rid":4,"collection":"zz","seq":3,"docs":[]}
+
+## 6. a reconnect: hello with since (the seq after the seeded documents)
+s2 open /ws/<A> [link Bob] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR",""],"doubles":[1]}
+s2 > {"t":"hello","since":1}
+s2 < {"t":"welcome","level":"data","person":"Bob","version":1,"rev":"v1-aaaaaaaa","ct":"<ct:A@v1-aaaaaaaa>","ctExp":2056683971000,"seq":3,"docs":[{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+
+## 7. a publish: reload on every socket that said hello
+~ T0+5s
+* A commitVersion v2 by the author -> ok
+s < {"t":"reload","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056683972000}
+s2 < {"t":"reload","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056683972000}
+peer < {"t":"reload","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056683972000}
+s2 hangs up
+peer hangs up
+
+## 8. 21 writes in one window (SOCKET_RATE.write.messages is 20): 20 acks, then 4429
+~ T0+6s
+s > {"t":"write","rid":5,"ops":[]}
+s > {"t":"write","rid":6,"ops":[]}
+s > {"t":"write","rid":7,"ops":[]}
+s > {"t":"write","rid":8,"ops":[]}
+s > {"t":"write","rid":9,"ops":[]}
+s > {"t":"write","rid":10,"ops":[]}
+s > {"t":"write","rid":11,"ops":[]}
+s > {"t":"write","rid":12,"ops":[]}
+s > {"t":"write","rid":13,"ops":[]}
+s > {"t":"write","rid":14,"ops":[]}
+s > {"t":"write","rid":15,"ops":[]}
+s > {"t":"write","rid":16,"ops":[]}
+s > {"t":"write","rid":17,"ops":[]}
+s > {"t":"write","rid":18,"ops":[]}
+s > {"t":"write","rid":19,"ops":[]}
+s > {"t":"write","rid":20,"ops":[]}
+s > {"t":"write","rid":21,"ops":[]}
+s > {"t":"write","rid":22,"ops":[]}
+s > {"t":"write","rid":23,"ops":[]}
+s > {"t":"write","rid":24,"ops":[]}
+s > {"t":"write","rid":25,"ops":[]}
+s < {"t":"ack","rid":5,"error":"invalid"}
+s < {"t":"ack","rid":6,"error":"invalid"}
+s < {"t":"ack","rid":7,"error":"invalid"}
+s < {"t":"ack","rid":8,"error":"invalid"}
+s < {"t":"ack","rid":9,"error":"invalid"}
+s < {"t":"ack","rid":10,"error":"invalid"}
+s < {"t":"ack","rid":11,"error":"invalid"}
+s < {"t":"ack","rid":12,"error":"invalid"}
+s < {"t":"ack","rid":13,"error":"invalid"}
+s < {"t":"ack","rid":14,"error":"invalid"}
+s < {"t":"ack","rid":15,"error":"invalid"}
+s < {"t":"ack","rid":16,"error":"invalid"}
+s < {"t":"ack","rid":17,"error":"invalid"}
+s < {"t":"ack","rid":18,"error":"invalid"}
+s < {"t":"ack","rid":19,"error":"invalid"}
+s < {"t":"ack","rid":20,"error":"invalid"}
+s < {"t":"ack","rid":21,"error":"invalid"}
+s < {"t":"ack","rid":22,"error":"invalid"}
+s < {"t":"ack","rid":23,"error":"invalid"}
+s < {"t":"ack","rid":24,"error":"invalid"}
+s closed 4429 "rate limited"
+
+## 9. a second hello, and a message before hello: 4400
+~ T0+7s
+x open /ws/<A> [link Bob] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR",""],"doubles":[1]}
+x > {"t":"hello"}
+x < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056683974000,"seq":3,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+x > {"t":"hello"}
+x closed 4400 "invalid"
+y open /ws/<A> [link Bob] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR",""],"doubles":[1]}
+y > {"t":"sub","rid":1,"collection":"items"}
+y closed 4400 "invalid"
+
+## 10. extend: Carol's link (ends in 10 min) gets +1 day, Dan's (the same end) does not
+~ T0+8s
+* A createLink Carol (data, ends 600000 ms from now) -> done
+* A createLink Dan (view, ends 600000 ms from now) -> done
+carol open /ws/<A> [link Carol] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Carol>","Carol","FR",""],"doubles":[1]}
+carol > {"t":"hello"}
+carol < {"t":"welcome","level":"data","person":"Carol","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056683975000,"seq":3,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+dan open /ws/<A> [link Dan] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Dan>","Dan","FR",""],"doubles":[1]}
+dan > {"t":"hello"}
+dan < {"t":"welcome","level":"view","person":"Dan","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056683975000,"seq":3,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+* A extendLink Carol by 86400 s (from its end) -> ok
+~ T0+11m8s
+carol > {"t":"sub","rid":1,"collection":"zz"}
+carol < {"t":"docs","rid":1,"collection":"zz","seq":3,"docs":[]}
+dan > {"t":"sub","rid":1,"collection":"zz"}
+dan < {"t":"bye","reason":"revoked"}
+dan closed 4000 "bye"
+~ T0+1d11m8s
+carol > {"t":"sub","rid":2,"collection":"zz"}
+carol < {"t":"bye","reason":"revoked"}
+carol closed 4000 "bye"
+carol2 open /ws/<A> [link Carol] -> 101 kartka.v1
+carol2 opens none
+carol2 < {"t":"bye","reason":"revoked"}
+carol2 closed 4000 "bye"
+
+## 11. revoke: bye on the link's socket; the next open is refused
+~ T0+1d11m9s
+bob2 open /ws/<A> [link Bob] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Bob>","Bob","FR",""],"doubles":[1]}
+bob2 > {"t":"hello"}
+bob2 < {"t":"welcome","level":"data","person":"Bob","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056771036000,"seq":3,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+* A revokeLink Bob -> ok
+bob2 < {"t":"bye","reason":"revoked"}
+bob2 closed 4000 "bye"
+bob3 open /ws/<A> [link Bob] -> 101 kartka.v1
+bob3 opens none
+bob3 < {"t":"bye","reason":"revoked"}
+bob3 closed 4000 "bye"
+
+## 12. trash: bye on the card's sockets; the next open is refused
+~ T0+1d11m10s
+* A createLink Alice (data) -> done
+alice open /ws/<A> [link Alice] -> 101 kartka.v1
+opens {"indexes":["<A>"],"blobs":["ws","link","<A.link:Alice>","Alice","FR",""],"doubles":[1]}
+alice > {"t":"hello"}
+alice < {"t":"welcome","level":"data","person":"Alice","version":2,"rev":"v2-aaaaaaab","ct":"<ct:A@v2-aaaaaaab>","ctExp":2056771037000,"seq":3,"docs":[{"path":"items/bread","id":"bread","data":{"n":2},"v":1,"seq":1},{"path":"items/eggs","id":"eggs","data":{"n":3},"v":1,"seq":2},{"path":"items/milk","id":"milk","data":{"n":5},"v":2,"seq":3}]}
+* A trash by the author -> ok
+alice < {"t":"bye","reason":"revoked"}
+alice closed 4000 "bye"
+alice2 open /ws/<A> [link Alice] -> 101 kartka.v1
+alice2 opens none
+alice2 < {"t":"bye","reason":"revoked"}
+alice2 closed 4000 "bye"

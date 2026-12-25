@@ -1,7 +1,7 @@
 // images/extract.ts: the image list of a version (ARCHITECTURE 9.9 step 1).
 import { IMAGE_URL_MAX } from "@kartka/proto/images";
 import { describe, expect, it } from "vitest";
-import { ORIGIN } from "../src/hosts.ts";
+import { ORIGIN } from "@kartka/site/hosts";
 import {
   IMAGE_LIST_MAX,
   IMAGE_LIST_MAX_BYTES,
@@ -77,16 +77,18 @@ describe("extractImageUrls", () => {
   });
 
   it("cuts srcset candidates at their commas and keeps descriptors out", () => {
-    expect(urls(html(`<img srcset="https://pics.test/a.png 480w,https://pics.test/b.png, https://pics.test/c.png 2x">`))).toEqual([
-      "https://pics.test/a.png",
-      "https://pics.test/b.png",
-      "https://pics.test/c.png",
-    ]);
+    expect(
+      urls(html(`<img srcset="https://pics.test/a.png 480w,https://pics.test/b.png, https://pics.test/c.png 2x">`)),
+    ).toEqual(["https://pics.test/a.png", "https://pics.test/b.png", "https://pics.test/c.png"]);
   });
 
   it("lists index.html first, then the other files by path, each URL once", () => {
     const got = urls(
-      file("z.css", "text/css", "a{background:url(https://pics.test/z.png)} b{background:url(https://pics.test/1.png)}"),
+      file(
+        "z.css",
+        "text/css",
+        "a{background:url(https://pics.test/z.png)} b{background:url(https://pics.test/1.png)}",
+      ),
       file("a/b.js", "text/javascript", `x = "https://pics.test/b.png"; y = "https://pics.test/1.png";`),
       html(`<img src="https://pics.test/1.png"><img src="https://pics.test/2.png">`),
     );
@@ -140,10 +142,18 @@ describe("extractImageUrls", () => {
     const got = urls(
       html(`${links}<script src="https://cdn.test/lib@4"></script><img src="https://pics.test/photo?id=7">`),
       file("style.css", "text/css", ".hero{background-image:url('https://pics.test/hero')}"),
-      file("app.js", "text/javascript", `el.setAttribute("src", "https://pics.test/avatar"); x.src = \`https://pics.test/\${id}.png\`;`),
+      file(
+        "app.js",
+        "text/javascript",
+        `el.setAttribute("src", "https://pics.test/avatar"); x.src = \`https://pics.test/\${id}.png\`;`,
+      ),
     );
     expect(got).toHaveLength(IMAGE_LIST_MAX);
-    expect(got.slice(0, 3)).toEqual(["https://pics.test/photo?id=7", "https://pics.test/avatar", "https://pics.test/hero"]);
+    expect(got.slice(0, 3)).toEqual([
+      "https://pics.test/photo?id=7",
+      "https://pics.test/avatar",
+      "https://pics.test/hero",
+    ]);
     expect(got[3]).toBe("https://site.test/page-0");
     // A template literal cut at "${" is never listed.
     expect(got).not.toContain("https://pics.test/$");
@@ -155,7 +165,10 @@ describe("extractImageUrls", () => {
     expect(got).toHaveLength(IMAGE_LIST_MAX);
     expect(got.at(-1)).toBe("https://pics.test/499.png");
 
-    const long = Array.from({ length: 200 }, (_, i) => `<img src="https://pics.test/${String(i).padStart(1900, "0")}.png">`).join("");
+    const long = Array.from(
+      { length: 200 },
+      (_, i) => `<img src="https://pics.test/${String(i).padStart(1900, "0")}.png">`,
+    ).join("");
     const big = urls(html(long));
     expect(big.length).toBeLessThan(200);
     const body = imageListExtras([html(long)])[0]!.body;
@@ -189,7 +202,13 @@ describe("imageListExtras and parseImageList", () => {
     }
     const body = JSON.stringify({
       v: 1,
-      urls: ["https://pics.test/a.png", "http://pics.test/b.png", "https://Pics.test/c.png", 5, `${ORIGIN.content}/d.png`],
+      urls: [
+        "https://pics.test/a.png",
+        "http://pics.test/b.png",
+        "https://Pics.test/c.png",
+        5,
+        `${ORIGIN.content}/d.png`,
+      ],
     });
     expect(parseImageList(body)).toEqual(["https://pics.test/a.png"]);
   });

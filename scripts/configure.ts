@@ -1,5 +1,5 @@
 // Writes every deployment-specific file from kartka.config.json and kartka.state.json (docs/DEV.md 4). Run with
-// `pnpm configure`; apps/shell/scripts/build.ts runs it too, so `pnpm build`, `typecheck`, `test` and wrangler's build
+// `pnpm configure`; scripts/build/build.ts runs it too, so `pnpm build`, `typecheck`, `test` and wrangler's build
 // hook never see a missing or stale file. Node 24+ strips the types itself.
 //
 // Inputs (decision Q90):
@@ -13,7 +13,8 @@
 // Output (all git-ignored):
 //   apps/core/wrangler.jsonc               from apps/core/wrangler.template.jsonc (the one Worker, Q93)
 //   apps/shell/static/_headers             the shell profile (ARCHITECTURE 10.1), the same strings the Worker sets
-//   apps/core/src/generated/deploy.gen.ts  the values code and tests import (via hosts.ts)
+//   apps/core/src/generated/deploy.gen.ts  the Worker's values that code and tests import
+//   packages/site/src/generated/hosts.gen.ts  the two hosts (HOST), for the Worker and the browser code (site hosts.ts)
 //
 // `--from-wrangler` (wrangler's build hook): wrangler read wrangler.jsonc before the hook ran, so a wrangler.jsonc
 // that this run would change is an error, not a silent fix. The hook also refuses the example config or state, so a
@@ -25,9 +26,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-
-/** What a temporary alias host serves while a live deployment moves (Q97): the old MCP host or the old image host. */
-export type AliasRole = "mcp" | "images";
+import { LINK_RATE_LIMIT, LINK_RATE_PERIOD_S } from "@kartka/core/quotas";
 
 /** kartka.config.json as the owner writes it. */
 export type KartkaConfig = {
@@ -44,8 +43,6 @@ export type KartkaConfig = {
   r2Location?: string;
   /** Where provision keeps the keys (Q95): one 0600 file outside the repo. "~/" is the home directory. */
   secretsFile?: string;
-  /** Extra custom domains of the same Worker, each with the role of a host it replaces. */
-  aliases?: Record<string, AliasRole>;
 };
 
 /** kartka.state.json, written only by `pnpm provision`. */
@@ -67,7 +64,6 @@ export type ResolvedConfig = {
   r2Location: string | null;
   /** Absolute path, "~" expanded. */
   secretsFile: string;
-  aliases: Record<string, AliasRole>;
   /** `shell` = the domain (people, MCP, owner sign-in), `content` = `u.<domain>` (agent content, image proxy). */
   hosts: { shell: string; content: string };
   state: KartkaState;
@@ -80,23 +76,23 @@ export const EXAMPLE_FILE = "kartka.config.example.json";
 export const STATE_FILE = "kartka.state.json";
 export const STATE_EXAMPLE_FILE = "kartka.state.example.json";
 
-export const DEFAULTS = { worker: "kartka", r2Bucket: "kartka", opensDataset: "kartka_opens" } as const;
+const DEFAULTS = { worker: "kartka", r2Bucket: "kartka", opensDataset: "kartka_opens" } as const;
 /** The content host is this label plus the domain. */
-export const CONTENT_PREFIX = "u.";
+const CONTENT_PREFIX = "u.";
 /** R2 location hints Cloudflare accepts. */
-export const R2_LOCATIONS = ["wnam", "enam", "weur", "eeur", "apac", "oc"] as const;
+const R2_LOCATIONS = ["wnam", "enam", "weur", "eeur", "apac", "oc"] as const;
 
 // Each value lands inside a JSON string, a CSP or an SQL identifier, so the rules also keep quotes out.
 const WORKER_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const HOSTNAME_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
-// Same rule as apps/core/src/access.ts: the Worker refuses every request on any other form.
+// Same rule as apps/core/src/edge/access.ts: the Worker refuses every request on any other form.
 export const TEAM_DOMAIN_RE = /^[a-z0-9-]+\.cloudflareaccess\.com$/;
 export const AUD_RE = /^[0-9a-f]{64}$/;
 const BUCKET_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const DATASET_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 export const ACCOUNT_RE = /^[0-9a-f]{32}$/;
 export const APP_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// Lower case and trimmed: the form Access and the Worker compare (apps/core/src/access.ts normalizeEmail).
+// Lower case and trimmed: the form Access and the Worker compare (apps/core/src/edge/access.ts normalizeEmail).
 const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 // A rule is a check plus the words a person reads when a value breaks it; a raw pattern is not helpful there.
@@ -118,13 +114,6 @@ const OWNERS: Rule = {
     Array.isArray(v) && v.length > 0 && v.every((e) => typeof e === "string" && e.length <= 254 && EMAIL_RE.test(e)),
   hint: "a non-empty list of lower-case email addresses",
 };
-const ALIASES: Rule = {
-  test: (v) =>
-    isRecord(v) &&
-    Object.entries(v).every(([host, role]) => HOSTNAME_RE.test(host) && (role === "mcp" || role === "images")),
-  hint: 'an object of hostname -> "mcp" or "images"',
-};
-
 const CONFIG_SHAPE: Shape = {
   domain: req(HOSTNAME),
   owners: req(OWNERS),
@@ -133,7 +122,6 @@ const CONFIG_SHAPE: Shape = {
   opensDataset: opt(str(DATASET_RE, "a dataset name: letters, digits and '_', not starting with a digit")),
   r2Location: opt({ test: (v) => R2_LOCATIONS.includes(v as never), hint: `one of ${R2_LOCATIONS.join(", ")}` }),
   secretsFile: opt(SECRETS_FILE),
-  aliases: opt(ALIASES),
 };
 
 const STATE_SHAPE: Shape = {
@@ -185,10 +173,6 @@ export function migrationHint(raw: unknown): string | null {
   for (const key of ["r2Bucket", "opensDataset"] as const) {
     if (typeof raw[key] === "string" && raw[key] !== DEFAULTS[key]) next[key] = raw[key];
   }
-  const aliases: Record<string, AliasRole> = {};
-  if (typeof hosts["mcp"] === "string") aliases[hosts["mcp"]] = "mcp";
-  if (typeof hosts["images"] === "string") aliases[hosts["images"]] = "images";
-  next["aliases"] = aliases;
   const content = hosts["content"];
   const note =
     content === `${CONTENT_PREFIX}${domain}`
@@ -211,11 +195,9 @@ export function parseConfig(raw: unknown, source: string): KartkaConfig {
   if (errors.length === 0) {
     const c = raw as KartkaConfig;
     const content = `${CONTENT_PREFIX}${c.domain}`;
-    if (!HOSTNAME_RE.test(content)) errors.push(`the content host ${content} is not a valid hostname (domain too long)`);
+    if (!HOSTNAME_RE.test(content))
+      errors.push(`the content host ${content} is not a valid hostname (domain too long)`);
     if (new Set(c.owners).size !== c.owners.length) errors.push("owners must not repeat an address");
-    for (const host of Object.keys(c.aliases ?? {})) {
-      if (host === c.domain || host === content) errors.push(`alias ${host} is one of the two hosts itself`);
-    }
     if (c.secretsFile !== undefined && insideRepo(expandHome(c.secretsFile))) {
       errors.push(`secretsFile ${c.secretsFile} is inside the repository; keys must live outside it (Q95)`);
     }
@@ -252,7 +234,6 @@ export function resolveSettings(config: KartkaConfig): Omit<ResolvedConfig, "sta
     opensDataset: config.opensDataset ?? DEFAULTS.opensDataset,
     r2Location: config.r2Location ?? null,
     secretsFile: expandHome(config.secretsFile ?? `~/.config/kartka/${domain}.secrets.json`),
-    aliases: { ...(config.aliases ?? {}) },
     hosts: { shell: domain, content: `${CONTENT_PREFIX}${domain}` },
   };
 }
@@ -281,25 +262,30 @@ export function shellHeaders(hosts: ResolvedConfig["hosts"]): Record<string, str
     "X-Robots-Tag": "none",
     "X-Content-Type-Options": "nosniff",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
   };
 }
 
 /**
- * Custom domains of the Worker: the two hosts, then the aliases in config order. A deploy detaches every custom
- * domain missing from this list (probe 2026-12-22), so an alias stays here until nothing uses the old host.
+ * Custom domains of the Worker: the two hosts (decision 58: there are no aliases). A deploy detaches every custom
+ * domain missing from this list (probe 2026-12-22); release refuses that unless `--detach` names the host.
  */
 export function routes(c: ResolvedConfig): { pattern: string; custom_domain: true }[] {
-  return [c.hosts.shell, c.hosts.content, ...Object.keys(c.aliases)].map((pattern) => ({ pattern, custom_domain: true }));
+  return [c.hosts.shell, c.hosts.content].map((pattern) => ({ pattern, custom_domain: true }));
 }
 
 type Values = { readonly [key: string]: string | Values };
 
-/** What the wrangler template's placeholders name. `routes` is JSON text, put in without quotes. */
-export function templateValues(c: ResolvedConfig): Values {
+/**
+ * What the wrangler template's placeholders name. `routes` and `linkRate` are JSON text, put in without quotes;
+ * `linkRate` is the LINK_RATE binding's `simple`, from the quota table (U4).
+ */
+function templateValues(c: ResolvedConfig): Values {
   const list = routes(c).map((r) => `    { "pattern": ${JSON.stringify(r.pattern)}, "custom_domain": true }`);
   return {
     worker: c.worker,
     routes: `[\n${list.join(",\n")}\n  ]`,
+    linkRate: `{ "limit": ${LINK_RATE_LIMIT}, "period": ${LINK_RATE_PERIOD_S} }`,
     r2Bucket: c.r2Bucket,
     opensDataset: c.opensDataset,
     access: { teamDomain: c.state.access.teamDomain, aud: c.state.access.aud },
@@ -319,19 +305,18 @@ export function fillTemplate(template: string, values: Values, source: string): 
   return filled;
 }
 
-/** The TS module that code and tests import (through apps/core/src/hosts.ts for the hosts). */
+const obj = (o: Record<string, string>, indent = ""): string =>
+  `{\n${Object.entries(o)
+    .map(([k, v]) => `${indent}  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`)
+    .join("")}${indent}}`;
+
+/** The Worker's TS module that code and tests import (the hosts are hostsModule's). */
 export function deployModule(c: ResolvedConfig, source: string): string {
-  const obj = (o: Record<string, string>, indent = ""): string =>
-    `{\n${Object.entries(o).map(([k, v]) => `${indent}  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`).join("")}${indent}}`;
   return (
     `// Generated by scripts/configure.ts from ${source}. Do not edit: change the config and run pnpm configure.\n` +
-    `// Separate exports, so bundles keep only what they use (the browser code needs only HOST and ALIASES).\n\n` +
+    `// Separate exports, so bundles keep only what they use.\n\n` +
     `export const WORKER = ${JSON.stringify(c.worker)};\n\n` +
     `export const ZONE = ${JSON.stringify(c.state.zone)};\n\n` +
-    `/** shell: the domain (people, /mcp, /open). content: u.<domain> (agent content, /img). */\n` +
-    `export const HOST = ${obj(c.hosts)} as const;\n\n` +
-    `/** Temporary extra hosts of a moving deployment: each serves what the host it replaces served (Q97). */\n` +
-    `export const ALIASES: Readonly<Record<string, "mcp" | "images">> = ${obj(c.aliases)};\n\n` +
     `export const ACCESS = ${obj({ teamDomain: c.state.access.teamDomain, aud: c.state.access.aud })} as const;\n\n` +
     `export const R2_BUCKET = ${JSON.stringify(c.r2Bucket)};\n\n` +
     `export const OPENS_DATASET = ${JSON.stringify(c.opensDataset)};\n\n` +
@@ -340,13 +325,24 @@ export function deployModule(c: ResolvedConfig, source: string): string {
   );
 }
 
-export type Output = { path: string; text: string; wrangler: boolean };
+/** The hosts module of packages/site (src/hosts.ts reads it): the Worker and the browser code import HOST from there. */
+export function hostsModule(c: ResolvedConfig, source: string): string {
+  return (
+    `// Generated by scripts/configure.ts from ${source}. Do not edit: change the config and run pnpm configure.\n\n` +
+    `/** shell: the domain (people, /mcp, /open). content: u.<domain> (agent content, /img). */\n` +
+    `export const HOST = ${obj(c.hosts)} as const;\n`
+  );
+}
+
+type Output = { path: string; text: string; wrangler: boolean };
 
 /** Every generated file with its text, paths absolute. Pure apart from reading the template. */
 export async function outputs(c: ResolvedConfig, source: string): Promise<Output[]> {
   const tpl = repo("apps/core/wrangler.template.jsonc");
   const text = fillTemplate(await readFile(tpl, "utf8"), templateValues(c), tpl);
-  const headers = Object.entries(shellHeaders(c.hosts)).map(([k, v]) => `  ${k}: ${v}\n`).join("");
+  const headers = Object.entries(shellHeaders(c.hosts))
+    .map(([k, v]) => `  ${k}: ${v}\n`)
+    .join("");
   return [
     {
       path: repo("apps/core/wrangler.jsonc"),
@@ -363,6 +359,7 @@ export async function outputs(c: ResolvedConfig, source: string): Promise<Output
       wrangler: false,
     },
     { path: repo("apps/core/src/generated/deploy.gen.ts"), text: deployModule(c, source), wrangler: false },
+    { path: repo("packages/site/src/generated/hosts.gen.ts"), text: hostsModule(c, source), wrangler: false },
   ];
 }
 
@@ -453,7 +450,9 @@ export async function configure(
   if (opts.fromWrangler) {
     const late = stale.filter((f) => f.wrangler).map((f) => f.path);
     if (late.length > 0) {
-      throw new Error(`${late.join(", ")} is out of date with ${paths.config}; run \`pnpm configure\`, then start wrangler again`);
+      throw new Error(
+        `${late.join(", ")} is out of date with ${paths.config}; run \`pnpm configure\`, then start wrangler again`,
+      );
     }
   }
   for (const f of stale) {
@@ -469,7 +468,9 @@ export async function configure(
 if (import.meta.main) {
   try {
     const { source, changed } = await configure({ fromWrangler: process.argv.includes("--from-wrangler") });
-    console.log(`configure: ${source}, ${changed.length === 0 ? "nothing changed" : `wrote ${changed.length} file(s)`}`);
+    console.log(
+      `configure: ${source}, ${changed.length === 0 ? "nothing changed" : `wrote ${changed.length} file(s)`}`,
+    );
   } catch (e) {
     // The message says what to fix; a stack trace would only bury it.
     console.error(`configure: ${e instanceof Error ? e.message : String(e)}`);

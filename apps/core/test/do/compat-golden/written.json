@@ -1,0 +1,1442 @@
+{
+  "T0": 3819690000000,
+  "S": 3816234000000,
+  "answers": {
+    "create A": {
+      "ok": true,
+      "meta": {
+        "id": "wa0000000001",
+        "title": "Plan",
+        "author": "author@write.example",
+        "version": 1,
+        "rev": "v1-aaaaaaaa",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "createdAt": 3816234000000,
+        "updatedAt": 3816234000000,
+        "trashedAt": null,
+        "reach": "view"
+      },
+      "member": {
+        "email": "author@write.example",
+        "mid": "mNpjLSzw",
+        "role": "author",
+        "addedAt": 3816234000000
+      }
+    },
+    "create B": {
+      "ok": true,
+      "meta": {
+        "id": "wb0000000002",
+        "title": "Recipes",
+        "author": "author@write.example",
+        "version": 1,
+        "rev": "v1-bbbbbbbb",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "createdAt": 3816234000000,
+        "updatedAt": 3816234000000,
+        "trashedAt": null,
+        "reach": "view"
+      },
+      "member": {
+        "email": "author@write.example",
+        "mid": "58F4wxKb",
+        "role": "author",
+        "addedAt": 3816234000000
+      }
+    },
+    "create C": {
+      "ok": true,
+      "meta": {
+        "id": "wc0000000003",
+        "title": "Trip",
+        "author": "editor@write.example",
+        "version": 1,
+        "rev": "v1-cccccccc",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        ],
+        "createdAt": 3816234000000,
+        "updatedAt": 3816234000000,
+        "trashedAt": null,
+        "reach": "data"
+      },
+      "member": {
+        "email": "editor@write.example",
+        "mid": "6Icc5f7h",
+        "role": "author",
+        "addedAt": 3816234000000
+      }
+    },
+    "create T": {
+      "ok": true,
+      "meta": {
+        "id": "wt0000000004",
+        "title": "Old notes",
+        "author": "author@write.example",
+        "version": 1,
+        "rev": "v1-dddddddd",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ],
+        "createdAt": 3816234000000,
+        "updatedAt": 3816234000000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "member": {
+        "email": "author@write.example",
+        "mid": "OueOtuIY",
+        "role": "author",
+        "addedAt": 3816234000000
+      }
+    },
+    "create G": {
+      "ok": true,
+      "meta": {
+        "id": "wg0000000005",
+        "title": "Gone",
+        "author": "author@write.example",
+        "version": 1,
+        "rev": "v1-eeeeeeee",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          }
+        ],
+        "createdAt": 3816234000000,
+        "updatedAt": 3816234000000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "member": {
+        "email": "author@write.example",
+        "mid": "zPRSd4Ts",
+        "role": "author",
+        "addedAt": 3816234000000
+      }
+    },
+    "addMember editor": {
+      "ok": true,
+      "member": {
+        "email": "editor@write.example",
+        "mid": "WF3ADDe1",
+        "role": "editor",
+        "addedAt": 3816234060000
+      },
+      "added": true,
+      "members": [
+        {
+          "email": "author@write.example",
+          "mid": "mNpjLSzw",
+          "role": "author",
+          "addedAt": 3816234000000
+        },
+        {
+          "email": "editor@write.example",
+          "mid": "WF3ADDe1",
+          "role": "editor",
+          "addedAt": 3816234060000
+        }
+      ]
+    },
+    "dataWrite 1": {
+      "ok": true,
+      "results": [
+        {
+          "path": "items/bread",
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/milk",
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/bread/notes/n1",
+          "v": 1,
+          "seq": 1
+        }
+      ],
+      "changed": [
+        {
+          "path": "items/bread",
+          "id": "bread",
+          "data": {
+            "name": "Bread",
+            "n": 1
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/milk",
+          "id": "milk",
+          "data": {
+            "name": "Milk",
+            "n": 2
+          },
+          "v": 1,
+          "seq": 1
+        },
+        {
+          "path": "items/bread/notes/n1",
+          "id": "n1",
+          "data": {
+            "text": "fresh"
+          },
+          "v": 1,
+          "seq": 1
+        }
+      ],
+      "seq": 1,
+      "replayed": false
+    },
+    "dataWrite delete": {
+      "ok": true,
+      "results": [
+        {
+          "path": "items/milk",
+          "v": 2,
+          "seq": 2
+        }
+      ],
+      "changed": [
+        {
+          "path": "items/milk",
+          "id": "milk",
+          "data": null,
+          "v": 2,
+          "seq": 2,
+          "deleted": true
+        }
+      ],
+      "seq": 2,
+      "replayed": false
+    },
+    "dataWrite plain": {
+      "ok": true,
+      "results": [
+        {
+          "path": "misc/plain",
+          "v": 1,
+          "seq": 12
+        }
+      ],
+      "changed": [
+        {
+          "path": "misc/plain",
+          "id": "plain",
+          "data": {
+            "a": true,
+            "b": null,
+            "c": [
+              1,
+              2.5,
+              "x"
+            ],
+            "d": {
+              "e": "f"
+            },
+            "u": "Žluťoučký кіт 🐈"
+          },
+          "v": 1,
+          "seq": 12
+        }
+      ],
+      "seq": 12,
+      "replayed": false
+    },
+    "createLink Alice": {
+      "ok": true,
+      "link": {
+        "id": "qE6XNbFL",
+        "person": "Alice",
+        "level": "view",
+        "expiresAt": null,
+        "revokedAt": null,
+        "createdAt": 3819603600000
+      }
+    },
+    "createLink Bob": {
+      "ok": true,
+      "link": {
+        "id": "NFwhMGGz",
+        "person": "Bob",
+        "level": "data",
+        "expiresAt": 3819776400000,
+        "revokedAt": null,
+        "createdAt": 3819603660000
+      }
+    },
+    "createLink Carol": {
+      "ok": true,
+      "link": {
+        "id": "SxC5xt-p",
+        "person": "Carol",
+        "level": "view",
+        "expiresAt": 3819691800000,
+        "revokedAt": null,
+        "createdAt": 3819603720000
+      }
+    },
+    "createLink Dan": {
+      "ok": true,
+      "link": {
+        "id": "e3DzVJqc",
+        "person": "Dan",
+        "level": "data",
+        "expiresAt": null,
+        "revokedAt": null,
+        "createdAt": 3819603780000
+      }
+    },
+    "revokeLink Dan": {
+      "ok": true,
+      "link": {
+        "id": "e3DzVJqc",
+        "person": "Dan",
+        "level": "data",
+        "expiresAt": null,
+        "revokedAt": 3819603840000,
+        "createdAt": 3819603780000
+      }
+    },
+    "createLink Eve": {
+      "ok": true,
+      "link": {
+        "id": "E6EvO4Q6",
+        "person": "Eve",
+        "level": "view",
+        "expiresAt": 3819862800000,
+        "revokedAt": null,
+        "createdAt": 3819603900000
+      }
+    },
+    "createLink Fay": {
+      "ok": true,
+      "link": {
+        "id": "itFPzlkt",
+        "person": "Fay",
+        "level": "data",
+        "expiresAt": 3819776400000,
+        "revokedAt": null,
+        "createdAt": 3819603960000
+      }
+    },
+    "createLink Gus": {
+      "ok": true,
+      "link": {
+        "id": "06GEKl6w",
+        "person": "Gus",
+        "level": "view",
+        "expiresAt": null,
+        "revokedAt": null,
+        "createdAt": 3819604020000
+      }
+    },
+    "extendLink Bob": {
+      "ok": true,
+      "link": {
+        "id": "NFwhMGGz",
+        "person": "Bob",
+        "level": "data",
+        "expiresAt": 3820381200000,
+        "revokedAt": null,
+        "createdAt": 3819603660000
+      }
+    },
+    "extendLink Eve": {
+      "ok": true,
+      "link": {
+        "id": "E6EvO4Q6",
+        "person": "Eve",
+        "level": "view",
+        "expiresAt": null,
+        "revokedAt": null,
+        "createdAt": 3819603900000
+      }
+    },
+    "extendLink Fay": {
+      "ok": true,
+      "link": {
+        "id": "itFPzlkt",
+        "person": "Fay",
+        "level": "data",
+        "expiresAt": 3819862800000,
+        "revokedAt": null,
+        "createdAt": 3819603960000
+      }
+    },
+    "extendLink Gus": {
+      "ok": true,
+      "link": {
+        "id": "06GEKl6w",
+        "person": "Gus",
+        "level": "view",
+        "expiresAt": 3819690660000,
+        "revokedAt": null,
+        "createdAt": 3819604020000
+      }
+    },
+    "socket welcome": {
+      "t": "welcome",
+      "level": "data",
+      "person": "Bob",
+      "version": 1,
+      "rev": "v1-aaaaaaaa",
+      "ct": "<content token>",
+      "ctExp": "<ms>",
+      "seq": 13,
+      "docs": [
+        "big/one",
+        "items/bread",
+        "items/bread/notes/n1",
+        "misc/plain",
+        "shared/note"
+      ]
+    },
+    "socket ack 1": {
+      "t": "ack",
+      "rid": 1,
+      "results": [
+        {
+          "path": "ticks/bread",
+          "v": 1,
+          "seq": 14
+        }
+      ]
+    },
+    "socket ack 2": {
+      "t": "ack",
+      "rid": 2,
+      "results": [
+        {
+          "path": "ticks/bread",
+          "v": 2,
+          "seq": 15
+        }
+      ]
+    },
+    "recordFile link": {
+      "ok": true,
+      "file": {
+        "id": "f000000000000001",
+        "name": "receipt.jpg",
+        "type": "image/jpeg",
+        "size": 2048,
+        "by": "Bob",
+        "at": 3819690060000
+      },
+      "rev": "v1-aaaaaaaa"
+    },
+    "recordFile owner": {
+      "ok": true,
+      "file": {
+        "id": "f000000000000002",
+        "name": "notes.txt",
+        "type": "application/octet-stream",
+        "size": 10,
+        "by": "author@write.example",
+        "at": 3819690120000
+      },
+      "rev": "v1-aaaaaaaa"
+    },
+    "forgetFile": {
+      "ok": true
+    },
+    "commitVersion v2": {
+      "ok": true,
+      "meta": {
+        "id": "wa0000000001",
+        "title": "Plan v2",
+        "author": "author@write.example",
+        "version": 2,
+        "rev": "v2-ffffffff",
+        "manifest": [
+          {
+            "path": "app.js",
+            "size": 300,
+            "type": "text/javascript; charset=utf-8",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": "index.html",
+            "size": 140,
+            "type": "text/html; charset=utf-8",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        ],
+        "createdAt": 3816234000000,
+        "updatedAt": 3819690240000,
+        "trashedAt": null,
+        "reach": "data"
+      },
+      "previousRev": "v1-aaaaaaaa",
+      "vouched": [
+        "wc0000000003"
+      ]
+    },
+    "dataWrite eggs": {
+      "ok": true,
+      "results": [
+        {
+          "path": "items/eggs",
+          "v": 1,
+          "seq": 16
+        }
+      ],
+      "changed": [
+        {
+          "path": "items/eggs",
+          "id": "eggs",
+          "data": {
+            "name": "Eggs",
+            "n": 10
+          },
+          "v": 1,
+          "seq": 16
+        }
+      ],
+      "seq": 16,
+      "replayed": false
+    },
+    "dataWrite delete plain": {
+      "ok": true,
+      "results": [
+        {
+          "path": "misc/plain",
+          "v": 2,
+          "seq": 17
+        }
+      ],
+      "changed": [
+        {
+          "path": "misc/plain",
+          "id": "plain",
+          "data": null,
+          "v": 2,
+          "seq": 17,
+          "deleted": true
+        }
+      ],
+      "seq": 17,
+      "replayed": false
+    },
+    "trash T": {
+      "ok": true,
+      "trashedAt": 3819517200000
+    },
+    "uploadsCreate 1": {
+      "ok": true,
+      "tickets": [
+        {
+          "id": "0nw855XVTDJZtjnljZ9c5g",
+          "secret": "NddFbqhz_7nPsA3jkrFiy7o5VHctZ-KJP73_TnqjTEU",
+          "expiresAt": 3819690900000
+        },
+        {
+          "id": "_k3r8l6BUr_Rp8jMfeTKsw",
+          "secret": "o7TTY-38HRna7Henqpt1GFF9qQt2s8jkcxr3gwDPuds",
+          "expiresAt": 3819690900000
+        },
+        {
+          "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+          "secret": "IaMkHncI1hM_sLsaFMXHcItZ6bHml3erohKIc4Nf5Ns",
+          "expiresAt": 3819690900000
+        },
+        {
+          "id": "CO1WuJMykLRgtzc3zStK9g",
+          "secret": "awgTmpDTeOa7vD86R5g4cSLNw_Dw2PIppDDeYKuflRI",
+          "expiresAt": 3819690900000
+        },
+        {
+          "id": "SlNui-PZKX7UHFwzENSHAw",
+          "secret": "Hy2-B9ruh-rhRaT-WWREmE8DtvonUNj0z_zcYbdBJV0",
+          "expiresAt": 3819690900000
+        }
+      ]
+    },
+    "uploadsCreate 2": {
+      "ok": true,
+      "tickets": [
+        {
+          "id": "aBu-fJyNThiwskP6B4XW6g",
+          "secret": "iJjqB8l8440y0a2ogesf7sHWpnkGUiAZsyyj_D4a2Po",
+          "expiresAt": 3819690960000
+        }
+      ]
+    },
+    "uploadStored b": {
+      "id": "_k3r8l6BUr_Rp8jMfeTKsw",
+      "path": "b.mp4",
+      "size": 200,
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "type": "video/mp4",
+      "artifactId": "wa0000000001",
+      "state": "stored",
+      "stored": {
+        "size": 190,
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "cleaned": true
+      },
+      "tokenExp": 3819690900000,
+      "createdAt": 3819690000000
+    },
+    "uploadStored c": {
+      "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+      "path": "c.txt",
+      "size": 30,
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "type": "text/plain; charset=utf-8",
+      "artifactId": "wa0000000001",
+      "state": "stored",
+      "stored": {
+        "size": 30,
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "cleaned": false
+      },
+      "tokenExp": 3819690900000,
+      "createdAt": 3819690000000
+    },
+    "uploadsClaim c": {
+      "ok": true,
+      "uploads": [
+        {
+          "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+          "path": "c.txt",
+          "key": "up/<space:author@write.example>/eFlWaC5h0BAZg8LRVcNjKQ",
+          "size": 30,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "type": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    "uploadsCreate old": {
+      "ok": true,
+      "tickets": [
+        {
+          "id": "U5fbjp22IttQa1zCKvwL9Q",
+          "secret": "LvwV2IJhWaJaiTK86lKFo1Ba_PrB4Dy8_jjKXiux2_Q",
+          "expiresAt": 3819518100000
+        }
+      ]
+    }
+  },
+  "dumps": {
+    "artifact A wa0000000001": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "big/one",
+            "v": 1,
+            "seq": 13,
+            "by": "author@write.example",
+            "at": 3816321660000,
+            "deleted": 0,
+            "w": null,
+            "data": "{\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+          },
+          {
+            "path": "items/bread",
+            "v": 1,
+            "seq": 1,
+            "by": "author@write.example",
+            "at": 3816234120000,
+            "deleted": 0,
+            "w": "@mmNpjLSzw:agentAAAA:1",
+            "data": "{\"name\":\"Bread\",\"n\":1}"
+          },
+          {
+            "path": "items/bread/notes/n1",
+            "v": 1,
+            "seq": 1,
+            "by": "author@write.example",
+            "at": 3816234120000,
+            "deleted": 0,
+            "w": "@mmNpjLSzw:agentAAAA:1",
+            "data": "{\"text\":\"fresh\"}"
+          },
+          {
+            "path": "items/eggs",
+            "v": 1,
+            "seq": 16,
+            "by": "author@write.example",
+            "at": 3819690300000,
+            "deleted": 0,
+            "w": null,
+            "data": "{\"name\":\"Eggs\",\"n\":10}"
+          },
+          {
+            "path": "misc/plain",
+            "v": 2,
+            "seq": 17,
+            "by": "author@write.example",
+            "at": 3819690360000,
+            "deleted": 1,
+            "w": null,
+            "data": "null"
+          },
+          {
+            "path": "shared/note",
+            "v": 9,
+            "seq": 11,
+            "by": "author@write.example",
+            "at": 3816320940000,
+            "deleted": 0,
+            "w": "@mmNpjLSzw:agent0001x:2 @mmNpjLSzw:agent0002x:3 @mmNpjLSzw:agent0003x:4 @mmNpjLSzw:agent0004x:5 @mmNpjLSzw:agent0005x:6 @mmNpjLSzw:agent0006x:7 @mmNpjLSzw:agent0007x:8 @mmNpjLSzw:agent0008x:9",
+            "data": "{\"n\":8}"
+          },
+          {
+            "path": "ticks/bread",
+            "v": 2,
+            "seq": 15,
+            "by": "Bob",
+            "at": 3819690000000,
+            "deleted": 0,
+            "w": "tabBob:2",
+            "data": "{\"done\":true,\"at\":3}"
+          }
+        ],
+        "files": [
+          {
+            "id": "f000000000000001",
+            "name": "receipt.jpg",
+            "type": "image/jpeg",
+            "size": 2048,
+            "by": "Bob",
+            "at": 3819690060000
+          },
+          {
+            "id": "f000000000000002",
+            "name": "notes.txt",
+            "type": "application/octet-stream",
+            "size": 10,
+            "by": "author@write.example",
+            "at": 3819690120000
+          }
+        ],
+        "links": [
+          {
+            "id": "06GEKl6w",
+            "person": "Gus",
+            "level": "view",
+            "expires_at": 3819690660000,
+            "revoked_at": null,
+            "created_at": 3819604020000
+          },
+          {
+            "id": "E6EvO4Q6",
+            "person": "Eve",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3819603900000
+          },
+          {
+            "id": "NFwhMGGz",
+            "person": "Bob",
+            "level": "data",
+            "expires_at": 3820381200000,
+            "revoked_at": null,
+            "created_at": 3819603660000
+          },
+          {
+            "id": "SxC5xt-p",
+            "person": "Carol",
+            "level": "view",
+            "expires_at": 3819691800000,
+            "revoked_at": null,
+            "created_at": 3819603720000
+          },
+          {
+            "id": "e3DzVJqc",
+            "person": "Dan",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": 3819603840000,
+            "created_at": 3819603780000
+          },
+          {
+            "id": "itFPzlkt",
+            "person": "Fay",
+            "level": "data",
+            "expires_at": 3819862800000,
+            "revoked_at": null,
+            "created_at": 3819603960000
+          },
+          {
+            "id": "qE6XNbFL",
+            "person": "Alice",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3819603600000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@write.example",
+            "mid": "mNpjLSzw",
+            "role": "author",
+            "added_at": 3816234000000
+          },
+          {
+            "email": "editor@write.example",
+            "mid": "WF3ADDe1",
+            "role": "editor",
+            "added_at": 3816234060000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":44209,\"n\":2,\"b\":300}"
+          },
+          {
+            "k": "author",
+            "v": "author@write.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "id",
+            "v": "wa0000000001"
+          },
+          {
+            "k": "links",
+            "v": "[[\"wb0000000002\",\"author@write.example\"],[\"wc0000000003\",\"editor@write.example\"]]"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"app.js\",\"size\":300,\"type\":\"text/javascript; charset=utf-8\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"index.html\",\"size\":140,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":44209,\"n\":2}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3819690000000"
+          },
+          {
+            "k": "reach",
+            "v": "data"
+          },
+          {
+            "k": "rev",
+            "v": "v2-ffffffff"
+          },
+          {
+            "k": "schema_version",
+            "v": "1"
+          },
+          {
+            "k": "seq_floor",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "Plan v2"
+          },
+          {
+            "k": "updated_at",
+            "v": "3819690240000"
+          },
+          {
+            "k": "version",
+            "v": "2"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact B wb0000000002": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@write.example",
+            "mid": "58F4wxKb",
+            "role": "author",
+            "added_at": 3816234000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@write.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "id",
+            "v": "wb0000000002"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}]"
+          },
+          {
+            "k": "reach",
+            "v": "view"
+          },
+          {
+            "k": "rev",
+            "v": "v1-bbbbbbbb"
+          },
+          {
+            "k": "schema_version",
+            "v": "1"
+          },
+          {
+            "k": "title",
+            "v": "Recipes"
+          },
+          {
+            "k": "updated_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact C wc0000000003": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "editor@write.example",
+            "mid": "6Icc5f7h",
+            "role": "author",
+            "added_at": 3816234000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "editor@write.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "id",
+            "v": "wc0000000003"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}]"
+          },
+          {
+            "k": "reach",
+            "v": "data"
+          },
+          {
+            "k": "rev",
+            "v": "v1-cccccccc"
+          },
+          {
+            "k": "schema_version",
+            "v": "1"
+          },
+          {
+            "k": "title",
+            "v": "Trip"
+          },
+          {
+            "k": "updated_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact T wt0000000004": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@write.example",
+            "mid": "OueOtuIY",
+            "role": "author",
+            "added_at": 3816234000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@write.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "id",
+            "v": "wt0000000004"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v1-dddddddd"
+          },
+          {
+            "k": "schema_version",
+            "v": "1"
+          },
+          {
+            "k": "title",
+            "v": "Old notes"
+          },
+          {
+            "k": "trashed_at",
+            "v": "3819517200000"
+          },
+          {
+            "k": "updated_at",
+            "v": "3816234000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": 3822109200000,
+      "kv": []
+    },
+    "artifact G wg0000000005": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "meta": [
+          {
+            "k": "gone",
+            "v": "3818826120001"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space author@write.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "wa0000000001",
+            "title": "Plan v2",
+            "role": "author",
+            "updated_at": 3819690240000,
+            "trashed_at": null
+          },
+          {
+            "id": "wb0000000002",
+            "title": "Recipes",
+            "role": "author",
+            "updated_at": 3816234000000,
+            "trashed_at": null
+          },
+          {
+            "id": "wp0000000000",
+            "title": "Probe",
+            "role": "author",
+            "updated_at": 3816234000000,
+            "trashed_at": null
+          },
+          {
+            "id": "wt0000000004",
+            "title": "Old notes",
+            "role": "author",
+            "updated_at": 3816234000000,
+            "trashed_at": 3819517200000
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": [
+          {
+            "id": "0nw855XVTDJZtjnljZ9c5g",
+            "token_hash": "d27c3ce795d54c3259b639e58d9f5ce651132e5921a91b54c08883f09ed55f0d",
+            "artifact_id": "wa0000000001",
+            "path": "img/a.png",
+            "size": 100,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "type": "image/png",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3819690900000,
+            "created_at": 3819690000000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "CO1WuJMykLRgtzc3zStK9g",
+            "token_hash": "08ed56b8933290b460b73737cd2b4af60c6e3ede7f7346b5cbf53a669b3dd07f",
+            "artifact_id": "wa0000000001",
+            "path": "d.jpg",
+            "size": 40,
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "type": "image/jpeg",
+            "state": "used",
+            "stored_size": 40,
+            "stored_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "cleaned": 0,
+            "token_exp": 3819690900000,
+            "created_at": 3819690000000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "SlNui-PZKX7UHFwzENSHAw",
+            "token_hash": "4a536e8be3d9297ed41c5c3310d48703a354bc6b6cedb1afaa427964f3b1cf6d",
+            "artifact_id": "wa0000000001",
+            "path": "e.webp",
+            "size": 50,
+            "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "type": "image/webp",
+            "state": "stored",
+            "stored_size": 50,
+            "stored_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "cleaned": 0,
+            "token_exp": 3819690900000,
+            "created_at": 3819690000000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "U5fbjp22IttQa1zCKvwL9Q",
+            "token_hash": "5397db8e9db622db506b5cc22afc0bf5287eaa9680970f3cb0fad725e1334067",
+            "artifact_id": null,
+            "path": "old.png",
+            "size": 70,
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+            "type": "image/png",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3819518100000,
+            "created_at": 3819517200000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "_k3r8l6BUr_Rp8jMfeTKsw",
+            "token_hash": "fe4debf25e8152bfd1a7c8cc7de4cab3c69a7ebc46568e7f695d4e074eb7f755",
+            "artifact_id": "wa0000000001",
+            "path": "b.mp4",
+            "size": 200,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "type": "video/mp4",
+            "state": "stored",
+            "stored_size": 190,
+            "stored_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "cleaned": 1,
+            "token_exp": 3819690900000,
+            "created_at": 3819690000000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "aBu-fJyNThiwskP6B4XW6g",
+            "token_hash": "681bbe7c9c8d4e18b0b243fa0785d6ea0cf3eb0c7b37172575aec63d409f00a7",
+            "artifact_id": null,
+            "path": "f.gif",
+            "size": 60,
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "type": "image/gif",
+            "state": "stored",
+            "stored_size": 60,
+            "stored_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "cleaned": 0,
+            "token_exp": 3819690960000,
+            "created_at": 3819690060000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+            "token_hash": "785956682e61d0101983c2d155c36329337aee0f2acc17cbf3362ae5223dd918",
+            "artifact_id": "wa0000000001",
+            "path": "c.txt",
+            "size": 30,
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "type": "text/plain; charset=utf-8",
+            "state": "stored",
+            "stored_size": 30,
+            "stored_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "cleaned": 0,
+            "token_exp": 3819690900000,
+            "created_at": 3819690000000,
+            "claim_nonce": "v3-claim001",
+            "claim_exp": 3819690480000
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space editor@write.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "wa0000000001",
+            "title": "Plan v2",
+            "role": "editor",
+            "updated_at": 3819690240000,
+            "trashed_at": null
+          },
+          {
+            "id": "wc0000000003",
+            "title": "Trip",
+            "role": "author",
+            "updated_at": 3816234000000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": []
+      },
+      "alarm": null,
+      "kv": []
+    }
+  }
+}

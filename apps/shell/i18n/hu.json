@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Betöltés…",
+    "offline": "Offline vagy. A módosításokat mentjük, amint újra lesz kapcsolat.",
+    "failing": "Nincs kapcsolat.",
+    "gone": "Ez a link nem működik.",
+    "goneAsk": "Kérj új linket attól, aki megosztotta.",
+    "session": "A munkamenet lejárt.",
+    "signIn": "Újbóli bejelentkezés",
+    "unloadable": "Nem sikerült betölteni az oldalt.",
+    "opening": "Megnyitás…",
+    "notOpen": "Nincs hozzáférésed ehhez a kártyához.",
+    "notShared": "Ez a kártya nem nyitható meg linkkel.",
+    "openAsMember": "Megnyitás tagként",
+    "cannotOpen": "Nem sikerült megnyitni a kártyát. Próbáld újra.",
+    "back": "Vissza",
+    "backTo": "Vissza ide: {title}",
+    "frame": "Artefaktum",
+    "online": "Újra online",
+    "hide": "Elrejtés",
+    "late": "Csatlakozás folyamatban…",
+    "netLine": "Ellenőrizd az internetkapcsolatot.",
+    "retry": "Újrapróbálkozás",
+    "orPress": "vagy nyomd meg: {key}",
+    "sessionLine": "Jelentkezz be, hogy újra megnyithasd ezt a kártyát.",
+    "share": "Megosztás",
+    "close": "Bezárás"
+  }
+}

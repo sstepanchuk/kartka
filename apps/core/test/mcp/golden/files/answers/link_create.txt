@@ -1,0 +1,53 @@
+=== a view link that expires
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"09pm6fi6jjb9","person":"Carol","level":"view","expires_in":3600}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"link_id\":\"fUtOsBHJ\",\"person\":\"Carol\",\"level\":\"view\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/fUtOsBHJ.mvyKyPeyRqBaAAhtJizGsA/\",\"expires_at\":\"2035-03-04T06:06:20Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"link_id":"fUtOsBHJ","person":"Carol","level":"view","url":"https://kartka.example.com/09pm6fi6jjb9/fUtOsBHJ.mvyKyPeyRqBaAAhtJizGsA/","expires_at":"2035-03-04T06:06:20Z"}
+
+=== a data link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"09pm6fi6jjb9","person":"Dan","level":"data"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"link_id\":\"3gPdR4YO\",\"person\":\"Dan\",\"level\":\"data\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/3gPdR4YO.sCfBJ5bT29YhO_XKO03eXA/\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"link_id":"3gPdR4YO","person":"Dan","level":"data","url":"https://kartka.example.com/09pm6fi6jjb9/3gPdR4YO.sCfBJ5bT29YhO_XKO03eXA/"}
+
+=== a link that expires in a minute
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_create","arguments":{"ref":"09pm6fi6jjb9","person":"Eve","level":"view","expires_in":60}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"link_id\":\"A-urcNe9\",\"person\":\"Eve\",\"level\":\"view\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/A-urcNe9.LxG9aqPbtxi4DbP2ZCqRdA/\",\"expires_at\":\"2035-03-04T05:07:22Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"link_id":"A-urcNe9","person":"Eve","level":"view","url":"https://kartka.example.com/09pm6fi6jjb9/A-urcNe9.LxG9aqPbtxi4DbP2ZCqRdA/","expires_at":"2035-03-04T05:07:22Z"}

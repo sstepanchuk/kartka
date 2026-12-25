@@ -2,7 +2,7 @@
 // dialog's roles and labels, groups, the gestures' outcomes, CSSOM only, no other image, reduced motion, and its
 // entries with and without navigation. Real gestures and the top layer are the browser probe's (DEV 2).
 import { imageProxyUrl } from "@kartka/proto/images";
-import { ORIGIN } from "@kartka/core/hosts";
+import { ORIGIN } from "@kartka/site/hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import rtSource from "../../../core/src/generated/rt.gen.ts";
 import { installImageProxy } from "../../src/rt/images.ts";
@@ -29,7 +29,9 @@ const counter = (): string => box().querySelector("[aria-live]")!.textContent ??
 const shown = (b: HTMLElement): string => b.style.getPropertyValue("display");
 
 function pointer(type: string, target: Element, id: number, x: number, y: number): void {
-  target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, clientX: x, clientY: y }));
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, clientX: x, clientY: y }),
+  );
 }
 function tap(target: Element, x = 100, y = 100): void {
   pointer("pointerdown", target, 1, x, y);
@@ -39,7 +41,11 @@ function tap(target: Element, x = 100, y = 100): void {
 let zooms: ZoomControl[] = [];
 function standalone(): { z: ZoomControl; hooks: { opened: string[]; moved: string[]; closed: number } } {
   const hooks = { opened: [] as string[], moved: [] as string[], closed: 0 };
-  const z = installZoom({ opened: (k) => hooks.opened.push(k), moved: (k) => hooks.moved.push(k), closed: () => hooks.closed++ });
+  const z = installZoom({
+    opened: (k) => hooks.opened.push(k),
+    moved: (k) => hooks.moved.push(k),
+    closed: () => hooks.closed++,
+  });
   zooms.push(z);
   return { z, hooks };
 }
@@ -65,7 +71,11 @@ describe("the viewer", () => {
     expect(click(two!)).toBe(true);
     const d = box();
     expect(d.open).toBe(true);
-    expect([d.getAttribute("role"), d.getAttribute("aria-modal"), d.getAttribute("aria-label")]).toEqual(["dialog", "true", "Garden"]);
+    expect([d.getAttribute("role"), d.getAttribute("aria-modal"), d.getAttribute("aria-label")]).toEqual([
+      "dialog",
+      "true",
+      "Garden",
+    ]);
     expect([big().getAttribute("src"), big().alt]).toEqual([two!.src, "Garden"]);
     expect(counter()).toBe("2 / 3");
     expect([shown(button("Previous photo")), shown(button("Next photo"))]).toEqual(["block", "block"]);
@@ -196,7 +206,9 @@ describe("styles, network, motion", () => {
   it("sets every style through CSSOM: no style attribute and no <style> in rt.js", () => {
     // happy-dom itself writes the attribute from CSSOM, so the check reads the bundle; a browser's CSSOM does not.
     // (rt/images.ts hooks the cssText setter to rewrite page styles, so the bundle has that word.)
-    expect(rtSource).not.toMatch(/setAttribute\(\s*["'`]style|insertRule|adoptedStyleSheets|createElement\(\s*["'`]style/i);
+    expect(rtSource).not.toMatch(
+      /setAttribute\(\s*["'`]style|insertRule|adoptedStyleSheets|createElement\(\s*["'`]style/i,
+    );
     standalone();
     click(gallery()[1]!);
     tap(big());
@@ -355,7 +367,12 @@ describe("with navigation", () => {
     expect(s.all("nav.replace").filter((r) => r.params.kind === "zoom")).toEqual([]);
     s.reply(s.all("nav.push")[0]!.id, { pushed: true, i: 1 });
     await tick();
-    expect(s.all("nav.replace").filter((r) => r.params.kind === "zoom").map((r) => r.params)).toStrictEqual([{ kind: "zoom", z: "1:" }]);
+    expect(
+      s
+        .all("nav.replace")
+        .filter((r) => r.params.kind === "zoom")
+        .map((r) => r.params),
+    ).toStrictEqual([{ kind: "zoom", z: "1:" }]);
   });
 
   it("a new frame at a zoom entry opens it once the image is in the page", async () => {

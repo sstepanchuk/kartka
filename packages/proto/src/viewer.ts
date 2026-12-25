@@ -2,7 +2,7 @@
 // viewer works by. The Worker writes these JSON texts; the viewer (apps/shell/src/viewer.ts) parses them. Every tool
 // still answers with ONE text block and no structuredContent (7): the viewer reads the same JSON text the model reads.
 
-import { isPlainObject } from "./guards.ts";
+import { isPlainObject } from "./json.ts";
 import { isArtifactId, type ArtifactId } from "./ids.ts";
 
 /** The viewer resource. Bump the number only when an old cached viewer can no longer work with the server. */
@@ -12,18 +12,21 @@ export const VIEWER_MIME = "text/html;profile=mcp-app";
 /** The MCP Apps protocol version the viewer speaks in `ui/initialize`. */
 export const MCP_APPS_PROTOCOL = "2026-01-26";
 
-/** Model-visible tools whose `_meta` names the viewer, so a card appears after each call (Q66). */
-export const CARD_TOOLS = ["kartka_publish", "kartka_edit", "kartka_show"] as const;
-export type CardTool = (typeof CARD_TOOLS)[number];
+/**
+ * Model-visible tools whose `_meta` names the viewer, so a card appears after each call: a create and a request
+ * (decision 117; Q66 had `kartka_edit` too). Every other change is silent: the card already in the chat follows the
+ * live rev through its socket. A card that an older server mounted for a `kartka_edit` still gets that result again
+ * when the host reloads it, so `parseCardToolResult` reads a result by its shape, never by the tool's name.
+ */
+export const CARD_TOOLS = ["kartka_publish", "kartka_show"] as const;
 
-/** The app-only tool the viewer calls for a view session. Arguments: `ViewerOpenArgs`. */
+/** The app-only tool the viewer calls for a view session. Arguments: `{ ref: string }`. */
 export const VIEWER_OPEN_TOOL = "viewer_open";
-export type ViewerOpenArgs = { ref: string };
 
 /**
- * The fields the viewer reads from the JSON text of a `kartka_publish`, `kartka_edit` or `kartka_show` result (other
- * fields may be present). Never `rev` or `version`: a card follows the artifact's live rev through the socket, so an
- * old card shows the newest page too.
+ * The fields the viewer reads from the JSON text of a `kartka_publish` or `kartka_show` result, or of a `kartka_edit`
+ * result for a card that an older server mounted (other fields may be present). Never `rev` or `version`: a card
+ * follows the artifact's live rev through the socket, so an old card shows the newest page too.
  */
 export type CardToolResult = {
   id: ArtifactId;
@@ -49,8 +52,6 @@ export const VIEW_REFRESH_MARGIN_MS = 60 * 1000;
 
 /** Q67: a page up to this content height shows whole inline; a taller one shows its top this tall and a fade. */
 export const CARD_INLINE_MAX_PX = 500;
-/** Height of the fade at the bottom of a clipped page; the "Open fully" button sits on it. */
-export const CARD_FADE_PX = 64;
 /** Height of the loading line, the fallback card's minimum and the line a terminal state shows. */
 export const CARD_LINE_PX = 48;
 

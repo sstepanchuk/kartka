@@ -1,0 +1,25 @@
+# 12 fixture car-v11: a release's rt against the new rt
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)
+
+## tab 1, top document 1
+hello from <content>/car000000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/car000000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1 (rule 6: a KARTKA_FIXTURES card, messages as hashes)
+rt > shell nav.replace#1 sha256:c2f126ba12ea4df3
+shell > rt nav.replace#1 sha256:29ce5881c49e540b
+rt > shell me#1 sha256:0693e685567d0598
+shell > rt me#1 sha256:3b77dcca1b009bfd
+rt > shell nav.ready#1 sha256:fb8be6199e1b8242
+shell > rt nav.ready#1 sha256:d3e755feb5e06b2a
+rt > shell db.subscribe#1 sha256:ed9e011e35a6e235
+shell > rt db.subscribe#1 sha256:e9957b5b425ca205
+rt > shell db.subscribe#2 sha256:60a2de1a47e315de
+shell > rt db.subscribe#2 sha256:4c449848fcd9f119
+rt > shell db.write#1 sha256:d9381c41a37b28b7
+shell > rt db.write#1 sha256:72ce389eb94d55f1
+rt > shell link.open#1 sha256:2dbc3c952b284227
+shell > rt link.open#1 sha256:6960d95a98ac734c
+shell > rt db.snapshot sha256:4fe05ca1861f4013
+shell > rt db.snapshot sha256:e378139e99bf836f
+shell > rt db.snapshot sha256:3210aad6535afe93
+shell > rt db.snapshot sha256:d8efa6c691be8c28

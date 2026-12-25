@@ -1,16 +1,18 @@
 // The chat card (ARCHITECTURE 7, 9.7): the one MCP Apps resource that shows every artifact, and the `_meta` that
-// makes the card tools name it. The viewer HTML is built by apps/shell/scripts/build.ts and served from memory, so
+// makes the card tools name it. The viewer HTML is built by scripts/build/build.ts and served from memory, so
 // `resources/read` touches no DO (11).
 
 import { AGENT_CDNS, FONT_CSS_ORIGIN, FONT_FILE_ORIGIN } from "@kartka/proto/html";
 import { VIEWER_MIME, VIEWER_URI } from "@kartka/proto/viewer";
 import type { McpServer } from "@modelcontextprotocol/server";
 import VIEWER_HTML from "../generated/viewer.gen.ts";
-import { HOST, ORIGIN } from "../hosts.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
 
 /**
- * On `kartka_publish`, `kartka_edit` and `kartka_show`: model-only like every other tool, and naming the viewer so
- * the host mounts a card after each call (Q66). The second key is the legacy form; the P6 card had both.
+ * On `kartka_publish` (it only creates) and `kartka_show`: model-only like every other tool, and naming the viewer so
+ * the host mounts a card after each call. The host mounts one after every call of a tool that names the viewer, and
+ * the model cannot stop it per call, so a card shows only on a create and on request (decision 117); `kartka_edit`
+ * has the plain model-only meta. The second key is the legacy form; the P6 card had both.
  */
 export const CARD_META = {
   ui: { visibility: ["model"], resourceUri: VIEWER_URI },
@@ -27,7 +29,7 @@ export const APP_ONLY = { ui: { visibility: ["app"] } } as const;
  * lives on the content host since Q92). No `domain`
  * (Q68), no `frameDomains` (it narrows every window and only some organizations get it), no `permissions`.
  */
-export const VIEWER_RESOURCE_META = {
+const VIEWER_RESOURCE_META = {
   ui: {
     csp: {
       connectDomains: [ORIGIN.shell, `wss://${HOST.shell}`, ORIGIN.content],

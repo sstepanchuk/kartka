@@ -1,0 +1,633 @@
+/* The shell's stylesheet (ARCHITECTURE 3.2, 9.15; decision 121). The build minifies it into static/shell.css. No
+   inline styles anywhere and no style writes from script (CSP style-src 'self'): states are classes and attributes,
+   such as html[data-nav] (forward, back, none), html[data-state] (loading, live, offline, link, net, session: the
+   last three are the end screens) and the stage's data-cold (the cold-open loader).
+   Between cards (9.13) each card has its own box in the stage; the back pill floats over its top-left, the line lies
+   over its top and the one toast over its bottom centre (its bottom left on a PC window).
+
+   1. Tokens. The design tokens of the chrome, light and dark (one media query swaps them; no light-dark(), for iOS 16).
+   Colour has a job: grey for routine states, the accent only for the one primary action and focus, red only to
+   revoke (the share panel's: its own tokens, the surfaces, red, its scrim and shadow, are share.css's, item B21). Motion uses opacity and transform only; under reduced motion the distances are 0, so a later rule that
+   moves by these tokens only fades. */
+:root {
+  color-scheme: light dark;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --bg: #fff;
+  --text: #1d1d1f;
+  --text-2: #636366;
+  --text-3: #8e8e93;
+  --fill: rgb(120 120 128 / .12);
+  --fill-2: rgb(120 120 128 / .2);
+  --accent: #1d1d1f;
+  --accent-fill: #1d1d1f;
+  --on-accent: #fff;
+  --float: rgb(251 251 253 / .86);
+  --float-solid: rgb(251 251 253 / .97);
+  --blur: blur(16px) saturate(180%);
+  --shadow-1: 0 0 0 .5px rgb(0 0 0 / .08), 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px rgb(0 0 0 / .08);
+
+  --r-full: 999px;
+  --r-toast: 22px;
+
+  --fs-cap: 400 12px/16px var(--font);
+  --fs-line: 400 15px/20px var(--font);
+  --fs-sub: 500 15px/20px var(--font);
+  --fs-title: 600 17px/22px var(--font);
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-fx: cubic-bezier(.34, .8, .34, 1);
+  --t-press: 120ms;
+  --t-fast: 150ms;
+  --t-fx: 200ms;
+  --t-move: 280ms;
+  --t-toast: 300ms;
+  --t-toast-out: 200ms;
+  /* The card switch (9.13 item 5): the card that leaves fades in --t-leave; the one that comes fades in --t-enter after
+     --t-wait; both shift for --t-move. */
+  --t-leave: 90ms;
+  --t-enter: 190ms;
+  --t-wait: 90ms;
+  /* Distances: the card switch's shift, an entrance's rise, a press's scale. */
+  --shift: 24px;
+  --rise: 8px;
+  --press: .97;
+  /* Where the toast comes from: just under the page's bottom edge. */
+  --from: calc(100% + 12px);
+
+  /* An end screen's rise: 240 ms (9.15 item 11). */
+  --t-end: 240ms;
+
+  --z-end: 10;
+  --z-pill: 20;
+  --z-toast: 25;
+  --z-line: 30;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000;
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --fill: rgb(120 120 128 / .24);
+    --fill-2: rgb(120 120 128 / .36);
+    --accent: #f5f5f7;
+    --accent-fill: #f5f5f7;
+    --on-accent: #1d1d1f;
+    --float: rgb(44 44 46 / .86);
+    --float-solid: rgb(44 44 46 / .97);
+    --shadow-1: inset 0 .5px 0 rgb(255 255 255 / .1), 0 0 0 .5px rgb(255 255 255 / .08), 0 4px 16px rgb(0 0 0 / .5);
+  }
+}
+
+/* Reduced motion: no shift, no rise, no scale anywhere; what moves only fades (Apple: dissolve instead of slide), in
+   150 ms. The two cards of a switch fade at once (rule in 4). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --shift: 0px;
+    --rise: 0px;
+    --from: 0px;
+    --press: 1;
+    --t-move: var(--t-fast);
+    --t-leave: var(--t-fast);
+    --t-enter: var(--t-fast);
+    --t-wait: 0s;
+    --t-toast: var(--t-fast);
+    --t-toast-out: var(--t-fast);
+    --t-end: var(--t-fast);
+  }
+}
+
+/* The icons, as masks in the text colour (so they work in both schemes and in forced colours): one strip of seven
+   24-unit cells, `--n` picks the cell: wifi-off, check, link-off, rotate-cw, x, lock, chevron-left. An element that
+   shows one is exactly one cell wide. Icons: Lucide (ISC License, https://lucide.dev). */
+:root {
+  --icons: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 24' fill='none' stroke='red' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20'/><path transform='translate(24)' d='M20 6 9 17l-5-5'/><path transform='translate(48)' d='M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h4M2 2l20 20'/><path transform='translate(72)' d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5'/><path transform='translate(96)' stroke-width='2.25' d='M18 6 6 18M6 6l12 12'/><path transform='translate(120)' d='M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4'/><path transform='translate(144)' stroke-width='2.25' d='m15 18-6-6 6-6'/></svg>");
+}
+
+/* 2. The page. `body` pads the safe areas at the top and the sides (Q13 a; the bottom stays the card's), so every card
+   box in the stage has the same size and a kept card keeps its scroll (9.13 item 4). In a Safari tab in portrait the
+   insets are 0. The bands show --bg, which Safari also takes for its toolbar tint. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body { margin: 0; height: 100%; }
+body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  font: 400 16px/1.4 var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+/* Japanese breaks lines between phrases, not inside a word (Chrome 119+; elsewhere the browser's default). */
+:lang(ja) { word-break: auto-phrase; }
+button { touch-action: manipulation; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 3. #status. For screen readers only while a card loads or lives; an end screen (9.15 item 11) fills the page: calm
+   and centred on --bg, never red (it is information, not an error to fix). A 32 px icon in --text-3 (--s, its size:
+   28 px on a PC window, 8), the title, one line and at most one action capsule. It rises in by 8 px (opacity only under
+   reduced motion). The back pill stays over it, so a card that ends after a switch still has Back. */
+.status { --s: 32px; position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.status[hidden] { display: none; }
+/* Drawn once its words are in (they wait for the language, at most 800 ms). */
+:is([data-state="link"], [data-state="net"], [data-state="session"]) .status:has(> span) {
+  position: fixed;
+  z-index: var(--z-end);
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 32px calc(env(safe-area-inset-bottom, 0px) + 64px);
+  clip-path: none;
+  white-space: normal;
+  text-align: center;
+  font: var(--fs-line);
+  color: var(--text-2);
+  background: var(--bg);
+}
+[data-state="link"] .status { --n: 2; }
+[data-state="net"] .status { --n: 0; }
+[data-state="session"] .status { --n: 5; }
+:is([data-state="link"], [data-state="net"], [data-state="session"]) .status:has(> span)::before {
+  content: "";
+  order: -1;
+  width: var(--s);
+  height: var(--s);
+  margin: var(--m, 0 0 16px);
+  background: var(--c, var(--text-3));
+  -webkit-mask: var(--icons) calc(var(--n) * var(--s) * -1) 0 / auto var(--s) no-repeat;
+  mask: var(--icons) calc(var(--n) * var(--s) * -1) 0 / auto var(--s) no-repeat;
+}
+.status::before, .status::after, .status > * { animation: rise var(--t-end) var(--ease-out) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise)); } }
+.status span { display: block; max-width: 300px; margin-top: 4px; text-wrap: balance; }
+.status span:first-child { margin: 0; font: var(--fs-title); color: var(--text); }
+.status button {
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 18px;
+  font: 600 15px/20px var(--font);
+  color: var(--on-accent);
+  background: var(--accent-fill);
+  border: 0;
+  border-radius: var(--r-full);
+  cursor: pointer;
+  transition: transform var(--t-press) var(--ease-out);
+}
+.status button:active { transform: scale(var(--press)); }
+/* The hint under Try again ("or press R", views/status-view.ts): only a PC window shows it (8). */
+.status small { display: none; }
+/* The cold-open loader (9.15 item 10, decision 121: Д «Картка»): a small card whose header and rows light up in turn,
+   centred on the empty canvas under the card's box. It shows after 300 ms (`on`) and says "Still connecting…" from
+   5 s (`late`); the card's box waits unseen (data-cold="wait") and fades in over it in 200 ms, on --bg. */
+.loader { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--text-3); }
+.loader > i {
+  position: relative;
+  width: 24px;
+  height: 30px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px currentColor;
+  opacity: 0;
+  transform: scale(.86);
+  transition: opacity var(--t-fast) var(--ease-fx), transform 260ms var(--ease-out);
+}
+.loader.on > i { opacity: 1; transform: none; }
+.loader i > * { position: absolute; left: 5px; background: currentColor; opacity: .25; animation: row 1.4s ease-in-out infinite; }
+.loader b { top: 5px; right: 5px; height: 6px; border-radius: 2px; animation-delay: -.42s; }
+.loader i i { height: 2.5px; border-radius: 1.25px; }
+.loader i i:nth-of-type(1) { top: 14px; right: 5px; animation-delay: -.28s; }
+.loader i i:nth-of-type(2) { top: 18.5px; right: 8px; animation-delay: -.14s; }
+.loader i i:nth-of-type(3) { top: 23px; right: 11px; }
+@keyframes row { 0%, 64%, 100% { opacity: .25; } 26% { opacity: 1; } }
+.loader p {
+  position: absolute;
+  top: calc(50% + 32px);
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: 280px;
+  margin: 0 auto;
+  font: var(--fs-line);
+  color: var(--text-2);
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  transform: translateY(calc(var(--rise) / 2));
+  transition: opacity var(--t-fast) var(--ease-fx), transform var(--t-fast) var(--ease-out);
+}
+.loader.late p { opacity: 1; transform: none; transition-duration: var(--t-toast); }
+.stage[data-cold] > .card { background: var(--bg); transition: opacity var(--t-fx) var(--ease-fx); }
+.stage[data-cold="wait"] > .card { opacity: 0; pointer-events: none; }
+
+/* 4. The stage and the card switch (9.13 items 4 and 5; decision 121: motion A). A fade-through with a short
+   shift: the card that leaves fades out fast and moves 24 px away, the one that comes fades in after it and moves in
+   from 24 px the other way, so the two never cross-blend for long. Forward goes left, Back goes right (the deck sets
+   html[data-nav] in the same task as the classes). Only opacity and transform move; the boxes keep their layout, so
+   nothing shifts and no frame reflows. `clip` keeps a shifted box from making the page pan sideways (and, unlike
+   `hidden`, a focus() never scrolls it). Transitions retarget, so a tap or a Back in the middle never jumps. */
+.stage { flex: 1 1 auto; min-height: 0; display: flex; position: relative; overflow: clip; }
+/* A card's box fills the stage, as the frame did before. The rule's transition is the entry: */
+.card {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  transition: opacity var(--t-enter) var(--ease-fx) var(--t-wait), transform var(--t-move) var(--ease-out), visibility 0s;
+}
+/* A card that opens (9.13): it lies on top, lays out and paints, unseen, until its first frame is ready; it waits at
+   its start pose (no visibility: hidden, the waiting frame must paint). */
+.card.wait { position: absolute; inset: 0; opacity: 0; pointer-events: none; transform: translateX(var(--shift)); transition: none; }
+/* The card left last: hidden at the end of the move, alive, its scroll kept (not display: none). It takes no tap
+   while it fades, so a tap lands on the card that comes. */
+.card.away {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(calc(-1 * var(--shift)));
+  transition: opacity var(--t-leave) linear, transform var(--t-move) var(--ease-out), visibility 0s linear var(--t-move);
+}
+[data-nav="back"] .card.away { transform: translateX(var(--shift)); }
+/* The browser animated the traversal itself (a swipe back), or the direction is not known: no motion. */
+[data-nav="none"] .card { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .card { transition-timing-function: linear; }
+}
+/* The frame's own scheme is light, the scheme of a card that declares none: so its canvas stays transparent and the
+   shell's --bg shows through in dark mode too. With the page's `light dark` it would inherit dark, and the browser
+   paints an opaque light canvas under a card that declares nothing (CSS Color Adjust, csswg-drafts#4772). A card that
+   declares `light dark` gets its own dark canvas. */
+.frame { flex: 1 1 auto; width: 100%; height: 100%; border: 0; display: block; color-scheme: light; }
+/* A new frame restoring its scroll place on top of the old one (9.12): it lays out and paints, unseen. */
+.frame.wait { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+
+/* The back pill "‹ <previous card>" (9.13 item 5, decision 121: Г; its fold Б «Ховається під шеврон»): it floats at the
+   stage's top-left over the card, so nothing moves. 36 px, the float material, 44 px to the touch. It rises in
+   (180 ms, @starting-style). After 3 s it folds (`fold`): the label slides left under the chevron, clipped at its
+   edge, then the label's track closes from 1fr to 0fr, so the width closes to a 36 px circle with no measuring and
+   no style from script. It unfolds (`unfold`) the same way back, a little faster. */
+.back {
+  position: absolute;
+  z-index: var(--z-pill);
+  top: 8px;
+  left: 8px;
+  transform-origin: 18px 50%;
+  opacity: 0;
+  transform: translateY(-4px) scale(.96);
+  transition: opacity var(--t-fast) var(--ease-fx), transform var(--t-fast) var(--ease-out), display var(--t-fast);
+  transition-behavior: allow-discrete;
+}
+.back[hidden] { display: none; }
+.back:not([hidden]) { opacity: 1; transform: none; transition-duration: 180ms; }
+@starting-style {
+  .back:not([hidden]) { opacity: 0; transform: translateY(-4px) scale(.96); }
+}
+.back button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  height: 36px;
+  padding: 0 9px;
+  font: var(--fs-sub);
+  color: var(--text);
+  background: var(--float);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 0;
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: grid-template-columns 280ms cubic-bezier(.2, .9, .25, 1), transform var(--t-press) var(--ease-out);
+}
+.back button::after { content: ""; position: absolute; inset: -4px; }
+.back button:active { transform: scale(var(--press)); }
+/* The focus ring: --accent over a 2 px ring of --bg, so it shows on a card of the accent's own tone too. The outline
+   stays, transparent: forced colours drop the shadow and paint the outline. */
+.back button:focus-visible { outline-color: transparent; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent), var(--shadow-1); }
+.back button::before, .back::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--icons) -108px 0 / auto 18px no-repeat;
+  mask: var(--icons) -108px 0 / auto 18px no-repeat;
+}
+/* The label's track clips it; soft edges sit in its margins, so they show only while it moves. */
+.back button > span {
+  --m: linear-gradient(90deg, transparent, #000 4px, #000 calc(100% - 5px), transparent);
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: var(--m);
+  mask-image: var(--m);
+}
+.back span > span {
+  display: block;
+  max-width: calc(min(60vw, 260px) - 45px);
+  margin: 0 5px 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: transform 270ms cubic-bezier(.2, .8, .2, 1) 60ms, opacity 160ms var(--ease-out) 70ms;
+}
+.back.fold button { grid-template-columns: 18px 0fr; transition-duration: 300ms, var(--t-press); transition-delay: 170ms, 0s; }
+.back.fold span > span { opacity: 0; transform: translateX(calc(-100% - 6px)); transition: transform 260ms cubic-bezier(.5, 0, .75, .2), opacity 120ms var(--ease-out) 140ms; }
+.back.fold button::before { animation: gulp 300ms var(--ease-out) 150ms; }
+.back.unfold button::before { animation: gulp-b 260ms var(--ease-out); }
+/* Each show first lays the pill out open, unseen and still (`wait`): the shell measures it and asks the card what lies
+   under it. Then it rises in open, or already folded with no fold motion (`born`) when the card has something there
+   (decision 121, «Розумна»). */
+.back.wait:not([hidden]) { visibility: hidden; opacity: 0; transform: translateY(-4px) scale(.96); }
+.back.wait button, .back.wait span > span, .back.wait::before, .back.wait::after, .back.born button::before { transition: none; animation: none; }
+@keyframes gulp { 45% { transform: scale(1.14); } }
+@keyframes gulp-b { 40% { transform: translateX(-1.5px) scale(1.08); } }
+/* Reduced motion: nothing slides or scales; the pill and a plain circle (the nav's own ::before and ::after, which
+   take no tap) crossfade in 150 ms, and the button's width changes while it is unseen. */
+.back::before, .back::after { position: absolute; pointer-events: none; opacity: 0; transition: opacity var(--t-fast) linear; }
+@media (prefers-reduced-motion: reduce) {
+  .back, .back:not([hidden]), .back.wait:not([hidden]) { transform: none; }
+  @starting-style {
+    .back:not([hidden]) { transform: none; }
+  }
+  .back button { transition: opacity var(--t-fast) linear, grid-template-columns 0s; }
+  .back.fold button { opacity: 0; transition-delay: 0s, var(--t-fast); }
+  .back span > span, .back.fold span > span { opacity: 1; transform: none; transition: none; }
+  .back.fold button::before, .back.unfold button::before { animation: none; }
+  .back::before {
+    content: "";
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--float);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--shadow-1);
+  }
+  .back::after { top: 9px; left: 9px; background: var(--text); }
+  .back.fold::before, .back.fold::after { opacity: 1; }
+  .loader > i, .loader p { transform: none; }
+}
+
+/* 5. The line: 2 px at the top of the stage while a switch takes longer than 300 ms and the old card is still on
+   screen (the deck's `opening`; at least 400 ms once it shows). Its text is for screen readers only. A 40 % segment
+   sweeps; under reduced motion the whole line pulses. It freezes while it fades out. A 1 px edge of --bg under the
+   segment keeps it clear on a card top of its own tone (graphite on black, its light twin on white); the box is 3 px
+   so that the edge is not clipped. */
+.line {
+  position: absolute;
+  z-index: var(--z-line);
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  margin: 0;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease-fx);
+}
+.line.on { opacity: 1; }
+.line::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 1px;
+  background: var(--accent);
+  box-shadow: 0 1px 0 var(--bg);
+  transform-origin: 0 0;
+  transform: scaleX(0);
+  animation: sweep 1.1s linear infinite paused;
+}
+.line.on::after { animation-play-state: running; }
+@keyframes sweep {
+  0% { transform: translateX(0) scaleX(0); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+  50% { transform: translateX(30%) scaleX(.4); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+  100% { transform: translateX(100%) scaleX(0); }
+}
+@keyframes pulse { from { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .line::after { transform: none; animation-name: pulse; animation-duration: 1.2s; animation-timing-function: ease-in-out; animation-direction: alternate; }
+}
+
+/* 6. The toast (9.13 item 7; decision 121: messages A): one capsule at the bottom centre of the stage (at the
+   bottom left on a PC window, 8), over the card, clear of the home indicator. `hidden` is its state: it rises in from under the page's edge and fades in
+   (300 ms, --ease-out, @starting-style), and leaves faster (200 ms: fades and sinks 8 px, and only then takes
+   display: none). A new message replaces the text in place with a short fade. An older browser shows and hides it at
+   once. One icon (the words carry the meaning, no colour per kind), one or two lines, at most one action. */
+.toast {
+  position: absolute;
+  z-index: var(--z-toast);
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 28rem;
+  min-height: 44px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  padding: 12px 16px 12px 14px;
+  border-radius: var(--r-toast);
+  font: var(--fs-sub);
+  color: var(--text);
+  background: var(--float);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(var(--rise));
+  transition: opacity var(--t-toast-out) var(--ease-fx), transform var(--t-toast-out) var(--ease-out), display var(--t-toast-out);
+  transition-behavior: allow-discrete;
+}
+.toast[hidden] { display: none; }
+.toast:not([hidden]) { pointer-events: auto; opacity: 1; transform: none; transition-duration: var(--t-toast); transition-timing-function: var(--ease-out); }
+@starting-style {
+  .toast:not([hidden]) { opacity: 0; transform: translateY(var(--from)); }
+}
+.toast > * { animation: fade var(--t-fast) var(--ease-fx) backwards; }
+@keyframes fade { from { opacity: 0; } }
+.toast p { flex: 1 1 calc(9em + 28px); min-width: 0; margin: 0; display: flex; gap: 10px; text-wrap: pretty; }
+/* The icon (the strip in 1): wifi-off by default. */
+.toast { --n: 0; }
+[data-icon="on"] { --n: 1; }
+[data-icon="no"] { --n: 2; }
+[data-icon="again"] { --n: 3; }
+.toast p::before, .toast .x::before {
+  --s: 18px;
+  content: "";
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  margin-top: 1px;
+  background: currentColor;
+  -webkit-mask: var(--icons) calc(var(--n) * var(--s) * -1) 0 / auto var(--s) no-repeat;
+  mask: var(--icons) calc(var(--n) * var(--s) * -1) 0 / auto var(--s) no-repeat;
+}
+/* The one action ("Open as member"): a solid accent capsule, the only legible accent on the glass. It looks disabled
+   for its first 500 ms (DECISIONS 116), then comes alive. A short action stays on the text's row if the text keeps
+   9em (and its icon) beside it; a long one drops to its own row, at the right. */
+.toast:has(.act) { padding: 6px 6px 6px 14px; }
+.toast:has(.act) p { padding-block: 6px; }
+.toast .act {
+  flex: none;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-full);
+  font: 600 15px/20px var(--font);
+  color: var(--on-accent);
+  background: var(--accent-fill);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--t-fast) var(--ease-fx), transform var(--t-press) var(--ease-out);
+}
+.toast .act:disabled { opacity: .4; cursor: default; }
+.toast .act:not(:disabled):active { transform: scale(var(--press)); }
+/* "Offline" stays until the state changes: a 30 px close, 44 px to the touch. */
+.toast:has(.x) { padding-right: 7px; }
+.toast .x {
+  --n: 4;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -5px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: var(--fill);
+  cursor: pointer;
+  transition: transform var(--t-press) var(--ease-out);
+}
+.toast .x::before { --s: 16px; margin: 0; }
+.toast .x::after { content: ""; position: absolute; inset: -7px; }
+.toast .x:active { transform: scale(var(--press)); }
+/* The glass becomes solid where people ask for more contrast or less transparency. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .toast, .back button, .back::before { background: var(--float-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .toast, .back button, .status kbd { border: 1px solid; }
+  .toast .act, .status button { border: 1px solid ButtonText; }
+  .toast p::before, .toast .x::before, .back button::before, [data-state] .status:has(> span)::before, .status button[aria-keyshortcuts]::before, .line::after { forced-color-adjust: none; background: CanvasText; }
+  .line::after { background: Highlight; }
+}
+
+/* For agents that fetch the link as text; people see it only until the page loads. */
+.agents { position: absolute; bottom: 0; margin: 0; padding: 8px 12px; font: var(--fs-cap); color: var(--text-2); }
+/* Hidden once the shell runs its loader, so the cold open shows only the glyph. */
+.has-frame .agents, .stage[data-cold] ~ .agents { display: none; }
+
+/* 7. The owner's share trigger (9.16 item 1, decision 123): a 36 px circle at the top right of the stage, 44 px to the
+   touch, over the card, on the glass of the toast. Only the owner's own card shows it (share/trigger.ts); it fades in.
+   The sheet's own stylesheet (src/share/share.css) comes with share.js on the first tap. Icon: a link chain (round 3,
+   В «Ланцюжок»), Lucide link (ISC License, https://lucide.dev). */
+.share {
+  position: absolute;
+  z-index: var(--z-pill);
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+  transition: opacity var(--t-fx) var(--ease-fx);
+}
+@starting-style {
+  .share { opacity: 0; }
+}
+.share::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--float);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--t-press) var(--ease-out);
+}
+.share::after {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='red' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/></svg>");
+  content: "";
+  position: absolute;
+  inset: 13px;
+  background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat;
+  mask: var(--i) center / contain no-repeat;
+}
+.share:active::before { transform: scale(var(--press)); }
+/* No trigger over an end screen (stage 2: No connection, Session ended, a link's end): nothing to share there. */
+:is([data-state="link"], [data-state="net"], [data-state="session"]) .share { display: none; }
+/* The focus ring goes round the circle, not the 44 px box. */
+.share:focus-visible { outline: none; }
+.share:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .share::before { background: var(--float-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .share::before { border: 1px solid; }
+  .share::after { forced-color-adjust: none; background: ButtonText; }
+}
+
+/* 8. A PC window (UIK's test: no coarse pointer; approved as PC А), after the rules it overrides. The end screen: a
+   28 px icon in --text-2 on a 56 px tile of --fill (#status's ::after, set first, which shows only inside the end
+   screen; the icon pulled up into its middle), a 22 px title, lines 36 characters wide and a 36 px button of radius
+   10. Try again (the one button with the R key) shows the retry icon (rotate-cw, 16 px) before its words, and under it
+   the hint "or press R" in the caption's type. The toast sits at the bottom left, 16 px in and up to 360 px wide: the
+   share popover and panel lie on the right, and a card often has its own buttons at the bottom centre. */
+@media not all and (pointer: coarse) {
+  .status { --s: 28px; --c: var(--text-2); --m: -42px 0 28px; }
+  .status::after { content: ""; order: -2; width: 56px; height: 56px; border-radius: 16px; background: var(--fill); }
+  .status span { max-width: 36ch; margin-top: 6px; line-height: 22px; }
+  .status span:first-child { font: 600 22px/28px var(--font); }
+  .status button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 18px; padding: 0 14px; font: 500 14px/20px var(--font); border-radius: 10px; }
+  .status [aria-keyshortcuts]::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    -webkit-mask: var(--icons) -48px 0 / auto 16px no-repeat;
+    mask: var(--icons) -48px 0 / auto 16px no-repeat;
+  }
+  .status small { display: block; margin-top: 10px; font: var(--fs-cap); }
+  /* A key cap, 18 px high and 20 px wide at least. */
+  .status kbd { display: inline-block; min-width: 10px; padding: 0 5px; border-radius: 5px; font: 500 11px/18px var(--font); background: var(--fill); }
+  .toast { left: 16px; bottom: 16px; max-width: 360px; margin: 0; }
+}
+
+/* 9. Hover, where a pointer hovers (PC А; focus and press are each control's own above): the pill's and the share
+   trigger's float material turns solid, the accent buttons lighten a little toward the page, the toast's close
+   darkens its fill. */
+@media (hover: hover) {
+  .back button:hover, .share:hover::before { background: var(--float-solid); }
+  .toast .act:not(:disabled):hover, .status button:hover { background: color-mix(in srgb, var(--accent-fill) 84%, var(--bg)); }
+  .toast .x:hover { background: var(--fill-2); }
+}

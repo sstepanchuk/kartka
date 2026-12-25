@@ -1,7 +1,7 @@
 // images/rules.ts: the hosts the proxy may fetch (ARCHITECTURE 9.9 step 5).
 import { describe, expect, it } from "vitest";
 import { ZONE } from "../src/generated/deploy.gen.ts";
-import { HOST, ORIGIN, setAliasesForTests } from "../src/hosts.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
 import { proxyableUrl } from "../src/images/rules.ts";
 
 describe("proxyableUrl", () => {
@@ -57,16 +57,8 @@ describe("proxyableUrl", () => {
     }
   });
 
-  it("refuses kartka's alias hosts too, even in another zone", () => {
-    expect(proxyableUrl("https://old-img.elsewhere.test/a.png")).not.toBeNull();
-    setAliasesForTests({ "old-img.elsewhere.test": "images", "old-mcp.elsewhere.test": "mcp" });
-    try {
-      for (const raw of ["https://old-img.elsewhere.test/a.png", "https://x.old-mcp.elsewhere.test/a.png"]) {
-        expect(proxyableUrl(raw), raw).toBeNull();
-      }
-    } finally {
-      setAliasesForTests(null);
-    }
+  it("names kartka by the zone and the domain only: a host in another zone is outside (item B1: no aliases)", () => {
+    expect(proxyableUrl("https://old-img.elsewhere.test/a.png")?.href).toBe("https://old-img.elsewhere.test/a.png");
   });
 
   it("does not mistake a name that merely starts like a local one", () => {

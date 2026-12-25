@@ -1,6 +1,7 @@
 // A fake shell for rt's navigation tests (rt-nav, rt-nav-chat, rt-zoom): a port pair that answers rt's calls, the
 // port message with or without `nav`, and DOM helpers. A .test.ts import would run its suites twice, so they live here.
-import { BRIDGE_VERSION, NAV_VERSION, type NavStart } from "@kartka/proto/bridge";
+import { BRIDGE_VERSION } from "@kartka/proto/bridge";
+import { NAV_VERSION, type NavStart } from "@kartka/proto/nav";
 import { vi } from "vitest";
 import { startRuntime, type Runtime } from "../../src/rt/runtime.ts";
 
@@ -30,7 +31,7 @@ export const task = async (): Promise<void> => {
   await tick();
 };
 
-export type Opts = {
+type Opts = {
   /** The port's `nav`; null: none (an old shell or viewer). Default: version 1 at `at`. */
   nav?: unknown;
   at?: Partial<NavStart>;
@@ -52,7 +53,7 @@ function shellPair(o: Opts) {
   const reply = (id: number, result: unknown): void => shell.postMessage({ jsonrpc: "2.0", id, result });
   const auto: Record<string, () => unknown> = {
     me: () => ({ level: "data", person: "Alice" }),
-    "local.load": () => ({ map: {} }),
+    "storage.set": () => null,
     "ui.resize": () => null,
     "link.open": () => null,
     "nav.push": () => o.pushes?.shift() ?? { pushed: true, i: ++i },
@@ -85,10 +86,16 @@ export function connect(o: Opts = {}, later = false) {
   if (o.base !== undefined) port["base"] = o.base;
   if (o.nav !== null) port["nav"] = o.nav ?? { v: NAV_VERSION, at: { i: 0, h: "", ...o.at } };
   const deliver = (): void => {
-    window.dispatchEvent(new MessageEvent("message", { data: port, source: parent as unknown as Window, ports: [s.page as unknown as MessagePort] }));
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: port,
+        source: parent as unknown as Window,
+        ports: [s.page as unknown as MessagePort],
+      }),
+    );
   };
   if (!later) deliver();
-  return { ...s, rt, deliver };
+  return { ...s, rt, deliver, parent };
 }
 
 /** Stops every runtime `connect` started: the prototypes and listeners go back to native. */
@@ -108,19 +115,20 @@ export function link(href: string, attrs: Record<string, string> = {}): HTMLAnch
 
 /**
  * Clicks and tells whether anything before the end of the dispatch prevented the default. A last listener then
- * prevents it, so happy-dom never navigates the test window away.
+ * prevents it, so happy-dom never navigates the test window away. It goes on window during the dispatch, from the
+ * capture phase, so that it comes after the one that rt adds there for an outside link (links.ts).
  */
 export function click(el: Element, init: MouseEventInit = {}): boolean {
   let prevented = false;
-  addEventListener(
-    "click",
-    (e) => {
-      prevented = e.defaultPrevented;
-      e.preventDefault();
-    },
-    { once: true },
-  );
+  const last = (e: Event): void => {
+    prevented = e.defaultPrevented;
+    e.preventDefault();
+  };
+  const add = (): void => addEventListener("click", last);
+  addEventListener("click", add, { capture: true });
   el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init }));
+  removeEventListener("click", add, { capture: true });
+  removeEventListener("click", last);
   return prevented;
 }
 

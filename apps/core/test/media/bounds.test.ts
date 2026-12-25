@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { MAX_UNITS } from "../../src/media/bytes.ts";
-import { sniff } from "../../src/media/detect.ts";
+import { sniff } from "../../src/media/sniff.ts";
 import { cleanMedia } from "../../src/media/index.ts";
 import {
   APP0,

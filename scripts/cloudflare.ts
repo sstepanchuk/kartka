@@ -1,16 +1,15 @@
-// What `pnpm provision` and `pnpm release` share (decisions Q90, Q91, Q95): a small Cloudflare API client, the
-// wrangler runner and the yes/no prompt. Everything that reaches outside the process is a parameter, so the tests
-// run both scripts against a fake API and a fake wrangler and never touch an account.
+// What `pnpm provision` and `pnpm release` share (decisions Q90, Q91, Q95): a small Cloudflare API client, the pinned
+// wrangler and its environment, and the API token. Everything that reaches outside the process is a parameter, so the
+// tests run both scripts against a fake API and a fake wrangler and never touch an account.
 //
 // The token comes from $CLOUDFLARE_API_TOKEN and goes only into the Authorization header and wrangler's environment;
 // no message here ever includes it.
 
-import { spawn } from "node:child_process";
-import { createInterface } from "node:readline/promises";
 import { resolve } from "node:path";
 import { REPO_ROOT } from "./configure.ts";
+import { UserError } from "./lib/cli.ts";
 
-export const API_BASE = "https://api.cloudflare.com/client/v4";
+const API_BASE = "https://api.cloudflare.com/client/v4";
 
 /**
  * The token permissions both scripts need, as the dashboard's "Create Custom Token" names them. Printed when the
@@ -28,11 +27,6 @@ export const TOKEN_PERMISSIONS = [
 ] as const;
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
-
-/** A refusal or failure the person can act on: the scripts print its message alone, without a stack. */
-export class UserError extends Error {
-  override name = "UserError";
-}
 
 /** A Cloudflare API reply that was not a success. `codes` are the API's own error codes (10007 and the like). */
 export class ApiError extends Error {
@@ -73,7 +67,10 @@ export function createApi(token: string, fetchFn: Fetch = fetch): Api {
     const qs = query ? `?${new URLSearchParams(query).toString()}` : "";
     const init: RequestInit = {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
       signal: AbortSignal.timeout(30_000),
     };
     if (body !== undefined) init.body = JSON.stringify(body);
@@ -100,32 +97,6 @@ export function createApi(token: string, fetchFn: Fetch = fetch): Api {
 export const WRANGLER = resolve(REPO_ROOT, "apps/core/node_modules/.bin/wrangler");
 export const CORE_DIR = resolve(REPO_ROOT, "apps/core");
 
-export type RunResult = { code: number; stdout: string; stderr: string };
-/**
- * Runs a command. `inherit`: the person sees its output and may answer its prompts (deploy, build); otherwise the
- * output is captured and stdin is closed, so a command never waits on a question nobody sees.
- */
-export type Runner = (
-  cmd: string,
-  args: readonly string[],
-  opts: { cwd: string; env: NodeJS.ProcessEnv; inherit?: boolean },
-) => Promise<RunResult>;
-
-export const spawnRunner: Runner = (cmd, args, opts) =>
-  new Promise((done, fail) => {
-    const child = spawn(cmd, args, {
-      cwd: opts.cwd,
-      env: opts.env,
-      stdio: opts.inherit ? "inherit" : ["ignore", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout?.on("data", (d: Buffer) => (stdout += d.toString()));
-    child.stderr?.on("data", (d: Buffer) => (stderr += d.toString()));
-    child.on("error", fail);
-    child.on("close", (code, signal) => done({ code: code ?? (signal === null ? 1 : 128), stdout, stderr }));
-  });
-
 /** Names of secrets that wrangler would read from the environment over the secrets file; never passed on. */
 const KEY_ENV_RE = /^K_[A-Z]+$/;
 
@@ -139,26 +110,6 @@ export function wranglerEnv(env: NodeJS.ProcessEnv, token: string, accountId: st
   out["CLOUDFLARE_API_TOKEN"] = token;
   out["CLOUDFLARE_ACCOUNT_ID"] = accountId;
   return out;
-}
-
-/** The last lines of a captured output, for an error message. */
-export function tail(text: string, lines = 8): string {
-  return text.trim().split("\n").slice(-lines).join("\n");
-}
-
-/** Asks a question on the terminal; the answer is trimmed. */
-export async function askTerminal(question: string): Promise<string> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return (await rl.question(question)).trim();
-  } finally {
-    rl.close();
-  }
-}
-
-/** Only "y" or "yes" is a yes (Q96: the default is no). */
-export function isYes(answer: string): boolean {
-  return /^(y|yes)$/i.test(answer.trim());
 }
 
 /** The token from the environment, or a UserError that lists the permissions it needs. */

@@ -1,0 +1,28 @@
+{
+  "name": "@kartka/site",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "What depends on the deployment, browser-safe: the two hosts and the addresses built on them.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./hosts": "./src/hosts.ts",
+    "./address": "./src/address.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kartka/proto": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

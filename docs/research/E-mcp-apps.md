@@ -13,10 +13,10 @@ Anthropic maintainer. Claude's behaviour changed several times during 2026, so d
 
 ## Field result 2026-12-21 (Android)
 
-Our own probe card ran on one Android phone, in two apps (ARCHITECTURE 16 items 30–31). The raw records (card v1,
-and card v2 with the WebSocket run) are kept privately and are not published. This is a first-hand result for the
-Android app only. Web, Desktop, iOS and Incognito were not tested. Where it differs from the field reports below, it
-wins for Android only; the sections below mark those places.
+Our own probe card ran on one Android phone, in two apps (`docs/history/architecture-16.md` items 30–31). The raw
+records (card v1, and card v2 with the WebSocket run) are kept privately and are not published. This is a first-hand
+result for the Android app only. Web, Desktop, iOS and Incognito were not tested. Where it differs from the field
+reports below, it wins for Android only; the sections below mark those places.
 
 - The card mounts in two separate apps. Claude Duet: `ClaudeAndroid` 1.261218.17; tool calls come with
   `X-Anthropic-Client: PersonalAgent` from `claude-code` 2.1.355-ccs, which does not declare

@@ -1,0 +1,206 @@
+// Biome 2.6.12 (decision 124, item B29): the format and lint gate of `pnpm check` and CI (`biome ci`), `pnpm format`
+// and `pnpm lint` (DEV 2). The formatter keeps the code's own style: two spaces, double quotes, semicolons, trailing
+// commas, `(x) =>`, 120 columns (the width the comments wrap at). Every rule of the recommended set that the code
+// keeps today is on; each rule below that is off says why. Nothing here is fixed by `--write` on a rule: a lint fix is
+// a code change, made in its own commit with its test.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  // The ignored files of .gitignore (node_modules, the built files of static/, every generated/, dist, .wrangler).
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      // The docs are prose, wrapped by hand at 120; doc-refs checks them.
+      "!**/*.md",
+      // Byte-exact copies of the release tag's modules (the oracles and the replay check their sha256 and blob ids).
+      "!**/frozen",
+      // Recorded bytes: the goldens, the rt goldens, the storage goldens, the probe's bridge recordings.
+      "!**/golden",
+      "!**/rt-golden",
+      "!**/compat-golden",
+      "!apps/shell/test/browser/record",
+      // Written by a script, not by hand: the storage seed, the sameness baseline, the byte ledger, the lockfile.
+      "!apps/core/test/do/compat-seed.json",
+      "!scripts/sameness.baseline.json",
+      "!scripts/build/ledger.json",
+      "!pnpm-lock.yaml",
+      // A template with {{placeholders}}, not JSON until configure renders it.
+      "!apps/core/wrangler.template.jsonc"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineEnding": "lf", "lineWidth": 120 },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always",
+      "bracketSpacing": true,
+      // A quoted key stays quoted: the build mangles unquoted property names (scripts/build/mangle), never quoted ones.
+      "quoteProperties": "preserve"
+    }
+  },
+  // The style sheets keep one short rule to a line, which Biome's CSS formatter cannot keep; they are still linted.
+  "css": { "formatter": { "enabled": false } },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        // The import order stays the code's own. Sorting moves 333 files and the order of the modules in each bundle:
+        // shell.js gzip goes from 22,036 to 22,152 B, over its 22,080 B pin.
+        "organizeImports": "off"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        // `a["b"]` reads a record or a wire field by its quoted name, which the build's mangleProps never shortens;
+        // `a.b` could be shortened. 1,521 places.
+        "useLiteralKeys": "off",
+        // `(a, b)` in one-expression arrows (`(c) => (c.enqueue(x), c.close())`); 50 places, most in tests.
+        "noCommaOperator": "off"
+      },
+      "correctness": {
+        // `return f(…)` in a void function to call and stop in one line; 62 places.
+        "noVoidTypeReturn": "off"
+      },
+      "style": {
+        // `x!` after a check the type system cannot follow (noUncheckedIndexedAccess); 935 places.
+        "noNonNullAssertion": "off",
+        // Under verbatimModuleSyntax `import { type A } from "x"` still loads "x" and `import type { A }` does not, so
+        // the fix (56 places) could change what a bundle loads and in what order.
+        "useImportType": "off",
+        // String sums such as `"k".repeat(32) + "-primary"`; 23 places, most in tests.
+        "useTemplate": "off",
+        // The style sheets order rules by component, not by specificity; reordering them would change the cascade.
+        "noDescendingSpecificity": "off"
+      },
+      "suspicious": {
+        // `while ((m = re.exec(s)) !== null)` and `(v) => void (x = v)`; 37 places.
+        "noAssignInExpressions": "off",
+        // `boolean | void` for a callback that may answer or say nothing (rt nav); 8 places.
+        "noConfusingVoidType": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // page-api.ts is served byte for byte as kartka.d.ts by the MCP guide (scripts/build/build-lib.ts kartkaDts), so
+      // its text is part of the MCP interface: the formatter would change what agents read.
+      "includes": ["packages/proto/src/page-api.ts"],
+      "formatter": { "enabled": false }
+    },
+    {
+      // The `CHAT:` labels mark the chat-only blocks that the build cuts from shell.js (build-lib.ts CHAT_ONLY);
+      // they label blocks with no `break` on purpose. Removing one puts about 2.7 KB back into shell.js.
+      "includes": ["apps/shell/src/client/**"],
+      "linter": {
+        "rules": { "correctness": { "noUnusedLabels": "off" }, "suspicious": { "noConfusingLabels": "off" } }
+      }
+    },
+    {
+      // Control characters are what these patterns find: CONTROL_RE, the agent view's `clean`, a file name's cleanup.
+      "includes": [
+        "apps/core/src/contracts/artifact-rpc.ts",
+        "apps/core/src/view/markdown.ts",
+        "packages/proto/src/files.ts"
+      ],
+      "linter": { "rules": { "suspicious": { "noControlCharactersInRegex": "off" } } }
+    },
+    {
+      // A type-level check: the tuple is never read, tsc checks it (proto drift.ts).
+      "includes": ["packages/proto/src/drift.ts"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
+    },
+    {
+      // Test seams read by runInDurableObject in the DO tests.
+      "includes": ["apps/core/src/do/artifact/index.ts"],
+      "linter": { "rules": { "correctness": { "noUnusedPrivateClassMembers": "off" } } }
+    },
+    {
+      // A false hit: `fit(…)` is the zoom's own function, not a focused test.
+      "includes": ["apps/shell/src/rt/zoom.ts"],
+      "linter": { "rules": { "suspicious": { "noFocusedTests": "off" } } }
+    },
+    {
+      // The page's Storage: `clear` and the done callback run forEach for its side effect, and the Proxy traps take
+      // the target first.
+      "includes": ["apps/shell/src/rt/storage.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": { "useIterableCallbackReturn": "off" },
+          "correctness": { "noUnusedFunctionParameters": "off" }
+        }
+      }
+    },
+    {
+      // serveImage keeps handleImages's parameter list (request, env, ctx).
+      "includes": ["apps/core/src/images/proxy.ts"],
+      "linter": { "rules": { "correctness": { "noUnusedFunctionParameters": "off" } } }
+    },
+    {
+      // window.open's stand-in stays a `function` like the original (an arrow changes the rt bytes).
+      "includes": ["apps/shell/src/rt/links.ts"],
+      "linter": { "rules": { "complexity": { "useArrowFunction": "off" } } }
+    },
+    {
+      // The patch wraps any DOM method, so its type is `Function`.
+      "includes": ["apps/shell/src/rt/images.ts"],
+      "linter": { "rules": { "complexity": { "noBannedTypes": "off" } } }
+    },
+    {
+      // `let t` that could be const: a code edit, left to the file's owner (notes p4-G-BIOME).
+      "includes": ["apps/core/src/view/extract/collector.ts"],
+      "linter": { "rules": { "style": { "useConst": "off" } } }
+    },
+    {
+      // `String.raw` like the patterns above it, which need it.
+      "includes": ["apps/core/src/images/extract.ts"],
+      "linter": { "rules": { "complexity": { "noUselessStringRaw": "off" } } }
+    },
+    {
+      // A false hit: the chain picks the first index found; it is no clamp.
+      "includes": ["apps/core/src/view/detect.ts"],
+      "linter": { "rules": { "complexity": { "useMathMinMax": "off" } } }
+    },
+    {
+      // `header !== null && header.startsWith(…)`: the null test as the code writes it elsewhere.
+      "includes": ["apps/core/src/routes/people/upload.ts"],
+      "linter": { "rules": { "complexity": { "useOptionalChain": "off" } } }
+    },
+    {
+      // `[hidden]` and the snap's `transition: none` must win over every later rule.
+      "includes": ["apps/shell/src/ui/ui.css", "apps/shell/src/viewer/viewer.css"],
+      "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } }
+    },
+    {
+      // Tests and their tools: hostile inputs on purpose (`__proto__`, `${…}` as text, eval of a built file), `any`
+      // fakes, `function` mocks, a void-returning forEach, `x?.["y"]` in an expect, a module's export read by name,
+      // unused callback parameters, and helpers that a test exports to others.
+      "includes": ["**/test/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noUselessStringRaw": "off",
+            "useArrowFunction": "off",
+            "useOptionalChain": "off"
+          },
+          "correctness": { "noUnsafeOptionalChaining": "off", "noUnusedFunctionParameters": "off" },
+          "performance": { "noDynamicNamespaceImportAccess": "off" },
+          "security": { "noGlobalEval": "off" },
+          "style": { "useConst": "off" },
+          "suspicious": {
+            "noExplicitAny": "off",
+            "noExportsInTest": "off",
+            "noProto": "off",
+            "noTemplateCurlyInString": "off",
+            "useIterableCallbackReturn": "off"
+          }
+        }
+      }
+    }
+  ]
+}

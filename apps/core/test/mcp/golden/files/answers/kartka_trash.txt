@@ -1,0 +1,35 @@
+=== trash C
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"709bo11qp3o9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"709bo11qp3o9\",\"purge_at\":\"2035-04-03T05:09:02Z\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"709bo11qp3o9","purge_at":"2035-04-03T05:09:02Z"}
+
+=== restore C
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"709bo11qp3o9","restore":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"709bo11qp3o9\",\"restored\":true}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"709bo11qp3o9","restored":true}

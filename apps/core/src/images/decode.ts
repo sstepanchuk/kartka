@@ -1,6 +1,8 @@
 // The spellings a URL may take inside a version's text files (ARCHITECTURE 9.9 step 1): HTML character references in
 // markup and JS or JSON escapes in scripts and data. Each decoder runs once over one candidate, never repeatedly.
 
+import { refDecoder } from "../lib/char-refs.ts";
+
 // Named references that can appear in a URL's text. Unknown names stay as written, so a URL using one is not
 // matched and its image stays blocked; nothing is ever decoded into a wrong URL.
 const NAMED: Readonly<Record<string, string>> = {
@@ -33,23 +35,11 @@ const NAMED: Readonly<Record<string, string>> = {
   NewLine: "\n",
 };
 
-function fromCode(code: number): string {
-  // What the HTML parser does with a null, a surrogate or a number past Unicode.
-  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return "\uFFFD";
-  return String.fromCodePoint(code);
-}
-
-const REF_RE = /&(?:#(\d{1,8});?|#[xX]([0-9a-fA-F]{1,7});?|([A-Za-z][A-Za-z0-9]{1,31});)/g;
-
-/** Decodes numeric references and the named ones above. */
-export function decodeHtmlEntities(text: string): string {
-  if (!text.includes("&")) return text;
-  return text.replace(REF_RE, (m, dec, hex, name) => {
-    if (dec !== undefined) return fromCode(Number(dec));
-    if (hex !== undefined) return fromCode(parseInt(hex as string, 16));
-    return NAMED[name as string] ?? m;
-  });
-}
+/**
+ * Decodes numeric references and the named ones above. The names are looked up as an object's keys, so a name of
+ * Object.prototype (`&toString;`) decodes into that function's source text; no URL matches it either.
+ */
+export const decodeHtmlEntities = refDecoder((name) => NAMED[name], 8);
 
 const ESCAPE_RE = /\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([/\\"'`]))/g;
 

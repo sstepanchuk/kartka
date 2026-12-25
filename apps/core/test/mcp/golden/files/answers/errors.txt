@@ -1,0 +1,322 @@
+=== not_found: an id that does not exist
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"zzzzzzzzzzzz"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== invalid: a ref that is no id or URL
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"not a ref"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"ref must be an artifact id or one of its URLs (a person's link, an owner link or open_url)\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"invalid","field":"ref","reason":"ref must be an artifact id or one of its URLs (a person's link, an owner link or open_url)"}
+
+=== invalid: kartka_publish with a ref
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"ref":"09pm6fi6jjb9","title":"x","files":[{"path":"index.html","text":"x"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"kartka_publish only creates; to replace every file: kartka_edit {ref, base_version, files, replace: true}; to make links: link_create\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"invalid","field":"ref","reason":"kartka_publish only creates; to replace every file: kartka_edit {ref, base_version, files, replace: true}; to make links: link_create"}
+
+=== conflict: a stale base_version
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"09pm6fi6jjb9","base_version":1,"edits":[{"old":"Groceries","new":"Food"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"conflict\",\"version\":2,\"base_version\":1,\"hint\":\"Someone changed it first; re-read, then retry with the current version.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"conflict","version":2,"base_version":1,"hint":"Someone changed it first; re-read, then retry with the current version."}
+
+=== conflict: a stale ifVersion, with the current document
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"09pm6fi6jjb9","ops":[{"op":"update","path":"tasks/t1","data":{"done":false},"ifVersion":1}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"conflict\",\"index\":0,\"path\":\"tasks/t1\",\"current\":{\"v\":2,\"data\":{\"title\":\"Milk\",\"done\":true}},\"hint\":\"Someone changed it first; re-read, then retry with the current version.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"conflict","index":0,"path":"tasks/t1","current":{"v":2,"data":{"title":"Milk","done":true}},"hint":"Someone changed it first; re-read, then retry with the current version."}
+
+=== not_found: update of a document that does not exist
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"09pm6fi6jjb9","ops":[{"op":"update","path":"tasks/none","data":{"a":1}}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"index\":0,\"path\":\"tasks/none\",\"reason\":\"update needs an existing document; set creates one\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"not_found","index":0,"path":"tasks/none","reason":"update needs an existing document; set creates one"}
+
+=== conflict: ifVersion on a document that does not exist (current null)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"09pm6fi6jjb9","ops":[{"op":"update","path":"tasks/none","data":{"a":1},"ifVersion":1}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"conflict\",\"index\":0,\"path\":\"tasks/none\",\"current\":null,\"hint\":\"Someone changed it first; re-read, then retry with the current version.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"conflict","index":0,"path":"tasks/none","current":null,"hint":"Someone changed it first; re-read, then retry with the current version."}
+
+=== invalid: a document path by id alone
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"09pm6fi6jjb9","ops":[{"op":"set","path":"t1","data":{}}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ops[0].path\",\"reason\":\"collection/id, e.g. \\\"tasks/t1\\\"\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"invalid","field":"ops[0].path","reason":"collection/id, e.g. \"tasks/t1\""}
+
+=== forbidden: an editor trashes
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_trash","arguments":{"ref":"09pm6fi6jjb9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"hint\":\"Your access level does not allow this.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"forbidden","hint":"Your access level does not allow this."}
+
+=== revoked: Dan's link, asked by a member
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"https://kartka.example.com/09pm6fi6jjb9/3gPdR4YO.sCfBJ5bT29YhO_XKO03eXA/","path":"tasks/t1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"revoked\",\"hint\":\"That link or membership was revoked. Ask the owner for a new link.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"revoked","hint":"That link or membership was revoked. Ask the owner for a new link."}
+
+=== expired: Eve's link after its minute
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"https://kartka.example.com/09pm6fi6jjb9/A-urcNe9.LxG9aqPbtxi4DbP2ZCqRdA/","path":"tasks/t1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"expired\",\"hint\":\"That link or token has expired. Ask the owner for a new link.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"expired","hint":"That link or token has expired. Ask the owner for a new link."}
+
+=== unsupported_media: a HEIC upload
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"a.heic","size":10,"sha256":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"unsupported_media\",\"path\":\"a.heic\",\"reason\":\"browsers cannot show HEIC: convert it to JPEG at full size\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"unsupported_media","path":"a.heic","reason":"browsers cannot show HEIC: convert it to JPEG at full size"}
+
+=== too_large: an upload over the cap
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"files":[{"path":"big.html","size":52428800,"sha256":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"path\":\"big.html\",\"size\":52428800,\"max\":2097152,\"hint\":\"Over a size or count limit. guide {topic: \\\"limits\\\"} lists the limits.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"too_large","path":"big.html","size":52428800,"max":2097152,"hint":"Over a size or count limit. guide {topic: \"limits\"} lists the limits."}
+
+=== invalid: a link_id of the wrong shape
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_revoke","arguments":{"ref":"09pm6fi6jjb9","link_id":"x"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"link_id\",\"reason\":\"link_list shows the link ids\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"invalid","field":"link_id","reason":"link_list shows the link ids"}
+
+=== invalid: a cursor that was not given
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{"cursor":"bm90IGEgY3Vyc29y"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: the SDK's schema check (no ref)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"Invalid input: expected string, received undefined\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"invalid","field":"ref","reason":"Invalid input: expected string, received undefined"}
+
+=== an unknown tool
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"no_such_tool","arguments":{}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Tool no_such_tool not found"}}
+
+
+
+=== trashed: kartka_show of a trashed artifact
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_show","arguments":{"ref":"709bo11qp3o9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"trashed\",\"hint\":\"The artifact is in the trash; kartka_trash {ref, restore: true} brings it back.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"error":"trashed","hint":"The artifact is in the trash; kartka_trash {ref, restore: true} brings it back."}

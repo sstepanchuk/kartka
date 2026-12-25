@@ -86,7 +86,7 @@ export const FONT_CSS_ORIGIN = "https://fonts.googleapis.com";
 export const FONT_FILE_ORIGIN = "https://fonts.gstatic.com";
 
 /** Origins in the agent policy: the content host (the page's files and the image proxy), the link frame's parent. */
-export type AgentOrigins = { content: string; shell: string };
+type AgentOrigins = { content: string; shell: string };
 
 /**
  * The agent HTML policy (ARCHITECTURE 10.1), one line. An image from another site loads only through the signed
@@ -115,8 +115,15 @@ export function agentCsp(origins: AgentOrigins, frame: "link" | "chat"): string 
   return ["sandbox allow-scripts allow-forms", ...directives, `frame-ancestors ${origins.shell}`].join("; ");
 }
 
-function attr(value: string): string {
+/** `value` escaped for a double-quoted HTML attribute. */
+export function escapeAttr(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+/** `html` with `text` inserted at `headStart`: before anything of the page, after its doctype and head start tags. */
+export function insertAtHead(html: string, text: string): string {
+  const at = headStart(html);
+  return html.slice(0, at) + text + html.slice(at);
 }
 
 /**
@@ -127,7 +134,7 @@ function attr(value: string): string {
 export function chatSrcdoc(html: string, base: string, origins: AgentOrigins): string {
   const at = headStart(html);
   const head =
-    `<meta http-equiv="Content-Security-Policy" content="${attr(agentCsp(origins, "chat"))}">` +
-    `<base href="${attr(base)}">`;
+    `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(agentCsp(origins, "chat"))}">` +
+    `<base href="${escapeAttr(base)}">`;
   return html.slice(0, at) + head + html.slice(at);
 }

@@ -1,0 +1,32 @@
+# Links between your pages
+
+Write <a href="kartka:ID">Borscht</a>, or kartka:ID#ROW to point at one row (ROW: 1-64 of A-Z a-z 0-9 _ -).
+ID is a page id from kartka_list. Every kartka:ID in the version's text files counts: in HTML, in a JSON island
+value, in a script. At most 100 pages count, in the order they first appear. A link holds no token: it
+is safe in a page.
+
+In the browser
+- A tap opens the linked page in place, at the element with id ROW (also one a script adds), marked for 2 s.
+  Back returns to this page as it was.
+- Only <a href> opens pages, not location or window.open.
+- A page they cannot open: a short note, no change. In Claude chat a tap opens the browser.
+
+Who opens a linked page
+- A person with a link to this page opens a linked page through it, at their link's level or lower.
+- The linked page must agree: its index.html has <meta name="kartka-reach" content="view">, or "data" to also
+  let them change its data and upload files. Without it, links open the page for nobody.
+- The member who adds a link must be able to open the linked page; the link stays theirs while it is in the page.
+  To take it over, publish without it, then add it again.
+- An owner of this page who is also an owner of the linked page opens it with full rights.
+- One step only: from a linked page, a person reaches only this page and the pages that this page links to.
+- Only the current version's links count. link_revoke, kartka_trash, member with remove: true and a publish
+  without the link close the linked pages at once.
+
+Example: a shopping list and recipes
+1. Publish the recipes with <meta name="kartka-reach" content="view"> and id="borscht" on that recipe.
+2. Publish the list with links: [{person: "Alice", level: "data"}]; next to beets put
+   <a href="kartka:r7m2k9q4x1ba#borscht">Borscht</a>. Alice taps it; Back returns her to the list where
+   she was.
+
+kartka_publish and kartka_edit warn in agent_view about links that you added: unknown_card (not a page you can
+open), not_yours (another owner's page: it works only while you can edit it), not_reachable (no kartka-reach meta).

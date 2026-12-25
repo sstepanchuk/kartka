@@ -1,0 +1,266 @@
+# sockets-uploads.ws.edges
+
+/ws: the upgrade, the method, the id, the subprotocol, the follow limits and the error profiles.
+
+
+## no Upgrade header
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+< 426
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: WebSocket upgrade required
+do: -
+slots: -
+
+## Upgrade: h2c
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: h2c
+< 426
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: WebSocket upgrade required
+do: -
+slots: -
+
+## POST with Upgrade
+> POST /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 405
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Method not allowed
+do: -
+slots: -
+
+## bad id
+> GET /ws/NOT-AN-ID
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 404
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## id of no card (link shape, MAC fails)
+> GET /ws/rtsu99999999
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## subprotocol null
+> GET /ws/<A>
+> upgrade: websocket
+< 400
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Bad subprotocol
+do: -
+slots: -
+
+## subprotocol "kartka.v1"
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1
+> upgrade: websocket
+< 400
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Bad subprotocol
+do: -
+slots: -
+
+## subprotocol "<A.data>"
+> GET /ws/<A>
+> sec-websocket-protocol: <A.data>
+> upgrade: websocket
+< 400
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Bad subprotocol
+do: -
+slots: -
+
+## subprotocol "kartka.v2, <A.data>"
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v2, <A.data>
+> upgrade: websocket
+< 400
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Bad subprotocol
+do: -
+slots: -
+
+## subprotocol "kartka.v1, <A.data>, x"
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>, x
+> upgrade: websocket
+< 400
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Bad subprotocol
+do: -
+slots: -
+
+## subprotocol "kartka.v1, "
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1,
+> upgrade: websocket
+< 400
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Bad subprotocol
+do: -
+slots: -
+
+## /ws with no id
+> GET /ws/
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 404
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## /ws/<id>/x
+> GET /ws/<A>/x
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 404
+< cache-control: no-store
+< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+< content-type: text/plain; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< permissions-policy: camera=(), microphone=(), geolocation=()
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## a client X-Kartka-Claims never reaches the DO
+> GET /ws/<A>
+> authorization: Bearer x
+> cookie: a=b
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+> x-kartka-claims: {"kind":"owner"}
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"data","person":"Person data","version":1,"rev":"<A.rev>","ct":"1798200198.28lX79UI-1SGEB8d1DlqMQ","ctExp":1798200198000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.data#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## cf country goes into the meta header
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"data","person":"Person data","version":1,"rev":"<A.rev>","ct":"1798200198.28lX79UI-1SGEB8d1DlqMQ","ctExp":1798200198000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.data#id>"}; x-kartka-meta: {"country":"UA"}}))
+slots: -
+
+## follow: A's follow budget full in the binding (429)
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.rate>
+> upgrade: websocket
+< 429
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< retry-after: 60
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Too many requests
+do: -
+slots: <A>:f:l:<A.rate#id> (refused)
+
+## follow: A's vouch throws (502)
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view>
+> upgrade: websocket
+< 502
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unavailable
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<B>", {"count":true})
+slots: <A>:f:l:<A.view#id>
+
+## link: A's DO throws on the upgrade (502)
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 502
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unavailable
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.data#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## every HMAC throws (500)
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 500
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Internal error
+do: -
+slots: -

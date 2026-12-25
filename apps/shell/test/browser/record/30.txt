@@ -1,0 +1,11 @@
+# 30 the chrome's language: uk, never ru, a slow file
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)
+
+## tab 5, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:1>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}

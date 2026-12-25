@@ -1,0 +1,88 @@
+{
+  "T alarm before due": {
+    "ran": true,
+    "r2": []
+  },
+  "T alarm when due (its seeded objects and 1005 more under a/)": {
+    "ran": true,
+    "r2": [
+      "list {\"prefix\":\"a/qt0000000004/\",\"limit\":1000} -> 1000 objects (truncated)",
+      "delete <1000 keys: \"a/qt0000000004/v1-dddddddd/bulk/0000.txt\" … \"a/qt0000000004/v1-dddddddd/bulk/0999.txt\"; sha256 of the JSON array 757eaf8307c5d89fb52226e3c1cbca9cf9aff6ffd77b0faf568d95fa695088f8>",
+      "list {\"prefix\":\"a/qt0000000004/\",\"limit\":1000} -> 6 objects",
+      "delete [\"a/qt0000000004/v1-dddddddd/bulk/1000.txt\",\"a/qt0000000004/v1-dddddddd/bulk/1001.txt\",\"a/qt0000000004/v1-dddddddd/bulk/1002.txt\",\"a/qt0000000004/v1-dddddddd/bulk/1003.txt\",\"a/qt0000000004/v1-dddddddd/bulk/1004.txt\",\"a/qt0000000004/v1-dddddddd/index.html\"]",
+      "list {\"prefix\":\"f/qt0000000004/\",\"limit\":1000} -> 1 objects",
+      "delete [\"f/qt0000000004/f00000000000000a\"]"
+    ]
+  },
+  "T alarm once purged (gone: no R2 call)": {
+    "ran": false,
+    "r2": []
+  },
+  "P alarm retry": {
+    "ran": true,
+    "r2": [
+      "list {\"prefix\":\"a/qp0000000006/\",\"limit\":1000} -> 0 objects",
+      "list {\"prefix\":\"f/qp0000000006/\",\"limit\":1000} -> 1 objects",
+      "delete [\"f/qp0000000006/f00000000000000b\"]"
+    ]
+  },
+  "A trash": {
+    "ok": true,
+    "trashedAt": 3819693600000
+  },
+  "A alarm when due, the first delete fails": {
+    "ran": true,
+    "r2": [
+      "list {\"prefix\":\"a/qa0000000001/\",\"limit\":1000} -> 2 objects",
+      "delete [\"a/qa0000000001/v2-ffffffff/app.js\",\"a/qa0000000001/v2-ffffffff/index.html\"]"
+    ]
+  },
+  "A after the failure: its purging marker and its alarm": {
+    "purging": {
+      "k": "purging",
+      "v": "3822285600000"
+    },
+    "alarm": 3822289200000,
+    "retryIn": 3600000
+  },
+  "A alarm retry": {
+    "ran": true,
+    "r2": [
+      "list {\"prefix\":\"a/qa0000000001/\",\"limit\":1000} -> 2 objects",
+      "delete [\"a/qa0000000001/v2-ffffffff/app.js\",\"a/qa0000000001/v2-ffffffff/index.html\"]",
+      "list {\"prefix\":\"f/qa0000000001/\",\"limit\":1000} -> 1 objects",
+      "delete [\"f/qa0000000001/f000000000000001\"]"
+    ]
+  },
+  "A alarm once purged": {
+    "ran": false,
+    "r2": []
+  },
+  "Space: uploadsClaim old.png (older than 24 hours: purged by this call)": {
+    "answer": {
+      "ok": false,
+      "error": "not_found",
+      "upload": "U5fbjp22IttQa1zCKvwL9Q",
+      "reason": "no such upload, or older than 24 hours: call kartka_upload again"
+    },
+    "r2": [
+      "delete [\"up/<space:author@q.seed.example>/U5fbjp22IttQa1zCKvwL9Q\"]"
+    ]
+  },
+  "Space: uploadsUse c.txt (stored)": {
+    "r2": [
+      "delete [\"up/<space:author@q.seed.example>/eFlWaC5h0BAZg8LRVcNjKQ\"]"
+    ]
+  },
+  "Space: uploadsClaim a day later (every upload older than 24 hours goes)": {
+    "answer": {
+      "ok": false,
+      "error": "not_found",
+      "upload": "SlNui-PZKX7UHFwzENSHAw",
+      "reason": "no such upload, or older than 24 hours: call kartka_upload again"
+    },
+    "r2": [
+      "delete [\"up/<space:author@q.seed.example>/0nw855XVTDJZtjnljZ9c5g\",\"up/<space:author@q.seed.example>/CO1WuJMykLRgtzc3zStK9g\",\"up/<space:author@q.seed.example>/SlNui-PZKX7UHFwzENSHAw\",\"up/<space:author@q.seed.example>/_k3r8l6BUr_Rp8jMfeTKsw\",\"up/<space:author@q.seed.example>/aBu-fJyNThiwskP6B4XW6g\",\"up/<space:author@q.seed.example>/eFlWaC5h0BAZg8LRVcNjKQ\"]"
+    ]
+  }
+}

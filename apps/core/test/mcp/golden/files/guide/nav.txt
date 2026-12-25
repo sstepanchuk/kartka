@@ -1,0 +1,58 @@
+# Views, Back and scroll
+
+One history
+- A page shares one Back history with its tab; in Claude chat the card has its own back button.
+  history.pushState, replaceState, back(), forward(), go(n), <a href="#id"> links and links to this page's
+  other .html files join it. Back never leaves the page: at its first entry, history.back() shows the page
+  with no view open.
+- Show a view when you push its entry (pushState fires no popstate). Show and hide views in the popstate
+  handler; a close button calls history.back(). After a reload or a new version the page gets popstate with the
+  saved state.
+- Push one entry per tap; without a recent tap a push only replaces the current entry.
+- The state is small JSON (at most 16 KB). Never put file URLs in it: they change with each new version.
+  Store an index or the path as written, such as "p1.webp".
+- dialog.showModal() adds an entry: Back and Esc close the dialog, and closing it removes the entry.
+  <details>, popovers and dialog.show() add none.
+- Esc closes the top view pushed with a state (not null) when the page leaves the key alone. A page that
+  handles Esc for a view calls history.back() there, or preventDefault() for another use. Close functions
+  must also work on a closed view.
+- At start, read location.hash: it comes from the link, so use it only as a key (getElementById, a lookup),
+  never as HTML or code.
+- Avoid location.hash =, location.href = and navigation.navigate(): after a new version Back cannot close
+  their entries. Keep views in the hash or the state, not in the query or the path.
+- Opened from another page, the page shows a back button over its top-left corner. A header there takes
+  padding-top: var(--kartka-top, 0px) (52px then, else 0px), so the button covers nothing.
+
+Photo viewer with no script
+- <img src="p1.webp" alt="Kitchen" data-k-zoom> opens full screen on a tap: pinch or double-tap to zoom,
+  swipe to the next photo, Back, Esc or the close button to close. Images with the same data-k-zoom value
+  form one group, for example data-k-zoom="garden".
+
+Example: your own viewer
+<div id="gallery"><img src="p1.webp" alt="Kitchen"><img src="p2.webp" alt="Garden"></div>
+<div id="viewer" hidden><img id="big" alt=""><button id="close">Close</button></div>
+<script>
+const viewer = document.getElementById("viewer"), big = document.getElementById("big");
+const show = (src) => { if (src) big.src = src; viewer.hidden = !src; };
+document.getElementById("gallery").addEventListener("click", (e) => {
+  const src = e.target.getAttribute("src");
+  if (src) { history.pushState({ photo: src }, "", "#photo"); show(src); }
+});
+addEventListener("popstate", (e) => show(e.state?.photo));
+document.getElementById("close").addEventListener("click", () => history.back());
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) history.back(); });
+</script>
+
+Scroll
+- After a new version, a reload or Back the page comes back at the same place. Let the document scroll,
+  not a box in it (no height: 100vh with overflow: auto).
+- Put ids on rows ("t-" + data id, so no other element matches) and update rows in place by id; do not
+  rebuild a list. Remove gone rows first: a moved row loses the focus. The browser then keeps the visible
+  row still when data changes:
+const ids = new Set(snap.docs.map((d) => "t-" + d.id));
+for (const li of [...list.children]) if (!ids.has(li.id)) li.remove();
+snap.docs.forEach((d, k) => {
+  const id = "t-" + d.id, li = document.getElementById(id) ?? document.createElement("li");
+  li.id = id; li.textContent = d.data().title;
+  if (list.children[k] !== li) list.insertBefore(li, list.children[k]);
+});

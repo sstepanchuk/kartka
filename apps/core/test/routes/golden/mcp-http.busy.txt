@@ -1,0 +1,97 @@
+# mcp-http.busy
+
+/mcp while the isolate's hold budget (hold.ts, 60817408 bytes, shared with people's uploads) is full: a large body waits, then 503; a small one passes.
+
+
+## Content-Length over 1 MiB: 503 after the wait
+(body: initialize padded to 1048577 bytes)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-length: 1048577
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 503
+< cache-control: no-store
+< content-type: application/json
+< retry-after: 5
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Too many large requests at once; try again in a few seconds."},"id":null}
+do: -
+slots: -
+
+## over 1 MiB, no Content-Length: 503 after the wait
+(the same body, streamed)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 503
+< cache-control: no-store
+< content-type: application/json
+< retry-after: 5
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Too many large requests at once; try again in a few seconds."},"id":null}
+do: -
+slots: -
+
+## Content-Length of 1 MiB passes (free)
+(body: initialize padded to 1048576 bytes)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-length: 1048576
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## a small body with no Content-Length passes (free)
+(body: initialize, streamed)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## the same body once the budget is free
+(body: initialize padded to 1048577 bytes)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-length: 1048577
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -

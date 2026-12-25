@@ -1,0 +1,1 @@
+kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page.

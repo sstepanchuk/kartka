@@ -1,0 +1,215 @@
+=== add the editor to A
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"edges-editor@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"email\":\"edges-editor@example.com\",\"added\":true,\"members\":[{\"email\":\"edges@example.com\",\"role\":\"author\"},{\"email\":\"edges-editor@example.com\",\"role\":\"editor\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 180 bytes (cap 24576)
+{"id":"si7024ucuclx","email":"edges-editor@example.com","added":true,"members":[{"email":"edges@example.com","role":"author"},{"email":"edges-editor@example.com","role":"editor"}]}
+
+=== invalid: an email that is no email
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"not an email"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"email\",\"hint\":\"An argument is malformed; fix it and retry.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 88 bytes (cap 10000)
+{"error":"invalid","field":"email","hint":"An argument is malformed; fix it and retry."}
+
+=== forbidden: the editor adds someone (author only)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"third@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"reason\":\"author only\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 44 bytes (cap 10000)
+{"error":"forbidden","reason":"author only"}
+
+=== forbidden: the editor removes the author
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"edges@example.com","remove":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"reason\":\"the author removes editors, an editor only themselves; never the author\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 104 bytes (cap 10000)
+{"error":"forbidden","reason":"the author removes editors, an editor only themselves; never the author"}
+
+=== forbidden: the author removes the author
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"edges@example.com","remove":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"reason\":\"the author removes editors, an editor only themselves; never the author\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 104 bytes (cap 10000)
+{"error":"forbidden","reason":"the author removes editors, an editor only themselves; never the author"}
+
+=== remove someone who is not a member
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"nobody@example.com","remove":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"email\":\"nobody@example.com\",\"removed\":false,\"members\":[{\"email\":\"edges@example.com\",\"role\":\"author\"},{\"email\":\"edges-editor@example.com\",\"role\":\"editor\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 177 bytes (cap 24576)
+{"id":"si7024ucuclx","email":"nobody@example.com","removed":false,"members":[{"email":"edges@example.com","role":"author"},{"email":"edges-editor@example.com","role":"editor"}]}
+
+=== the editor leaves
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"edges-editor@example.com","remove":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"email\":\"edges-editor@example.com\",\"removed\":true,\"left\":true}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 83 bytes (cap 24576)
+{"id":"si7024ucuclx","email":"edges-editor@example.com","removed":true,"left":true}
+
+=== add the editor again
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"edges-editor@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"email\":\"edges-editor@example.com\",\"added\":true,\"members\":[{\"email\":\"edges@example.com\",\"role\":\"author\"},{\"email\":\"edges-editor@example.com\",\"role\":\"editor\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 180 bytes (cap 24576)
+{"id":"si7024ucuclx","email":"edges-editor@example.com","added":true,"members":[{"email":"edges@example.com","role":"author"},{"email":"edges-editor@example.com","role":"editor"}]}
+
+=== the author removes the editor
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"edges-editor@example.com","remove":true}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"email\":\"edges-editor@example.com\",\"removed\":true,\"members\":[{\"email\":\"edges@example.com\",\"role\":\"author\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 129 bytes (cap 24576)
+{"id":"si7024ucuclx","email":"edges-editor@example.com","removed":true,"members":[{"email":"edges@example.com","role":"author"}]}
+
+=== not_found: a stranger adds
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"x@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== too_large: the 21st member
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"si7024ucuclx","email":"one-too-many@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"reason\":\"at most 20 members\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 51 bytes (cap 10000)
+{"error":"too_large","reason":"at most 20 members"}
+
+=== not_found: a card that does not exist
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"member","arguments":{"ref":"zzzzzzzzzzzy","email":"edges-editor@example.com"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}

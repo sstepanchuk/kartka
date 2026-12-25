@@ -3,7 +3,7 @@
 // which is why rt patches the descriptor wherever it finds it.
 import { IMAGE_MAP_ATTR, imageProxyUrl, type ImageMap } from "@kartka/proto/images";
 import { chatSrcdoc } from "@kartka/proto/html";
-import { ORIGIN } from "@kartka/core/hosts";
+import { ORIGIN } from "@kartka/site/hosts";
 import { afterEach, describe, expect, it } from "vitest";
 import { installImageProxy, readImageMap } from "../../src/rt/images.ts";
 
@@ -12,7 +12,13 @@ const B = "https://pics.test/b.png?x=1&y=2";
 const MAC_A = "A".repeat(22);
 const MAC_B = "B".repeat(22);
 // The proxy lives on the content host under /img/ (Q92); the map names that origin.
-const MAP: ImageMap = { o: ORIGIN.content, u: [[A, MAC_A], [B, MAC_B]] };
+const MAP: ImageMap = {
+  o: ORIGIN.content,
+  u: [
+    [A, MAC_A],
+    [B, MAC_B],
+  ],
+};
 const PA = imageProxyUrl(ORIGIN.content, MAC_A, A);
 const PB = imageProxyUrl(ORIGIN.content, MAC_B, B);
 const OTHER = "https://pics.test/other.png";
@@ -40,7 +46,13 @@ describe("readImageMap", () => {
   it("gives null with no tag, no attribute or a malformed map, and still removes it", () => {
     expect(readImageMap(null)).toBeNull();
     expect(readImageMap(document.createElement("script"))).toBeNull();
-    for (const bad of ["{", "[]", '{"o":"http://x.test","u":[]}', `{"o":"${ORIGIN.content}","u":[["${A}","short"]]}`, `{"o":"${ORIGIN.content}/img","u":[]}`]) {
+    for (const bad of [
+      "{",
+      "[]",
+      '{"o":"http://x.test","u":[]}',
+      `{"o":"${ORIGIN.content}","u":[["${A}","short"]]}`,
+      `{"o":"${ORIGIN.content}/img","u":[]}`,
+    ]) {
       const s = document.createElement("script");
       s.setAttribute(IMAGE_MAP_ATTR, bad);
       expect(readImageMap(s), bad).toBeNull();

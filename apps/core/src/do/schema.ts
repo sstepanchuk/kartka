@@ -7,7 +7,7 @@ const META_DDL = "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NO
 
 /**
  * Keys of the Artifact DO `meta` table. Values are TEXT; numbers are stored as decimal text, `manifest` as
- * JSON (`Manifest` in ../contracts.ts). Absent keys mean "not set" (e.g. no `trashed_at` = not in the trash).
+ * JSON (`Manifest` in ../contracts/r2-keys.ts). Absent keys mean "not set" (e.g. no `trashed_at` = not in the trash).
  */
 export const ARTIFACT_META = {
   schemaVersion: "schema_version",
@@ -44,11 +44,11 @@ export const ARTIFACT_META = {
    */
   gone: "gone",
   /**
-   * The current version's edges (ARCHITECTURE 4.11 item 3): a JSON array of at most LINKS_MAX `[id, voucher]` pairs,
+   * The current version's edges (ARCHITECTURE 4.11 item 3): a JSON array of at most EDGES_MAX `[id, voucher]` pairs,
    * the voucher being the email of the member who published the version that added the edge, or null. Absent: none.
-   * Written by `create` and `commitVersion` with the version, only when it changes.
+   * Written by `create` and `commitVersion` with the version, only when it changes. The stored key stays `links`.
    */
-  links: "links",
+  edges: "links",
   /** The card's opt-in for links from other cards (4.11 item 2): `view` or `data`. Absent: not reachable. */
   reach: "reach",
 } as const;
@@ -59,7 +59,7 @@ export type ArtifactMetaKey = (typeof ARTIFACT_META)[keyof typeof ARTIFACT_META]
 export const ARTIFACT_MIGRATIONS: readonly string[] = [
   // v1: ARCHITECTURE 5.2. In `docs`, `data` is last so scans of seq/deleted (MAX(seq), change feeds) do not walk
   // large bodies' overflow pages, and `w` holds the write marks (`<client>:<n>`; pages and agents) of the row's last
-  // WRITE_CLIENTS_KEPT writing clients for replay detection (contracts.ts "Store").
+  // WRITE_CLIENTS_KEPT writing clients for replay detection (store.ts "Store").
   `
 CREATE TABLE IF NOT EXISTS links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,
                                     expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID;
@@ -102,20 +102,25 @@ export function markGone(storage: MigratableStorage, now: number): void {
   storage.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO NOTHING", ARTIFACT_META.gone, String(now));
 }
 
-/** True when the trash alarm purged this DO. Reads only; a fresh DO has no `meta` table yet. */
-export function isGone(storage: MigratableStorage): boolean {
+/**
+ * What an Artifact DO's storage holds when it wakes. Reads only. `blank`: no `meta` table, an id that was never
+ * created (item B10: it stays without any table until create()); `gone`: the trash alarm purged it; `tables`: a card's
+ * tables (or the empty ones that a wake made before B10), which migrate() brings up to date.
+ */
+export function storedState(storage: MigratableStorage): "blank" | "gone" | "tables" {
   const sql = storage.sql;
   const t = sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").toArray();
-  if (t.length === 0) return false;
-  return sql.exec("SELECT 1 FROM meta WHERE k = ?", ARTIFACT_META.gone).toArray().length > 0;
+  if (t.length === 0) return "blank";
+  return sql.exec("SELECT 1 FROM meta WHERE k = ?", ARTIFACT_META.gone).toArray().length > 0 ? "gone" : "tables";
 }
 
 /** The storage surface the runner needs; a DurableObjectStorage satisfies it. */
 export type MigratableStorage = Pick<DurableObjectStorage, "sql" | "transactionSync">;
 
 /**
- * Brings the schema up to `migrations.length` and returns that version. Call it from the DO constructor inside
- * `blockConcurrencyWhile`. Up to date costs one indexed read and no writes; pending migrations and the new
+ * Brings the schema up to `migrations.length` and returns that version. The Space DO calls it on every wake, inside
+ * `blockConcurrencyWhile`; the Artifact DO on a wake that finds a card's tables, and in create() for an id never
+ * created (item B10: a wake alone makes no table). Up to date costs one indexed read and no writes; pending migrations and the new
  * version are written in one transaction, so a crash leaves the old version intact. Throws if the stored
  * version is newer than this code (a rollback across a migration), rather than running on an unknown schema.
  */

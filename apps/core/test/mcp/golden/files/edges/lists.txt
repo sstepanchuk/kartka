@@ -1,0 +1,227 @@
+=== kartka_list, page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<25740 bytes, sha256 026df8581fc4bb251cf2b51ea389b067b6fcfe047bdac1f008dc42f3e47ac24d>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"open_url\\\":\\\"https://kartka.example.com/open/<id>\\\",\\\"artifacts\\\":[{\\\"id\\\":\\\"7wqbixgfv2pj\\\",\\\"title\\\":\\\"Uploads\\\",\\\"updated_at\\\":\\\"2036-01-02T03:05:20Z\\\"},{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"title\\\":\\\"Edges\\\",\\\"updated_at\\\":\\\"2036-01-02T03:"
+ends: "ttttttttttttttttttttttttttt\\\",\\\"role\\\":\\\"editor\\\",\\\"updated_at\\\":\\\"2036-01-02T01:36:05Z\\\"}],\\\"cursor\\\":\\\"eyJrIjoiYSIsInQiOjIwODI4NTA1NjUwMDYsImkiOiJlZGdlc2wwMDAwODcifQ\\\"}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24386 bytes (cap 24576)
+<24386 bytes, sha256 4d5137b4c52534a9148059df068af4fa18afaa5e3e9482929b2e437b309c3481>
+starts: "{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[{\"id\":\"7wqbixgfv2pj\",\"title\":\"Uploads\",\"updated_at\":\"2036-01-02T03:05:20Z\"},{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"updated_at\":\"2036-01-02T03:05:05Z\"},{\"id\":\"gxpyozqx4zrc\",\"title\":\"Twice\",\"updated_at\":\"2036-01-02T03:04:39Z\"},{\"id\":\"92w8tso6xi6o\",\"title\":\"No links\",\"updated_at\":\"2036-01-02T03:04:16Z\"},{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"updated_at\":\"2036-01-02T03:04:08Z\"},{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"updated_at\":\"2036-01-02T03:04:07Z\"},{\"id\":\"edgesl000000\",\"title\":\"Listed card 000 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T03:03:05Z\"},{\"id\":\"edgesl000001\",\"title\":\"Listed card 001 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T03:02:05Z\"},{\"id\":\"edgesl000002\",\"title\":\"Listed card 002 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T03:01:05Z\"},{\"id\":\"edgesl000003\",\"title\":\"Listed card 003 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+ends: "\"title\":\"Listed card 086 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:37:05Z\"},{\"id\":\"edgesl000087\",\"title\":\"Listed card 087 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:36:05Z\"}],\"cursor\":\"eyJrIjoiYSIsInQiOjIwODI4NTA1NjUwMDYsImkiOiJlZGdlc2wwMDAwODcifQ\"}"
+
+
+=== kartka_list, page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{"cursor":"eyJrIjoiYSIsInQiOjIwODI4NTA1NjUwMDYsImkiOiJlZGdlc2wwMDAwODcifQ"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[{\"id\":\"edgesl000088\",\"title\":\"Listed card 088 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:35:05Z\"},{\"id\":\"edgesl000089\",\"title\":\"Listed card 089 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:34:05Z\"},{\"id\":\"edgesl000090\",\"title\":\"Listed card 090 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:33:05Z\"},{\"id\":\"edgesl000091\",\"title\":\"Listed card 091 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:32:05Z\"},{\"id\":\"edgesl000092\",\"title\":\"Listed card 092 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:31:05Z\"},{\"id\":\"edgesl000093\",\"title\":\"Listed card 093 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:30:05Z\"},{\"id\":\"edgesl000094\",\"title\":\"Listed card 094 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:29:05Z\"},{\"id\":\"edgesl000095\",\"title\":\"Listed card 095 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:28:05Z\"},{\"id\":\"edgesl000096\",\"title\":\"Listed card 096 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:27:05Z\"},{\"id\":\"edgesl000097\",\"title\":\"Listed card 097 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:26:05Z\"},{\"id\":\"edgesl000098\",\"title\":\"Listed card 098 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:25:05Z\"},{\"id\":\"edgesl000099\",\"title\":\"Listed card 099 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:24:05Z\"},{\"id\":\"edgesl000100\",\"title\":\"Listed card 100 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:23:05Z\"},{\"id\":\"edgesl000101\",\"title\":\"Listed card 101 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:22:05Z\"},{\"id\":\"edgesl000102\",\"title\":\"Listed card 102 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:21:05Z\"},{\"id\":\"edgesl000103\",\"title\":\"Listed card 103 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:20:05Z\"},{\"id\":\"edgesl000104\",\"title\":\"Listed card 104 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:19:05Z\"},{\"id\":\"edgesl000105\",\"title\":\"Listed card 105 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:18:05Z\"},{\"id\":\"edgesl000106\",\"title\":\"Listed card 106 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:17:05Z\"},{\"id\":\"edgesl000107\",\"title\":\"Listed card 107 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:16:05Z\"},{\"id\":\"edgesl000108\",\"title\":\"Listed card 108 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"role\":\"editor\",\"updated_at\":\"2036-01-02T01:15:05Z\"},{\"id\":\"edgesl000109\",\"title\":\"Listed card 109 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"updated_at\":\"2036-01-02T01:14:05Z\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 6007 bytes (cap 24576)
+{"open_url":"https://kartka.example.com/open/<id>","artifacts":[{"id":"edgesl000088","title":"Listed card 088 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:35:05Z"},{"id":"edgesl000089","title":"Listed card 089 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:34:05Z"},{"id":"edgesl000090","title":"Listed card 090 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:33:05Z"},{"id":"edgesl000091","title":"Listed card 091 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:32:05Z"},{"id":"edgesl000092","title":"Listed card 092 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:31:05Z"},{"id":"edgesl000093","title":"Listed card 093 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:30:05Z"},{"id":"edgesl000094","title":"Listed card 094 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:29:05Z"},{"id":"edgesl000095","title":"Listed card 095 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:28:05Z"},{"id":"edgesl000096","title":"Listed card 096 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:27:05Z"},{"id":"edgesl000097","title":"Listed card 097 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:26:05Z"},{"id":"edgesl000098","title":"Listed card 098 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:25:05Z"},{"id":"edgesl000099","title":"Listed card 099 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:24:05Z"},{"id":"edgesl000100","title":"Listed card 100 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:23:05Z"},{"id":"edgesl000101","title":"Listed card 101 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:22:05Z"},{"id":"edgesl000102","title":"Listed card 102 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:21:05Z"},{"id":"edgesl000103","title":"Listed card 103 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:20:05Z"},{"id":"edgesl000104","title":"Listed card 104 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:19:05Z"},{"id":"edgesl000105","title":"Listed card 105 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:18:05Z"},{"id":"edgesl000106","title":"Listed card 106 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:17:05Z"},{"id":"edgesl000107","title":"Listed card 107 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:16:05Z"},{"id":"edgesl000108","title":"Listed card 108 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","role":"editor","updated_at":"2036-01-02T01:15:05Z"},{"id":"edgesl000109","title":"Listed card 109 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","updated_at":"2036-01-02T01:14:05Z"}]}
+
+=== link_list of 100 links, page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_list","arguments":{"ref":"si7024ucuclx"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<26648 bytes, sha256 826ee7eec84e6adfe0f8bc714a42284a5eb074b8d56cd47f20071a62076f772f>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"members\\\":[{\\\"email\\\":\\\"edges@example.com\\\",\\\"role\\\":\\\"author\\\"},{\\\"email\\\":\\\"edges-editor@example.com\\\",\\\"role\\\":\\\"editor\\\"}],\\\"links\\\":[{\\\"link_id\\\":\\\"AHjDxgT9\\\",\\\"person\\\":\\\"Ann\\\",\\\"level\\\":\\\"view\\\",\\\"cre"
+ends: "3:05:55Z\\\",\\\"url\\\":\\\"https://kartka.example.com/si7024ucuclx/n0R7tT4c.wSnanjhoOy3mvDdCnHNQoA/\\\"}],\\\"cursor\\\":\\\"eyJrIjoibCIsInQiOjIwODI4NTU5NTUwMDYsImkiOiJuMFI3dFQ0YyJ9\\\"}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24340 bytes (cap 24576)
+<24340 bytes, sha256 e65bf370902baecbb9b8cf6fb0575ba52f045073bae1a6de1eec6392a07acdbb>
+starts: "{\"id\":\"si7024ucuclx\",\"members\":[{\"email\":\"edges@example.com\",\"role\":\"author\"},{\"email\":\"edges-editor@example.com\",\"role\":\"editor\"}],\"links\":[{\"link_id\":\"AHjDxgT9\",\"person\":\"Ann\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:04:06Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/\"},{\"link_id\":\"EhrIS3sN\",\"person\":\"Dee\",\"level\":\"data\",\"created_at\":\"2036-01-02T03:04:06Z\",\"expires_at\":\"2036-01-03T03:04:06Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/\"},{\"link_id\":\"-ByztQje\",\"person\":\"Person 020 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:54Z\",\"expires_at\":\"2036-01-03T03:05:54Z\",\"revoked_at\":\"2036-01-02T03:05:55Z\"},{\"link_id\":\"-Fups_tj\",\"person\":\"Person 023 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"data\",\"created_at\":\"2036-01-02T03:05:54Z\",\"revoked_at\":\"2036-01-02T03:05:55Z\"},{\"link_id\":\"15nwYd3f\",\"person\":\"Person 057 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"data\",\"created_at\":\"2036-01-02T03:05:54Z\",\"revoked_at\":\"2036-01-02T03:05:55Z\"},{\"link_id\":\"2dQ0f0UI\",\"person\":\"Person 032 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:54Z\",\"revoked_at\":\"2036-01-02T03:05:55Z\"},{\"link_id\":\"2ltKHRvs\",\"person\":\"Person 050 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:54Z\",\"expires_at\":\"2036-01-03T03:05:54Z\",\"revoked_at\":\"2036-01-02T03:05:55"
+ends: "https://kartka.example.com/si7024ucuclx/JRKC6WFd.6aBAoZ8Jdu5WgnXV9uZCyA/\"},{\"link_id\":\"PfUbmXOJ\",\"person\":\"Person 104 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/PfUbmXOJ.zlggZGFfAcvOjuvsAaPYXg/\"},{\"link_id\":\"n0R7tT4c\",\"person\":\"Person 099 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/n0R7tT4c.wSnanjhoOy3mvDdCnHNQoA/\"}],\"cursor\":\"eyJrIjoibCIsInQiOjIwODI4NTU5NTUwMDYsImkiOiJuMFI3dFQ0YyJ9\"}"
+
+
+=== link_list of 100 links, page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_list","arguments":{"ref":"si7024ucuclx","cursor":"eyJrIjoibCIsInQiOjIwODI4NTU5NTUwMDYsImkiOiJuMFI3dFQ0YyJ9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"links\":[{\"link_id\":\"p2OHQn14\",\"person\":\"Person 105 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/p2OHQn14.RYnQ7_O8VY667OiPn3Jvdg/\"},{\"link_id\":\"q0sEHJ7E\",\"person\":\"Person 103 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/q0sEHJ7E.Z3lH4zNaHsONwsIjGYvs0g/\"},{\"link_id\":\"q4viuoPo\",\"person\":\"Person 100 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/q4viuoPo.lbIHWJR-n76Dvy2YfRsNMg/\"},{\"link_id\":\"x9W7FYmD\",\"person\":\"Person 098 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/x9W7FYmD.0bQ3eVw63GDQKx04a3Bv9g/\"},{\"link_id\":\"yGx1YEMl\",\"person\":\"Person 102 pppppppppppppppppppppppppppppppppppppppppppppppppp\",\"level\":\"view\",\"created_at\":\"2036-01-02T03:05:55Z\",\"url\":\"https://kartka.example.com/si7024ucuclx/yGx1YEMl.axda9-ZQTGOkGVGV4SNAVA/\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 1171 bytes (cap 24576)
+{"id":"si7024ucuclx","links":[{"link_id":"p2OHQn14","person":"Person 105 pppppppppppppppppppppppppppppppppppppppppppppppppp","level":"view","created_at":"2036-01-02T03:05:55Z","url":"https://kartka.example.com/si7024ucuclx/p2OHQn14.RYnQ7_O8VY667OiPn3Jvdg/"},{"link_id":"q0sEHJ7E","person":"Person 103 pppppppppppppppppppppppppppppppppppppppppppppppppp","level":"view","created_at":"2036-01-02T03:05:55Z","url":"https://kartka.example.com/si7024ucuclx/q0sEHJ7E.Z3lH4zNaHsONwsIjGYvs0g/"},{"link_id":"q4viuoPo","person":"Person 100 pppppppppppppppppppppppppppppppppppppppppppppppppp","level":"view","created_at":"2036-01-02T03:05:55Z","url":"https://kartka.example.com/si7024ucuclx/q4viuoPo.lbIHWJR-n76Dvy2YfRsNMg/"},{"link_id":"x9W7FYmD","person":"Person 098 pppppppppppppppppppppppppppppppppppppppppppppppppp","level":"view","created_at":"2036-01-02T03:05:55Z","url":"https://kartka.example.com/si7024ucuclx/x9W7FYmD.0bQ3eVw63GDQKx04a3Bv9g/"},{"link_id":"yGx1YEMl","person":"Person 102 pppppppppppppppppppppppppppppppppppppppppppppppppp","level":"view","created_at":"2036-01-02T03:05:55Z","url":"https://kartka.example.com/si7024ucuclx/yGx1YEMl.axda9-ZQTGOkGVGV4SNAVA/"}]}
+
+=== files_list of 130 files, page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"files_list","arguments":{"ref":"si7024ucuclx"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<25858 bytes, sha256 754f8719221a70eb10c59fa167f2426104ca16e948fadb9e721e978a08590343>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"url_base\\\":\\\"https://u.kartka.example.com/si7024ucuclx/2082942358.eRQEtW1MjHkHfoR4LaM8cg/v3-ef5lvbkj/_f/\\\",\\\"url_expires_at\\\":\\\"2036-01-03T03:05:58Z\\\",\\\"files\\\":[{\\\"id\\\":\\\"edgesfile0000000\\\",\\\"name\\\":\\\"000 n"
+ends: "nnn.pdf\\\",\\\"type\\\":\\\"application/pdf\\\",\\\"size\\\":1081,\\\"at\\\":\\\"2036-01-02T03:05:57Z\\\"}],\\\"cursor\\\":\\\"eyJrIjoiZiIsInQiOjIwODI4NTU5NTcwMDYsImkiOiJlZGdlc2ZpbGUwMDAwMDgxIn0\\\"}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24184 bytes (cap 24576)
+<24184 bytes, sha256 c3bdf961ea824466c10ec962fc21c9dbd53850379083618156a70f86f96001fc>
+starts: "{\"id\":\"si7024ucuclx\",\"url_base\":\"https://u.kartka.example.com/si7024ucuclx/2082942358.eRQEtW1MjHkHfoR4LaM8cg/v3-ef5lvbkj/_f/\",\"url_expires_at\":\"2036-01-03T03:05:58Z\",\"files\":[{\"id\":\"edgesfile0000000\",\"name\":\"000 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1000,\"at\":\"2036-01-02T03:05:57Z\",\"by\":\"Dee\"},{\"id\":\"edgesfile0000001\",\"name\":\"001 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1001,\"at\":\"2036-01-02T03:05:57Z\"},{\"id\":\"edgesfile0000002\",\"name\":\"002 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1002,\"at\":\"2036-01-02T03:05:57Z\"},{\"id\":\"edgesfile0000003\",\"name\":\"003 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1003,\"at\":\"2036-01-02T03:05:57Z\"},{\"id\":\"edgesfile0000004\",\"name\":\"004 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+ends: "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1080,\"at\":\"2036-01-02T03:05:57Z\",\"by\":\"Dee\"},{\"id\":\"edgesfile0000081\",\"name\":\"081 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1081,\"at\":\"2036-01-02T03:05:57Z\"}],\"cursor\":\"eyJrIjoiZiIsInQiOjIwODI4NTU5NTcwMDYsImkiOiJlZGdlc2ZpbGUwMDAwMDgxIn0\"}"
+
+
+=== files_list of 130 files, page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"files_list","arguments":{"ref":"si7024ucuclx","cursor":"eyJrIjoiZiIsInQiOjIwODI4NTU5NTcwMDYsImkiOiJlZGdlc2ZpbGUwMDAwMDgxIn0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<15202 bytes, sha256 5710018457902f93360ba3b9389a8f6ca9fe5a502fc5ae98fbb5c4c388aeafdb>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"url_base\\\":\\\"https://u.kartka.example.com/si7024ucuclx/2082942359.tMx1WRgmbghpftduhbw9qw/v3-ef5lvbkj/_f/\\\",\\\"url_expires_at\\\":\\\"2036-01-03T03:05:59Z\\\",\\\"files\\\":[{\\\"id\\\":\\\"edgesfile0000082\\\",\\\"name\\\":\\\"082 n"
+ends: "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\\\",\\\"type\\\":\\\"application/pdf\\\",\\\"size\\\":1129,\\\"at\\\":\\\"2036-01-02T03:05:57Z\\\"}]}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 14180 bytes (cap 24576)
+<14180 bytes, sha256 3556bc7448b6ed262ee45423fdf23bb381525458673282011555230a7adee17d>
+starts: "{\"id\":\"si7024ucuclx\",\"url_base\":\"https://u.kartka.example.com/si7024ucuclx/2082942359.tMx1WRgmbghpftduhbw9qw/v3-ef5lvbkj/_f/\",\"url_expires_at\":\"2036-01-03T03:05:59Z\",\"files\":[{\"id\":\"edgesfile0000082\",\"name\":\"082 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1082,\"at\":\"2036-01-02T03:05:57Z\"},{\"id\":\"edgesfile0000083\",\"name\":\"083 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1083,\"at\":\"2036-01-02T03:05:57Z\"},{\"id\":\"edgesfile0000084\",\"name\":\"084 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1084,\"at\":\"2036-01-02T03:05:57Z\",\"by\":\"Dee\"},{\"id\":\"edgesfile0000085\",\"name\":\"085 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1085,\"at\":\"2036-01-02T03:05:57Z\"},{\"id\":\"edgesfile0000086\",\"name\":\"086 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+ends: ":05:57Z\"},{\"id\":\"edgesfile0000128\",\"name\":\"128 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1128,\"at\":\"2036-01-02T03:05:57Z\",\"by\":\"Dee\"},{\"id\":\"edgesfile0000129\",\"name\":\"129 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.pdf\",\"type\":\"application/pdf\",\"size\":1129,\"at\":\"2036-01-02T03:05:57Z\"}]}"
+
+
+=== invalid: kartka_list with link_list's cursor
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{"cursor":"eyJrIjoibCIsInQiOjIwODI4NTU5NTUwMDYsImkiOiJuMFI3dFQ0YyJ9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: files_list with kartka_list's cursor
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"files_list","arguments":{"ref":"si7024ucuclx","cursor":"eyJrIjoiYSIsInQiOjIwODI4NTA1NjUwMDYsImkiOiJlZGdlc2wwMDAwODcifQ"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: link_list with files_list's cursor
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_list","arguments":{"ref":"si7024ucuclx","cursor":"eyJrIjoiZiIsInQiOjIwODI4NTU5NTcwMDYsImkiOiJlZGdlc2ZpbGUwMDAwMDgxIn0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: a cursor of the right kind with a bad key
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{"cursor":"eyJrIjoiYSIsInQiOi0xLCJpIjoieCJ9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: a cursor that is not base64url
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"files_list","arguments":{"ref":"si7024ucuclx","cursor":"!!!"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== kartka_list, the query matches no card
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_list","arguments":{"query":"no such title"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 66 bytes (cap 24576)
+{"open_url":"https://kartka.example.com/open/<id>","artifacts":[]}

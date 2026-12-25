@@ -6,5 +6,5 @@
     "types": ["node"],
     "typeRoots": ["../../apps/shell/node_modules/@types", "../../apps/core/node_modules/@types"]
   },
-  "include": ["smoke.ts"]
+  "include": ["*.ts", "checks/*.ts"]
 }

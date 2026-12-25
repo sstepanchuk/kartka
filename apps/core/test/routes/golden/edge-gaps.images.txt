@@ -1,0 +1,128 @@
+# edge-gaps.images
+
+u.<domain>/img/<mac>/<base64url(url)> against a replaced fetch: each way the site fails. A failure is cached as 200 with its status in a header; each case has its own URL.
+
+
+## the site never answers (504 after the timeout)
+> GET //u.kartka.example.com/img/Qbo35CJOqQbK_WIKXRwk1g/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L3Nsb3cucG5nP2dhcD0x
+< 504
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site did not answer in time.
+do: -
+slots: -
+
+## a redirect without Location (502)
+> GET //u.kartka.example.com/img/jr9B34Vf8wA8ldUd-w99-A/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2hvcC5wbmc_Z2FwPTI
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: A redirect without a valid Location.
+do: -
+slots: -
+
+## a redirect whose Location is no URL (502)
+> GET //u.kartka.example.com/img/jk60eqy8o31n1m5cHXv9lQ/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2hvcC5wbmc_Z2FwPTM
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: A redirect without a valid Location.
+do: -
+slots: -
+
+## the fetch throws (502)
+> GET //u.kartka.example.com/img/160k0lwVcvI9mgA6-8n86g/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L3Jlc2V0LnBuZz9nYXA9NA
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site failed.
+do: -
+slots: -
+
+## a 200 without a body (502)
+> GET //u.kartka.example.com/img/tVqVtkoAyofXEaM6A2d0Cg/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2VtcHR5LnBuZz9nYXA9NQ
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site answered 200.
+do: -
+slots: -
+
+## the body fails before its type is known (502)
+> GET //u.kartka.example.com/img/LqMrx8svARQlsB1Q6dga3Q/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2Jyb2tlbi5wbmc_Z2FwPTY
+< 502
+< access-control-allow-origin: *
+< cache-control: public, max-age=600
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site failed.
+do: -
+slots: -
+
+## no Content-Length and a body past 25 MB: 200, then the stream fails
+> GET //u.kartka.example.com/img/b-gPuerkFnv4SZBjNMk19g/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L2VuZGxlc3MucG5nP2dhcD03
+< 200
+< access-control-allow-origin: *
+< cache-control: public, max-age=2592000, immutable
+< content-security-policy: default-src 'none'; sandbox
+< content-type: image/png
+< cross-origin-resource-policy: cross-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: the stream failed part way: image larger than 25 MB
+do: -
+slots: -
+
+## the cached failure of the fetch that threw (its status kept)
+> GET //u.kartka.example.com/img/160k0lwVcvI9mgA6-8n86g/aHR0cHM6Ly9waWNzLmUyZS50ZXN0L3Jlc2V0LnBuZz9nYXA9NA
+< 502
+< access-control-allow-origin: *
+< age: <runtime clock>
+< cache-control: public, max-age=600
+< cf-cache-status: HIT
+< content-length: 22
+< content-security-policy: default-src 'none'; sandbox
+< content-type: text/plain; charset=utf-8
+< cross-origin-resource-policy: cross-origin
+< date: <runtime clock>
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: The image site failed.
+do: -
+slots: -

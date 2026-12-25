@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Chargement…",
+    "offline": "Vous êtes hors ligne. Les modifications seront enregistrées dès le retour de la connexion.",
+    "failing": "Pas de connexion.",
+    "gone": "Ce lien ne fonctionne pas.",
+    "goneAsk": "Demandez un nouveau lien à la personne qui l’a partagé.",
+    "session": "Session expirée.",
+    "signIn": "Se reconnecter",
+    "unloadable": "Impossible de charger la page.",
+    "opening": "Ouverture…",
+    "notOpen": "Vous n’avez pas accès à cette carte.",
+    "notShared": "Cette carte ne s’ouvre pas via un lien.",
+    "openAsMember": "Ouvrir en tant que membre",
+    "cannotOpen": "Impossible d’ouvrir la carte. Réessayez.",
+    "back": "Retour",
+    "backTo": "Retour à « {title} »",
+    "frame": "Artefact",
+    "online": "De nouveau en ligne",
+    "hide": "Masquer",
+    "late": "Connexion en cours…",
+    "netLine": "Vérifiez votre connexion Internet.",
+    "retry": "Réessayer",
+    "orPress": "ou appuyez sur {key}",
+    "sessionLine": "Connectez-vous pour rouvrir cette carte.",
+    "share": "Partager",
+    "close": "Fermer"
+  }
+}

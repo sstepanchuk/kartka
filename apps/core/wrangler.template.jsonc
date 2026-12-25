@@ -1,6 +1,6 @@
 // kartka: the one Worker (decision Q93). Two hosts (Q97): the domain serves the shell, /ws, /api, /up, data.json, MCP
 // and owner sign-in (/mcp and /open/* behind Cloudflare Access); u.<domain> serves agent content and the image proxy
-// (/img/). Alias hosts of a moving deployment only add routes (src/index.ts). Both Durable Object classes live here.
+// (/img/); any other host is 404 (src/index.ts). Both Durable Object classes live here.
 // Template: `pnpm configure` fills the double-brace placeholders from kartka.config.json and kartka.state.json and
 // writes wrangler.jsonc next to it (git-ignored).
 // Secrets (not in this file): K_LINK, K_CONTENT, K_VIEW, K_IMAGE (signs outside image URLs, ARCHITECTURE 4.9).
@@ -16,15 +16,16 @@
   "compatibility_flags": ["nodejs_compat"],
   // wrangler dev/deploy build static/shell.js, static/_headers and src/generated/*.gen.ts first, so a stale or
   // missing file never ships. The flag makes the build refuse a wrangler.jsonc older than the config: wrangler has
-  // already read this file. (Vitest does not run this hook; the package scripts run the same build before tests.)
-  "build": { "command": "node ../shell/scripts/build.ts --from-wrangler", "watch_dir": "../shell/src" },
+  // already read this file. (Vitest does not run this hook: the root `pnpm test` builds once first. `wrangler types`
+  // runs it and keeps the build in place.)
+  "build": { "command": "node ../../scripts/build/build.ts --from-wrangler", "watch_dir": "../shell/src" },
   "workers_dev": false,
   "preview_urls": false,
   // Every host is a custom domain. A deploy detaches any custom domain of this Worker missing here.
   "routes": {{routes}},
   // The shell's static files. The Worker runs first on every request: src/index.ts gates by Host, so the content
-  // host never gets a shell file, and only the shell host asks ASSETS (src/shell/page.ts). Nothing falls back to
-  // index.html by itself.
+  // host never gets a shell file, and only the shell host asks ASSETS (src/routes/people/page.ts). Nothing falls back
+  // to index.html by itself.
   "assets": {
     "directory": "../shell/static",
     "binding": "ASSETS",
@@ -44,14 +45,15 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArtifactDO", "SpaceDO"] }],
   // People's uploads (f/<id>/<fileId>), agent uploads (up/<space id>/<upload id>) and published versions.
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "{{r2Bucket}}" }],
-  // Opens log (decision 21). Only ArtifactDO writes it; layout in src/contracts.ts (OPENS_LAYOUT).
+  // Opens log (decision 21). Only ArtifactDO writes it; layout in src/contracts/opens.ts (OPENS_LAYOUT).
   "analytics_engine_datasets": [{ "binding": "OPENS", "dataset": "{{opensDataset}}" }],
   // Reads the opens log for link_log without an API token. Remote-only (no local implementation): tests run
   // with remoteBindings: false and inject a fake OpensReader instead.
   "analytics": { "binding": "ANALYTICS_SQL", "remote": true },
-  // One limit per link for data.json and the text view (Q104); a preview title's GET shares it (ARCHITECTURE 9.10 step 10).
-  // src/agent/limit.ts keys it and repeats limit and period. The namespace id is any number unique in the account.
-  "ratelimits": [{ "name": "LINK_RATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  // One limit per link or member and budget (Q104, decisions 114 and 120; ARCHITECTURE 9.10 step 10). limit and period
+  // come from src/contracts/quotas.ts; src/domain/caller.ts rateKey keys it. The namespace id is any number unique in
+  // the account.
+  "ratelimits": [{ "name": "LINK_RATE", "namespace_id": "1001", "simple": {{linkRate}} }],
   // Typed by `wrangler types`; values come from .dev.vars locally and `pnpm provision` in production.
   "secrets": { "required": ["K_LINK", "K_CONTENT", "K_VIEW", "K_IMAGE"] },
   "vars": {

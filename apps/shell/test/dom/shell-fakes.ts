@@ -1,10 +1,22 @@
 // Fakes for the shell's injected dependencies: socket, frame, message channel. Not a test file itself.
-import type { BridgeNotificationName, BridgeNotifications, BridgeResponse, PageToShell, ShellToPage } from "@kartka/proto/bridge";
+import type {
+  BridgeNotificationName,
+  BridgeNotifications,
+  BridgeResponse,
+  PageToShell,
+  ShellToPage,
+} from "@kartka/proto/bridge";
 import type { ArtifactId } from "@kartka/proto/ids";
 import type { ClientMessage, ServerMessage, WelcomeMessage } from "@kartka/proto/ws";
 import { vi } from "vitest";
-import { Shell, type FrameHandle, type FrameWindow, type ShellDeps } from "../../src/shell/app.ts";
-import type { SocketHandlers, SocketLike } from "../../src/shell/conn.ts";
+import { linkAccess } from "../../src/client/access.ts";
+import type { CardState } from "../../src/client/card-state.ts";
+import type { ShellDeps } from "../../src/client/hooks.ts";
+import type { Clock } from "../../src/client/clock.ts";
+import { Shell } from "../../src/client/shell.ts";
+import { type FrameHandle, type FrameWindow } from "../../src/client/frames.ts";
+import type { SocketHandlers, SocketLike } from "../../src/client/conn.ts";
+import { MemoryHistory, Navigator } from "../../src/shell/nav.ts";
 
 export const ID = "abc123def456" as ArtifactId;
 export const TOKEN = "Ab3_x-Z9.SECRETSECRETSECRETSECR";
@@ -46,7 +58,7 @@ export class FakeSocket implements SocketLike {
   }
 }
 
-export class FakeWindow implements FrameWindow {
+class FakeWindow implements FrameWindow {
   readonly posted: { message: unknown; transfer: Transferable[] }[] = [];
 
   postMessage(message: unknown, _targetOrigin: string, transfer: Transferable[]): void {
@@ -178,12 +190,27 @@ export class Page {
   }
 }
 
+/**
+ * What a card said, once per state (client/card-state.ts): its kind (`connecting`, `live`, `offline`, `failing`,
+ * `unloadable`), or an end with the screen it shows, `<end>:<screen>` (`gone` "This link doesn't work", the owner's
+ * `session` with Sign in again, `member` with Open as member; decisions 118, 119).
+ */
+export type Said = string;
+
+/** A card's state as a Said (the deck's report too: it passes its cards' states on). */
+export function said(s: CardState): Said {
+  return s.kind === "ended" ? `${s.end}:${s.screen}` : s.kind;
+}
+
 export type Harness = {
   shell: Shell;
   sockets: FakeSocket[];
   frames: FakeFrame[];
-  statuses: (string | null)[];
+  /** What the card said, in order (Said). */
+  states: Said[];
+  /** The device's localStorage (shared by the harnesses of one browser) and this tab's sessionStorage memory. */
   storage: Map<string, string>;
+  session: Map<string, string>;
   opened: string[];
   fetch: ReturnType<typeof vi.fn<ShellDeps["fetch"]>>;
   setVisible(v: boolean): void;
@@ -195,17 +222,78 @@ export type Harness = {
   handshake(): Page;
 };
 
-/** `storage`: the device's localStorage; pass one Map to two harnesses for two tabs of one browser. */
-export function harness(over: Partial<ShellDeps> = {}, storage = new Map<string, string>()): Harness {
+/**
+ * A memory stack that also says where it is, for the tests: `index` and `length`, as a browser's would be (the
+ * navigator reads neither). A step past either end changes nothing, as in MemoryHistory.
+ */
+export class IndexedHistory extends MemoryHistory {
+  index = 0;
+  length = 1;
+  override pushState(state: unknown): void {
+    super.pushState(state);
+    this.length = ++this.index + 1;
+  }
+  override go(delta: number): void {
+    const to = this.index + delta;
+    if (to >= 0 && to < this.length) this.index = to;
+    super.go(delta);
+  }
+}
+
+/** A card's navigator over a memory stack, as the hosts give one (9.12): no deck, no activation. */
+function memoryNav(card: ArtifactId = ID, history = new MemoryHistory()): Navigator {
+  return new Navigator({
+    card,
+    history,
+    clock: () => Date.now(),
+    activation: () => false,
+    setTimeout: (cb, ms) => setTimeout(cb, ms),
+    clearTimeout: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+  });
+}
+
+/**
+ * A clock on the fake timers: they move Date, so pacing and coalescing windows follow them. `random` is 1, so a retry
+ * waits its whole backoff.
+ */
+export function fakeClock(): Clock {
+  return {
+    now: () => Date.now(),
+    mono: () => Date.now(),
+    random: () => 1,
+    setTimeout: (cb, ms) => setTimeout(cb, ms),
+    clearTimeout: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+  };
+}
+
+/**
+ * The tabs of one browser, by its localStorage: a write by one tab reaches the `watchStorage` of the others, in a
+ * later microtask, as the browser's `storage` event reaches other documents and never the writer.
+ */
+const TABS = new WeakMap<Map<string, string>, Set<Set<(key: string | null) => void>>>();
+
+/**
+ * `storage`: the device's localStorage; pass one Map to two harnesses for two tabs of one browser. `token`: the link
+ * or owner token of the card's address (linkAccess). The card gets a navigator over a memory stack (`memoryNav`) and
+ * inert hooks unless `over` gives its own.
+ */
+export function harness(
+  { token = TOKEN, ...over }: Partial<ShellDeps> & { token?: string } = {},
+  storage = new Map<string, string>(),
+): Harness {
   const sockets: FakeSocket[] = [];
   const frames: FakeFrame[] = [];
-  const statuses: (string | null)[] = [];
+  const states: Said[] = [];
   const opened: string[] = [];
   let visible = true;
   const fetch = vi.fn<ShellDeps["fetch"]>();
+  const session = new Map<string, string>();
+  const watchers = new Set<(key: string | null) => void>();
+  const tabs = TABS.get(storage) ?? new Set();
+  TABS.set(storage, tabs.add(watchers));
   const shell = new Shell({
     id: ID,
-    token: TOKEN,
+    access: linkAccess(token),
     wsUrl: `wss://kartka.test/ws/${ID}`,
     contentBase: CONTENT,
     uploadUrl: `/api/${ID}/files`,
@@ -219,22 +307,37 @@ export function harness(over: Partial<ShellDeps> = {}, storage = new Map<string,
       frames.push(f);
       return f;
     },
-    status: (t) => statuses.push(t),
-    storage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v) },
+    onState: (s) => void states.push(said(s)),
+    storage: {
+      getItem: (k) => storage.get(k) ?? null,
+      setItem: (k, v) => {
+        storage.set(k, v);
+        for (const other of tabs) if (other !== watchers) for (const w of other) queueMicrotask(() => w(k));
+      },
+    },
+    session: { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => void session.set(k, v) },
+    watchStorage: (changed) => {
+      watchers.add(changed);
+      return () => watchers.delete(changed);
+    },
     fetch,
     openWindow: (u) => void opened.push(u),
     visible: () => visible,
-    // Fake timers move Date, so pacing and coalescing windows follow them.
-    clock: () => Date.now(),
-    random: () => 1,
+    clock: fakeClock(),
+    nav: memoryNav(),
+    go: () => {},
+    welcome: () => {},
+    shown: () => {},
+    top: () => 0,
     ...over,
   });
   const h: Harness = {
     shell,
     sockets,
     frames,
-    statuses,
+    states,
     storage,
+    session,
     opened,
     fetch,
     setVisible: (v) => {

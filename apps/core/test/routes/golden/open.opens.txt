@@ -1,0 +1,293 @@
+# open.opens
+
+GET /open/<id> with `Kartka-Request: opens` (the share panel's open count): the counts, the guards, each refusal.
+
+
+## the counts (author)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"opens":{"<O.view#id>":4,"<O.data#id>":2}}
+do: <O>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## the editor (the card's copy)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"opens":{"<O.view#id>":4,"<O.data#id>":2}}
+do: <O>.resolveAccess({"kind":"member","email":"editor@example.com"})
+slots: <O>:k:m:<O.mid:editor>
+
+## with the shell's Origin
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"opens":{"<O.view#id>":4,"<O.data#id>":2}}
+do: <O>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## without Sec-Fetch-Site
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"opens":{"<O.view#id>":4,"<O.data#id>":2}}
+do: <O>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author>
+
+## a log of 2,000 groups: no count (null)
+> GET /open/<R>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"opens":null}
+do: <R>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: <R>:k:m:<R.mid:author>
+
+## cross-site (plain 404, no DO)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: cross-site
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## another Origin (plain 404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> origin: https://claude.ai
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## with via (plain 404)
+> GET /open/<O>?via=<P>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## HEAD (plain 404)
+> HEAD /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## POST (plain 404)
+> POST /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## a stranger (plain 404 after one DO request)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:stranger@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <O>.resolveAccess({"kind":"member","email":"stranger@example.com"})
+slots: -
+
+## a removed member (plain 404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:removed@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <O>.resolveAccess({"kind":"member","email":"removed@example.com"})
+slots: -
+
+## a trashed card's member (410)
+> GET /open/<Q>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 410
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"trashed"}
+do: <Q>.resolveAccess({"kind":"member","email":"editor@example.com"})
+slots: -
+
+## no Access assertion (401)
+> GET /open/<O>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## the member's links budget is full (429)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 429
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< retry-after: 60
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"rate_limited"}
+do: <O>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: <O>:k:m:<O.mid:author> (refused)
+
+## the access check throws (502)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <O>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: -
+
+## the opens log fails (502; workerd's binding throws)
+> GET /open/<P>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: opens
+> sec-fetch-site: same-origin
+< 502
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable"}
+do: <P>.resolveAccess({"kind":"member","email":"author@example.com"})
+slots: <P>:k:m:<P.mid:author>

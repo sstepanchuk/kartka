@@ -1,0 +1,96 @@
+# kartka: web pages with live shared data
+
+An artifact is a static web page (index.html plus optional files). People open it by a personal link. What
+they enter is saved in its database and shown live to all who have it open. The data_* tools read and
+write it.
+
+## Make and share
+1. Write index.html: plain HTML and JS, no build step.
+2. kartka_publish {title, files: [{path: "index.html", text}], links: [{person: "Alice", level: "data"}]}
+   -> id, version, open_url and Alice's url. "view" only reads; "data" also writes data and uploads files.
+   Later: link_create adds a link, link_revoke stops one at once.
+3. To change the page: kartka_read {ref, find: "<text>"} shows where; then kartka_edit {ref,
+   base_version, edits: [{old, new}]}. A stale base_version fails with conflict.
+4. To see what people entered: data_query {ref} lists the collections, then data_query {ref, collection}.
+
+In Claude chat, kartka_publish shows the page as a live card, kartka_edit updates it, and kartka_show shows
+it again when asked. Under 500 px tall it shows whole, else its top with an Open fully button.
+Put what matters first. localStorage lasts only while the card is open.
+
+## Page runtime
+Nothing to include: the global `kartka` is loaded first.
+```js
+const db = await kartka.use("db"); // null when the view has no data
+const me = await kartka.me(); // { level: "view" | "data" | "owner", person }
+db.collection("tasks").where("done", "==", false).orderBy("at").onSnapshot((snap) => {
+  const ids = new Set(snap.docs.map((d) => "t-" + d.id));
+  for (const li of [...list.children]) if (!ids.has(li.id)) li.remove();
+  snap.docs.forEach((d, k) => { // in place: scroll and focus stay
+    const id = "t-" + d.id, li = document.getElementById(id) ?? document.createElement("li");
+    li.id = id; li.textContent = d.data().title;
+    if (list.children[k] !== li) list.insertBefore(li, list.children[k]);
+  });
+});
+await db.collection("tasks").add({ title: "Bread", done: false, at: Date.now() });
+await db.doc("tasks/t1").update({ done: true }); // { ifVersion: d.version } writes only if unchanged
+await db.doc("tasks/t1").delete();
+const files = await kartka.use("files"); // null at level "view"
+const { id } = await files.upload(blob); // images become 2048 px WebP; store only the id in data
+img.src = files.url(id);
+localStorage.setItem("filter", "done"); // as in a browser: this page, this device, 64 KiB
+```
+- Paths: up to 8 segments of A-Z a-z 0-9 _ -. An even count is a document ("tasks/t1"), an odd count a
+  collection. A document is a JSON object up to 256 KiB: one per list item, not a growing array.
+- update merges nested objects and replaces arrays; {"__delete__": true} removes a field. Last writer wins per field.
+- A top-left header takes padding-top: var(--kartka-top, 0px) for Back.
+- Failures reject with KartkaError; branch on .code: conflict, forbidden, too_large, offline, not_found, invalid,
+  rate_limited, expired, revoked. window.claude.use is kartka.use. All types: guide {topic: "api"}.
+
+## Page rules (the CSP enforces them; a violation fails)
+- Values from data are text: set them with textContent, never innerHTML, outerHTML, insertAdjacentHTML or
+  document.write.
+- Scripts, styles and fonts load only inline, from https://cdnjs.cloudflare.com, https://cdn.jsdelivr.net, https://unpkg.com, https://fonts.googleapis.com, https://fonts.gstatic.com, or from your files by
+  relative path (<script src="app.js">, <img src="logo.png">). ES modules and import() work.
+- No fetch, XHR or WebSocket to other hosts: data goes through kartka.use("db"). No iframes, popups,
+  window.open, cookies or form submission (handle submit, call preventDefault). Plain
+  <a href="https://..."> links open in a new tab.
+- Images from other https sites work when the full URL is written in HTML, CSS or JS (a raster-only
+  image proxy). In JS set them by property or setAttribute.
+- Never put secrets, API keys or kartka links in a page: anyone with a link reads it; kartka_publish
+  refuses them.
+- Link to your other pages with <a href="kartka:ID"> (kartka:ID#ROW for one row); it holds no token. A link to
+  this page then also opens that page if it has <meta name="kartka-reach" content="view">: a tap opens it in
+  place, Back returns, AI chats read it too. guide {topic: "links"}.
+- The exact policy: guide {topic: "limits"}.
+
+## Pages that AI chats can read
+AI chats run no JavaScript: they read HTML and data as text.
+- Write text in HTML (headings, lists, tables). Text only a script writes is lost.
+- Put lists in JSON islands. Give each row a unique "id" (A-Z a-z 0-9 _ -). Use it as the id of the row's
+  state document: the view shows it in the row.
+- Optional: notes say what the data means (up to 2,000 characters, no "{{").
+- Add <meta name="description" content="...">. Put photos in files, not data: URLs.
+```html
+<script type="application/json" id="items">[{"id":"bread","name":"Bread"},{"id":"milk","name":"Milk"}]</script>
+<script type="text/markdown" data-k-notes>ticks/<item id> with done: true means bought.</script>
+<script>const items = JSON.parse(document.getElementById("items").textContent);
+// a tick: db.doc("ticks/" + item.id).set({ done: true })</script>
+```
+kartka_publish and kartka_edit may return agent_view: warnings to fix and a preview.
+
+## Views and Back
+Show a view and call history.pushState(state, "", "#v"), or dialog.showModal(). On popstate show
+e.state's view. Close with history.back(). Back closes views. <a href="#id"> and <img data-k-zoom>
+work. Update rows in place by id.
+
+## Limits
+- At most 100 files and 250 MB per version.
+- Inline files ({path, text}, {path, base64}): 2 MB each; bigger media: guide {topic: "upload"}.
+- Past a daily ceiling, writes and uploads fail with rate_limited until 00:00 UTC: guide {topic: "limits"}.
+
+## More: guide {topic}
+- "data": versions, conflicts, change feeds, paging, big documents.
+- "tools": each tool, its arguments and errors.
+- "limits": sizes, file paths, files opened directly, image proxy, daily ceilings, the CSP.
+- "links": links between your pages, with an example.
+- "nav": views, Back, the photo viewer, scroll.

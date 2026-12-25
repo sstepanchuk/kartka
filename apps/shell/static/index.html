@@ -1,21 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-state="loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <title>kartka</title>
 <meta property="og:title" content="kartka">
-<!-- Absolute paths: the Worker serves this file at /<id>/<token>/ (apps/core/src/shell/page.ts). No inline script or style (CSP).
+<!-- Served by the Worker at /<id>/<token>/ and /open/<id> (apps/core/src/routes/people/page.ts; an owner page drops
+     the agents line), so its paths are absolute. No inline script or style (CSP).
      Local dev only: <meta name="kartka-content-origin" content="http://localhost:8788"> points the frame at a local
-     u.kartka (also allow that origin in frame-src). -->
+     u.kartka (also allow that origin in frame-src).
+     The chrome carries translate="no": it is in the phone's language (ARCHITECTURE 9.15); the card is its own
+     document. shell.js keeps data-state, the page's look, current. -->
 <link rel="stylesheet" href="/shell.css">
 <script type="module" src="/shell.js"></script>
 </head>
 <body>
-<p id="status" class="status" role="status" aria-live="polite">Loading…</p>
+<p id="status" class="status" role="status" aria-live="polite" translate="no">Loading…</p>
 <main id="stage" class="stage"></main>
-<p class="agents">For agents: add index.md to this address for a text view, or data.json for the data as JSON</p>
+<p class="agents" translate="no">For agents: add index.md to this address for a text view, or data.json for the data as JSON</p>
 </body>
 </html>

@@ -1,14 +1,9 @@
-// images/rewrite.ts and the shared rewriting in proto images.ts (ARCHITECTURE 9.9 steps 3 and 4).
-import {
-  imageProxyUrl,
-  imageUrlKey,
-  parseImageProxyPath,
-  rewriteCssUrls,
-  rewriteSrcset,
-} from "@kartka/proto/images";
+// images/rewrite.ts on the shared rewriting of proto images.ts (ARCHITECTURE 9.9 steps 3 and 4; the helpers alone are
+// in packages/proto/test/images.test.ts).
+import { imageProxyUrl, parseImageProxyPath } from "@kartka/proto/images";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { ORIGIN } from "../src/hosts.ts";
+import { ORIGIN } from "@kartka/site/hosts";
 import { extractImageUrls } from "../src/images/extract.ts";
 import { rewriteCss, rewriteHtml, type SignedImages } from "../src/images/rewrite.ts";
 import { proxyableUrl } from "../src/images/rules.ts";
@@ -88,7 +83,8 @@ describe("rewriteHtml: the image sinks", () => {
   });
 
   it("leaves a page byte for byte when nothing matches, and returns it untouched with no list", async () => {
-    const page = `<!doctype html><html><head><meta charset=utf-8><title>Хліб &amp; сіль</title></head><body>` +
+    const page =
+      `<!doctype html><html><head><meta charset=utf-8><title>Хліб &amp; сіль</title></head><body>` +
       `<img src="https://pics.test/other.png" alt='x'><p>&nbsp;</p></body></html>`;
     expect(await html(page)).toBe(page);
     const res = new Response(page);
@@ -123,30 +119,6 @@ describe("rewriteCss", () => {
   });
 });
 
-describe("proto helpers", () => {
-  it("imageUrlKey normalises absolute and scheme-relative values only", () => {
-    expect(imageUrlKey(" HTTPS://PICS.test/a.png ")).toBe(A);
-    expect(imageUrlKey("//pics.test/a.png")).toBe(A);
-    expect(imageUrlKey("a.png")).toBeNull();
-    expect(imageUrlKey("/a.png")).toBeNull();
-    expect(imageUrlKey("http://pics.test/a.png")).toBeNull();
-    expect(imageUrlKey("https://")).toBeNull();
-  });
-
-  it("rewriteSrcset keeps every character it does not replace", () => {
-    const look = (raw: string): string | null => (raw === "a.png" ? "P" : null);
-    expect(rewriteSrcset("  a.png 1x ,b.png 2x,a.png", look)).toBe("  P 1x ,b.png 2x,P");
-    expect(rewriteSrcset("a.png,, b.png", look)).toBe("P,, b.png");
-    expect(rewriteSrcset("x.png (max-width: 1px, 2px) 1x, a.png", look)).toBe("x.png (max-width: 1px, 2px) 1x, P");
-  });
-
-  it("rewriteCssUrls hands over the text inside the quotes", () => {
-    const seen: string[] = [];
-    rewriteCssUrls(`a{b:url( "x" ) url('y') url(z) url()}`, (raw) => (seen.push(raw), null));
-    expect(seen).toEqual(["x", "y", "z"]);
-  });
-});
-
 describe("round trip: extract, sign, rewrite, proxy path, verify, rules", () => {
   it("every spelling ends at the same signed URL the proxy accepts", async () => {
     const page =
@@ -166,7 +138,9 @@ describe("round trip: extract, sign, rewrite, proxy path, verify, rules", () => 
     const signed = new Map<string, string>();
     for (const u of listed) signed.set(u, imageProxyUrl(ORIGIN.content, await imageMac(env.K_IMAGE, u), u));
     const out = await html(page, signed);
-    const proxies = [...out.matchAll(new RegExp(`${RegExp.escape(ORIGIN.content)}/img/[A-Za-z0-9_/-]+`, "g"))].map((m) => m[0]);
+    const proxies = [...out.matchAll(new RegExp(`${RegExp.escape(ORIGIN.content)}/img/[A-Za-z0-9_/-]+`, "g"))].map(
+      (m) => m[0],
+    );
     expect(proxies).toHaveLength(listed.length);
     for (const p of proxies) {
       const parsed = parseImageProxyPath(new URL(p).pathname)!;

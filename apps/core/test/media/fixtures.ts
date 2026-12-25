@@ -31,7 +31,7 @@ export const be16 = (v: number): number[] => [(v >> 8) & 0xff, v & 0xff];
 export const le16 = (v: number): number[] => [v & 0xff, (v >> 8) & 0xff];
 export const be32 = (v: number): number[] => [(v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff];
 export const le32 = (v: number): number[] => be32(v).reverse();
-export const be64 = (v: number): number[] => [...be32(Math.floor(v / 2 ** 32)), ...be32(v >>> 0)];
+const be64 = (v: number): number[] => [...be32(Math.floor(v / 2 ** 32)), ...be32(v >>> 0)];
 export const zeros = (n: number): Uint8Array => new Uint8Array(n);
 
 export function contains(hay: Uint8Array, needle: string | Uint8Array): boolean {
@@ -46,7 +46,7 @@ export function contains(hay: Uint8Array, needle: string | Uint8Array): boolean 
 export const hasSecret = (b: Uint8Array): boolean => contains(b, SECRET);
 
 export const same = (b: Uint8Array): Dual => ({ d: b, c: b });
-export const dropped = (b: Uint8Array): Dual => ({ d: b, c: new Uint8Array(0) });
+const dropped = (b: Uint8Array): Dual => ({ d: b, c: new Uint8Array(0) });
 export function join(...parts: Dual[]): Dual {
   return { d: bytes(...parts.map((p) => p.d)), c: bytes(...parts.map((p) => p.c)) };
 }
@@ -69,20 +69,20 @@ type Entry = { tag: number; type: number; count: number; data: number[] };
 
 const TYPE_SIZE: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1 };
 
-export const tiffAscii = (tag: number, s: string): Entry => ({
+const tiffAscii = (tag: number, s: string): Entry => ({
   tag,
   type: 2,
   count: s.length + 1,
   data: [...ascii(s), 0],
 });
 export const tiffShort = (tag: number, v: number): Entry => ({ tag, type: 3, count: 1, data: [v] });
-export const tiffRational = (tag: number, values: [number, number][]): Entry => ({
+const tiffRational = (tag: number, values: [number, number][]): Entry => ({
   tag,
   type: 5,
   count: values.length,
   data: values.flat(),
 });
-export const tiffUndefined = (tag: number, s: string): Entry => ({
+const tiffUndefined = (tag: number, s: string): Entry => ({
   tag,
   type: 7,
   count: s.length,
@@ -269,8 +269,7 @@ export function riff(...chunks: Uint8Array[]): Uint8Array {
   return bytes("RIFF", le32(body.length), body);
 }
 
-export const vp8x = (flags: number): Uint8Array =>
-  riffChunk("VP8X", bytes([flags, 0, 0, 0], [0, 0, 0], [0, 0, 0]));
+export const vp8x = (flags: number): Uint8Array => riffChunk("VP8X", bytes([flags, 0, 0, 0], [0, 0, 0], [0, 0, 0]));
 /** An odd-sized VP8L chunk, so its pad byte is exercised. */
 export const VP8L = riffChunk("VP8L", bytes([0x2f, 0, 0, 0, 0x10, 0x07, 0x10, 0x11, 0x11, 0x88, 0x88, 0xfe, 7]));
 export const VP8 = riffChunk("VP8 ", bytes([0x30, 0x01, 0x00, 0x9d, 0x01, 0x2a, 1, 0, 1, 0]));
@@ -320,7 +319,7 @@ export function scrubbed(type: string, payload: Uint8Array | string): Dual {
   return { d: box(type, p).d, c: box("free", zeros(p.length)).d };
 }
 
-export const XMP_UUID = [
+const XMP_UUID = [
   ...[0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8],
   ...[0x9c, 0x71, 0x99, 0x94, 0x91, 0xe3, 0xaf, 0xac],
 ];
@@ -329,12 +328,12 @@ export const ftyp = (major: string, ...compat: string[]): Uint8Array =>
   box("ftyp", ascii(major), be32(0), ...compat.map(ascii)).d;
 
 /** A QuickTime value atom: type 1 (UTF-8), locale 0, the value; `secret` values are zeroed by the cleaner. */
-export function dataAtom(value: string, secret: boolean): Dual {
+function dataAtom(value: string, secret: boolean): Dual {
   const head = bytes(be32(16 + value.length), "data", be32(1), be32(0));
   return { d: bytes(head, value), c: bytes(head, secret ? zeros(value.length) : ascii(value)) };
 }
 
-export function keysBox(keys: string[]): Uint8Array {
+function keysBox(keys: string[]): Uint8Array {
   return fullBox("keys", 0, be32(keys.length), ...keys.map((k) => bytes(be32(8 + k.length), "mdta", k))).d;
 }
 
@@ -418,13 +417,13 @@ export const xmpUuid = (): Dual => {
 export const MDAT_PAYLOAD = ascii("VIDEO-SAMPLES-KEEP-0123456789");
 
 /** The cleaned form of an Exif item: exif_tiff_header_offset 0, "MM\0*", IFD0 at 8 with no entries. */
-export function emptyExif(length: number): Uint8Array {
+function emptyExif(length: number): Uint8Array {
   const out = new Uint8Array(length);
   out.set([0, 0, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0].slice(0, length));
   return out;
 }
 
-export type AvifOptions = {
+type AvifOptions = {
   ilocVersion?: 0 | 1 | 2;
   /** Put the Exif item in `idat` (construction method 1). */
   exifInIdat?: boolean;
@@ -548,14 +547,11 @@ export function vint(value: number, length: number): number[] {
 export const UNKNOWN_SIZE_8 = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
 
 export const EBML_HEADER = ebml([0x1a, 0x45, 0xdf, 0xa3], bytes(ebml([0x42, 0x82], ascii("webm"))));
-export const TAGS_ID = [0x12, 0x54, 0xc3, 0x67];
+const TAGS_ID = [0x12, 0x54, 0xc3, 0x67];
 
 /** A Tags element holding a location, and the Void of the same total size the cleaner must leave. */
 export function tags(sizeLength = 1): Dual {
-  const simple = ebml(
-    [0x67, 0xc8],
-    bytes(ebml([0x45, 0xa3], ascii("LOCATION")), ebml([0x44, 0x87], ascii(GPS_TEXT))),
-  );
+  const simple = ebml([0x67, 0xc8], bytes(ebml([0x45, 0xa3], ascii("LOCATION")), ebml([0x44, 0x87], ascii(GPS_TEXT))));
   const data = ebml([0x73, 0x73], simple);
   const d = ebml(TAGS_ID, data, sizeLength);
   const voidSizeLength = Math.min(3 + sizeLength, 8);
@@ -565,10 +561,7 @@ export function tags(sizeLength = 1): Dual {
 }
 
 /** A SeekHead whose one Seek points at Tags, as muxers write it. */
-export const SEEKHEAD = ebml(
-  [0x11, 0x4d, 0x9b, 0x74],
-  ebml([0x4d, 0xbb], ebml([0x53, 0xab], Uint8Array.from(TAGS_ID))),
-);
+const SEEKHEAD = ebml([0x11, 0x4d, 0x9b, 0x74], ebml([0x4d, 0xbb], ebml([0x53, 0xab], Uint8Array.from(TAGS_ID))));
 export const INFO = ebml([0x15, 0x49, 0xa9, 0x66], ebml([0x2a, 0xd7, 0xb1], Uint8Array.from([0x0f, 0x42, 0x40])));
 export const TRACKS = ebml([0x16, 0x54, 0xae, 0x6b], ebml([0xae], ebml([0xd7], Uint8Array.from([1]))));
 export const clusterBody = (): Uint8Array =>

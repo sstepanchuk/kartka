@@ -1,0 +1,43 @@
+# Data for agents
+
+Documents
+- data_get {ref, path} -> {doc: {v, data}, seq}; doc is null when it does not exist. v is the document's
+  version, seq the artifact's latest change number.
+- data_write {ref, ops: [{op: "set" | "update" | "delete", path, data?, ifVersion?}], writeId?}: up to
+  50 ops, all or nothing. ifVersion is required for documents that exist (0 = must not exist); a
+  mismatch fails the whole write with conflict and current (the stored document, or a stub when it is large).
+  Returns versions (each op's new v, in op order) and seq.
+
+Retrying a write
+- writeId "<client>.<n>" makes a retry safe. Pick client once per conversation: 8+ random characters of
+  A-Z a-z 0-9 _ -. Give every new write a new n (1, 2, 3...); never reuse one for a different write.
+- If a call fails or gets no answer, send it again unchanged before writing those documents again. If it was
+  applied, the answer has replayed: true and the documents' current versions; nothing is written twice.
+- Without writeId, a retry of a write that was applied usually fails with conflict.
+
+Queries and change feeds
+- data_query {ref} lists the collections (nested ones too) with their document counts; cut: true means there
+  were too many to count all.
+- data_query {ref, collection, where?, orderBy?, limit?} reads one collection's documents (not subcollections):
+  docs: [{id, v, data}], where id is the last segment of the path (path = collection/id).
+  where: [{field, op, value}] with op ==, !=, <, <=, >, >=, in, array-contains; field may be nested ("a.b").
+  orderBy: {field, dir: "asc" | "desc"}; missing fields come last, then by type null < boolean < number <
+  string < array < object. Without orderBy: by document id. limit is the page size.
+- Keep the seq of the result. data_query {ref, collection, since: seq} later returns only the changes after it,
+  in seq order, deletions included ({id, v, deleted: true}). With where, left lists the ids of changed documents
+  that no longer match: drop them. reset: true means your copy is too old: drop it; this result is a full read.
+  since does not combine with orderBy.
+
+Paging
+- One answer is at most 24 KB. When more follows, the result has a cursor and no seq: call again with the
+  same arguments plus cursor. The last page has no cursor and has seq: poll from it next time. For a full read
+  that is the seq of its first page, so nothing that changed while you paged is lost.
+- A document too large for a page comes as {id, v, size, truncated: true} (size: bytes of its JSON).
+  data_get {ref, path, offset: 0} returns a JSON header line, then the document's JSON text; call again with
+  offset = next_offset until the header has none, join the pieces and JSON.parse them. If v changes between
+  pieces, start again. data_get also answers this way for any document too large for one answer.
+
+Without MCP
+- A person's link plus data.json (https://kartka.example.com/<id>/<token>/data.json) returns the same data as
+  JSON at that link's level: ?collection=, ?since=; pages of about 2 MB with more and after. Next page: a full
+  read (reset: true too) adds ?after=; a change feed sends ?since=<that page's seq>&after=.

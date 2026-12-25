@@ -1,4 +1,4 @@
-// Documents of one artifact inside ArtifactDO (ARCHITECTURE 5.1, 5.2; contracts.ts "Store").
+// Documents of one artifact inside ArtifactDO (ARCHITECTURE 5.1, 5.2; the Store contract below).
 //
 // Storage: the `docs` table (WITHOUT ROWID, no secondary indexes), so one changed document is one written row.
 // A collection is a primary-key range scan `path >= 'c/' AND path < 'c0'` ('0' is the byte after '/') plus a
@@ -37,26 +37,176 @@ import {
   type WriteOp,
   type WriteResult,
 } from "@kartka/proto/data";
-import { docIdOf, isPlainObject, jsonByteLength, parentOf } from "@kartka/proto/guards";
+import { docIdOf, parentOf } from "@kartka/proto/paths";
+import { isPlainObject, jsonByteLength } from "@kartka/proto/json";
 import { mergePatch } from "@kartka/proto/query";
-import type { Level, WriteMark } from "@kartka/proto/ws";
+import type { WriteMark } from "@kartka/proto/ws";
 import {
   ORDER_KEY_MAX,
-  PURGE_INTERVAL_MS,
-  WRITE_CLIENTS_KEPT,
   type DocStub,
   type ReadCursor,
-  type Store,
   type StorePage,
-  type StorePageOptions,
-  type StoreConstructor,
-  type StoreSnapshot,
   type StoreWriteErr,
-  type StoreWriteOptions,
-  type StoreWriteMark,
   type StoreWriteResult,
-} from "../contracts.ts";
+} from "../contracts/artifact-rpc.ts";
+import { DAY_MS } from "../lib/time.ts";
 import { ARTIFACT_META } from "./schema.ts";
+
+// =========================================================================================================
+// The Store contract: the documents inside ArtifactDO.
+//
+// Semantics (ARCHITECTURE 5.1, proto data.ts):
+// - `set` replaces the body; `update` merges a `PatchObject` into a live document: nested plain objects merge
+//   key by key, arrays and primitives replace, `{"__delete__": true}` removes the key (absent key: no-op),
+//   `null` is a stored value. `update` on an absent or deleted document fails with `not_found`.
+// - `delete` turns a live document into a tombstone (`deleted = 1`, `data = 'null'`). On an absent document or
+//   an existing tombstone it is a no-op that succeeds: result `v` is the current `v` (0 if absent), `seq` the
+//   row's seq (or `currentSeq()` if absent), and nothing is written.
+// - Versions: a new document gets v = 1. Every applied op adds 1 to the row's v, tombstones included, and a
+//   `set` over a tombstone continues from the tombstone's v. A purged path starts again at 1.
+// - `ifVersion`: the op applies only if the current v equals it; `0` means "must not exist" (absent or a
+//   tombstone). Ops are checked in order against the state left by earlier ops of the same write.
+// - `requireIfVersion` (MCP writes): the first op of a write that touches a live document must carry
+//   `ifVersion`, else `conflict`, so the agent learns the current version. Later ops on the same path build on
+//   that first op (or on a document the write itself created) and need none.
+// - `writeId` (WebSocket `wid` and MCP `writeId`, proto ws.ts): every changed row records the write's `n` as its
+//   client's mark in column `w` (no extra row), replacing that client's earlier mark and keeping the marks of the
+//   WRITE_CLIENTS_KEPT most recently writing clients. A write is a replay when a touched row holds a mark of its
+//   client that matches: nothing is applied, results are the rows' current v and seq, `replayed: true`. A refused
+//   write leaves no mark. Two kinds of match:
+//   - High-water (a tab's `wid`): the client's `n` grows in its send order, and it resends unacknowledged writes in
+//     that order, so a mark >= `n` means the write was applied. A replay is missed only after WRITE_CLIENTS_KEPT
+//     other clients wrote every row it changed, however many writes they made. If a refused write's error ack was
+//     lost and a later write of the same client to the same row was applied, its resend is answered `replayed`
+//     (the state already reflects the later write).
+//   - Exact (`exact: true`, an agent's `writeId`): only the same `n` matches. Agents send in any order, often in
+//     parallel, so a lower `n` is a new write, not a replay; one entry per agent client still takes one slot.
+//   The DO namespaces MCP clients by caller, `@m<mid>:<client>` or `@l<linkId>:<client>`: `@` is outside the
+//   socket client alphabet, so no agent shares a mark with a tab or with another caller.
+// - Size: `DOC_MAX_BYTES` is checked on the final body (after merging), as UTF-8 JSON.
+// - Atomic: up to `OPS_PER_WRITE_MAX` ops in one `transactionSync`; any failure rolls back everything.
+// - seq: a write that changes at least one row takes exactly one new seq (currentSeq() + 1) and every changed
+//   row and every result of that write carries it. A write that changes nothing keeps currentSeq().
+// - Rows written: one per changed path (several ops on one path may coalesce), plus the daily purge. Never a
+//   counter row (the write mark rides in the doc row).
+// - Purge (lazy, no timer): inside a write, if now - purged_at >= PURGE_INTERVAL_MS (an absent purged_at counts
+//   as due), the same transaction deletes tombstones older than TOMBSTONE_TTL_MS, always sets purged_at = now,
+//   and raises seq_floor only if a purged tombstone's seq exceeds it.
+//   So an artifact's first write, and the first after each interval, writes one extra meta row (plus any
+//   deleted rows); this is the only write besides the documents themselves. Checking "due" reads meta, never
+//   scans docs.
+// - Reset: a `since` is usable when seq_floor <= since <= currentSeq(). Otherwise (`since` below the floor may
+//   have missed a delete; above currentSeq is a different history) the answer is a full result with
+//   `reset: true`.
+// - Wake-up: currentSeq() = max(MAX(docs.seq), seq_floor), one read query, no write.
+// - Store does not validate shapes: callers pass ops that passed `validateWriteOps` and queries that passed
+//   `validateQuery` (proto guards). It still returns `invalid` for a value it cannot store.
+
+/** Minimum time between two tombstone purges. */
+export const PURGE_INTERVAL_MS = DAY_MS;
+
+type StoreWriteOptions = {
+  /** MCP rule (5.1): ops on live documents must carry `ifVersion`. */
+  requireIfVersion?: boolean;
+  /**
+   * A client write id, parsed: the WebSocket `write.wid`, or the MCP `writeId` with its caller prefix and `exact`.
+   * Recognises a write sent again after a lost answer (see the rules above).
+   */
+  writeId?: StoreWriteMark;
+};
+
+/** A write mark as the store matches it: high-water by default, `exact` for agents ("Store" rules above). */
+export type StoreWriteMark = WriteMark & { exact?: true };
+/** Clients whose write marks each document row keeps (the least recent writer's mark is dropped first). */
+export const WRITE_CLIENTS_KEPT = 8;
+
+type StorePageOptions = {
+  /** Change feed from this seq when usable (`Store.page` rules), else a full read with `reset`. */
+  since?: number;
+  /** Continue a previous page; takes precedence over `since`. A `seq` cursor that is no longer usable resets. */
+  cursor?: ReadCursor;
+  /** JSON bytes of `docs` plus `left` (each plus a comma); at least one item per page. */
+  maxBytes: number;
+  /**
+   * Every document whole, never a `DocStub`: one larger than `maxBytes` comes alone on its page. data.json pages
+   * and `sub` frames are larger than any document (DOC_MAX_BYTES plus its envelope), so for them this only makes
+   * the type exact.
+   */
+  whole?: true;
+};
+
+type StoreSnapshot = {
+  /** Live documents only, grouped by collection, each included collection complete. */
+  docs: LiveDoc[];
+  /** Collections left out to stay under maxBytes (sorted); the client loads each with `sub`. */
+  omitted: CollectionPath[];
+  seq: number;
+};
+
+/**
+ * Synchronous: every method runs SQL directly and is safe to call inside `transactionSync` or before any await.
+ * One instance per ArtifactDO, created after `migrate()`.
+ */
+export interface Store {
+  /** Highest seq ever handed out (survives tombstone purges). */
+  currentSeq(): number;
+
+  /** Highest purged tombstone seq; a `since` below it gets `reset`. */
+  seqFloor(): number;
+
+  /** Apply `ops` atomically for `by` (link person or member email, stored in `docs.by`). */
+  applyWrite(ops: WriteOp[], by: string, opts?: StoreWriteOptions): StoreWriteResult;
+
+  /** One document, tombstones included; null if absent. */
+  get(path: DocPath): DocSnapshot | null;
+
+  /**
+   * One page of a read. `query`: the direct children of `query.collection` (not nested subcollections) with its
+   * where/orderBy/limit, or `null` for every document of the artifact (nested collections too) in path order.
+   * - No `since`, or one that is not usable (`reset: true`): live documents that match, in query order (`orderBy`
+   *   puts missing fields last, ties break by path; without it, by path).
+   * - Usable `since` (seq_floor <= since <= currentSeq()): a change feed. Every row with seq > since in (seq,
+   *   path) order: live documents that match `where` and all tombstones in `docs`, live documents that do not
+   *   match in `left` (only with `where`). Callers refuse `orderBy` with `since`.
+   * - Pages of at most `maxBytes`, cut anywhere, a feed page too, even inside one write's seq group; `limit` caps
+   *   documents (plus `left`) per page. `next`, a keyset cursor, names the last row returned: pass it back as
+   *   `cursor` (after `readCursorError` accepts it). A feed cursor is usable only while seq_floor < its seq,
+   *   else the read starts again in full with `reset`.
+   * - A live document larger than the page is a `DocStub`, unless `whole`.
+   * Rows stream and stop at the cut; bodies are read only for the documents on the page, so a large collection or
+   * write is never held whole. (`orderBy` sorts in SQLite over keys only.) This is the one paged read: MCP data_query, data.json and
+   * `sub` frames differ only in `maxBytes` and in how they carry `next`.
+   */
+  page(query: Query | null, opts: StorePageOptions & { whole: true }): StorePage<DocSnapshot>;
+  page(query: Query | null, opts: StorePageOptions): StorePage;
+
+  /**
+   * Everything changed after `since`, tombstones included, ordered by seq then path. `reset: true` (and no
+   * docs) when `since` is not usable or the changes exceed `maxBytes` of JSON; the caller then sends a full
+   * `snapshot`.
+   */
+  changesSince(since: number, maxBytes: number): { docs: DocSnapshot[]; reset: boolean; seq: number };
+
+  /**
+   * Live documents for `welcome`, whole collections at a time: collections are taken in path order and each
+   * is included only if it fits in what is left of `maxBytes` (JSON of the LiveDocs), otherwise listed in
+   * `omitted`. Every level reads all data.
+   */
+  snapshot(maxBytes: number): StoreSnapshot;
+
+  /**
+   * Live documents per collection (the parent path of each document) for `agentView` (ARCHITECTURE 9.10 step 7). One
+   * key-only pass in path order. It reads at most `maxRows` keys, tombstones included, and keeps the first
+   * `maxCollections` collections that it meets. `cut`: a cap stopped the pass, so each count is a lower bound.
+   */
+  counts(maxRows: number, maxCollections: number): { counts: Record<CollectionPath, number>; cut: boolean };
+
+  /** Run the purge now if due (or always with `force`). Returns how many tombstones went and the floor. */
+  purgeTombstones(now: number, force?: boolean): { purged: number; seqFloor: number };
+}
+
+// =========================================================================================================
+// DocStore
 
 type StoreStorage = Pick<DurableObjectStorage, "sql" | "transactionSync">;
 
@@ -141,7 +291,10 @@ export class DocStore implements Store {
       // Every touched row is read once up front: the replay check needs them all before anything is applied.
       const slots = new Map<DocPath, Slot>();
       for (const op of ops) if (op !== undefined && !slots.has(op.path)) slots.set(op.path, this.loadSlot(op.path));
-      if (mark !== undefined && [...slots.values()].some((s) => matches(markOf(s.orig?.w ?? null, mark.client), mark))) {
+      if (
+        mark !== undefined &&
+        [...slots.values()].some((s) => matches(markOf(s.orig?.w ?? null, mark.client), mark))
+      ) {
         const results = ops.map((op) => {
           const o = slots.get(op.path)?.orig ?? null;
           return { path: op.path, v: o?.v ?? 0, seq: o?.seq ?? this.seq };
@@ -189,7 +342,8 @@ export class DocStore implements Store {
   }
 
   private loadSlot(path: DocPath): Slot {
-    const orig = this.sql.exec<SlotRow>(`SELECT ${ROW_COLS}, docs.w FROM docs WHERE docs.path = ?1`, path).toArray()[0] ?? null;
+    const orig =
+      this.sql.exec<SlotRow>(`SELECT ${ROW_COLS}, docs.w FROM docs WHERE docs.path = ?1`, path).toArray()[0] ?? null;
     return {
       path,
       orig,
@@ -339,7 +493,11 @@ export class DocStore implements Store {
     const p = new Params();
     const conds = scopeConds(query, p);
     const s = p.add(since);
-    conds.push(afterPath === null ? `docs.seq > ${s}` : `(docs.seq > ${s} OR (docs.seq = ${s} AND docs.path > ${p.add(afterPath)}))`);
+    conds.push(
+      afterPath === null
+        ? `docs.seq > ${s}`
+        : `(docs.seq > ${s} OR (docs.seq = ${s} AND docs.path > ${p.add(afterPath)}))`,
+    );
     const where = query?.where ?? [];
     // A NULL predicate (missing field) does not match, so it lands in ELSE.
     const match = where.length === 0 ? "1" : where.map((c) => whereSql(c, p)).join(" AND ");
@@ -420,7 +578,13 @@ export class DocStore implements Store {
    * Rows after cursor `c` in orderBy order. Missing fields sort last and path always ascends; rank and value
    * follow `desc`. Within one rank the values share a SQL type (booleans are 0/1), so plain comparisons hold.
    */
-  private afterKey(c: Extract<ReadCursor, { by: "order" }>, field: string, desc: boolean, k: SortKey, p: Params): string {
+  private afterKey(
+    c: Extract<ReadCursor, { by: "order" }>,
+    field: string,
+    desc: boolean,
+    k: SortKey,
+    p: Params,
+  ): string {
     const path = p.add(c.path);
     if (c.missing) return `(${k.missing} AND docs.path > ${path})`;
     const cmp = desc ? "<" : ">";
@@ -430,7 +594,11 @@ export class DocStore implements Store {
     if (c.cut) {
       // The full value is in the cursor's document as long as that document has not changed since.
       const row = this.sql
-        .exec<{ seq: number; x: SqlStorageValue }>("SELECT seq, json_extract(data, ?1) AS x FROM docs WHERE path = ?2", jsonPath(field), c.path)
+        .exec<{ seq: number; x: SqlStorageValue }>(
+          "SELECT seq, json_extract(data, ?1) AS x FROM docs WHERE path = ?2",
+          jsonPath(field),
+          c.path,
+        )
         .toArray()[0];
       if (row !== undefined && row.seq === c.seq && typeof row.x === "string") {
         value = row.x;
@@ -475,7 +643,7 @@ export class DocStore implements Store {
     return { docs, reset: false, seq };
   }
 
-  snapshot(_level: Level, maxBytes: number): StoreSnapshot {
+  snapshot(maxBytes: number): StoreSnapshot {
     this.ensure();
     // Pass 1 sizes every collection without parsing bodies; pass 2 loads only the ones that fit.
     const sizes = new Map<CollectionPath, number>();
@@ -502,7 +670,10 @@ export class DocStore implements Store {
     for (const c of included) {
       const p = new Params();
       const conds = [...childConds(c, p), "docs.deleted = 0"];
-      for (const row of this.sql.exec<Row>(`SELECT ${ROW_COLS} FROM docs WHERE ${conds.join(" AND ")} ORDER BY docs.path`, ...p.values)) {
+      for (const row of this.sql.exec<Row>(
+        `SELECT ${ROW_COLS} FROM docs WHERE ${conds.join(" AND ")} ORDER BY docs.path`,
+        ...p.values,
+      )) {
         const s = rowSnapshot(row);
         if (s.deleted !== true) docs.push(s);
       }
@@ -513,7 +684,10 @@ export class DocStore implements Store {
   counts(maxRows: number, maxCollections: number): { counts: Record<CollectionPath, number>; cut: boolean } {
     // A primary-key scan. `path` and `deleted` come before `data` in the row, so no body page is read. The LIMIT
     // counts tombstones too, so the pass never reads more than maxRows + 1 rows.
-    const read = this.sql.exec<{ path: string; deleted: number }>("SELECT path, deleted FROM docs ORDER BY path LIMIT ?1", maxRows + 1);
+    const read = this.sql.exec<{ path: string; deleted: number }>(
+      "SELECT path, deleted FROM docs ORDER BY path LIMIT ?1",
+      maxRows + 1,
+    );
     // A Map, then fromEntries: `__proto__` and `constructor` are valid collection names.
     const counts = new Map<CollectionPath, number>();
     let rows = 0;
@@ -536,8 +710,6 @@ export class DocStore implements Store {
     return { counts: Object.fromEntries(counts), cut };
   }
 }
-
-DocStore satisfies StoreConstructor;
 
 // =========================================================================================================
 // Op application (pure, on a Slot)
@@ -599,7 +771,8 @@ function parseMarks(w: string | null): WriteMark[] {
   for (const entry of w.split(" ")) {
     const i = entry.lastIndexOf(":");
     const n = Number(entry.slice(i + 1));
-    if (i > 0 && /^[0-9]+$/.test(entry.slice(i + 1)) && Number.isSafeInteger(n)) out.push({ client: entry.slice(0, i), n });
+    if (i > 0 && /^[0-9]+$/.test(entry.slice(i + 1)) && Number.isSafeInteger(n))
+      out.push({ client: entry.slice(0, i), n });
   }
   return out;
 }
@@ -608,7 +781,7 @@ function markOf(w: string | null, client: string): number | null {
   return parseMarks(w).find((m) => m.client === client)?.n ?? null;
 }
 
-/** Whether a client's stored mark shows `mark`'s write as applied (contracts.ts "Store": high-water or exact). */
+/** Whether a client's stored mark shows `mark`'s write as applied ("Store" above: high-water or exact). */
 function matches(stored: number | null, mark: StoreWriteMark): boolean {
   return stored !== null && (mark.exact === true ? stored === mark.n : stored >= mark.n);
 }
@@ -671,7 +844,9 @@ function snapshotBytes(path: string, v: number, seq: number, deleted: boolean, d
 }
 
 function setMeta(sql: SqlStorage, k: string, v: number): void {
-  sql.exec("INSERT INTO meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v", k, String(v)).toArray();
+  sql
+    .exec("INSERT INTO meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v", k, String(v))
+    .toArray();
 }
 
 /** How a page is cut: its byte budget, and whether documents always come whole (StorePageOptions). */
@@ -689,7 +864,8 @@ function isStub(row: KeyRow, cut: Cut): boolean {
 
 /** Bytes one row costs on a page: its snapshot's or stub's JSON, plus a comma. */
 function itemBytes(row: KeyRow, cut: Cut): number {
-  if (isStub(row, cut)) return jsonByteLength({ path: row.path, v: row.v, seq: row.seq, size: row.n, truncated: true }) + 1;
+  if (isStub(row, cut))
+    return jsonByteLength({ path: row.path, v: row.v, seq: row.seq, size: row.n, truncated: true }) + 1;
   return snapshotBytes(row.path, row.v, row.seq, row.deleted !== 0, row.n) + 1;
 }
 

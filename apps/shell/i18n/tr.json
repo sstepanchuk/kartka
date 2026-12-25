@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Yükleniyor…",
+    "offline": "Çevrimdışısınız. Değişiklikler bağlantı gelince kaydedilecek.",
+    "failing": "Bağlantı yok.",
+    "gone": "Bu bağlantı çalışmıyor.",
+    "goneAsk": "Paylaşan kişiden yeni bir bağlantı isteyin.",
+    "session": "Oturum sona erdi.",
+    "signIn": "Yeniden giriş yap",
+    "unloadable": "Sayfa yüklenemedi.",
+    "opening": "Açılıyor…",
+    "notOpen": "Bu karta erişiminiz yok.",
+    "notShared": "Bu kart bağlantıyla açılamaz.",
+    "openAsMember": "Üye olarak aç",
+    "cannotOpen": "Kart açılamadı. Tekrar deneyin.",
+    "back": "Geri",
+    "backTo": "Geri: {title}",
+    "frame": "Yapıt",
+    "online": "Yeniden çevrimiçi",
+    "hide": "Gizle",
+    "late": "Hâlâ bağlanıyor…",
+    "netLine": "İnternet bağlantınızı kontrol edin.",
+    "retry": "Tekrar dene",
+    "orPress": "veya {key} tuşuna basın",
+    "sessionLine": "Bu kartı yeniden açmak için giriş yapın.",
+    "share": "Paylaş",
+    "close": "Kapat"
+  }
+}

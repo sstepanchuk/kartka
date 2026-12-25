@@ -4,16 +4,17 @@
 // prints a key. The owner keeps a copy in a password manager: the file is the only other copy.
 
 import { randomBytes } from "node:crypto";
-import { lstat, mkdir, open, readFile, stat } from "node:fs/promises";
+import { lstat, mkdir, open, stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { UserError } from "./cloudflare.ts";
+import { UserError } from "./lib/cli.ts";
+import { readJson } from "./lib/fs.ts";
 
 /** The Worker's secrets, as `secrets.required` in apps/core/wrangler.template.jsonc lists them. */
 export const KEY_NAMES = ["K_LINK", "K_CONTENT", "K_VIEW", "K_IMAGE"] as const;
-export type KeyName = (typeof KEY_NAMES)[number];
-export type Keys = Record<KeyName, string>;
+type KeyName = (typeof KEY_NAMES)[number];
+type Keys = Record<KeyName, string>;
 
-/** MIN_SECRET_LENGTH in apps/core/src/tokens.ts: the Worker refuses a shorter key at its first token. */
+/** MIN_SECRET_LENGTH in apps/core/src/lib/bytes.ts: the Worker refuses a shorter key at its first token. */
 export const MIN_KEY_LENGTH = 32;
 /** 32 random bytes, base64url: 43 characters. */
 const KEY_BYTES = 32;
@@ -25,7 +26,7 @@ export function generateKeys(): Keys {
 }
 
 /** Problems with a parsed keys file, worded without the values. */
-export function keyProblems(raw: unknown): string[] {
+function keyProblems(raw: unknown): string[] {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return ["the file must be a JSON object"];
   const problems: string[] = [];
   const obj = raw as Record<string, unknown>;
@@ -64,20 +65,19 @@ export async function readKeys(path: string): Promise<Keys> {
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
     if (await keysFileExists(path)) {
-      throw new UserError(`${path} is a link to a file that does not exist: mount or restore its target, or remove the link`);
+      throw new UserError(
+        `${path} is a link to a file that does not exist: mount or restore its target, or remove the link`,
+      );
     }
     throw new UserError(`${path} does not exist: run \`pnpm provision\` first (it makes the keys file)`);
   }
   if ((mode & 0o077) !== 0) {
-    throw new UserError(`${path} can be read by other users (mode ${(mode & 0o777).toString(8)}); run: chmod 600 ${path}`);
+    throw new UserError(
+      `${path} can be read by other users (mode ${(mode & 0o777).toString(8)}); run: chmod 600 ${path}`,
+    );
   }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(await readFile(path, "utf8"));
-  } catch {
-    // The parser's message may quote the file's text, which is a key.
-    throw new UserError(`${path} is not valid JSON`);
-  }
+  // Secret: the parser's message may quote the file's text, which is a key.
+  const raw = await readJson(path, { secret: true });
   const problems = keyProblems(raw);
   if (problems.length > 0) throw new UserError(`${path}:\n  ${problems.join("\n  ")}`);
   return raw as Keys;

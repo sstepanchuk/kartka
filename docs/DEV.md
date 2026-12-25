@@ -1,197 +1,224 @@
 # kartka: development, tests and deploy
 
-Version 2, 2026-12-22 (one Worker, two hosts, `pnpm provision` and `pnpm release`; ARCHITECTURE 16 item 45).
-Commands marked **[not run]** need a Cloudflare account; **[to verify]** needs the live system. Architecture:
-`docs/ARCHITECTURE.md`; module ownership and contracts: `docs/MODULES.md`.
+How to build, check, run and deploy kartka. Commands marked **[not run]** need a Cloudflare account. The design is in
+`docs/ARCHITECTURE.md`. Where each module lives, and the rules of the test infrastructure: `docs/CODEMAP.md`. The checks
+that only the live system and real devices can do: `docs/VERIFY.md`.
 
 ## 1. Requirements
 
-- Node 24 or newer (tested with 24.14.1) and pnpm 12.25.1 (`packageManager` in `package.json`).
-- TypeScript 7.1.2 (`tsc`, the native compiler) is a dev dependency; nothing else needs installing.
-- No Cloudflare login is needed for tests or local dev: tests run with `remoteBindings: false`, and the dev
-  scripts pass `--local`.
-- For a deployment:
+- Node 24 or newer and pnpm 12.25.1 (`packageManager` in `package.json`).
+- TypeScript 7.1.2 (`tsc`, the native compiler) is a dev dependency. Nothing else needs a global install.
+- Tests and local dev need no Cloudflare login: core's tests run with `remoteBindings: false`, and the dev scripts
+  pass `--local`.
+- The browser probe (section 2) needs a Chromium binary, such as Chrome for Testing.
+- A deployment needs:
   - a Cloudflare account with Workers Paid, R2, Workers Analytics Engine and Zero Trust (Access);
   - a zone that holds the domain;
   - an API token (section 4);
   - `cloudflared`, for the smoke test.
 
-## 2. Tests
-
-From the repo root:
+### Install
 
 ```sh
-pnpm install
-pnpm -r typecheck   # proto, core (src + test), shell (browser code, scripts, test projects)
-pnpm -r test        # core, then shell
-pnpm build          # pnpm configure (section 4), then static/shell.js and core's src/generated/*.gen.ts
-node_modules/.bin/tsc --noEmit -p scripts/smoke/tsconfig.json   # the smoke script (section 5)
+pnpm install                                                # a normal install
+pnpm install --frozen-lockfile                              # CI: fail if the lockfile would change
+pnpm install --offline --frozen-lockfile --trust-lockfile   # no network: only the packages in the local store
 ```
 
-`typecheck` and `test` build the generated files first, and the build runs `pnpm configure` first. So tests use
-`kartka.config.json` when it exists, and `kartka.config.example.json` when it does not. Tests take every host and
-name from the generated `deploy.gen.ts`, so they pass with either; a fresh clone tests with the example.
-To test with the example while a local config exists, set `KARTKA_CONFIG=kartka.config.example.json` on every
-command (the path is relative to the repo root), then run `pnpm configure` to go back to the local config.
-`typecheck` also runs `wrangler types` (`pnpm types` in apps/core), which writes
-`apps/core/worker-configuration.d.ts`; that file is generated and not committed. Tests do not need it. Run
-`pnpm types` after `pnpm install` and after any change to the template or the config, so the editor has the `Env`
-types; it needs no login or network (it runs `pnpm configure` first). One package: `pnpm --filter @kartka/core
-test`, `pnpm --filter @kartka/shell test`. One file: `cd apps/core && npx vitest run test/store.test.ts`.
+The offline form is for a second worktree of the same repository and for the build trees that the probe and the
+migration rehearsal make from release tags. It fails on a package that is not in the store, and it never writes the
+lockfile. A change to `pnpm-lock.yaml` outside `importers:` means a new or changed package: it is not part of an
+ordinary change.
+
+## 2. Checks and tests
+
+### The gate: `pnpm check`
+
+```sh
+KARTKA_CONFIG=kartka.config.example.json pnpm check
+```
+
+`scripts/check.ts` runs, in order, and stops at the first step that fails: Biome (`biome ci --error-on-warnings`),
+`pnpm configure` (section 4), one build (`scripts/build/build.ts`, with the size pins), `pnpm -r run typecheck`,
+`pnpm -r --parallel --no-bail run test`, and the ratchets (`pnpm ratchet`). It prints the time of each step. Every
+change ends with it green.
+
+- **Format and lint.** Biome 2.6.12 (`biome.jsonc`, decision 124 item B29) checks the format, the lint rules and the
+  assist rules, and changes nothing. A warning fails it too.
+  - `pnpm format` writes the format (`biome format --write`). Run it before a commit.
+  - `pnpm lint` prints the lint findings (`biome lint`) and changes nothing.
+  - Biome skips the docs, the style sheets' format, `page-api.ts` (it is served as kartka.d.ts), every `frozen/`,
+    `golden/` and probe recording, and the files a script writes.
+  - A rule that is off has its reason in `biome.jsonc`. Do not run a lint fix (`--write` on a rule, `--unsafe`): it is
+    a code change. Make it in its own commit with its test.
+
+- **The config.** The build runs `pnpm configure` first, so every check uses `kartka.config.json` when it exists and
+  the example config when it does not. The goldens and the sameness baseline are recorded with the example config.
+  So set `KARTKA_CONFIG=kartka.config.example.json` on every check command (the path is relative to the repo root).
+  Run `pnpm configure` afterwards to go back to the local config.
+- **CI.** `.github/workflows/check.yml` runs `pnpm install --frozen-lockfile` and `pnpm check` on every push, with
+  the example config, read-only and with no secrets.
+- **Release.** `pnpm release` runs the same check first (section 5).
+- **Not in the gate:** `pnpm sameness`, `pnpm measure` and the browser probe. Run them before a merge or a release.
+
+`typecheck` also runs `wrangler types` (`pnpm types` in apps/core), which writes `apps/core/worker-configuration.d.ts`.
+That file is generated and not committed. Run `pnpm types` after `pnpm install` and after a change to the template or
+the config, so the editor has the `Env` types. It needs no login or network.
+
+### The packages
 
 | Package | Runner | What it covers |
 |---|---|---|
-| `@kartka/core` | vitest in workerd (`@cloudflare/vitest-plugin`), loads `apps/core/wrangler.jsonc` | tokens and the compatibility fixtures, store, Artifact/Space DOs, sockets, alarm, the content host, the image proxy, MCP and Access, the discovery documents, the host gate, the hold budget, the shell's code routes (`test/shell/`), the agent view (`test/agent-*.test.ts`), query parity, and the end-to-end test |
-| `@kartka/shell`, project `dom` | happy-dom | browser shell, rt, and rt with the real shell over one bridge |
-| `@kartka/shell`, project `node` | node | the build script, `scripts/configure.ts`, and `scripts/provision.ts` and `scripts/release.ts` with the Cloudflare API and wrangler faked (`test/scripts/cf-fake.ts`) |
+| `@kartka/proto` | vitest in Node | the shared wire and its grammars, guards, query semantics, the page API literals |
+| `@kartka/site` | vitest in Node | the hosts and the Address model of this deployment |
+| `@kartka/core` | vitest in workerd (`@cloudflare/vitest-plugin`), loads `apps/core/wrangler.jsonc` | the Worker, both Durable Objects, every route, MCP, the media cleaner, the agent view, the goldens, the oracles, the end-to-end flows, the migration rehearsal's offline part |
+| `@kartka/shell` | vitest, project `dom` (happy-dom) | the link shell, the card client, rt, the chat viewer, the share panel, the shell's oracles and the replay |
+| `@kartka/scripts` | vitest in Node | the build and its checks, configure, provision and release (Cloudflare and wrangler faked), smoke (against fakes), sameness, measure, the ratchets, the probe's flags |
 
-**End-to-end test** (`apps/core/test/shell/e2e.test.ts`). One flow through the Worker's fetch handler, routed by
-`Host` as the edge does, with every token and URL taken from server responses:
+One package: `pnpm --filter @kartka/core test`. One file: `cd apps/core && npx vitest run test/do/store.test.ts`.
+The media cleaner alone, in Node: `cd apps/core && pnpm exec vitest run -c test/media/vitest.config.ts`.
 
-1. MCP `kartka_publish` with a signed Access assertion. The key pair is made per run in
-   `apps/core/vitest.config.ts`, and the Worker fetches the JWKS through a test `outboundService`, so production
-   code has no test hook.
-2. `link_create` (level `data`), then two sockets through `/ws` get `welcome`.
-3. A write gives `ack` to the writer and `changes` to the other socket.
-4. MCP `data_query` and `data.json` see the write, and an MCP `data_write` reaches both sockets.
-5. u.kartka serves `index.html` with rt inlined first in `<head>` and the ARCHITECTURE 10.1 headers.
-6. An upload through `/api` is served from u.kartka and listed by `files_list`.
-7. `/open` returns an owner token that opens a socket.
-8. `link_revoke` sends `bye revoked` and close 4000 to both sockets and to a new one. After it, `data.json`,
-   uploads and the MCP link ref answer `revoked` (410).
+Core tests have 20 s each (`testTimeout` in `apps/core/vitest.config.ts`). In workerd the first test of a file and
+the lol-html fuzz test take 3 to 5 s alone, and more on a busy machine. If a test times out, run its file alone to
+tell a slow machine from a fault.
 
-A second test covers members: the author adds an editor by email (`member`); the editor's `/open` and socket
-work; the editor leaves (`member` with their own email and `remove: true`) and gets `bye revoked`/4000, then 404
-on `/open` and no row in `kartka_list`; added again and removed by the author, the new socket gets `bye revoked`.
+The test keys (`K_LINK`, `K_CONTENT`, `K_VIEW`, `K_IMAGE`) are fixed in `apps/core/vitest.config.ts`. They are not
+secrets. The Access key pair is made per run there, and the Worker fetches its JWKS through the test
+`outboundService`, so production code has no test hook.
 
-The same file checks the shell's rules against the real DO: writes and subs at full `AnswerPacer` speed get no
-4429; random pairs of writes and their `coalesce` give the store the document `applyOp` predicts; a reconnecting
-tab's resend with the same `wid` answers `replayed` and sends no `changes`; and anything before `hello`, or a
-second `hello`, closes the socket with 4400.
+### The switches
 
-A fourth group covers the chat card (M4, ARCHITECTURE 9.7) with the card's steps done by hand: the card `_meta`
-in tools/list; `resources/read` gives the built viewer with its MIME type and CSP; `viewer_open` as the member and
-by a person's link (from `kartka_show`) gives sessions that open `/ws` from a card origin; data flows both ways; an
-upload with the session gets CORS headers; a forged, another artifact's or an expired session is 401; a republish
-sends `reload` to every card and the tab; `link_revoke` closes the link's card while the member's cards stay.
+| Variable | Read by | What it does |
+|---|---|---|
+| `KARTKA_CONFIG`, `KARTKA_STATE` | `scripts/configure.ts` | other config and state files, relative to the repo root (section 4) |
+| `KARTKA_ALLOW_EXAMPLE=1` | configure in wrangler's build hook | lets `wrangler dev`, `wrangler types` or a `--dry-run` use example values; `pnpm dev`, `dev:content` and `types` set it |
+| `VITE_KARTKA_GOLDEN_WRITE=1` | core's golden suites | rewrites every golden file that the run reaches; only a `VITE_` variable reaches workerd |
+| `VITE_KARTKA_ORACLE_SEED=<text>` | `apps/core/test/oracle/gen.ts` (also the shell's oracles and replay) | another base seed for the generated cases (default `kartka-oracle-1`) |
+| `VITE_KARTKA_ORACLE_SCALE=<n>` | the same | multiplies every generated case count (default 1) |
+| `VITE_KARTKA_REHEARSE=<item>` | `apps/core/test/migrate/vitest.config.ts` | the migration item of an offline rehearsal (section 5) |
+| `KARTKA_PROBE_RECORD` | the probe's recorder | `compare` (the default), `write`, `raw` (with `KARTKA_PROBE_RECORD_RAW=<dir>`) or `off` |
 
-A fifth group covers links between cards (ARCHITECTURE 4.11, 9.11). Two recipes are published, only the first with
-the reach meta `view`, then a shopping list that links both. The list's `agent_view` warns `not_reachable` for the
-second recipe. A `data` link to the list is made, and the list's `index.md` gives the follow URL of each recipe.
-Through the list, the first recipe opens on the shell page, `index.md`, `data.json`, `/ws` (welcome at `view`) and
-u.kartka. A socket write gets `forbidden` and an upload 403. The second recipe gives 404 on `index.md` and
-`data.json`, and `bye revoked`/4000 on `/ws`. `link_revoke` on the list sends `bye revoked`/4000 to the open
-recipe socket (the list's fan-out), and every route through the list then gives the same refusal. The route
-matrix (each refusal, the rate limit, the DOs that a request reaches) is in `apps/core/test/follow-routes.test.ts`,
-with the strict count that a follow shares with the reads of the list's link (9.10 step 10) and the cuts of
-`kartka_trash` and `member {remove: true}` through MCP.
+The probe's and smoke's own variables are with them below. A golden changes only with an approved change: write it,
+read the diff, and commit it with the change. The rt bridge goldens of the shell (`apps/shell/test/dom/rt-golden/`)
+are vitest file snapshots: `npx vitest run -u <file>` in apps/shell rewrites them. The rules of each golden family
+are in CODEMAP ("Test infrastructure").
 
-Other integration tests: `apps/shell/test/dom/bridge-integration.test.ts` (real rt and real shell),
-`apps/shell/test/dom/viewer-bridge.test.ts` (real rt in the real chat viewer, only the host, socket and fetch faked),
-`apps/shell/test/dom/viewer-built.test.ts` (the same with the built viewer document's own script, so it sees what the
-build does to the code) and `apps/core/test/query-parity.test.ts` (proto `query.ts` against the real `DocStore`).
-
-**The build's own checks** (`apps/shell/scripts/build.ts`, MODULES 18.1). `shell.js` and the viewer shorten the
-property names in `MANGLED_PROPS` (`scripts/build-lib.ts`). If a name of that list becomes a word of
-`packages/proto/src`, `apps/core/src` or rt (`apps/shell/src/rt/` and `rt.ts`, which keep their names), or is quoted
-in `apps/shell/src`, the build stops with "MANGLED_PROPS (scripts/build-lib.ts) names that must not be shortened:"
-and each name with the reason. Take the name off the list (or rename the member); never quote a listed name to work
-around it. `build-lib.test.ts` also fails if a listed name is a word of the TS lib files (a DOM or JS name), and
-`rt.test.ts` fails if the built rt has a `#` class member (rt keeps its syntax floor, MODULES 18.1).
-
-The fuzz test "never lets a page script come before the runtime" in `apps/core/test/content.test.ts` takes about
-3.3 s alone and has a 5 s limit. On a loaded machine the full `pnpm test` can pass that limit (seen on master
-1ae5e72 too). Run the file alone to tell a slow machine from a fault: `cd apps/core && npx vitest run
-test/content.test.ts`.
-
-Test keys are fixed in `apps/core/vitest.config.ts`; they are not secrets.
-
-**Navigation browser probe** (`apps/shell/test/browser/nav-probe.ts`, ARCHITECTURE 9.12, MODULES 16.3). happy-dom
-has no real history, no real `<dialog>` top layer, no scroll and no cross-origin frames, so this probe drives a real
-Chromium through the DevTools protocol. It is not part of `pnpm test`: it needs a local Chromium.
+### Sameness, measure, ratchet
 
 ```sh
-pnpm build
-KARTKA_CHROME="<path to a Chrome for Testing or Chromium binary>" KARTKA_PROBE_DIR="<an empty scratch directory>" \
-  node apps/shell/test/browser/nav-probe.ts
+pnpm sameness            # build with the example config, then compare every output with scripts/sameness.baseline.json
+pnpm sameness --record   # write the baseline (after a merge, with every difference explained)
+pnpm measure             # build, then each pinned file against its pin and the byte ledger
+pnpm ratchet             # no new import cycle, no new unused export
 ```
 
-- It starts two local HTTP servers: one for the shell page (the built `shell.js` and a fake socket that the probe
-  injects before the page runs) and one for content (fixture pages with rt inlined as the Worker inlines it).
-- It starts the browser with a fresh profile in a new subdirectory of `KARTKA_PROBE_DIR` and with
-  `--use-mock-keychain --password-store=basic`, so it never touches a real profile or the system keychain. Without
-  `KARTKA_PROBE_DIR` it does not start. It stops only the browser that it started, and removes the profile.
-- The skew cases need the old `shell.js` and `rt.js`: the build that open tabs and cached frames keep. Build them
-  from the deployed commit before navigation in a scratch directory, and pass the root of that tree in
-  `KARTKA_OLD_BUILD`. That commit is `7578a64` (links between cards, with follow tokens); the branch ran against
-  `e1e7e88`, which knows no follow token. The probe reads `apps/core/src/generated/rt.gen.ts` and
-  `apps/shell/static/` there. Without it the probe skips those cases and says so.
+- `pnpm sameness` compares the sha256 and the size of every built browser file, every export of the generated
+  modules, the Worker bundle (esbuild with wrangler's settings, without the `// <path>` lines) and every golden data
+  file. `--save <dir>` writes readable copies of the bundles, and `--against <dir>` diffs them with another tree's.
+  A difference exits 1.
+- `pnpm measure` prints, for each pin of `scripts/build/sizes.ts`, the size, the pin, the free bytes, and the bytes
+  used since the ledger (`scripts/build/ledger.json`) was recorded. It exits 1 when a size is at or over its pin.
+  `--ledger` writes the ledger from this build.
+- The pins: `shell.js` 60,672 B and 22,080 B gzip, `shell.css` 17,280 B, rt 43,904 characters, the viewer 58,368 B,
+  `share.js` 44,096 B and 17,536 B gzip, `share.css` 26,560 B, each `l-*.json` 1,152 B and each `s-*.json` 2,752 B.
+  A pin rises only with a written reason in the same change, in `sizes.ts` and in the ledger.
+- `pnpm ratchet` reads `scripts/ratchet/cycles.allow` and `exports.allow`, which may only shrink (both are empty
+  now). `--strict` also fails on a gone entry; `--update` rewrites the lists and refuses growth.
 
-  ```sh
-  OLD="<scratch directory>/old/tree"; mkdir -p "$OLD"
-  git archive 7578a64 | tar -x -C "$OLD"
-  ln -s "$PWD/node_modules" "$OLD/node_modules"
-  for d in apps/core apps/shell packages/proto; do cp -a "$d/node_modules" "$OLD/$d/"; done
-  (cd "$OLD" && KARTKA_CONFIG=kartka.config.example.json node apps/shell/scripts/build.ts)
-  ```
+### The build's own checks
 
-- The regression cases use real card pages with a fake db. `KARTKA_FIXTURES` is a directory with `kauf-v3.html`,
-  `car-v11.html` and `car-ph/<id>.webp`; they are not committed. Without it the probe skips those cases and says so.
-- `NAV_CASES="1,5"` runs only those cases.
-- `KARTKA_PROBE_TOKEN` replaces the link-shaped token in the shell address. With a follow token, for example
-  `zzz000000001~Lk0Probe.AAAAAAAAAAAAAAAAAAAAAA` (ARCHITECTURE 4.11), every case runs at a follow address
-  `/<B>/<A>~<root>/`: the shell and its navigator must treat it as any card (ARCHITECTURE 9.12). The old build must
-  know follow tokens (`7578a64` does, `e1e7e88` does not).
-- It prints one line for each case and exits with 1 if any case failed. On a failure it also prints what each open
-  tab recorded (top history calls, frames, the tab's history, the page's `popstate` and `hashchange` log).
-- Each tab is in front with focus emulation, as a person's tab would be: a headless tab in the background may not
-  paint, and then input waits. So the focus checks ran under focus emulation.
-- Result on 2026-12-23, Chromium 156 (Chrome for Testing 156.0.8078.4), headless: 17 of 17 cases pass, 0 skipped
-  (with the review fixes; cases 15 to 17 are new). Again on the tree merged with links between cards (ARCHITECTURE
-  16 item 50): 17 of 17 with the old build of `e1e7e88`; cases 9 to 12 also pass with the old build of `7578a64`;
-  with a follow token and the old build of `7578a64`, 17 of 17.
-  The run prints the facts that ARCHITECTURE 9.12 had open for Chromium: Back after a top reload fires `popstate` in
-  the reloaded document; a waiting frame lays out and fires `ResizeObserver`; a tap in the frame activates the top
-  document; a top write in `pagehide` does not reach a reloaded document.
-- **Moving between cards** (ARCHITECTURE 9.13, MODULES 17.3): cases 18 to 26. The fake socket answers per card: it
-  reads the card id from `/ws/<id>` and the token from the subprotocol list, gives `welcome` for the fixture cards
-  (A, B, C), and `bye revoked` for a refusing card R and for a token that does not match the card's address. A
-  silent card S never answers. The content server serves each card's page by its id. The probe checks that every
-  socket opened with the path that ARCHITECTURE 9.13 item 2 gives, and that no frame address or message to a page
-  holds a token. Case 22 waits `NAV_GO_MAX_MS` (10 s) for the silent card. The skew case 24 needs a second old
-  tree, `KARTKA_OLD_NAV_BUILD`, built from `e5bf50c` (navigation inside a card, no `nav.go`) in the same way as
-  `KARTKA_OLD_BUILD`; cases 9 to 12 keep `KARTKA_OLD_BUILD` at `7578a64`. Without it the probe skips case 24 and
-  says so.
-- A tap goes only to a card that shows: the probe waits two animation frames of the top page after each swap of
-  boxes. Chromium sends input to a frame that was hidden only after its next frame is drawn: a tap within about
-  30 ms of the swap was lost (measured in case 19; before this wait, case 18's press of the mouse's back button was
-  lost the same way and the history index did not move). A person cannot tap that fast.
-- The tab also records the browser's own messages (`Log.entryAdded`, errors and warnings) apart from the console,
-  so the fixture comparisons of cases 11 and 12 do not change. Case 24 prints them.
-- Result on 2026-12-23, Chromium 156 (Chrome for Testing 156.0.8078.4), headless, after the integration of stage 3:
-  25 of 25 cases pass with both old trees (`7578a64` and `e5bf50c`); with a follow token 20 of 20 (cases 9 to 12
-  and 24 skip, as they have no old tree there). The run printed these Chromium facts for ARCHITECTURE 9.13: at B's push (at `welcome`) the top document's
-  activation is still active; Back across paths after a top reload comes as `popstate` in the reloaded document; a
-  kept hidden frame keeps its scroll and its typed text; the row of a hit is marked about 2 ms after it comes, for
-  2 s, with one animation, and with none under reduced motion; the activation is still active 1.2 s after B shows,
-  so B's own `nav.go` then switches (the limit of ARCHITECTURE 15); a native `kartka:` tap (the old rt) makes the
-  frame an error page in a new entry, the same with the old and the new shell; Cmd, Shift and the middle button
-  open a new tab at the `kartka:` address unless rt prevents them; the mouse's back button on B (a CDP mouse
-  event) lands on A's entry, not past it. Headless Chromium has no toolbar, so its Back button stays to be checked
-  by hand.
-- Result after the fix stage of stage 3 (same Chromium, with both old trees): 26 of 26 cases pass.
-  New facts: the note over the stage leaves the frame on screen at the same place and size (case 22); 5 `nav.go`
-  posts with no tap in the tab give 1 switch, and the mouse's back button on that B stops at A (its press is itself
-  an activation, case 25); a `kartka:` tap whose propagation the page stops (on the link, or `cancelBubble` on its
-  parent), and one in an open shadow root, open B in place with one entry, and the page's handlers see
-  `defaultPrevented` false; a link whose `onclick` returns false opens B too (case 26).
-- Result after decision 113 (switches need a tap, 2026-12-23; same Chromium): 26 of 26 cases pass. Case 25 now
-  checks that 5 posts with no tap give no switch and no entry, that a post in a new tab with no tap opens nothing,
-  and that after a tapped switch the mouse's back button on B stops at A. A post 1.2 s after a tapped switch still
-  switches (the tap's activation lasts, ARCHITECTURE 15).
-- Case 23 found a race in rt (fixed, ARCHITECTURE 9.12 "Scroll and view restore"): in about 1 run in 3 the rebuilt
-  frame of A ran its scripts before the shell page gave it a size, so rt's restore saw no layout, scrolled to 0 and
-  stopped. After the fix it passed in 11 runs of 11.
+- **Mangled names.** `shell.js`, `share.js` and the viewer shorten the property names of `MANGLED_PROPS`
+  (`scripts/build/build-lib.ts`; one list per area in `scripts/build/mangle/`). If a listed name is a word of proto,
+  core, rt or the share contract, or is quoted in `apps/shell/src`, the build stops and names it with the reason.
+  Take the name off the list or rename the member; never quote a listed name to work around it.
+  `build-lib.test.ts` also fails on a listed name that is a DOM or JS name. A name that the code sets as a DOM
+  attribute from an object's keys (`focusable` in `svgEl`) may not be listed either.
+- **Chat-only code.** A statement of the card client that only the chat viewer runs is labelled `CHAT:`
+  (`CHAT_ONLY`, `scripts/build/build-lib.ts`), and `shell.js` drops it. It must be dead by link on its own: behind a
+  chat-only condition, or in a method that only the viewer calls. The tests run the source, so only the probe runs
+  the dropped build: run it after such a change. `sizes.test.ts` fails on another label and checks that the chat
+  CSP words are in the viewer only. `rt.test.ts` fails if the built rt has a
+  `#` class member: rt keeps its syntax floor.
+- **The words.** The build checks `apps/shell/i18n/*.json` and `apps/shell/src/share/i18n/*.json` against the English
+  tables before it writes anything: no file for `ru`, `be` or `en`, no missing language, the same keys, the same
+  `{slots}`, no empty or far too long text. Add a word to the English table and to all 15 files in one change.
+- **The sizes.** The build checks every pin after it wrote its files, so `pnpm measure` can still show an over-pin
+  build. `scripts/test/sizes.test.ts` checks them again and also pins parts of the CSS: the safe-area padding, the
+  motion that moves only opacity and transform, and the frame's colour scheme. Edit `src/shell.css`, never
+  `static/shell.css`.
+
+### The browser probe
+
+happy-dom has no real history, no top layer, no layout and no cross-origin frames. The probe
+(`apps/shell/test/browser/nav-probe.ts`) drives a real Chromium through the DevTools protocol. It is not part of
+`pnpm test`.
+
+```sh
+pnpm probe --chrome <Chrome for Testing binary> --dir <scratch dir> \
+  [--builds <dir>] [--fixtures <dir>] [--tags <tag>[,<tag>]] [--cases 1,5] [--no-build]
+```
+
+| Flag | Variable | What it is |
+|---|---|---|
+| `--chrome` | `KARTKA_CHROME` | the Chromium binary (required) |
+| `--dir` | `KARTKA_PROBE_DIR` | a scratch directory for the browser profile; without it a temporary one, removed afterwards |
+| `--builds` | `KARTKA_PROBE_BUILDS` | where the release tags of the skew cases are built once and kept (default `<dir>/builds`) |
+| `--tags` | `KARTKA_PROBE_TAGS` | the release tags to run against, instead of the newest ones; an empty value runs no skew pair |
+| `--fixtures` | `KARTKA_FIXTURES` | the real card pages: `kauf-v3.html`, `car-v11.html` and `car-ph/<id>.webp` (not committed) |
+| `--cases` | `NAV_CASES` | only these case numbers |
+
+Other variables: `NAV_REPEAT=<n>` runs each case n times; `NAV_DUMP=<n>` caps each dumped value in a failure's notes;
+`KARTKA_SHOTS=<dir>` saves screenshots of the chrome and the share panel; `KARTKA_PROBE_TOKEN=<token>` puts another
+token in a person's address (a follow token opens every card at `/<B>/<A>~<root>/`, and then nothing is recorded).
+
+Rules:
+- **The browser.** The probe starts its browser only through `cdp.ts` `Browser.launch`: headless, a fresh profile
+  under the probe directory, `--use-mock-keychain --password-store=basic`, and every host name but localhost
+  resolving to nothing. It stops only that browser and removes the profile. Never start a test browser without the
+  mock keychain: on macOS a real keychain prompt appears.
+- **One probe at a time on a machine.** Cases 21 and 35 time out when another probe or a heavy test run competes for
+  the CPU. Serialise probe runs (a lock around `pnpm probe`) and rerun a timed-out case alone before you look for a
+  bug.
+- **What it runs against.** The shell comes from the real Worker in local workerd (Miniflare, the example config, a
+  run's own keys, no account, no network), on the deployed origins over TLS with the probe's own certificate. An
+  edge stand-in plays Access and logs the requests that the cases read. The cards' socket and the content host are
+  stand-ins: a fake socket put into the shell page, and the probe's card pages with a build's rt inlined.
+- **Version skew.** The skew cases run the new build against the release tags that open tabs may still hold: the
+  newest tag, and the one before it while the newest is less than 24 hours old (`servers/builds.ts`). Each tag is
+  built once into `--builds`, with the offline install. Without a tag, those cases are skipped, and the probe says
+  so; without `--fixtures`, so are cases 11 to 13.
+- **The recordings.** Each case's shell-rt messages are compared with `record/<case>.txt`, and a skew pair's with
+  `record/<case>@<tag>….txt`, so a new release does not change the cases' own files. A difference fails the case.
+  `KARTKA_PROBE_RECORD=write` writes the files of the cases that passed; review the diff before you commit it.
+- It prints one line per case and exits 1 if any case failed. A failure also prints what each tab recorded: the top
+  history calls, the frames, the tab's history, and the page's `popstate` and `hashchange` log.
+
+The 45 cases, by file of `apps/shell/test/browser/cases/`:
+
+| Cases | File | What they check |
+|---|---|---|
+| 1–8, 13–17 | `frame.ts` | navigation inside a card (ARCHITECTURE 9.12): the photo viewer, `pushState`, the clamp, the push gate, the restore, another file, a page dialog, a top reload, the car page's overlay, a slow shell page, native entries, Esc, the anchor under an overlay |
+| 9–12, 24 | `skew.ts` | a release's `shell.js` with the new rt and the other way round; the two real pages against a release's rt; the switch between cards across versions |
+| 18–23, 25, 26, 38; 18o, 21o, 23o | `deck.ts` | moving between cards (9.13): a tap in place, Forward, the row mark, a reload on B, refusing and silent cards, A-B-C, the gate, a tap that the page stops, the first tap of a new tab; the `o` cases run with the owner root |
+| 27, 33 | `owner.ts` | the owner's addresses (decision 118: an old owner path is a dead link, Session ended, another site); the share panel's link request headers (decision 120) |
+| 28–32, 34, 35 | `chrome.ts` | the chrome (9.13, 9.15): a dead link, the canvas in dark mode, the language, the toast, the card switch's motion, the cold open, the back pill |
+| 36, 37 | `share.ts` | the share trigger and the panel (9.16): the lazy load, the phone's sheet and the PC popover, create, the link screen, copy, QR, the rows, revoke, extend, a notice, Ukrainian at 320 px |
+| 39–42 | `page.ts` | outside links (B7) and Web Storage (B24): a top reload keeps both areas, another tab's `storage` event, a full store's eviction, which never takes the area of a page open in another tab or kept in a deck |
+
+Case 33 prints, on each run, what the browser sends with a same-origin `fetch()` from the shell page, which has
+`Referrer-Policy: no-referrer`. The Worker takes a POST only with the shell's `Origin`. Chromium sends:
+
+| Request | `Origin` | `Sec-Fetch-Site` | `Referer` |
+|---|---|---|---|
+| GET, the panel's init | none | `same-origin` | the origin and `/` |
+| POST, the panel's init (`referrerPolicy: "strict-origin"`) | the shell's | `same-origin` | the origin and `/` |
+| POST, no `referrerPolicy` | the shell's | `same-origin` | none |
+| POST, mode `same-origin`, no `referrerPolicy` | the shell's | `same-origin` | none |
+| POST, mode `same-origin`, `strict-origin` | the shell's | `same-origin` | the origin and `/` |
+
+The Fetch standard asks for `Origin: null` in mode `same-origin` under `no-referrer`; Chromium sends the real Origin.
+The panel's `strict-origin` keeps its POST working in an engine that follows the standard to the letter. Safari and
+Firefox are in VERIFY.md.
 
 ## 3. Local dev
 
@@ -208,26 +235,22 @@ openssl rand -base64 32   # once per key
 
 ### Start the Worker
 
-`wrangler dev` answers as one host per process: it presents every request to the Worker under one route
-(`--infer-origin-from-routes`). So the two hosts need two processes. Use two terminals. Each script runs
-`pnpm configure` before wrangler, so the hosts are the configured ones (section 4).
+`wrangler dev` answers as one host per process: it presents every request to the Worker under one route. So the two
+hosts need two processes, in two terminals. Each script runs `pnpm configure` first, so the hosts are the configured
+ones (section 4).
 
 ```sh
 pnpm dev           # the shell host on http://localhost:8787: shell, /ws, /api, /up, data.json, /mcp, /open
 pnpm dev:content   # the content host on http://localhost:8789: agent content and /img/ (Worker name <worker>-content)
 ```
 
-How the setup works:
-
 - **Shared state.** Both use `--persist-to <repo>/.wrangler/state`. Uploads and published files land in the same
   local R2 that the content host reads.
 - **The second process.** `dev:content` (`scripts/dev-content.ts`) runs a second copy of the Worker with
-  `--local-upstream <content host>` from the config. It has its own Worker name, so it does not take the first
-  process's place in the dev registry. The two processes do not share Durable Objects, but the content host needs
-  none.
-- **Rebuilds.** Each process runs the generated-file build through the `build` hook in `wrangler.jsonc`. The hook
-  passes `--from-wrangler`: if the config changed after wrangler read `wrangler.jsonc`, the build stops and asks for
-  a restart.
+  `--local-upstream <content host>`. It has its own Worker name, so it does not take the first process's place in the
+  dev registry. The two processes do not share Durable Objects; the content host needs none.
+- **Rebuilds.** Each process runs the build through the `build` hook in `wrangler.jsonc`, with `--from-wrangler`: if
+  the config changed after wrangler read `wrangler.jsonc`, the build stops and asks for a restart.
 - **A page in local R2 by hand:**
 
   ```sh
@@ -236,22 +259,20 @@ How the setup works:
     --file index.html --content-type text/html
   ```
 
-  A content token minted by hand with the dev `K_CONTENT` opens it on the content host.
+  A content token minted with the dev `K_CONTENT` opens it on the content host.
 
 What does not work locally, on purpose:
 
-- **MCP needs a real Access assertion.** There is no bypass, so nothing can publish locally without one; the full
-  flow runs in the end-to-end test instead. With a live Access application, send the output of
-  `cloudflared access token -app=https://<domain>/mcp` as `Cf-Access-Jwt-Assertion` to
-  `http://localhost:8787/mcp`. jose fetches the team's real JWKS, and the AUD in the state file must be the
-  application's.
-- **The agent page cannot be shown in a local browser.** The CSPs name the configured origins:
-  `frame-ancestors https://<domain>` on the content host, and `frame-src https://u.<domain>` on the shell. URLs
-  minted by MCP also use those hosts. Browser checks happen on the deployed hosts (P3).
+- **MCP needs a real Access assertion.** There is no bypass, so nothing publishes locally without one; the
+  end-to-end tests run the full flow instead. With a live Access application, send the output of
+  `cloudflared access token -app=https://<domain>/mcp` as `Cf-Access-Jwt-Assertion` to `http://localhost:8787/mcp`.
+  The Worker fetches the team's real JWKS, and the AUD in the state file must be the application's.
+- **The agent page does not show in a local browser.** The CSPs name the configured origins: `frame-ancestors
+  https://<domain>` on the content host and `frame-src https://u.<domain>` on the shell. URLs minted by MCP use those
+  hosts too. The browser probe runs the shell on those origins instead (section 2).
 
-The smoke test runs against the two local processes too (section 5, "First deploy", step 6).
-
-Stop the processes with Ctrl-C. To wipe local state, delete `.wrangler/state` at the repo root.
+The smoke test runs against the two local processes too (section 5). Stop the processes with Ctrl-C. To wipe the
+local state, delete `.wrangler/state` at the repo root.
 
 ## 4. Configuration, state and keys
 
@@ -261,11 +282,9 @@ A deployment has three files. None of them is in git.
 |---|---|---|
 | `kartka.config.json` (repo root) | the owner | the domain, the owners and optional overrides |
 | `kartka.state.json` (repo root) | `pnpm provision` only | the account id, the zone and the Access application |
-| the secrets file (outside the repo) | `pnpm provision`, once | the four keys |
+| the keys file (outside the repo) | `pnpm provision`, once | the four keys |
 
 ### The config: `kartka.config.json`
-
-Start from the tracked example:
 
 ```sh
 cp kartka.config.example.json kartka.config.json   # then put in your domain and the owners' emails
@@ -284,10 +303,10 @@ cp kartka.config.example.json kartka.config.json   # then put in your domain and
 | `opensDataset` | `kartka_opens` | the Analytics Engine dataset of the opens log; it is made on the first write |
 | `r2Location` | none | a location hint for a new bucket: `wnam`, `enam`, `weur`, `eeur`, `apac` or `oc` |
 | `secretsFile` | `~/.config/kartka/<domain>.secrets.json` | the keys file; an absolute path or one that starts with `~/`, never inside the repo |
-| `aliases` | `{}` | temporary extra hosts while a live deployment moves: `{"<hostname>": "mcp" or "images"}` (section 5) |
 
-`scripts/configure.ts` refuses unknown keys and malformed values, with a hint for each. A config of the old shape
-(`workers`, `zone`, `hosts`, `access`) is refused with the same config rewritten in the new shape.
+`scripts/configure.ts` refuses unknown keys and malformed values, with a hint for each. There are no aliases
+(decision 58). A config of an older shape (`workers`, `zone`, `hosts`, `access`) is refused with the same config
+rewritten in the current shape.
 
 ### The state: `kartka.state.json`
 
@@ -303,38 +322,36 @@ domain never makes a second application with a new AUD.
 
 ### What configure writes
 
-`pnpm configure` reads the config and the state and writes these git-ignored files. It writes only the files that
-changed.
+`pnpm configure` reads the config and the state and writes these git-ignored files, only the ones that changed:
 
-- `apps/core/wrangler.jsonc`, from `apps/core/wrangler.template.jsonc`. `routes` lists the domain, `u.<domain>` and
-  each alias, all as custom domains.
-- `apps/shell/static/_headers`: the shell profile (ARCHITECTURE 10.1).
-- `apps/core/src/generated/deploy.gen.ts`: the values that code and tests import. Code reads the hosts through
-  `apps/core/src/hosts.ts`.
+- `apps/core/wrangler.jsonc`, from `apps/core/wrangler.template.jsonc`: `routes` lists the domain and `u.<domain>`,
+  both as custom domains, and the `LINK_RATE` rate limit comes from `LINK_RATE_LIMIT` and `LINK_RATE_PERIOD_S` of
+  `apps/core/src/contracts/quotas.ts`;
+- `apps/shell/static/_headers`: the shell profile (ARCHITECTURE 10.1);
+- `apps/core/src/generated/deploy.gen.ts`: the Worker's values that code and tests import;
+- `packages/site/src/generated/hosts.gen.ts`: the two hosts, which code reads through `packages/site/src/hosts.ts`.
 
-`$KARTKA_CONFIG` and `$KARTKA_STATE` name other files, relative to the repo root. Without `kartka.config.json`,
-configure uses the example config and `kartka.state.example.json`, so a fresh clone builds and tests. The example
-config always goes with the example state. Do not deploy example values: wrangler's build hook (`--from-wrangler`)
-refuses them, and also an all-zero AUD and a zone or domain under `example.com`. `pnpm dev`, `dev:content` and
-`types` (run by `typecheck`) set `KARTKA_ALLOW_EXAMPLE=1`, because `wrangler dev` and `wrangler types` run the same
-hook and deploy nothing. Set it yourself only for a local `wrangler dev` or a `wrangler deploy --dry-run`.
+`$KARTKA_CONFIG` and `$KARTKA_STATE` name other files. Without `kartka.config.json`, configure uses the example
+config with `kartka.state.example.json`, so a fresh clone builds and tests. Do not deploy example values: wrangler's
+build hook refuses them, an all-zero AUD, and a zone or domain under `example.com`. `pnpm dev`, `dev:content` and
+`types` set `KARTKA_ALLOW_EXAMPLE=1`, because `wrangler dev` and `wrangler types` run the same hook and deploy
+nothing. Set it yourself only for a local `wrangler dev` or a `wrangler deploy --dry-run`.
 
-What stays in the template on purpose: the Durable Object class names, the migration tag `v1`, the binding names
-and the compatibility date. Stored data depends on them, so no deployment changes them.
+The template keeps, on purpose, the Durable Object class names, the migration tag `v1`, the binding names and the
+compatibility date. Stored data depends on them, so no deployment changes them.
 
 ### The keys
 
-The secrets file is JSON with four keys, each at least 32 characters (`MIN_SECRET_LENGTH`). Provision makes it with
-mode 0600, in a directory with mode 0700 (Q95). It may be a link (for example into a mounted vault); a link whose
-target is missing counts as an existing file, so provision refuses it before any change rather than making new
-keys.
+The keys file is JSON with four keys, each at least 32 characters (`MIN_SECRET_LENGTH`). Provision makes it with mode
+0600, in a directory with mode 0700. It may be a link (for example into a mounted vault); a link whose target is
+missing counts as an existing file, so provision refuses it before any change rather than make new keys.
 
 | Key | Signs | Rotating it |
 |---|---|---|
 | `K_LINK` | link tokens and owner tokens (ARCHITECTURE 4.2, 4.4) | revokes every link and owner token |
 | `K_CONTENT` | content tokens (4.3) | revokes every open frame's token; shells fetch a new one on reconnect |
 | `K_VIEW` | the chat viewer's view sessions (4.7) | stops new card sockets for at most 10 minutes; cards ask `viewer_open` again |
-| `K_IMAGE` | image proxy URLs (4.9) | breaks every proxied image until its page is served again: the content cache key holds the key's id, so the next serve signs with the new key; open pages show broken images until they reload |
+| `K_IMAGE` | image proxy URLs (4.9) | breaks every proxied image until its page is served again (the content cache key holds the key's id); open pages show broken images until they reload |
 
 - **Copy the file into a password manager.** Provision reminds you. Without the file, a new deploy would need new
   keys, and new keys revoke every link.
@@ -361,85 +378,87 @@ Do not put the token in a file in the repo. Pass it in the environment of one co
 
 ## 5. Provision and release
 
-`pnpm provision` makes or checks every Cloudflare resource and the keys. `pnpm release` deploys and checks. Both
-are idempotent: run them again after any change to the config.
+`pnpm provision` makes or checks every Cloudflare resource and the keys. `pnpm release` checks, deploys, tags and
+checks again. Both are idempotent: run them again after any change to the config.
 
 ### `pnpm provision [--dry-run] [--app-id <uuid>]`
 
-Provision reads everything first and prints a plan. A refusal comes before the first change, so a refused run
-changes nothing. `--dry-run` stops after the plan.
+Provision reads everything first (`readWorld`), then prints a plan. A refusal comes before the first change, so a
+refused run changes nothing. `--dry-run` stops after the plan.
 
-1. **Zone.** It finds the zone whose name is the longest suffix of `domain`, and writes the zone and the account
-   id to the state file.
+1. **Zone.** It finds the zone whose name is the longest suffix of `domain`, and writes the zone and the account id to
+   the state file.
 2. **Access.** With an `appId` in the state file, it reads that application by its id. `--app-id` adopts an existing
-   application once, for a deployment made before provision existed; its AUD stays. It refuses an application
-   whose destinations name neither the domain nor an `mcp` alias: a wrong id must not strip another application's
-   hosts. Without either id, it lists the account's applications, only to refuse when one of them already names
-   the domain or an `mcp` alias (a lost state file); the refusal prints that application's id for `--app-id`. An
-   application is never adopted by its domain. When no application names those hosts, it creates a
-   self-hosted application named `<worker>-mcp` (ARCHITECTURE 4.10):
-   - destinations `<domain>/mcp` and `<domain>/open/*`, and the same two paths of each `mcp` alias;
+   application once; its AUD stays. It refuses an application whose destinations do not name the domain: a wrong id
+   must not strip another application's hosts. Without either id, it lists the account's applications only to refuse
+   when one of them already names the domain (a lost state file); the refusal prints that application's id for
+   `--app-id`. An application is never adopted by its domain. When none names the domain, it creates a self-hosted
+   application named `<worker>-mcp` (ARCHITECTURE 4.10):
+   - destinations `<domain>/mcp` and `<domain>/open/*`;
    - Managed OAuth with dynamic client registration, the claude.ai and claude.com callbacks, and any localhost or
      loopback callback;
    - the cookie: HttpOnly, with a path attribute, `SameSite=Lax`;
    - not in the App Launcher;
    - one allow policy `owners` with the emails from `owners`.
 
-   On an existing application it sets the destinations to exactly that list and sets the cookie attributes. It
-   turns Managed OAuth on if it is off. It keeps everything else: identity providers, session lengths, other
-   policies. The plan shows each change. A destination that would be removed loses Access at once, so it needs
-   the same `y/N` as the owners below. The AUD stays. Then it writes the application id, the team domain and the
-   AUD to the state file.
+   On an existing application it sets the destinations to exactly that list and sets the cookie attributes. It turns
+   Managed OAuth on if it is off. It keeps everything else: identity providers, session lengths, other policies. The
+   plan shows each change. A destination that would be removed loses Access at once, so it needs the same `y/N` as
+   the owners below. Then it writes the application id, the team domain and the AUD to the state file.
 
-   If the application in the state file was deleted, provision refuses. To make a new one (new AUD), move
-   `kartka.state.json` away and run provision again, then `pnpm release` at once: until then MCP refuses every
-   request.
-3. **Owners.** It compares `owners` with the email rules of the `owners` policy. On a difference it prints the
-   diff, with the non-email rules it keeps, and asks `y/N` on a terminal (Q96). One question covers the owners and
-   any destination to remove. Without a terminal it changes nothing, prints the diff and exits with an error.
-   There is no flag that skips the question. `--dry-run` prints the diff and never asks. A reusable `owners`
-   policy is changed with its own update (`PUT /access/policies/<id>`) after the same yes; the plan says how many
-   applications share it. Each plan also prints a WARNING line for every rule that admits more than the listed
-   emails (a group, an email domain, `everyone`, another allow, bypass or non-identity policy). Provision does not
-   remove them: take them out in the dashboard if they are not meant.
-4. **Keys.** If the secrets file exists, it checks that the file holds the four keys, each at least 32
-   characters. It never makes new keys and never overwrites the file. If the file does not exist and the Worker
-   already has `K_*` secrets, it stops: new keys would revoke every link. Put the Worker's current keys into the
-   file first (mode 600). Otherwise it makes four keys (32 random bytes each, base64url), writes the file and
-   reminds you to copy it into a password manager.
-5. **R2.** It creates the bucket if it is missing, in `r2Location` when set. It lists the lifecycle rules and adds
-   `expire-staged-uploads` (prefix `up/`, 1 day) if it is missing. A rule of that name with other settings is left
-   as it is, with a warning. It never replaces the rule list, because that would drop the default rule for
-   unfinished multipart uploads.
+   If the application in the state file was deleted, provision refuses. To make a new one (a new AUD), move
+   `kartka.state.json` away, run provision again, then `pnpm release` at once: until then MCP refuses every request.
+3. **Owners.** It compares `owners` with the email rules of the `owners` policy. On a difference it prints the diff,
+   with the non-email rules it keeps, and asks `y/N` on a terminal. One question covers the owners and any
+   destination to remove. Without a terminal it changes nothing, prints the diff and exits with an error. No flag
+   skips the question; `--dry-run` prints the diff and never asks. A reusable `owners` policy is changed with its own
+   update (`PUT /access/policies/<id>`) after the same yes; the plan says how many applications share it.
+   - Each plan prints a WARNING line for every rule that admits more than the listed emails (a group, an email
+     domain, `everyone`, another allow, bypass or non-identity policy). Provision does not remove them.
+   - It prints a `WARNING   Access …` line for each CORS setting of the application (`options_preflight_bypass`, or a
+     `cors_headers` field that is true or a non-empty list). With them, Access answers or passes CORS preflights on
+     `/mcp` and `/open/*`, and only the Worker's own Origin and `Sec-Fetch-Site` check stays in front of the owner's
+     token and link requests (ARCHITECTURE 9.14 item 6). kartka needs none of them; provision keeps them as they are.
+4. **Keys.** If the keys file exists, it checks that it holds the four keys, each at least 32 characters. It never
+   makes new keys over a file and never overwrites one. If the file does not exist and the Worker already has `K_*`
+   secrets, it stops: new keys would revoke every link. Put the Worker's current keys into the file first (mode 600).
+   Otherwise it makes four keys (32 random bytes each, base64url), writes the file and reminds you to copy it into a
+   password manager.
+5. **R2.** It creates the bucket if it is missing, in `r2Location` when set. It adds the lifecycle rule
+   `expire-staged-uploads` (prefix `up/`, 1 day) if it is missing. A rule of that name with other settings is left as
+   it is, with a warning. It never replaces the rule list, because that would drop the default rule for unfinished
+   multipart uploads.
 6. **Configure.** It runs `pnpm configure` with the new state.
 
-### `pnpm release [--take-over <worker>]... [--detach <host>]...`
+### `pnpm release [--label <word>] [--take-over <worker>]... [--detach <host>]...`
 
-1. It refuses example values, a missing state file, and a secrets file that is missing, malformed or readable by
-   other users. Then it runs `pnpm build`.
-2. For each host in `routes`, it asks the API which Worker owns that custom domain. A host that is free or already
-   this Worker's is fine. A host of another Worker stops the release, unless `--take-over` names exactly that
-   Worker. Without this check, a deploy would take the host at once and without a question (ARCHITECTURE 15).
-3. A custom domain of this Worker that `routes` no longer lists would be detached by the deploy. Release stops,
-   unless `--detach` names that host.
-4. It deploys with `wrangler deploy --secrets-file <temporary file>`. The temporary file is a 0600 copy of the
-   secrets file in a 0700 directory, removed afterwards, also on Ctrl-C, a closed terminal (SIGHUP) or a kill
-   (SIGTERM). Only `kill -9` can leave it in `$TMPDIR` (`kartka-release-*`); delete it then.
-5. It waits up to 15 minutes until each host answers over TLS. The certificate of a new host can take a few
-   minutes.
-6. It runs these checks:
-   - the shell page has the shell CSP;
-   - a 404 on the content host has the sandbox CSP;
-   - `/mcp` answers 401, and the challenge names `resource_metadata`;
-   - each alias answers as its role says.
-
-   Each check prints PASS or FAIL. The
-   summary counts the checks that passed. Any failure makes the exit code 1. Release never prints a key.
+1. It refuses example values, a missing state file, and a keys file that is missing, malformed or readable by other
+   users.
+2. It refuses a working tree with changes, untracked files included: the tag must name what is deployed. The tag is
+   `r-<UTC date>`, or `r-<UTC date>-<label>` with `--label` (lowercase letters, digits and `-`, at most 32). A tag
+   that exists already is refused: use another label.
+3. It runs `pnpm check` on the example config, with no Cloudflare token, state file or `K_*` key in its
+   environment. If it fails, nothing is deployed. Then it runs `pnpm build` with the real config.
+4. For each host in `routes`, it asks the API which Worker owns that custom domain. A host that is free or already
+   this Worker's is fine. A host of another Worker stops the release, unless `--take-over` names exactly that Worker:
+   a non-interactive `wrangler deploy` would take it at once and without a question.
+5. A custom domain of this Worker that `routes` no longer lists would be detached by the deploy, and its certificate
+   deleted. Release stops, unless `--detach` names that host.
+6. It deploys with `wrangler deploy --secrets-file <temporary file>`. The temporary file is a 0600 copy of the keys
+   file in a 0700 directory, removed afterwards, also on Ctrl-C, a closed terminal or a kill (SIGTERM). Only
+   `kill -9` can leave it in `$TMPDIR` (`kartka-release-*`); delete it then.
+7. Right after the deploy it writes the annotated tag on the checked commit. The tag is local: release never pushes
+   it (`git push origin <tag>` does). A failed tag prints FAIL and makes the exit code 1; the deploy stays.
+8. It waits up to 15 minutes until each host answers over TLS. The certificate of a new host takes a few minutes.
+9. It runs the post-deploy checks of `scripts/smoke/checks/deploy.ts`, which smoke runs first too: the shell page has
+   every shell header (the CSP and COOP included); a 404 on the content host has the sandbox CSP; `/mcp` answers 401
+   with a challenge that names `resource_metadata`. Each check prints PASS or FAIL, and any failure makes the exit
+   code 1. Release never prints a key.
 
 ### First deploy
 
 1. Write `kartka.config.json` (section 4).
-2. Run provision **[not run]**. Copy the new secrets file into a password manager.
+2. Run provision **[not run]**. Copy the new keys file into a password manager.
 
    ```sh
    CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account id> pnpm provision
@@ -451,337 +470,120 @@ changes nothing. `--dry-run` stops after the plan.
    CLOUDFLARE_API_TOKEN=<token> pnpm release
    ```
 
-4. Connect an MCP client to `https://<domain>/mcp` (P1).
-5. For an agent in Claude Duet, add the domain to the sandbox's allowed domains once. Without it, `curl` uploads
-   fail with a proxy 403 or "connection refused".
-6. Run the smoke test. It takes the hosts from the generated `deploy.gen.ts`, so run `pnpm configure` first.
+4. Connect an MCP client to `https://<domain>/mcp`.
+5. For an agent in a cloud sandbox (Claude Duet, for example), add the domain to the sandbox's allowed domains once.
+   Without it, `curl` uploads fail with a proxy 403 or "connection refused".
+6. Wait about 45 s, then run the smoke test.
 
-   ```sh
-   cloudflared access login https://<domain>/mcp
-   KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<domain>/mcp)" node scripts/smoke/smoke.ts
-   ```
+### The smoke test
 
-   It publishes a test artifact (an HTML page, a binary file and an uploaded JPEG with fake GPS) and makes its share
-   link in the same call. It checks the answer shapes of ARCHITECTURE 7.1 (no `rev`; the minimal `agent_view`: a
-   preview and the `no_description` warning on the create, the warning alone on a small edit; the outline of
-   `kartka_read {ref}`), MCP and its discovery document, the shell page, two sockets, the content host, the image
-   proxy, a republish, `data.json`, the agent view (the bare link from Node, `Accept: text/markdown`, `index.md` and its parts, a
-   preview bot), an upload and link revocation. A short check of links between cards (ARCHITECTURE 4.11) publishes
-   three more pages: a target with the reach meta, a page with the reach meta that nothing links to, and a source
-   that links to the target and makes its share link in the same call. The target's `index.md` through the follow
-   URL `/<target>/<source>~<token>/` must answer 200 with the target's text, and the unlinked page 404 "Not found.".
-   Node's fetch sends `Sec-Fetch-Mode: cors` and the user agent `node`, so the bare link gives it the text view;
-   the shell checks use `?view=app`. One run takes about 13 of the main link's 60 requests per minute, and 2 of the
-   source link's (a follow counts against the link of the source, 9.10 step 10). It also checks that the content
-   host serves no shell file. Then it moves the four artifacts to the trash. The proxy's fetch of an outside image is a SOFT check: if that site fails, the
-   line says SOFT and the run still passes. With aliases in the config, it also checks that an `mcp` alias answers
-   `/mcp` through Access, and that an `images` alias serves the old proxy URL shape. Against local dev:
-   `--shell=http://localhost:8787 --content=http://localhost:8789`. Local runs skip the alias checks.
+```sh
+cloudflared access login https://<domain>/mcp
+KARTKA_ACCESS_TOKEN="$(cloudflared access token -app=https://<domain>/mcp)" pnpm smoke
+```
 
-### Aliases: moving a live deployment
+Smoke (`scripts/smoke/smoke.ts`, one module per area in `scripts/smoke/checks/`) takes the hosts from the generated
+config, so run `pnpm configure` first. On the production hosts it runs the deploy checks first. Then:
 
-An alias keeps the old URLs of one host working while people and clients move (ARCHITECTURE 2). It only adds a
-custom domain; URLs the server builds name the two hosts.
+- **MCP:** the refusal without a token, the discovery document, `initialize`, `tools/list` (the viewer `_meta` on
+  `kartka_publish` and `kartka_show` only), the guide, an agent upload declared and PUT as `curl` sends it (a JPEG
+  with fake GPS), the run's card published with its share link in the same call, `data_write`, `data_query`, the reads
+  (the outline, a binary file), `files_list`, a republish by `kartka_edit`, one with `replace: true` and `{keep}`, and
+  the refusals of `kartka_publish {ref}` and of `kartka_edit` with `links`.
+- **The link:** the shell page and its headers, two sockets with a write seen on the other, the content host's frame,
+  the stored photo (no GPS, the orientation kept), a forged content token, no shell file on the content host, the
+  image proxy, the reload with a new content token after a republish, `data.json`, the text view, `index.md`, a
+  preview bot, a person's upload through `/api`.
+- **The end of a link:** `member`, `link_revoke`, `bye revoked` with 4000 on the sockets, then the same 404 for the
+  revoked link as for a forged one on `data.json` and the text view (decision 119), and a forged link on `/ws`.
+- **Links between cards:** a target with the reach meta opens through the follow URL `/<target>/<source>~<token>/`,
+  and a page that nothing links to answers 404.
+- **The owner routes** (decisions 118, 120): the owner page `/open/<id>` with the owner headers, the token request and
+  one through `?via=`, its refusals (another site, the content host, a typed address, another `Origin`,
+  `Origin: null`, another `Kartka-Request` value: each the plain 404 with COOP and no CORS header), the links list, a
+  links POST from another `Origin` and one with none (404, the list unchanged), and on the run's card a link made for
+  an hour, extended by a day and revoked.
+- Then it moves every card it published to the trash, also after a failure and on Ctrl-C.
 
-1. Add the old host to `aliases` with its role: `mcp` for an old MCP and sign-in host, `images` for an old image
-   host.
-2. Run provision: it adds `<alias>/mcp` and `<alias>/open/*` to the Access application. Then run release.
-3. Change the MCP URL in every client to `https://<domain>/mcp`.
-4. **Remove an alias after at least 25 hours.** A page served before the move can name the old image host for the
-   24 hours of its content token, plus 1 hour of edge cache.
-5. Remove the alias from the config. Run provision in a terminal: it removes the alias's Access destinations, and
-   it asks `y/N` first, because a removed destination loses Access at once. Without a terminal it refuses.
-6. Run `pnpm release --detach <alias>`. The deploy detaches the custom domain, and Cloudflare deletes its
-   certificate.
+It prints one PASS or FAIL line per check, with its time. A SOFT line depends on another site (the outside image) and
+does not fail the run. Exit 0 if nothing failed, 1 on a FAIL, 2 on a usage error. Every token and token-bearing URL is
+redacted. A run takes about 13 of the link's 60 requests a minute.
+
+| Flag | Variable | Default |
+|---|---|---|
+| `--token=<jwt>` | `KARTKA_ACCESS_TOKEN` | runs `cloudflared access token` itself; prefer the variable (argv shows in `ps`) |
+| `--shell=<origin>` | `KARTKA_SHELL_ORIGIN` | `https://<domain>` |
+| `--content=<origin>` | `KARTKA_CONTENT_ORIGIN` | `https://u.<domain>` |
+| `--mcp=<origin>` | `KARTKA_MCP_ORIGIN` | the shell origin |
+| `--timeout=<ms>` | `KARTKA_SMOKE_TIMEOUT` | 15000, per request or socket wait |
+
+Against local dev: `pnpm smoke --shell=http://localhost:8787 --content=http://localhost:8789`. With the shell origin
+overridden no Access edge is in front, so the token also goes as `Cf-Access-Jwt-Assertion`.
+
+### A storage migration
+
+A change of the Durable Objects' stored rows (an entry appended to `ARTIFACT_MIGRATIONS` or `SPACE_MIGRATIONS` in
+`apps/core/src/do/schema.ts`) ships in its own release, only after its two rehearsals pass and the owner approves it.
+The item, the offline run and the local workerd run (old release, new build, old again, new again on one state) are
+in `apps/core/test/migrate/README.md`:
+
+```sh
+cd apps/core && KARTKA_CONFIG=../../kartka.config.example.json VITE_KARTKA_REHEARSE=<item> \
+  pnpm exec vitest run --config test/migrate/vitest.config.ts
+node scripts/test/migrate-rehearse.ts --old <release tag> --new <ref> --item <item>
+```
+
+After such a release, older code refuses the migrated DOs (`schema_version N is newer than this code`): there is no
+rollback past it, only a fix forward.
+
+### Moving to a new domain
+
+There are no aliases (decision 58): the Worker answers the domain and `u.<domain>` only, and any other host is 404.
+Change `domain` in the config. Run provision in a terminal: it moves the Access destinations to the new domain and
+asks `y/N` first, because a removed destination loses Access at once. Then run
+`pnpm release --detach <old domain> --detach u.<old domain>`; the deploy detaches the old custom domains and
+Cloudflare deletes their certificates. Links, `open_url` values and image URLs on the old domain stop working at once,
+so change the MCP URL in every client to `https://<new domain>/mcp`.
 
 ### Moving to a new Worker name or a new bucket
 
-Keep the old names when you can: set `worker`, `r2Bucket` and `opensDataset` to them. To move anyway (ARCHITECTURE
-16 item 44):
+Keep the old names when you can: set `worker`, `r2Bucket` and `opensDataset` to them. To move anyway:
 
-1. **Back up first.** Read every artifact over MCP, the trashed ones too: the text files, the link list, the
-   uploads list, and the docs from a socket `welcome`.
+1. **Back up first.** Read every artifact over MCP, the trashed ones too: the text files, the link list, the uploads
+   list, and the docs from a socket `welcome`.
 2. **Copy the bucket** with a throwaway Worker that binds both buckets. It must keep `httpMetadata` and
    `customMetadata`: `sha256` and `cleaned` steer republishing. Compare the key count, the sizes, the etags, the
    content types and the custom metadata.
-3. **Move the Durable Objects with a transfer migration** in a one-off copy of `apps/core/wrangler.jsonc` that is
-   never committed. Its `migrations` entry is `{ "tag": "v1", "transferred_classes": [{ "from": "ArtifactDO",
+3. **Move the Durable Objects with a transfer migration** in a one-off copy of `apps/core/wrangler.jsonc` that is never
+   committed. Its `migrations` entry is `{ "tag": "v1", "transferred_classes": [{ "from": "ArtifactDO",
    "from_script": "<old worker>", "to": "ArtifactDO" }, { "from": "SpaceDO", "from_script": "<old worker>", "to":
    "SpaceDO" }] }`. Check through the API (`/workers/durable_objects/namespaces`) that the same namespace ids now
    belong to the new Worker. Later deploys use the normal generated config: its tag `v1` is already applied.
 4. **Delete the old Worker** only after that check. Keep the old bucket until the owner says to delete it.
-5. The opens log in Analytics Engine cannot be moved, so `link_log` shows only opens after the move.
+5. The opens log in Analytics Engine cannot be moved, so `link_log` and the panel's counts start over.
 
 ### Rules
 
-- **No rollback past the one-Worker deploy. Fix forward.** The old code needs the second Worker and its custom
-  domain back, and a deploy of the old core detaches the shell host. The same holds for the deploy of 2026-12-22
-  with agent uploads: the `Space` DO schema is at v3, and older code refuses it.
-- **Changing a DO class or adding a migration.** Change the template and release. Nothing else binds the classes.
-- **Changing the rt runtime.** This changes `RT_VERSION` and therefore the content cache key, so no purge is
-  needed.
-- **Renaming or removing an MCP tool** (Q109: `kartka_trash` and `member` replace four tools). The server keeps no
-  aliases. After the release, reconnect the connector in claude.ai and start new Claude Code sessions, so each client
-  loads the new tool list. A client with the old list gets an unknown-tool error.
+- **Fix forward.** A deploy of older code can meet stored rows that it refuses, and an old Worker build needs the
+  hosts and Workers of its own time. Roll back only to the release before, and only when no migration came between.
+- **Wait before smoke.** For some seconds after a release a request can reach a server with the old version. Wait
+  about 45 s before the smoke test, and rerun a failed run once before you look for a bug.
+- **Changing a DO class or adding a migration.** Change the template or `do/schema.ts` and release; a migration also
+  follows "A storage migration" above. Nothing else binds the classes.
+- **Changing rt.** A new rt changes `RT_VERSION` and so the content cache key: no purge is needed.
+- **Renaming or removing an MCP tool, or changing its `_meta` or input.** The server keeps no aliases. After the
+  release, reconnect the connector in claude.ai and start new Claude Code sessions, so each client loads the new tool
+  list. A client with the old list gets an unknown-tool error, or offers a call that the server refuses.
+- **The rate limit per link** (ARCHITECTURE 9.10 step 10). Each link or member has four budgets of 60 a minute: its
+  reads (`data.json` and the text view), the follows through it, its preview title, and the share panel's requests
+  (`links` and `opens`). The `LINK_RATE` binding holds all four under the keys `<id>:l:…`, `<id>:f:l:…`, `<id>:p:l:…`
+  and `<id>:k:m:…` (`m:` for members). The binding counts on each server apart, so it is only a cheap first filter;
+  the strict count is the Artifact DO's rolling window in memory (`RollingLimit`), which a deploy starts over. To
+  change the limit, change `LINK_RATE_LIMIT` and `LINK_RATE_PERIOD_S` in `apps/core/src/contracts/quotas.ts`:
+  configure writes the binding from them, and every budget reads them.
 - **Without the scripts.** Each step above is a plain API call or `wrangler` command. Never run
   `wrangler r2 bucket lifecycle set --file`: it drops the default multipart rule.
 
-### Record: the cutover of 2026-12-22
+## 6. Open live checks
 
-The owner's deployment moves from two Workers and four hosts to one Worker and two hosts (ARCHITECTURE 16 item 45).
-The plan: the config keeps `worker: "kartka-core"`, so the Durable Object namespaces stay. The old MCP and image
-hosts become aliases. The old keys go into the secrets file before provision. Provision runs once with
-`--app-id <the existing application's id>`, so the AUD stays: first with `--dry-run`, to check the plan (the old
-whole-host destination goes, no owners difference or a reusable policy, no unexpected WARNING), then in a terminal,
-because removing the old destination asks `y/N`. Release runs with `--take-over kartka-shell`, because
-the old shell Worker owns the domain. Then the old shell Worker is deleted.
-
-Results: ARCHITECTURE 16 item 45. The actual order differed in one step, on purpose:
-1. Release ran first, with `kartka.state.json` written from the known live values.
-2. The owner runs `pnpm provision` in a terminal after it, because its confirmation must come from the owner.
-
-In between, the new paths answer 401 from the Worker itself, and the alias keeps the old connector working.
-After provision, wait about a minute before the smoke test: an Access change takes that long to reach every
-server, and until then a valid token can still get 401.
-
-On the owner's request, `kartka-shell` and the aliases were retired the same day (ARCHITECTURE 16 item 45). The
-waiting periods above stay the default for a move.
-
-Earlier deploys:
-- **First deploy, 2026-12-21.** The secrets went in with `wrangler deploy --secrets-file`. The certificates of the
-  new second-level hosts came about 3 minutes after the deploy. The smoke test passed 28 of 28 (ARCHITECTURE 16
-  item 29).
-- **M4, the chat card, 2026-12-21** (item 35). **The rename to kartka** (items 37–38). **Images from other sites and
-  agent uploads, 2026-12-22**: smoke 35 of 35 (item 42). **The move to new names, 2026-12-22** (item 44).
-
-### Lessons from the releases of 2026-12-22/23
-
-The deployment's own record (versions, commits, smoke counts, checks of the owner's pages) is kept locally, not in
-the repository.
-
-- **A first smoke run right after a release can fail on content type.** After one release a case got `text/html`
-  where the agent view gives `text/plain`. Manual requests with the same agents got `text/plain`, and a rerun
-  passed. The probable cause: for some seconds, a request can reach a server with the old version. Wait about
-  45 s after a release before the smoke test, and rerun once before you look for a bug.
-- **The Rate Limiting binding is not strict.** It counts on each server apart: 600 requests to one link got no 429
-  live, and a probe Worker refused after 61 only on one isolate. So the strict limit is the in-memory rolling
-  window of the ArtifactDO (`RollingLimit`, 60 a minute for each link or member). The binding stays as a cheap
-  first filter. Live: 60 requests got 200, the next 20 got 429 with `Retry-After: 60`.
-- **CPU, measured live** (GraphQL analytics, 1,491 requests, 0 errors, before the links stage): P50 0.7 ms, P90 2.6 ms,
-  P99 31 ms, P999 58 ms. Publishes are the heaviest.
-- **Live checks between cards in Chromium.** With three test cards (A links to B with a row and to C; B has reach
-  `view`; C has none), checked by link and as the owner through `/open/<A>` (the Access token in the
-  `cf-access-token` header): a tap opens B in place with one entry and the bar; the row is marked (`data-k-hit`) and
-  in view within about 1 s; the bar and the browser's Back return to the same document of A at the same scroll;
-  Forward shows B; a target without reach keeps A and shows a note; the owner's refusal says "This card is not open
-  through links." and its "Open as member" lands on `/open/<C>`. After decision 113 a real tap still switches. Put
-  the test cards in the trash and revoke the test links after each run. Not checked live: the chat path
-  (`ui/open-link` in claude.ai) and any engine but Chromium; the iPhone checklist (section 6) is not done yet.
-
-## 6. Still to check on the live prototype **[to verify]**
-
-From ARCHITECTURE 13 (P1–P7) and from integration:
-
-- **P1, Access Managed OAuth.**
-  - claude.ai, the Claude apps, Claude Code and Gemini CLI connect through DCR and see the owner's email.
-  - The browser `Origin` allow-list on `/mcp` (`claude.ai`, `claude.com`) does not refuse real clients.
-  - Modern clients send `Mcp-Method` and `Mcp-Name`, which SDK 2.6.0 requires.
-- **P2, browser sign-in.** `/open/<id>` works on a path-scoped Access application with Managed OAuth, for the
-  author and for an editor added with `member`. The probe of 2026-12-22 saw a signed-in request reach the
-  Worker on `/open/*` (ARCHITECTURE 16 item 45). Still to check: a full browser sign-in by an editor.
-- **P3, frame isolation in real browsers.**
-  - `document.referrer`, `document.baseURI` and `location.ancestorOrigins` in the frame hold no link token.
-  - Fonts, modules and `fetch` work from the opaque origin.
-  - Whether the shell's `frame-src` blocks the frame from navigating to a foreign site.
-  - `link.open` from a port message keeps user activation (User Activation v2), so the popup opens.
-  - Links on the deployment's domain get through Telegram, WhatsApp and mail filters.
-- **P4: closed 2026-12-22.** A host gate with `run_worker_first: true` keeps the static files off the content host,
-  so one Worker serves both hosts (ARCHITECTURE 16 item 45).
-- **After the one-Worker cutover** (section 5, record):
-  - The shell page loads on `/<id>/<token>/` with the shell CSP from `_headers` and from the Worker, with no
-    duplicate header values.
-  - An MCP client that guesses `/.well-known/oauth-authorization-server` connects through the Worker's copy.
-  - A large `kartka_publish` while uploads run gets the 503 busy error at worst, never an out-of-memory error.
-  - The billed Worker requests per link open (ARCHITECTURE 11): 3 for the shell page and its files, the two files
-    answered 304 on a repeat visit.
-  - The first real `pnpm provision` PUT of the application: afterwards it still has one `owners` policy with the
-    same id (the inline policy is sent back with its id; the API reference does not say this updates in place).
-  - Whether the live `owners` policy is reusable, and whether the application's reply marks it (`reusable`).
-    Provision asks the reusable-policy endpoint when the reply does not say; its update of a reusable policy has
-    not run against the real API.
-- **P5, Durable Object costs, measured in production.**
-  - One row written per document change. Tests count 1 locally.
-  - A hibernated DO bills no duration.
-  - The 50-second `ping` answered by `setWebSocketAutoResponse` is not billed as a DO request.
-- **P6, MCP Apps: done on Android 2026-12-21** (ARCHITECTURE 16 items 30–31; the raw records are
-  kept privately and are not published). The card shows
-  in Claude Duet and in the normal chat. Fullscreen, open-link, the card's `tools/call` to an app-only tool, `fetch`
-  and `wss` to the shell host work, with no CSP violation. `ui/message` is refused in Duet. The temporary probe
-  is removed from the code.
-  - Still open: claude.ai web, Desktop (macOS, Windows), iOS and incognito; how long a socket stays open (idle, app
-    in the background, card scrolled far away); `resourceDomains` (CDN, fonts, `u.kartka`); the `srcdoc` child frame
-    with `<base>`; calls from the child frame to `parent`/`top`; whether Claude rejects a call from the card to a
-    model-only tool. These need a new card, best the M4 viewer itself.
-  - Not to check: `ui.domain` and an `Origin` check on the socket. The owner dropped both (Q68, ARCHITECTURE 15).
-- **M4, the chat card (ARCHITECTURE 9.7).** Done on Android in Claude Duet, 2026-12-21 (ARCHITECTURE 16
-  item 35): cards mount for the model-only tools; `kartka_publish`, `kartka_edit` and `kartka_show` each show one; a
-  long page shows 500 px, the fade and "Open fully"; writes in a card show at once in a browser and back; a new
-  version reloads every card of the artifact and the ticks stay; `link_log` shows via `chat`; the host ignored
-  messages from the page frame. Still to check: the normal chat, claude.ai web, Desktop and iOS; `resourceDomains`
-  (CDN, fonts, images) and a two-file page; an upload from the card; revocation ending a card; the socket after the
-  app was in the background. The full list, for each of those clients:
-  - First: a card mounts at all for these model-only tools (15, "Card tools are model-only"); if not, drop their
-    `visibility` and deploy again before the other checks.
-  - `kartka_publish`, `kartka_edit` and `kartka_show` each show a card; a failed `kartka_publish` shows none.
-    `kartka_edit` by a person's link and `kartka_show` by the same link: the first card acts as the owner, the second
-    at the link's level.
-  - A short page shows whole; a long one shows 500 px, the fade and "Open fully"; fullscreen scrolls; back to inline
-    clips again. Nothing scrolls inside the inline card.
-  - A second publication reloads every card of the artifact, older ones too; a write in one card or by link shows
-    at once in the others; `data_write` from the agent shows at once.
-  - CDN scripts, Google Fonts and the page's own images load in the card (`resourceDomains`); a two-file page
-    (relative `<script src>`) works, which tells whether the host honours `<base>` (15).
-  - A photo upload from the card works (CORS preflight on `/api`).
-  - `link_log` shows the card's socket with via `chat`.
-  - Revoking the link that `kartka_show` was given ends its card with "Link revoked."
-  - The socket survives the app in the background and the card scrolled far away, or comes back on return.
-  - **Blocking, before the card is used on web, Desktop or iOS: the host ignores messages from the page frame**
-    (ARCHITECTURE 15, "Messages from the child frame to the host"). From a test page, `top.postMessage` of a
-    `tools/call viewer_open` with another artifact's id, a `ui/message`, a `ui/open-link` and a
-    `ui/request-display-mode` must each do nothing. If any works on a host, do not use the card there until the
-    viewer or the host closes it.
-- **P7, the opens log: done 2026-12-21.** The opens dataset was created on the first write. The service
-  refuses a query with no lower time bound; the binding sends only `query` and `params` (no `time_range`), and
-  bounds must be ISO strings with a zone (`toDateTime()` is refused). `opens.ts` now always has
-  `timestamp >= $since`. The fixed query returned the live events (ARCHITECTURE 16 item 29).
-- **Local MCP against real Access** with `cloudflared access token` (section 3): worked against production
-  before the cutover (`cloudflared access login`, then the `cf-access-token` header). Check it again with
-  `https://<domain>/mcp` as the application URL.
-- **Deploy: done 2026-12-21.** `--secrets-file` set the secrets with the first deploy, and `compatibility_date`
-  2026-12-16 was accepted (section 5).
-- **Memory under load.**
-  - A 10 MB MCP publish arrives as about 14 MB of base64 and is decoded and hashed in memory; it should stay
-    under 128 MB, measure it. A 25 MB upload that is not a photo or video streams to R2 (`FixedLengthStream`) and
-    is not held whole; a photo or video is read whole for the media cleaner (next item).
-- **u.kartka cache.**
-  - A Range request that misses the cache gets 200 with the whole file. Check that Safari video still plays.
-  - The Cache API is per data centre, so the first open in each one reads R2 once.
-- **Images from other sites and agent uploads (ARCHITECTURE 9.8, 9.9).** Tests cover the logic; these need the
-  platform or real clients:
-  - HTMLRewriter's `getAttribute` gives the value with HTML entities decoded, and `setAttribute` escapes what it
-    writes (the rewrite compares decoded values and must decode exactly once). The builder pins it with a test in
-    workerd; production must agree.
-  - An R2 `get` body piped through a `FixedLengthStream` of `size` into `put` copies a 25 MB file without holding
-    it, and 100 such copies in one request stay within the Worker's limits.
-  - **Done 2026-12-22:** `cache.put` stores a 502, and the second request is a cache hit with the real status. The
-    zone's Browser Cache TTL raised the hit's `max-age` to 14400; the proxy now sets its own (ARCHITECTURE 16 item
-    42).
-  - **Done 2026-12-22:** u.kartka answers 404 for `_img.json`. The proxy's refusal of the deployment's own zone is
-    tested only.
-  - Redirects with `redirect: "manual"` expose `Location` to the Worker for all five codes.
-  - A 25 MB PUT from the Duet sandbox reaches `/up` once the shell host is allowed, and what it shows when it is
-    not (proxy 403 or connection refused, as the guide says).
-  - **Done 2026-12-22:** a 24.4 MB MP4 sent by the `curl` line that `kartka_upload` returns was read whole, hashed
-    and cleaned by the shell in 10.6 s. A run with many such uploads at once is not measured.
-  - The cleaner on real files. **Done 2026-12-22 with encoder-made files**, using `exiftool` (ARCHITECTURE 16 item
-    42): a JPEG, PNG, GIF, WebP, AVIF, and ffmpeg MP4 and MOV. HEIC made by `sips` is refused with the hint.
-    The Android shapes made locally also pass: a Motion Photo shape (its motion part is dropped), MPO and WebM.
-    Still to check: files from real phones, such as an iPhone JPEG and MOV, a Pixel Motion Photo, an Android MP4,
-    and a WebM from `MediaRecorder`.
-  - The proxy fetches from sites that block bots or unknown user agents (a common CDN, a news site, Wikimedia).
-  - **Done 2026-12-22:** a `Space` DO id made by kartka-core passed `idFromString` on kartka-shell's binding. The
-    smoke test's `/up` PUT reached the DO. One Worker now holds both, so this no longer applies.
-  - Each chat host shows proxied images in cards: they come from the content origin, which `resourceDomains`
-    lists (the M4 list above).
-  - rt's image hooks. **Chrome: done 2026-12-22 (headless).** `<img>`, CSS `url()`, `.src`, `innerHTML` and
-    `setAttribute` all load through the proxy, and a URL built at runtime is blocked. Still to check: Safari, the
-    camelCase style properties, and the `video.poster` setter.
-  - A failure stored in the edge cache as a 200 with `X-Kartka-Status` comes back with its real status, and the
-    marker never reaches the browser (ARCHITECTURE 9.9 step 5).
-  - Whether Cloudflare adds `CF-Worker: <zone>` to the proxy's fetches (ARCHITECTURE 15).
-  - A body that grows past 25 MB on the proxy makes workerd log two "uncaught exception" lines from the tee
-    branches; the reply still fails as it should. Check that production logs stay quiet enough.
-  - **Done 2026-12-22:** the first live smoke run with the upload, `{keep}` and proxy checks passed 35 of 35.
-- **Done 2026-12-22: PNG and WebP orientation (Q83).** The owner chose to keep it, and the cleaner now keeps it the
-  same way as JPEG. Checked locally on real files with `exiftool`, Pillow, Apple ImageIO and headless Chrome
-  (ARCHITECTURE 9.8, 16 item 43). Not deployed yet.
-- **The outline, the minimal `agent_view` and the strict count per link** (ARCHITECTURE 16 item 48). Built
-  2026-12-23, not deployed yet. Still to check: that a burst of more than 60 views or `data.json` reads of one link
-  in a minute now gets 429 on the live Worker (the binding alone let 600 through), and the outline on real pages.
-- **Navigation inside a card (ARCHITECTURE 9.12, 15).** The browser probe covers Chromium on a desktop (section 2:
-  17 of 17 cases pass in Chromium 156, headless). Each item below is **[to verify]** on an iPhone (Safari, and the
-  kartka link as a Home Screen app) and on Android Chrome, and the desktop items also in Firefox:
-  - **Activation first.** Open a card by link, tap a photo with `data-k-zoom`, press Back. The photo closes and the
-    card stays. Then check in the console of the top page that the tap made a pushed entry, not a replace. If iOS
-    does not pass the tap up from the frame, the fallback gate applies: tap two photos within 1 s; the second one
-    then replaces the first. Also open a photo, close it and open the next one within 1 s: the second photo must
-    get an entry too, so one Back closes it and the card stays (the reuse rule, ARCHITECTURE 9.12 "The gate").
-  - **A card with `location.hash =`.** On a card that opens a tab with `location.hash = "#x"` and closes it with a
-    button that calls `history.back()`: open and close the tab three times, then press the browser's Back. The card
-    stays each time, and the tab closes (ARCHITECTURE 9.12 "What rt cannot take over"). Note how many presses of
-    Back then leave the card.
-  - **Swipe-back on iOS.** With a photo or a page dialog open, swipe back from the left edge. One swipe closes one
-    view. With no view open, the swipe leaves the card as before.
-  - **Android back with a dialog.** With a page's modal dialog open in the frame, the system back gesture closes the
-    dialog once, and a second one leaves the card. One press must never close two things.
-  - **A new version mid-scroll.** Scroll a long card halfway, publish a new version from the agent. The card comes
-    back at the same row with no visible jump, and with an open photo still open.
-  - **A reload of the top page.** Same as above with the browser's reload, and after the token refresh (wait for the
-    daily `ct`, or shorten it in a local build). Wait more than 1 s after the last scroll before the reload: in
-    Chromium a reload within 1 s loses that scroll (ARCHITECTURE 9.12 "Save"). Note whether Safari and Firefox keep
-    a write made in `pagehide`.
-  - **Back after a reload.** Open two views, reload, press Back twice. Each press closes one view. Note whether the
-    shell page loads again on Back or gets `popstate` (engines may differ; ARCHITECTURE 9.12 "Entries").
-  - **The waiting frame.** A frame with `opacity: 0` lays out, paints and fires `ResizeObserver`, so the restore
-    finishes before the reveal. Check in Safari and Firefox.
-  - **The chat card.** In Claude (web, Desktop, iOS, Android): open a photo or a pushed view; the back control shows
-    above the frame and closes it; the host's own Back is not touched; a link to another `.html` file of the card
-    opens inside the card. A `#x` link inside an `about:srcdoc` frame scrolls and leaves the frame in place.
-  - **Esc.** On a desktop in Firefox and Safari: Esc closes an open photo and a pushed view, and does nothing on a
-    page that calls `preventDefault()`.
-  - **Safari's history limit.** A page that calls `replaceState` on every scroll does not make Safari log the
-    "too many calls to Location or History APIs" warning from the shell page.
-- **Moving between cards (ARCHITECTURE 9.13, 15).** The browser probe covers Chromium on a desktop (section 2, cases
-  18 to 26). Each item below is **[to verify]** on an iPhone (Safari, and the link as a Home Screen app), on Android
-  Chrome and in desktop Firefox and Safari:
-  - **The tap.** Open the shopping list by a `data` link, scroll to the middle, type a word in a field and do not
-    leave it, tap a `kartka:` link to a recipe. The recipe opens in place at its row, with the mark for 2 s, and the
-    bar "‹ <list title>" shows. Back (the button, the swipe, the bar) returns to the list at the same place, with
-    the word still in the field, at once. Forward shows the recipe again at its place.
-  - **The tap's activation (the risk of DECISIONS 113).** A switch has no fallback: it needs
-    `navigator.userActivation.isActive` of the top page. A tap on a `kartka:` link must open the recipe. If it does
-    nothing on iOS, iOS does not pass the tap up from the frame: record it, and tell the owner (ARCHITECTURE 15
-    names a way out: an "Open" button in the shell's note).
-  - **Back stops at the list.** After the switch, the first Back lands on the list (Chromium skips an entry with no
-    activation on Back; check that no engine skips the list's entry). Also in desktop Chrome with the toolbar's Back
-    button: the probe presses only the mouse's back button. Then, in a new tab with no tap, let a test page that
-    keeps its port (as the probe's fixture does) post `nav.go` itself: nothing must switch.
-  - **A link in a clickable row.** A `kartka:` link inside a row whose own click handler stops the click (a list row
-    that toggles): the tap opens the recipe, the row does not toggle, and the list is not an error page after Back.
-  - **A new tab.** Cmd-click (Ctrl-click on Windows and Linux), Shift-click and a middle click on a `kartka:` link open
-    nothing: no new tab, no error page.
-  - **A hidden card.** After Back, wait one minute with the recipe kept, then go Forward: the recipe is at its scroll
-    place, and data changed meanwhile by someone else shows.
-  - **Back after a reload, across cards.** On the recipe, reload the top page; the bar still shows. Press Back: the
-    list comes back at its place. Note whether the engine fires `popstate` or loads the shell page again.
-  - **A refused card.** Tap a link to a card without the reach meta: a short note, the list stays, Back still leaves
-    the list as before. With the owner's own sign-in (`/open`), the note offers "Open as member".
-  - **Reduced motion.** With reduced motion on, the row's mark shows with no fade.
-  - **The chat card.** In Claude: a tap on a `kartka:` link asks to open the browser; after the confirmation the
-    linked card opens through the member's sign-in.
-- **Accepted limits to watch.** None is a bug today:
-  - A Space sync failure leaves that member's `kartka_list` row stale until the next publish, trash or restore of the
-    artifact, or a `member` call for that email. Since Q109 every Space sync runs in the background, `member` included:
-    a failed batch runs once more, and a second failure is only logged. A repeat of the same call repairs the row, and
-    an editor can also repair a stale row by removing their own email. Right after an answer, `kartka_list` can lag by
-    a moment.
-  - The file list in a `kartka_read` header (the outline, a binary answer, a stale `known_version`) takes at most
-    8 KiB (about 100 files with paths of up to about 40 characters). Past that, `files_more` counts the files it
-    leaves out, and no call lists them; `kartka_edit` and reads by path still work, and the header's `hint` warns
-    that a full replace deletes the files it does not name (ARCHITECTURE 7.1).
-  - A removed member's open page keeps its content token for the current `rev`: up to 24 hours of HTML and
-    agent files, no data, socket or new versions (ARCHITECTURE 4.6, 15).
-  - A copied content token keeps reading HTML and files for up to 24 hours after its link is revoked
-    (ARCHITECTURE 4.3).
-  - The strict count per link lives in the Artifact DO's memory. It starts over when the DO leaves memory, so a
-    slow trickle that lets the DO sleep between calls is not counted across the gap (ARCHITECTURE 9.10 step 10).
+The checks that only the live system and real devices can do are listed once, in `docs/VERIFY.md`.

@@ -27,7 +27,7 @@ const MAX_DEPTH = 16;
 /** An Exif item after cleaning: exif_tiff_header_offset 0, then a big-endian TIFF header and an empty IFD0. */
 const EMPTY_EXIF = new Uint8Array([0, 0, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0]);
 
-export type IsobmffNeed = "moov" | "meta" | "either";
+type IsobmffNeed = "moov" | "meta" | "either";
 
 export function cleanIsobmff(b: Uint8Array, need: IsobmffNeed): Cleaned | null {
   const w = new Walker(b);

@@ -55,9 +55,18 @@ describe("JPEG", () => {
     expect(r.bytes).toEqual(bytes(SOI, APP0, minimalExif(true, 6), ICC, ADOBE, frame, EOI));
     expect(hasSecret(r.bytes)).toBe(false);
     expect(r.removed).toEqual(["exif", "xmp", "mpf", "iptc", "comment", "trailer"]);
-    expect(jpegSegments(r.bytes)).toEqual(
-      ["d8", "e0:JFIF", "e1:Exif", "e2:ICC_", "ee:Adob", "db", "c0", "c4", "da", "d9"],
-    );
+    expect(jpegSegments(r.bytes)).toEqual([
+      "d8",
+      "e0:JFIF",
+      "e1:Exif",
+      "e2:ICC_",
+      "ee:Adob",
+      "db",
+      "c0",
+      "c4",
+      "da",
+      "d9",
+    ]);
   });
 
   it("keeps Orientation in big-endian Exif and writes it after SOI when there is no APP0", () => {

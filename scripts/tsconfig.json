@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // Node: the build (build/), the ratchets (ratchet/), the repo's scripts (configure,
+    // provision, release, sameness, measure, check, probe), their tests and the Vitest configs of this package and
+    // of the shell's.
+    "lib": ["es2026"],
+    "types": ["node"]
+  },
+  "include": ["*.ts", "build/**/*.ts", "ratchet/**/*.ts", "test/**/*.ts", "../apps/shell/vitest.config.ts"]
+}

@@ -1,12 +1,19 @@
-// rt under happy-dom: handshake, globals, local and the Storage shims, links, frame height, files, bundle.
-import type { Page } from "@kartka/proto";
-import { BRIDGE_VERSION, LOCAL_MAX_BYTES, LOCAL_NAME_PREFIX as NAME_PREFIX } from "@kartka/proto/bridge";
+// rt under happy-dom: handshake, globals, Web Storage, links, frame height, files, bundle.
+import type * as Page from "@kartka/proto/page-api";
+import { BRIDGE_VERSION } from "@kartka/proto/bridge";
+import { STORAGE_MAX_BYTES, STORAGE_NAME_PREFIX as NAME_PREFIX } from "@kartka/proto/storage";
 import { FILE_MAX_BYTES, IMAGE_MAX_PX } from "@kartka/proto/data";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, inject, it, vi } from "vitest";
 import rtSource from "../../../core/src/generated/rt.gen.ts";
-import { LS_KEY } from "../../src/rt/local.ts";
 import { startRuntime, type Runtime } from "../../src/rt/runtime.ts";
-import { ORIGIN } from "@kartka/core/hosts";
+import { ORIGIN } from "@kartka/site/hosts";
+
+declare module "vitest" {
+  /** From vitest.config.ts: the rt pin of the one pin table (scripts/build/sizes.ts SIZE_PINS.rt.limit). */
+  export interface ProvidedContext {
+    rtPin: number;
+  }
+}
 
 // ---------------------------------------------------------------------------------------------------------
 // Fake shell (same shape as in rt-db.test.ts)
@@ -33,7 +40,7 @@ const tick = async (n = 10): Promise<void> => {
   for (let i = 0; i < n; i++) await Promise.resolve();
 };
 
-type Opts = { level?: Page.Level; local?: Record<string, unknown>; manual?: string[]; deliver?: boolean };
+type Opts = { level?: Page.Level; manual?: string[]; deliver?: boolean };
 
 function shellPair(o: Opts = {}) {
   const page = new FakePort();
@@ -44,8 +51,7 @@ function shellPair(o: Opts = {}) {
   const reply = (id: number, result: unknown): void => shell.postMessage({ jsonrpc: "2.0", id, result });
   const auto: Record<string, () => unknown> = {
     me: () => ({ level: o.level ?? "data", person: "Alice" }),
-    "local.load": () => ({ map: o.local ?? {} }),
-    "local.update": () => null,
+    "storage.set": () => null,
     "link.open": () => null,
     "ui.resize": () => null,
   };
@@ -57,11 +63,20 @@ function shellPair(o: Opts = {}) {
   };
   const fail = (id: number, code: string): void =>
     shell.postMessage({ jsonrpc: "2.0", id, error: { code: -32000, message: code, data: { code } } });
-  return { page, reqs, reply, fail, all: (m: string) => reqs.filter((r) => r.method === m) };
+  const notify = (method: string, params: unknown): void => shell.postMessage({ jsonrpc: "2.0", method, params });
+  return { page, reqs, reply, fail, notify, all: (m: string) => reqs.filter((r) => r.method === m) };
 }
 
-function portEvent(source: unknown, port: FakePort | null, data: unknown = { kartka: "port", v: BRIDGE_VERSION }): MessageEvent {
-  return new MessageEvent("message", { data, source: source as Window, ports: port === null ? [] : [port as unknown as MessagePort] });
+function portEvent(
+  source: unknown,
+  port: FakePort | null,
+  data: unknown = { kartka: "port", v: BRIDGE_VERSION },
+): MessageEvent {
+  return new MessageEvent("message", {
+    data,
+    source: source as Window,
+    ports: port === null ? [] : [port as unknown as MessagePort],
+  });
 }
 
 let runtimes: Runtime[] = [];
@@ -96,14 +111,23 @@ describe("entry and globals", () => {
   it("rt.ts greets the parent with targetOrigin '*' and sets kartka and claude", async () => {
     const parent = { postMessage: vi.fn() };
     Object.defineProperty(window, "parent", { value: parent, configurable: true });
+    // The entry's runtime has no stop: its window listeners go after the test, so that later tests see one rt.
+    const added: Parameters<typeof window.addEventListener>[] = [];
+    const real = window.addEventListener.bind(window);
+    const add = vi.spyOn(window, "addEventListener").mockImplementation((...a) => {
+      added.push(a);
+      real(...a);
+    });
     try {
       vi.resetModules();
       await import("../../src/rt.ts");
       expect(parent.postMessage).toHaveBeenCalledWith({ kartka: "hello", v: BRIDGE_VERSION }, "*");
       expect(window.claude.use).toBe(window.kartka.use);
-      // No alias under the old working name: only `kartka` and the Claude compatibility (ARCHITECTURE 16 item 37).
+      // No alias under the old working name: only `kartka` and the Claude compatibility (decision 50).
       expect(Object.hasOwn(window, "ar" + "t")).toBe(false);
     } finally {
+      add.mockRestore();
+      for (const a of added) window.removeEventListener(...a);
       delete (window as unknown as Record<string, unknown>)["parent"];
     }
   });
@@ -116,6 +140,8 @@ describe("entry and globals", () => {
     expect(db).not.toBeNull();
     expect(await use("db")).toBe(db);
     expect(await use("nope" as "db")).toBeNull();
+    // B24: Web Storage took its place.
+    expect(await use("local" as "db")).toBeNull();
   });
 });
 
@@ -137,7 +163,8 @@ describe("handshake", () => {
     expect(foreign.reqs).toEqual([]);
     expect(second.reqs).toEqual([]);
     expect(first.all("me")).toHaveLength(1);
-    expect(first.all("local.load")).toHaveLength(1);
+    // Storage asks nothing: the frame's name brought it.
+    expect(first.reqs.map((r) => r.method)).toEqual(["me"]);
   });
 
   it("queues calls made before the port and sends them once it arrives", async () => {
@@ -158,9 +185,8 @@ describe("handshake", () => {
     expect(await rt.kartka.use("storage")).toBeNull();
     expect(await rt.kartka.use("files")).toBeNull();
     expect(await rt.kartka.me()).toEqual({ level: "view", person: "" });
-    const local = (await rt.kartka.use("local"))!;
-    await local.set("k", 1);
-    expect(local.get("k")).toBe(1);
+    localStorage.setItem("k", "1");
+    expect(localStorage.getItem("k")).toBe("1");
   });
 
   it("gives up on a silent parent after the timeout", async () => {
@@ -185,132 +211,169 @@ describe("me and files level", () => {
   });
 });
 
-describe("local", () => {
-  it("is loaded before use resolves; reads are synchronous; one turn's changes go in one update, by key", async () => {
-    const s = connect({ local: { filter: "done", n: { a: 1 } } });
-    const local = (await s.rt.kartka.use("local"))!;
-    expect(local.get("filter")).toBe("done");
-    expect(local.keys().sort()).toEqual(["filter", "n"]);
-    const n = local.get("n") as { a: number };
-    n.a = 2; // a copy
-    expect(local.get("n")).toEqual({ a: 1 });
+describe("Web Storage", () => {
+  const mirror = (): unknown => JSON.parse(window.name.slice(window.name.indexOf(":", NAME_PREFIX.length) + 1));
+  /** A page id; this file's frame is at no content address, so rt takes the id its name holds. */
+  const PAGE = "abcdefghijkl";
 
-    const p1 = local.set("filter", "all");
-    const p2 = local.delete("n");
-    const p3 = local.set("filter", "none"); // the same key again in this turn: only the last goes
-    expect(local.get("filter")).toBe("none");
-    await Promise.all([p1, p2, p3]);
-    expect(s.all("local.update").map((r) => r.params)).toEqual([{ changes: [{ key: "n" }, { key: "filter", value: "none" }] }]);
-    // The next turn is the next update; nothing waits on a timer.
-    await local.set("x", 1);
-    expect(s.all("local.update").map((r) => r.params.changes)).toHaveLength(2);
-  });
-
-  it("a refused update rejects the callers of that turn", async () => {
-    const s = connect({ manual: ["local.update"] });
-    const local = (await s.rt.kartka.use("local"))!;
-    const p = local.set("k", 1);
-    await tick();
-    const [r] = s.all("local.update");
-    s.fail(r!.id, "too_large");
-    await expect(p).rejects.toMatchObject({ code: "too_large" });
-  });
-
-  it("rejects values it cannot store", async () => {
-    const s = connect();
-    const local = (await s.rt.kartka.use("local"))!;
-    await expect(local.set("x", "y".repeat(LOCAL_MAX_BYTES))).rejects.toMatchObject({ code: "too_large" });
-    await expect(local.set("x", Number.NaN)).rejects.toMatchObject({ code: "invalid" });
-    await expect(local.set(LS_KEY, 1)).rejects.toMatchObject({ code: "invalid" });
-    expect(local.keys()).toEqual([]);
-  });
-});
-
-describe("Storage shims", () => {
-  it("localStorage is backed by local, item by item under its own key, and keeps early writes over the load", async () => {
+  it("is on window before any port, filled from the frame's name; one turn's changes go in one storage.set per area", async () => {
+    window.name = `${NAME_PREFIX}${PAGE}:${JSON.stringify({ local: { todos: "[1]", bad: 5 }, session: { tab: "2" } })}`;
     const parent = { postMessage: vi.fn() };
     start(parent);
-    // The page runs before the shell has answered local.load.
+    // What a page script sees while the page parses.
+    expect(localStorage.getItem("todos")).toBe("[1]");
+    expect(localStorage.getItem("bad")).toBeNull(); // only strings are items
+    expect(sessionStorage.getItem("tab")).toBe("2");
+    localStorage.setItem("todos", "[1,2]");
+    localStorage["count"] = "1";
+    localStorage.setItem("todos", "[1,2,3]"); // the same key again in this turn: only the last goes
+    sessionStorage.removeItem("tab");
+    expect(mirror()).toEqual({ local: { todos: "[1,2,3]", count: "1" }, session: {} });
+
+    const s = shellPair();
+    window.dispatchEvent(portEvent(parent, s.page));
+    await tick();
+    expect(s.reqs.map((r) => [r.method, r.params])).toEqual([
+      ["storage.set", { area: "local", changes: { todos: "[1,2,3]", count: "1" } }],
+      ["storage.set", { area: "session", changes: { tab: null } }],
+    ]);
+    // A value it already has sends nothing; the next turn is the next set, with no timer.
+    localStorage.setItem("count", "1");
+    localStorage.removeItem("missing");
+    await tick();
+    expect(s.all("storage.set")).toHaveLength(2);
+    localStorage.setItem("x", "1");
+    await tick();
+    expect(s.all("storage.set").at(-1)!.params).toEqual({ area: "local", changes: { x: "1" } });
+  });
+
+  it("is a Storage: methods, properties, keys in order, any string a key, String() values, the 64 KiB quota", async () => {
+    const s = connect();
     localStorage.setItem("theme", "dark");
     localStorage["count"] = "1";
-    expect(localStorage.getItem("theme")).toBe("dark");
-    expect(localStorage.length).toBe(2);
-
-    const s = shellPair({ local: { [LS_KEY]: { theme: "light", old: "x" }, filter: "a" } });
-    window.dispatchEvent(portEvent(parent, s.page));
-    const local = (await window.kartka.use("local"))!;
-    expect(local.keys()).toEqual(["filter"]);
-    expect(localStorage.getItem("theme")).toBe("dark"); // the page's write wins
-    expect(localStorage.getItem("count")).toBe("1");
-    expect(localStorage.getItem("old")).toBe("x"); // items the page did not touch survive
-    expect(localStorage.getItem("missing")).toBeNull();
-    expect(Object.keys(localStorage).sort()).toEqual(["count", "old", "theme"]);
-    expect(localStorage.key(0)).toBe("theme");
-
-    localStorage.removeItem("count");
-    delete localStorage["theme"];
     localStorage.setItem("n", 5 as unknown as string);
-    localStorage.setItem("__proto__", "p"); // any string is an item, as in a real Storage
-    await tick();
-    expect(s.all("local.update").at(-1)!.params.changes).toEqual([
-      { key: LS_KEY, field: "count" },
-      { key: LS_KEY, field: "theme" },
-      { key: LS_KEY, field: "n", value: "5" },
-      { key: LS_KEY, field: "__proto__", value: "p" },
-    ]);
+    localStorage.setItem("__proto__", "p");
+    expect(localStorage.length).toBe(4);
+    expect(localStorage.key(0)).toBe("theme");
+    expect(localStorage.key(9)).toBeNull();
+    expect(localStorage.key(3)).toBe("__proto__");
+    // As in Chromium: an item named like a property of Object.prototype is no own property.
+    expect(Object.keys(localStorage)).toEqual(["theme", "count", "n"]);
+    expect(localStorage.getItem("n")).toBe("5");
     expect(localStorage.getItem("__proto__")).toBe("p");
-
-    expect(() => localStorage.setItem("big", "z".repeat(LOCAL_MAX_BYTES))).toThrow(
+    expect("theme" in localStorage).toBe(true);
+    expect(localStorage["missing"]).toBeUndefined();
+    delete localStorage["theme"];
+    await tick();
+    expect(s.all("storage.set").map((r) => r.params.changes)).toEqual([
+      JSON.parse('{"theme":null,"count":"1","n":"5","__proto__":"p"}'),
+    ]);
+    expect(() => localStorage.setItem("big", "z".repeat(STORAGE_MAX_BYTES))).toThrow(
       expect.objectContaining({ name: "QuotaExceededError" }),
     );
+    expect(() => sessionStorage.setItem("big", "z".repeat(STORAGE_MAX_BYTES))).toThrow(
+      expect.objectContaining({ name: "QuotaExceededError" }),
+    );
+    expect(localStorage.getItem("big")).toBeNull();
     localStorage.clear();
     expect(localStorage.length).toBe(0);
-  });
-
-  it("reads window.name synchronously at boot and keeps it current", async () => {
-    history.replaceState(null, "", "/abcdefghijkl/CT/v1-abcdefgh/index.html");
-    const prefix = `${NAME_PREFIX}abcdefghijkl:`;
-    window.name = prefix + JSON.stringify({ [LS_KEY]: { todos: "[1]" }, f: 1 });
-    const parent = { postMessage: vi.fn() };
-    start(parent);
-    // Before any port: what a page script at parse time sees.
-    expect(localStorage.getItem("todos")).toBe("[1]");
-    localStorage.setItem("todos", "[1,2]");
-    expect(JSON.parse(window.name.slice(prefix.length))).toEqual({ [LS_KEY]: { todos: "[1,2]" }, f: 1 });
-    const s = shellPair({ local: { [LS_KEY]: { todos: "[1]" }, f: 2 } });
-    window.dispatchEvent(portEvent(parent, s.page));
-    const local = (await window.kartka.use("local"))!;
-    expect(local.get("f")).toBe(2); // the shell's copy is the real one
-    expect(localStorage.getItem("todos")).toBe("[1,2]");
-    expect(JSON.parse(window.name.slice(prefix.length))).toEqual({ [LS_KEY]: { todos: "[1,2]" }, f: 2 });
-  });
-
-  it("ignores window.name of another artifact, without a shell, and outside an artifact address", async () => {
-    history.replaceState(null, "", "/abcdefghijkl/CT/v1-abcdefgh/index.html");
-    window.name = `${NAME_PREFIX}zzzzzzzzzzzz:` + JSON.stringify({ f: 1 });
-    start({ postMessage: vi.fn() });
-    expect(localStorage.getItem("f")).toBeNull();
-
-    window.name = `${NAME_PREFIX}abcdefghijkl:` + JSON.stringify({ f: 1 });
-    start(null);
-    expect((await window.kartka.use("local"))!.get("f")).toBeUndefined();
-
-    // Chat mode has no artifact in its address: memory only, nothing mirrored.
-    history.replaceState(null, "", "/");
-    window.name = "";
-    const parent = { postMessage: vi.fn() };
-    start(parent);
-    localStorage.setItem("k", "v");
-    expect(window.name).toBe("");
-  });
-
-  it("sessionStorage stays in memory", async () => {
-    const s = connect();
-    await window.kartka.use("local");
-    sessionStorage.setItem("tab", "2");
-    expect(sessionStorage.getItem("tab")).toBe("2");
     await tick();
-    expect(s.all("local.update")).toEqual([]);
+    expect(s.all("storage.set").at(-1)!.params.changes).toEqual(JSON.parse('{"count":null,"n":null,"__proto__":null}'));
+    expect(mirror()).toEqual({ local: {}, session: {} });
+  });
+
+  it("storage.changed applies what differs; a localStorage change fires the storage event; a key with a set in flight keeps the page's value", async () => {
+    const s = connect({ manual: ["storage.set"] });
+    const events: unknown[] = [];
+    window.addEventListener("storage", (e) =>
+      events.push([e.key, e.oldValue, e.newValue, e.storageArea === localStorage, e.url]),
+    );
+    localStorage.setItem("mine", "1");
+    await tick();
+    const [set] = s.all("storage.set");
+    // Another tab's change that the shell had before ours: ours overwrites it there, so the page keeps its own.
+    s.notify("storage.changed", { area: "local", changes: { mine: "other", theirs: "x" } });
+    await tick();
+    expect(localStorage.getItem("mine")).toBe("1");
+    expect(localStorage.getItem("theirs")).toBe("x");
+    expect(events).toEqual([["theirs", null, "x", true, location.href]]);
+    s.reply(set!.id, null);
+    // A port message is a task of its own: the answer's microtasks run before the next one.
+    await tick();
+    s.notify("storage.changed", { area: "local", changes: { mine: "2", theirs: null, same: null } });
+    s.notify("storage.changed", { area: "session", changes: { t: "y" } });
+    await tick();
+    expect(localStorage.getItem("mine")).toBe("2");
+    expect(localStorage.getItem("theirs")).toBeNull();
+    expect(sessionStorage.getItem("t")).toBe("y");
+    // No event for sessionStorage, nor for a change the page already has.
+    expect(events.slice(1)).toEqual([
+      ["mine", "1", "2", true, location.href],
+      ["theirs", "x", null, true, location.href],
+    ]);
+    expect(mirror()).toEqual({ local: { mine: "2" }, session: { t: "y" } });
+    // What is no change is ignored.
+    for (const p of [
+      { area: "local", changes: { k: 5 } },
+      { area: "nope", changes: { k: "v" } },
+      { area: "local", changes: ["k"] },
+      { area: "local" },
+    ]) {
+      s.notify("storage.changed", p);
+    }
+    await tick();
+    expect(localStorage.getItem("k")).toBeNull();
+    expect(events).toHaveLength(3);
+    // The page sends nothing back for what came from the shell.
+    expect(s.all("storage.set")).toHaveLength(1);
+  });
+
+  it("a refused storage.set leaves the page as it is, and its key takes the next change", async () => {
+    const s = connect({ manual: ["storage.set"] });
+    localStorage.setItem("k", "v");
+    await tick();
+    s.fail(s.all("storage.set")[0]!.id, "too_large");
+    await tick();
+    expect(localStorage.getItem("k")).toBe("v");
+    s.notify("storage.changed", { area: "local", changes: { k: "w" } });
+    await tick();
+    expect(localStorage.getItem("k")).toBe("w");
+  });
+
+  it("the name names its page: at a page's address rt reads only that page's name, and its mirror names that page", async () => {
+    const areas = JSON.stringify({ local: { f: "1" }, session: { t: "2" } });
+    history.replaceState(null, "", `/${PAGE}/CT/v1-abcdefgh/index.html`);
+    window.name = `${NAME_PREFIX}${PAGE}:${areas}`;
+    start({ postMessage: vi.fn() }).stop();
+    expect([localStorage.getItem("f"), sessionStorage.getItem("t")]).toEqual(["1", "2"]);
+    // Another page's name, in a frame that came to this page's address: both areas start empty, and the mirror is
+    // this page's from the first change on.
+    window.name = `${NAME_PREFIX}zzzzzzzzzzzz:${areas}`;
+    start({ postMessage: vi.fn() });
+    expect([localStorage.length, sessionStorage.length]).toEqual([0, 0]);
+    localStorage.setItem("k", "v");
+    expect(window.name).toBe(`${NAME_PREFIX}${PAGE}:{"local":{"k":"v"},"session":{}}`);
+  });
+
+  it("reads and writes no name without a shell; a name that is no mirror (the old kartka-local: one, bad JSON) starts empty", async () => {
+    const name = NAME_PREFIX + JSON.stringify({ local: { f: "1" }, session: {} });
+    window.name = name;
+    start(null);
+    expect(localStorage.getItem("f")).toBeNull();
+    localStorage.setItem("k", "v");
+    expect(window.name).toBe(name);
+
+    for (const bad of [
+      `kartka-local:abcdefghijkl:${JSON.stringify({ "art:localStorage": { f: "1" } })}`,
+      `${NAME_PREFIX}{"local":{"f":"1"},"session":{}}`,
+      `${NAME_PREFIX}${PAGE}:{"local":`,
+      `${NAME_PREFIX}${PAGE}:[1]`,
+    ]) {
+      window.name = bad;
+      start({ postMessage: vi.fn() });
+      expect(localStorage.getItem("f")).toBeNull();
+      expect(localStorage.length).toBe(0);
+    }
   });
 });
 
@@ -321,22 +384,15 @@ describe("links", () => {
     for (const [k, v] of Object.entries(attrs)) a.setAttribute(k, v);
     const span = document.createElement("span");
     a.append(span);
+    // happy-dom runs a link's native action inside its own dispatch (navigation, or window.open, which rt patches),
+    // before the listeners on document and window: as a plain EventTarget the link has none (rt-links.test.ts).
+    Object.defineProperty(a, "dispatchEvent", { value: EventTarget.prototype.dispatchEvent });
     document.body.append(a);
     return a;
   }
-  // Returns whether rt (on document) prevented the click, then stops happy-dom's default action (navigation,
-  // or window.open for downloads) so it cannot move this test window or reach the patched window.open.
-  const click = (el: Element): boolean => {
-    let prevented = false;
-    const after = (e: Event): void => {
-      prevented = e.defaultPrevented;
-      e.preventDefault();
-    };
-    window.addEventListener("click", after);
-    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
-    window.removeEventListener("click", after);
-    return prevented;
-  };
+  /** Whether the click's native action was cancelled once every listener ran (rt decides last, links.ts). */
+  const click = (el: Element): boolean =>
+    !el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
 
   it("sends external http(s) clicks to link.open and leaves the rest", async () => {
     const s = connect();
@@ -347,40 +403,46 @@ describe("links", () => {
     expect(click(same)).toBe(false);
     const mail = link("mailto:a@b.c");
     expect(click(mail)).toBe(false);
+    // A download link to another site too: the browser ignores `download` there, and the frame would follow it (B7).
     const dl = link("https://example.com/f.zip", { download: "" });
-    expect(click(dl)).toBe(false);
+    expect(click(dl)).toBe(true);
     const handled = link("https://example.com/handled");
     handled.addEventListener("click", (ev) => ev.preventDefault());
     click(handled);
 
     expect(window.open("https://example.org/popup")).toBeNull();
     await tick();
-    expect(s.all("link.open").map((r) => r.params)).toEqual([{ url: "https://example.com/x?y=1" }, { url: "https://example.org/popup" }]);
+    expect(s.all("link.open").map((r) => r.params)).toEqual([
+      { url: "https://example.com/x?y=1" },
+      { url: "https://example.com/f.zip" },
+      { url: "https://example.org/popup" },
+    ]);
   });
 });
 
 describe("frame height", () => {
-  it("reports the root element's height through ui.resize, once per change", async () => {
-    let fire: () => void = () => {};
-    let height = 100;
+  // Item B6: the link frame fills the viewport and scrolls itself, so rt measures nothing there; only the chat
+  // viewer's port (with a base) starts the content-height measure (rt-chat.test.ts).
+  it("by link rt watches no size and sends no ui.resize", async () => {
+    const made = vi.fn();
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        constructor(cb: () => void) {
-          fire = cb;
+        constructor() {
+          made();
         }
         observe(): void {}
         disconnect(): void {}
       },
     );
-    vi.spyOn(document.documentElement, "getBoundingClientRect").mockImplementation(() => ({ height }) as DOMRect);
+    const rect = vi.spyOn(document.documentElement, "getBoundingClientRect");
     const s = connect();
-    fire();
-    fire();
-    height = 240.2;
-    fire();
+    // A call after the port: everything rt sent before it has reached the shell.
+    await s.rt.kartka.me();
     await tick();
-    expect(s.all("ui.resize").map((r) => r.params)).toEqual([{ height: 100 }, { height: 241 }]);
+    expect(made).not.toHaveBeenCalled();
+    expect(rect).not.toHaveBeenCalled();
+    expect(s.all("ui.resize")).toEqual([]);
   });
 });
 
@@ -478,7 +540,10 @@ describe("files", () => {
     const files = (await s.rt.kartka.use("files"))!;
     void files.upload(new File([new Uint8Array(10)], "a.jpeg", { type: "image/jpeg" }));
     await vi.waitFor(() => expect(s.all("files.upload")).toHaveLength(1));
-    expect([s.all("files.upload")[0]!.params.name, s.all("files.upload")[0]!.params.type]).toEqual(["a.jpg", "image/jpeg"]);
+    expect([s.all("files.upload")[0]!.params.name, s.all("files.upload")[0]!.params.type]).toEqual([
+      "a.jpg",
+      "image/jpeg",
+    ]);
 
     decodable = false;
     const heic = new File([new Uint8Array(10)], "b.heic", { type: "image/heic" });
@@ -495,7 +560,9 @@ describe("files", () => {
   it("rejects files over 25 MB before the bridge", async () => {
     const s = connect();
     const files = (await s.rt.kartka.use("files"))!;
-    await expect(files.upload(new Blob([new Uint8Array(FILE_MAX_BYTES + 1)]))).rejects.toMatchObject({ code: "too_large" });
+    await expect(files.upload(new Blob([new Uint8Array(FILE_MAX_BYTES + 1)]))).rejects.toMatchObject({
+      code: "too_large",
+    });
     await expect(files.upload("nope" as unknown as Blob)).rejects.toMatchObject({ code: "invalid" });
     expect(s.all("files.upload")).toEqual([]);
   });
@@ -506,16 +573,18 @@ describe("bundle", () => {
     expect(rtSource).not.toMatch(/<\/script/i);
     expect(rtSource).not.toContain("<!--");
     // 26,538 bytes before navigation inside a card; 40,365 with it, 42,503 with the review fixes (native frame
-    // entries, the overlay anchor, the dialog on Forward, the zoom before nav.ready; ARCHITECTURE 9.12, MODULES 16.4);
-    // 44,118 with moving between cards (the kartka: link tap, the row mark; ARCHITECTURE 9.13, MODULES 17.4);
+    // entries, the overlay anchor, the dialog on Forward, the zoom before nav.ready; ARCHITECTURE 9.12);
+    // 44,118 with moving between cards (the kartka: link tap, the row mark; ARCHITECTURE 9.13);
     // 44,556 with the capture of a kartka: click that a page handler stops (9.13 item 1); 43,634 after the trim stage
-    // (shared helpers, literal constants, a second minify pass; ARCHITECTURE 16 item 52).
-    expect(rtSource.length).toBeLessThan(43_700);
+    // (shared helpers, literal constants, a second minify pass; decision 112); 45,056 with the back pill's
+    // corner check and --kartka-top (decision 121, «Розумна»: nav.probe, nav.busy, nav.top; about 1.4 KB). The pin
+    // itself is the build's, SIZE_PINS.rt.
+    expect(rtSource.length).toBeLessThan(inject("rtPin"));
   });
 
   it("has no private class member, as before the trim stage", () => {
     // A `#` member needs Safari 15 or Firefox 90 to parse. rt also runs at top level, with no shell before it (the
-    // page renders without data), so a newer syntax would stop the whole runtime there (ARCHITECTURE 16 item 52).
+    // page renders without data), so a newer syntax would stop the whole runtime there (decision 112).
     expect(rtSource).not.toMatch(/\.#[A-Za-z_$]/);
   });
 });

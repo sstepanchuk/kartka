@@ -1,0 +1,17 @@
+=== one photo, bound to A
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_upload","arguments":{"ref":"09pm6fi6jjb9","files":[{"path":"photos/cat.jpg","size":123456,"sha256":"abababababababababababababababababababababababababababababababab","type":"image/jpeg"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"files\":[{\"path\":\"photos/cat.jpg\",\"upload\":\"S3Vqw3oc21xzNVcLPZ215A\",\"curl\":\"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/jpeg' --data-binary @FILE 'https://kartka.example.com/up/5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a.cUinH0giyM5f_omFo3GwAvUXANUTUxJjZFTui7LmNFw'\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"files":[{"path":"photos/cat.jpg","upload":"S3Vqw3oc21xzNVcLPZ215A","curl":"curl --fail-with-body -sS -X PUT -H 'Content-Type: image/jpeg' --data-binary @FILE 'https://kartka.example.com/up/5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a.cUinH0giyM5f_omFo3GwAvUXANUTUxJjZFTui7LmNFw'"}]}

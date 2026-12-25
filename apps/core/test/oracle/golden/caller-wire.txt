@@ -1,0 +1,69 @@
+# The caller on the wire, per kind
+
+## link (view) · data.json
+  <A>.dataJson({"kind":"link","linkId":"<A.view#id>"}, {"country":null})
+
+## link (data) · /ws
+  <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.data#id>"}; x-kartka-meta: {"country":null}}))
+
+## owner (author) · data.json: a bad token, no DO call (item B2)
+
+## owner (editor) · /ws
+  <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"owner","mid":"<A.mid:editor>","exp":1798156877}; x-kartka-meta: {"country":null}}))
+
+## view session (link) · /ws
+  <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"view","subject":"link","linkId":"<A.data#id>","exp":1798114277}; x-kartka-meta: {"country":null}}))
+
+## view session (member) · /ws
+  <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"view","subject":"member","mid":"<A.mid:author>","exp":1798114277}; x-kartka-meta: {"country":null}}))
+
+## view session (link) · /api upload
+  <A>.recordFile({"kind":"view","subject":"link","linkId":"<A.data#id>","exp":1798114277}, {"id":"<file:1>","name":"a.txt","type":"application/octet-stream","size":1})
+
+## follow, link root · data.json
+  <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", {"count":true})
+  <B>.dataJson({"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}, {"country":null})
+
+## follow, link root past ASCII · /ws
+  <A>.vouch({"kind":"link","linkId":"<A.olga#id>"}, "<B>", {"count":true})
+  <B>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.olga#id>","level":"data","person":"\u00d6lga \ud83c\udf38 \u0416\u0430\u043d\u043d\u0430","publisher":"author@example.com","member":null,"until":null}; x-kartka-meta: {"country":null}}))
+
+## follow, owner root · /ws
+  <A>.vouch({"kind":"owner","mid":"<A.mid:author>","exp":1798156877}, "<B>", {"count":true})
+  <B>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}; x-kartka-meta: {"country":null}}))
+
+## member (Access) · MCP kartka_read {ref: id}
+  <A>.getMeta({"kind":"member","email":"author@example.com"})
+
+## link ref (an agent with a person's link) · MCP kartka_read {ref: url}
+  <A>.getMeta({"kind":"link","linkId":"<A.data#id>"})
+
+## member (Access) · /open links request
+  <A>.getMemberByEmail("author@example.com")
+  <A>.listLinks({"kind":"member","email":"author@example.com"})
+
+# X-Kartka-Claims per kind: asciiJson, then parseSocketClaims
+
+## link
+  header: {"kind":"link","linkId":"<A.view#id>"}
+  parsed: {"kind":"link","linkId":"<A.view#id>"}
+
+## owner
+  header: {"kind":"owner","mid":"<A.mid:author>","exp":2000000000}
+  parsed: {"kind":"owner","mid":"<A.mid:author>","exp":2000000000}
+
+## view (link)
+  header: {"kind":"view","subject":"link","linkId":"<A.view#id>","exp":2000000000}
+  parsed: {"kind":"view","subject":"link","linkId":"<A.view#id>","exp":2000000000}
+
+## view (member)
+  header: {"kind":"view","subject":"member","mid":"<A.mid:author>","exp":2000000000}
+  parsed: {"kind":"view","subject":"member","mid":"<A.mid:author>","exp":2000000000}
+
+## follow (link root)
+  header: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"\u00d6lga \ud83c\udf38 \u0416\u0430\u043d\u043d\u0430","publisher":"author@example.com","member":null,"until":2000000000000}
+  parsed: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Ölga 🌸 Жанна","publisher":"author@example.com","member":null,"until":2000000000000}
+
+## follow (owner root)
+  header: {"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}
+  parsed: {"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}

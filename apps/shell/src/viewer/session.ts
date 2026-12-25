@@ -2,31 +2,25 @@
 // every upload. It hands out the held session while at least VIEW_REFRESH_MARGIN_MS is left, else asks `viewer_open`,
 // one call at a time. The session stays in memory only: not in storage, not in the bridge, not in a URL.
 
-import { VIEW_TTL_S } from "@kartka/core/tokens";
-import { isPlainObject } from "@kartka/proto/guards";
+import { VIEW_TTL_S } from "@kartka/proto/address";
+import { isPlainObject } from "@kartka/proto/json";
 import type { ArtifactId } from "@kartka/proto/ids";
 import { parseViewerOpenResult, VIEW_REFRESH_MARGIN_MS, type ViewerOpenResult } from "@kartka/proto/viewer";
+import { FINAL_LINE } from "../client/faults.ts";
 import { resultText } from "./host.ts";
 
 /**
- * The `viewer_open` refusals that end the card: the answer will not change by asking again. Any other tool error
- * (`internal` above all, or a host's own error result) is one failed attempt, as a transport error is (9.7 step 9).
+ * A `viewer_open` answer: a session; a final refusal (a code of client/faults.ts FINAL_LINE, or "unreadable"); or an
+ * error worth another try: any other tool error (`internal` above all, or a host's own error result) is one failed
+ * attempt, as a transport error is (9.7 step 9).
  */
-export const FINAL_CODES: readonly string[] = ["not_found", "revoked", "expired", "trashed", "forbidden", "invalid"];
-
-/**
- * A `viewer_open` answer: a session; a final refusal (a code of FINAL_CODES, or "unreadable"); or an error worth
- * another try.
- */
-export type ViewerOpenOutcome =
-  | { ok: true; result: ViewerOpenResult }
-  | { ok: false; code: string; final: boolean };
+type ViewerOpenOutcome = { ok: true; result: ViewerOpenResult } | { ok: false; code: string; final: boolean };
 
 /**
  * Reads the CallToolResult of `viewer_open`. A tool error carries `{"error": code}` (mcp/result.ts). A text that is
  * not a session for this very artifact is unreadable: our own server answered with another contract, so it is final.
  */
-export function readViewerOpen(raw: unknown, id: ArtifactId): ViewerOpenOutcome {
+function readViewerOpen(raw: unknown, id: ArtifactId): ViewerOpenOutcome {
   const text = resultText(raw);
   if (!isPlainObject(raw) || raw["isError"] === true) {
     let code = "internal";
@@ -36,13 +30,13 @@ export function readViewerOpen(raw: unknown, id: ArtifactId): ViewerOpenOutcome 
     } catch {
       // Not our error shape: the host's own error result, worth another try.
     }
-    return { ok: false, code, final: FINAL_CODES.includes(code) };
+    return { ok: false, code, final: Object.hasOwn(FINAL_LINE, code) };
   }
   const result = parseViewerOpenResult(text);
   return result === null || result.id !== id ? { ok: false, code: "unreadable", final: true } : { ok: true, result };
 }
 
-export type SessionEvents = {
+type SessionEvents = {
   /** A new session came; its title and open_url are the card's from now on. */
   opened(result: ViewerOpenResult): void;
   /** A final refusal or an unreadable answer: no more tries. */
@@ -52,7 +46,7 @@ export type SessionEvents = {
 };
 
 /** Thrown to the Shell when no session can be had now; it counts as one failed attempt. */
-export class NoSession extends Error {
+class NoSession extends Error {
   constructor() {
     super("no view session");
     this.name = "NoSession";

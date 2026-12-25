@@ -1,0 +1,17 @@
+=== every link and the members
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"link_list","arguments":{"ref":"09pm6fi6jjb9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"members\":[{\"email\":\"golden@example.com\",\"role\":\"author\"}],\"links\":[{\"link_id\":\"Vdwqon6U\",\"person\":\"Alice\",\"level\":\"data\",\"created_at\":\"2035-03-04T05:06:08Z\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/\"},{\"link_id\":\"fUtOsBHJ\",\"person\":\"Carol\",\"level\":\"view\",\"created_at\":\"2035-03-04T05:06:20Z\",\"expires_at\":\"2035-03-04T06:06:20Z\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/fUtOsBHJ.mvyKyPeyRqBaAAhtJizGsA/\"},{\"link_id\":\"3gPdR4YO\",\"person\":\"Dan\",\"level\":\"data\",\"created_at\":\"2035-03-04T05:06:21Z\",\"revoked_at\":\"2035-03-04T05:06:23Z\"},{\"link_id\":\"A-urcNe9\",\"person\":\"Eve\",\"level\":\"view\",\"created_at\":\"2035-03-04T05:06:22Z\",\"expires_at\":\"2035-03-04T05:07:22Z\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/A-urcNe9.LxG9aqPbtxi4DbP2ZCqRdA/\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","members":[{"email":"golden@example.com","role":"author"}],"links":[{"link_id":"Vdwqon6U","person":"Alice","level":"data","created_at":"2035-03-04T05:06:08Z","url":"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/"},{"link_id":"fUtOsBHJ","person":"Carol","level":"view","created_at":"2035-03-04T05:06:20Z","expires_at":"2035-03-04T06:06:20Z","url":"https://kartka.example.com/09pm6fi6jjb9/fUtOsBHJ.mvyKyPeyRqBaAAhtJizGsA/"},{"link_id":"3gPdR4YO","person":"Dan","level":"data","created_at":"2035-03-04T05:06:21Z","revoked_at":"2035-03-04T05:06:23Z"},{"link_id":"A-urcNe9","person":"Eve","level":"view","created_at":"2035-03-04T05:06:22Z","expires_at":"2035-03-04T05:07:22Z","url":"https://kartka.example.com/09pm6fi6jjb9/A-urcNe9.LxG9aqPbtxi4DbP2ZCqRdA/"}]}

@@ -28,7 +28,7 @@ const ACCESS_JWKS = JSON.stringify({
 });
 const ACCESS_PRIVATE_JWK = JSON.stringify(accessKeys.privateKey.export({ format: "jwk" }));
 
-/** The team's authorization server metadata; test/wellknown.test.ts writes the same values out. */
+/** The team's authorization server metadata; test/routes/discovery.test.ts writes the same values out. */
 const TEAM_METADATA = {
   issuer: `https://${ACCESS.teamDomain}`,
   authorization_endpoint: `https://${ACCESS.teamDomain}/cdn-cgi/access/oauth/authorization`,
@@ -37,8 +37,8 @@ const TEAM_METADATA = {
   code_challenge_methods_supported: ["S256"],
 };
 
-// The outside sites the image proxy fetches from in e2e.test.ts (ARCHITECTURE 9.9 step 5), on a host outside every
-// zone a config may name. The 1x1 PNG is the one in scripts/smoke/smoke.ts.
+// The outside sites the image proxy fetches from in e2e/flows.test.ts (ARCHITECTURE 9.9 step 5), on a host outside
+// every zone a config may name. The 1x1 PNG is the one in scripts/smoke/smoke.ts.
 const IMAGE_SITE = "https://pics.e2e.test";
 const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 const PNG = Buffer.from(PNG_B64, "base64");
@@ -114,5 +114,7 @@ export default defineConfig({
     }),
   ],
   // test/media/vitest.config.ts runs the media tests alone in Node; here they run in workerd with the rest.
-  test: { include: ["test/**/*.test.ts"] },
+  // 20 s, not the default 5 s: in workerd the first test of a file and the lol-html fuzz test take 3 to 5 s alone,
+  // and on a machine busy with other programs they passed the 5 s mark with no fault of their own (docs/DEV.md 2).
+  test: { include: ["test/**/*.test.ts"], testTimeout: 20_000 },
 });

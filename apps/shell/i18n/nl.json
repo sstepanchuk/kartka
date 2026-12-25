@@ -1,0 +1,29 @@
+{
+  "shell": {
+    "loading": "Laden…",
+    "offline": "Je bent offline. Wijzigingen worden opgeslagen zodra je weer verbinding hebt.",
+    "failing": "Geen verbinding.",
+    "gone": "Deze link werkt niet.",
+    "goneAsk": "Vraag degene die hem deelde om een nieuwe link.",
+    "session": "Sessie verlopen.",
+    "signIn": "Opnieuw inloggen",
+    "unloadable": "Kan de pagina niet laden.",
+    "opening": "Openen…",
+    "notOpen": "Je hebt geen toegang tot deze kaart.",
+    "notShared": "Deze kaart kan niet via een link worden geopend.",
+    "openAsMember": "Openen als lid",
+    "cannotOpen": "Kan de kaart niet openen. Probeer het opnieuw.",
+    "back": "Terug",
+    "backTo": "Terug naar ‘{title}’",
+    "frame": "Artefact",
+    "online": "Weer online",
+    "hide": "Verbergen",
+    "late": "Nog bezig met verbinden…",
+    "netLine": "Controleer je internetverbinding.",
+    "retry": "Opnieuw proberen",
+    "orPress": "of druk op {key}",
+    "sessionLine": "Log in om deze kaart weer te openen.",
+    "share": "Delen",
+    "close": "Sluiten"
+  }
+}

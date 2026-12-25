@@ -2,7 +2,7 @@
 // position is `scrollY` plus an anchor: the first element with an id at the top of the viewport, and its offset. The
 // anchor lands on the same content when the layout above it changed (a new version, other data).
 
-import { NAV_ANCHOR_MAX, NAV_POS_MAX, NAV_RESTORE_MAX_MS, type NavPos } from "@kartka/proto/bridge";
+import { NAV_ANCHOR_MAX, NAV_POS_MAX, NAV_RESTORE_MAX_MS, type NavPos } from "@kartka/proto/nav";
 
 const px = (v: number): number => Math.max(-NAV_POS_MAX, Math.min(NAV_POS_MAX, Math.round(v)));
 
@@ -15,7 +15,11 @@ export function pickAnchor(doc: Document, win: Window): { a: string; ay: number 
   for (let y = 8; y < win.innerHeight / 2; y += 40) {
     let found: Element | null = null;
     let pinned = false;
-    for (let el = doc.elementFromPoint(win.innerWidth / 2, y); el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
+    for (
+      let el = doc.elementFromPoint(win.innerWidth / 2, y);
+      el && el !== doc.body && el !== doc.documentElement;
+      el = el.parentElement
+    ) {
       const pos = win.getComputedStyle(el).position;
       if (pos === "fixed" || pos === "sticky" || (el.localName === "dialog" && el.hasAttribute("open"))) {
         pinned = true;
@@ -72,7 +76,8 @@ export function waitFor(ms: number, done: () => void, step: () => void): [stop: 
     ro?.disconnect();
     done();
   };
-  for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, stop, { capture: true, passive: true, signal: off.signal });
+  for (const e of ["wheel", "touchstart", "pointerdown", "keydown"])
+    addEventListener(e, stop, { capture: true, passive: true, signal: off.signal });
   const timer = setTimeout(stop, ms);
   ro?.observe(document.documentElement);
   if (document.body !== null) ro?.observe(document.body);

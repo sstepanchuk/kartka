@@ -1,0 +1,772 @@
+/* The owner's share panel (ARCHITECTURE 9.16 items 4 and 6), loaded with share.js on the first tap; the build puts
+   ui/ui.css (the sheet's gesture and the popover) before it and minifies both into static/share.<hash>.css. Light and
+   dark come from the tokens of shell.css (:root) and the panel's own below (shell.css defines none that only the panel
+   reads, item B21). No inline styles and no style writes from script (CSP style-src 'self'): `[open]`, `.in`, `.ui-*` and
+   `.is-*` are the states.
+
+   0. The panel's tokens, light and dark, with shell.css's (the font, the text and fill greys, the accent, the radius
+   of a pill, the timings and eases): the two surfaces (the panel, a field), a stronger fill and the hairline, the
+   soft accent, red (only to revoke), the scrim and the panel's shadow, its radius, two type styles, the drawer's ease
+   (the segmented thumb) and its layer, over the shell's line (--z-line). ui.css reads them too. */
+:root {
+  --surface: #fff;
+  --surface-2: #f2f2f7;
+  --hairline: rgb(0 0 0 / .1);
+  --accent-soft: rgb(29 29 31 / .08);
+  --danger: #d70015;
+  --danger-fill: #d70015;
+  --on-danger: #fff;
+  --scrim: rgb(0 0 0 / .25);
+  --shadow-2: 0 0 0 .5px rgb(0 0 0 / .08), 0 8px 24px rgb(0 0 0 / .12), 0 24px 56px rgb(0 0 0 / .12);
+  --r-panel: 28px;
+  --fs-foot: 400 13px/18px var(--font);
+  --fs-body: 400 17px/22px var(--font);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --z-panel: 41;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --hairline: rgb(255 255 255 / .12);
+    --accent-soft: rgb(245 245 247 / .14);
+    --danger: #ff7377;
+    --danger-fill: #ff7377;
+    --on-danger: #000;
+    --scrim: rgb(0 0 0 / .45);
+    --shadow-2: inset 0 .5px 0 rgb(255 255 255 / .1), 0 0 0 .5px rgb(255 255 255 / .08), 0 16px 48px rgb(0 0 0 / .6);
+  }
+}
+
+/* 1. The frame (panel.ts): one <dialog>, two looks.
+   - Touch: a modal sheet from the top, full width, edge to edge, rounded at the bottom, over its scrim (an element,
+     faded with the finger by sheet-drag.ts). It slides down and fades in (--t-move, --ease-out) and leaves faster
+     (--t-fx); under reduced motion it only fades. The page behind keeps still. The dialog lies in the top layer,
+     outside body's padding, so the panel pads the top safe area itself. Its height is ui.css's (the two detents),
+     with the content scrolling inside, so the keyboard (from the other side) never pushes the head away.
+   - A mouse: ui.css's popover (.ui-pop) under the chain button, not modal; the card stays still and scrolls.
+   × is the last stop of Tab, drawn in the head's corner, where the chain button is: a second tap there closes. */
+html:has(> body > dialog.sheet:modal) { overflow: hidden; }
+.sheet:not([open]) { display: none; }
+.sheet:modal {
+  --sheet-from: calc(-100% - 24px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.sheet::backdrop { background: transparent; }
+.sheet-scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--t-fx) var(--ease-fx); }
+.sheet.in .sheet-scrim { opacity: 1; transition-duration: var(--t-move); }
+.sheet-in { position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; }
+/* Every button of the panel starts bare (no specificity: each part's own rule wins): no border, no fill, the text's
+   font and colour, a tap without delay or flash. */
+:where(.sheet) button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.sheet:modal .sheet-in {
+  width: 100%;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  border-radius: 0 0 var(--r-panel) var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  transform: translateY(var(--sheet-from));
+  transition: opacity var(--t-fx) var(--ease-fx), transform var(--t-fx) var(--ease-out);
+}
+.sheet.in .sheet-in { opacity: 1; transform: none; transition-duration: var(--t-move); }
+/* A tablet: a 520 px card under the top edge. */
+@media (min-width: 600px) {
+  .sheet:modal .sheet-in { width: min(520px, 100% - 48px); margin: 12px auto 0; border-radius: var(--r-panel); }
+}
+.ui-pop .sheet-scrim { display: none; }
+.ui-pop .sheet-in { flex: 1 1 auto; }
+
+.sheet-head { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 8px 56px 0 20px; }
+.sheet-head:has(.sheet-back:not([hidden])) { padding-left: 4px; }
+.sheet-title { flex: 1 1 auto; min-width: 0; margin: 0; font: var(--fs-title); outline: none; }
+.sheet-back, .sheet-x {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+}
+.sheet-back[hidden] { display: none; }
+.sheet-back .su-i { width: 24px; height: 24px; }
+.sheet-back:active { background: var(--fill); }
+.sheet-x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 8px); color: var(--text-2); }
+.sheet-x::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--fill); transition: transform var(--t-press) var(--ease-out); }
+.sheet-x .su-i { position: relative; width: 16px; height: 16px; stroke-width: 2.5; }
+.sheet-x:active::before { transform: scale(var(--press)); }
+.sheet-x:focus-visible { outline: none; }
+.sheet-x:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet-body { flex: 1 1 auto; min-height: 0; padding: 4px 20px 16px; overflow: auto; overscroll-behavior: contain; font: var(--fs-body); }
+.ui-pop .sheet-body { padding: 4px 16px 16px; }
+/* The recent names run to the panel's edges, by its padding (never wider: nothing scrolls sideways). */
+.ui-pop .sp-names { margin-inline: -16px; padding-inline: 16px; }
+
+/* The screens (view/state.ts): one column no wider than the panel (the recent names scroll in their own row, never
+   the panel sideways); a pushed screen comes from the side it goes to. */
+.su-stage { display: grid; grid-template-columns: minmax(0, 1fr); }
+.su-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.is-push { animation: su-next var(--t-move) var(--ease-out) both; }
+.is-pop { animation: su-prev var(--t-move) var(--ease-out) both; }
+@keyframes su-next { from { opacity: 0; transform: translateX(28px); } }
+@keyframes su-prev { from { opacity: 0; transform: translateX(-28px); } }
+/* "Active links n ›" under the form: a row of the list (3.4) with a tile for its icon, under a hairline. */
+.su-nav { margin-top: 14px; }
+.su-nav > .su-i:first-child { box-sizing: border-box; width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--fill); color: var(--text-2); }
+.su-nav > .su-row__name { flex: 1 1 auto; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet:modal { --sheet-from: 0px; }
+  .sheet-in, .sheet.in .sheet-in, .sheet-scrim, .sheet.in .sheet-scrim { transition-duration: var(--t-fast); }
+  .is-push, .is-pop { animation-name: su-fade; animation-duration: var(--t-fast); }
+}
+@media (forced-colors: active) {
+  .sheet:modal .sheet-in { border: 1px solid; }
+}
+
+/* 2. The form and the notices (view/form.ts, radio.ts, notice.ts): every class starts with `sp-`. --accent only for
+   the one primary action and focus; --press is 1 under reduced motion. Every target is at least 44 px to the touch.
+   The states are `data-i` of a segmented control, `aria-checked`, `.is-busy`, `.is-wait` and `hidden`. */
+
+/* The thumb of the segmented control, light and dark. */
+.sp-form { --sp-thumb: #fff; }
+@media (prefers-color-scheme: dark) {
+  .sp-form { --sp-thumb: #636366; }
+}
+.sp-form, .sp-note { font: var(--fs-body); color: var(--text); }
+
+/* Shared bits: a word for screen readers only (the panel's live region too); the radios' hit areas. */
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.sp-seg__opt, .sp-chips__opt, .sp-note__btn { position: relative; }
+
+/* The form. */
+.sp-form { display: flex; flex-direction: column; }
+.sp-lbl { margin: 16px 4px 8px; font: 600 13px/18px var(--font); color: var(--text-2); }
+.sp-form > .sp-lbl:first-child { margin-top: 0; }
+.sp-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 400 17px/22px var(--font);
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  transition: box-shadow var(--t-fast) var(--ease-fx);
+}
+.sp-field::placeholder { color: var(--text-2); opacity: 1; }
+.sp-field:focus-visible, .sp-field:focus { box-shadow: inset 0 0 0 2px var(--accent); }
+.sp-field[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--danger); }
+.sp-err { margin: 6px 4px 0; font: 500 13px/18px var(--font); color: var(--danger); animation: su-drop var(--t-fx) var(--ease-out) both; }
+.sp-err[hidden] { display: none; }
+
+/* The segmented control: a thumb slides under the checked half (data-i, set as an attribute). */
+.sp-seg {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  min-height: 44px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--fill);
+}
+.sp-seg__thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 10px;
+  background: var(--sp-thumb);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .04), 0 2px 6px rgb(0 0 0 / .12);
+  transition: transform var(--t-move) var(--ease-drawer);
+}
+.sp-seg[data-i="1"] .sp-seg__thumb { transform: translateX(100%); }
+.sp-seg__opt {
+  z-index: 1;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--text);
+  font: 500 15px/20px var(--font);
+}
+.sp-seg__opt[aria-checked="true"] { font-weight: 600; }
+/* 38 px drawn, 44 px to the touch. */
+.sp-seg__opt::before, .sp-chips__opt::before { content: ""; position: absolute; inset: -3px 0; }
+
+.sp-chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.sp-chips__opt {
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  color: var(--text);
+  font: 500 15px/20px var(--font);
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-fx), color var(--t-fast) var(--ease-fx), transform var(--t-press) var(--ease-out);
+}
+.sp-chips__opt[aria-checked="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
+.sp-chips__opt:active, .sp-seg__opt:active { transform: scale(var(--press)); }
+.sp-seg[aria-disabled="true"], .sp-chips[aria-disabled="true"] { opacity: .55; }
+.sp-seg[aria-disabled="true"] > *, .sp-chips[aria-disabled="true"] > * { cursor: default; }
+
+/* Create: the screens' primary button (3.2) whose label and spinner share one cell, so it keeps its width busy. */
+.su-btn.sp-go { display: grid; margin-top: 18px; }
+.sp-go > span { grid-area: 1 / 1; display: inline-flex; align-items: center; transition: opacity var(--t-fast) var(--ease-fx); }
+.sp-go__b { opacity: 0; }
+.sp-go.is-busy .sp-go__l { opacity: 0; }
+.sp-go.is-busy .sp-go__b { opacity: 1; }
+.sp-go.is-busy { cursor: progress; }
+.sp-go[aria-disabled="true"]:not(.is-busy) { background: var(--fill); color: var(--text-2); cursor: default; }
+.sp-go[aria-disabled="true"]:active { transform: none; }
+.sp-spin { width: 20px; height: 20px; animation: sp-rot 800ms linear infinite; }
+
+/* The notices: grey, like every routine state; the session one has the one action. */
+.sp-notes:empty { display: none; }
+.sp-note {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  animation: su-drop var(--t-fx) var(--ease-out) both;
+}
+.sp-note > .su-i { margin-top: 1px; color: var(--text-2); }
+.sp-note b { display: block; font: 600 15px/20px var(--font); }
+.sp-note p { margin: 2px 0 0; font: var(--fs-foot); color: var(--text-2); }
+.sp-note__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 -12px -2px;
+  padding: 0 2px;
+  color: var(--accent);
+  font: 600 15px/20px var(--font);
+}
+
+/* The recent names: one row of chips, scrolled sideways; the wait on Create. */
+.sp-names {
+  display: flex;
+  gap: 6px;
+  min-height: 36px;
+  margin: 8px -20px 0;
+  padding: 2px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.sp-names::-webkit-scrollbar { display: none; }
+.sp-names[hidden] { display: none; }
+.sp-name {
+  position: relative;
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  color: var(--text);
+  font: 500 15px/20px var(--font);
+  white-space: nowrap;
+  animation: su-fade var(--t-fast) var(--ease-fx) both;
+  transition: transform var(--t-press) var(--ease-out);
+}
+.sp-name::before { content: ""; position: absolute; inset: -5px -3px; }
+.sp-name:active { transform: scale(var(--press)); }
+.sp-go.is-wait { font-variant-numeric: tabular-nums; }
+
+/* Motion of the form and the notices: opacity and transform only (the keyframes are the screens', 3.8). Reduced
+   motion: nothing moves, what changes only fades (the --press scale is 1 already); the thumb keeps its place (a
+   state), it only stops sliding. */
+@keyframes sp-rot { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-seg__thumb { transition: none; }
+  .sp-err, .sp-note { animation-name: su-fade; }
+  .sp-spin { animation: su-pulse 1s ease-in-out infinite alternate; }
+}
+
+@media (forced-colors: active) {
+  .sp-field, .sp-seg, .sp-note, .sp-chips__opt { border: 1px solid ButtonText; }
+  .sp-seg__opt[aria-checked="true"], .sp-chips__opt[aria-checked="true"] { outline: 2px solid Highlight; }
+  
+}
+
+/* 3. The screens (view/link-screen.ts, rows.ts, bits.ts): every class starts with `su-`. The look is the approved
+   mockups of 2026-12-24: «Ще раз» А «Екран у панелі», «Рядки» А «Шеврон ›», «Термін» А «Рядок і кнопка» and «ПК» А.
+   - The phone's sizes are the default; a screen drawn for PC carries [data-pc] on its root: 40 px targets for a
+     mouse, 13-15 px words, and hover (never a sticky hover on touch).
+   - The states are `is-*`, `aria-expanded`, `aria-busy`, `data-hue` and `data-pc`. A part animates only with
+     `.is-in` (the one part that just changed), so drawing the screen again replays nothing.
+   - Motion: opacity and transform only; under reduced motion, only opacity. */
+
+/* 3.1 Local tokens, light and dark. */
+.su-ls, .su-rows {
+  --su-soon: #b4500a;
+  --su-danger-soft: rgb(215 0 21 / .08);
+  --su-veil: rgb(255 255 255 / .55);
+  --su-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  font: var(--fs-body);
+}
+@media (prefers-color-scheme: dark) {
+  .su-ls, .su-rows {
+    --su-soon: #ffa24d;
+    --su-danger-soft: rgb(255 115 119 / .14);
+    --su-veil: rgb(0 0 0 / .4);
+  }
+}
+.su-i { flex: none; width: 18px; height: 18px; }
+.su-warm { color: var(--su-soon); font-weight: 600; }
+
+/* 3.2 Buttons. */
+.su-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  font: 600 17px/22px var(--font);
+  white-space: nowrap;
+  transition: transform var(--t-press) var(--ease-out), opacity var(--t-fast) var(--ease-fx), filter var(--t-fast) var(--ease-fx);
+}
+.su-btn:active { transform: scale(.97); }
+.su-btn--primary { background: var(--accent-fill); color: var(--on-accent); }
+.su-btn--tonal { background: var(--fill); color: var(--text); }
+.su-btn--danger { background: var(--danger-fill); color: var(--on-danger); }
+.su-btn--plain { min-height: 44px; padding: 0 10px; background: transparent; color: var(--text); font: 600 15px/20px var(--font); }
+.su-btn--quiet { min-height: 44px; padding: 0 12px; background: transparent; color: var(--danger); font: 500 15px/20px var(--font); }
+.su-btn--sm { min-height: 36px; padding: 0 14px; font: 600 15px/20px var(--font); }
+.su-btn:disabled { cursor: default; }
+
+/* Copy: "Copy" and "Copied" in one cell, so the button never changes its width. */
+.su-copy { display: inline-grid; place-items: center; }
+.su-swap__a, .su-swap__b { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.su-swap__b, .is-done > .su-swap__a { opacity: 0; }
+.is-done > .su-swap__b { opacity: 1; }
+.su-copy.is-in.is-done > .su-swap__b, .su-copy.is-in:not(.is-done) > .su-swap__a { animation: su-swap-in var(--t-fx) var(--ease-out) both; }
+.su-copy.is-in.is-done > .su-swap__a, .su-copy.is-in:not(.is-done) > .su-swap__b { animation: su-swap-out var(--t-fast) var(--ease-fx) both; }
+
+/* 3.3 The link screen: who, share, the term row, Revoke, "Created". */
+.su-ls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.su-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.su-av {
+  --h: 212;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: hsl(var(--h) 80% 93%);
+  color: hsl(var(--h) 45% 32%);
+  font: 600 15px/1 var(--font);
+}
+.su-av[data-hue="1"] { --h: 262; }
+.su-av[data-hue="2"] { --h: 330; }
+.su-av[data-hue="3"] { --h: 24; }
+.su-av[data-hue="4"] { --h: 150; }
+.su-av[data-hue="5"] { --h: 188; }
+.su-av[data-hue="6"] { --h: 290; }
+.su-av[data-hue="7"] { --h: 40; }
+@media (prefers-color-scheme: dark) {
+  .su-av { background: hsl(var(--h) 28% 24%); color: hsl(var(--h) 70% 80%); }
+}
+.su-av--lg { width: 52px; height: 52px; font: 600 21px/1 var(--font); }
+.su-av__ok {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2.5px var(--surface);
+}
+.su-av__ok .su-i { width: 12px; height: 12px; stroke-width: 3.5; }
+.su-av__ok.is-in { animation: su-ok 420ms var(--ease-out) 120ms both; }
+.su-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.su-ready { font: 600 13px/18px var(--font); color: var(--text-2); }
+.su-name { font: 700 22px/28px var(--font); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.su-line { font: 400 15px/20px var(--font); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.su-share { display: grid; gap: 10px; }
+.su-url {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 15px/20px var(--su-mono);
+  letter-spacing: -.01em;
+  text-overflow: ellipsis;
+  outline: none;
+}
+.su-url:focus { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+.su-acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 50px; gap: 10px; }
+.su-acts.is-one { grid-template-columns: minmax(0, 1fr) 50px; }
+.su-acts > .su-btn { min-width: 0; padding: 0 12px; }
+.su-acts > .su-qrb { width: 50px; padding: 0; }
+.su-qrb .su-i { width: 20px; height: 20px; }
+.su-qrb[aria-expanded="false"] .su-i:last-child, .su-qrb[aria-expanded="true"] .su-i:first-child { display: none; }
+.su-qrb[aria-expanded="true"] { background: var(--accent-soft); }
+/* The code opens under the buttons, in place: they never move under the finger. */
+.su-qr { display: grid; justify-items: center; gap: 8px; padding: 16px 12px 12px; border-radius: 18px; background: var(--surface-2); }
+.su-qr.is-in { animation: su-qr var(--t-fx) var(--ease-out) both; }
+.su-qr__code { padding: 10px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 2px 8px rgb(0 0 0 / .06); }
+.su-qr__code svg { display: block; width: 156px; height: 156px; }
+.su-qr__hint { margin: 0; font: var(--fs-foot); color: var(--text-2); text-align: center; }
+
+/* The term row: no box, only hairlines above and below, like the rows of the list. */
+.su-term { position: relative; padding: 14px 0; border-block: .5px solid var(--hairline); }
+.su-term__row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.su-term__g { flex: none; display: grid; color: var(--text-2); }
+.su-term__g .su-g { width: 32px; height: 32px; }
+.su-term__g.is-in { animation: su-pop 320ms var(--ease-out); }
+.su-term__w { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+/* Both lines wrap rather than cut where a long Extend leaves them little room ("Expire dans 6 jours" at 320 px). */
+.su-term__big { font: 600 17px/22px var(--font); }
+.su-term__sub { font: 400 13px/18px var(--font); color: var(--text-2); }
+.su-term__w > * { font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.su-term.is-soon .su-term__g, .su-term.is-soon .su-term__big { color: var(--su-soon); }
+
+/* The glyph: a ring that empties (its arc is a presentation attribute), or ∞. */
+.su-g { display: block; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.su-g__track { stroke: var(--fill-2); }
+
+/* The one quiet pill: Extend, or Add an end. 36 px tall, 44 px to the touch. */
+.su-pill {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  color: var(--text);
+  font: 600 15px/20px var(--font);
+  white-space: nowrap;
+  transition: transform var(--t-press) var(--ease-out), background-color var(--t-fast) var(--ease-fx);
+}
+.su-pill::before { content: ""; position: absolute; inset: -4px 0; }
+.su-pill:active { transform: scale(.96); }
+.su-pill[aria-expanded="true"] { background: var(--accent-fill); color: var(--on-accent); }
+.su-pill[aria-busy="true"] { cursor: progress; opacity: .6; }
+
+/* After a step: "✓ Extended by 7 days", under the words. */
+.su-ok { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; padding-left: 44px; font: 600 13px/18px var(--font); color: var(--text); }
+.su-ok .su-i { width: 14px; height: 14px; padding: 2px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); stroke-width: 3; }
+.su-ok.is-in { animation: su-in var(--t-fx) var(--ease-out) both; }
+
+/* The steps on the phone: inline under the row, after the tap. */
+.su-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 12px; }
+.su-chips.is-in { animation: su-in var(--t-fx) var(--ease-out) both; }
+.su-chip {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  box-shadow: 0 0 0 .5px var(--hairline), 0 1px 2px rgb(0 0 0 / .05);
+  color: var(--text);
+  font: 600 14px/18px var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform var(--t-press) var(--ease-out);
+}
+@media (prefers-color-scheme: dark) {
+  .su-chip { background: rgb(255 255 255 / .1); box-shadow: none; }
+}
+.su-chip:active { transform: scale(.96); }
+.su-chips[aria-disabled="true"] .su-chip { cursor: default; }
+.su-chip[aria-busy="true"] { cursor: progress; animation: su-pulse .9s ease-in-out infinite alternate; }
+.su-note { margin: 10px 0 0; font: var(--fs-foot); color: var(--text-2); }
+
+/* The steps on PC: a small menu with the new end of each step, in the top layer (a popover), under the pill. Where
+   anchor positioning is missing it stays where the browser puts a popover (the middle of the window); with no
+   popover at all, it hangs under the term row. */
+.su-menu {
+  box-sizing: border-box;
+  width: 264px;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  overflow: visible;
+  font: var(--fs-body);
+  box-shadow: 0 0 0 .5px var(--hairline), 0 12px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+@media (prefers-color-scheme: dark) {
+  .su-menu { background: #2c2c2e; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 16px 40px rgb(0 0 0 / .6); }
+}
+.su-menu.is-in { animation: su-drop var(--t-fast) var(--ease-out) both; }
+@supports (top: anchor(bottom)) {
+  .su-ext { anchor-name: --su-ext; }
+  .su-menu { position-anchor: --su-ext; inset: auto; top: anchor(bottom); right: anchor(right); margin: 6px 0 0; position-try-fallbacks: flip-block; }
+}
+@supports not selector(:popover-open) {
+  .su-menu { position: absolute; z-index: 2; top: calc(100% - 8px); right: 0; }
+}
+.su-menu__t { margin: 0; padding: 6px 10px 4px; font: 600 12px/16px var(--font); color: var(--text-2); }
+.su-mi {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text);
+  font: 500 14px/18px var(--font);
+  text-align: start;
+}
+.su-mi__d { color: var(--text-2); font: 400 13px/18px var(--font); font-variant-numeric: tabular-nums; }
+.su-mi--sep { margin-top: 7px; }
+.su-mi--sep::before { content: ""; position: absolute; left: 10px; right: 10px; top: -4px; height: .5px; background: var(--hairline); }
+
+/* Revoke, last: it asks in place, in the same cell (nothing below moves). The red Revoke arms in 500 ms (the host's
+   REVOKE_ARM_MS, decision 116): a pale veil slides off it meanwhile. */
+.su-foot { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: -10px; }
+.su-foot__row, .su-ask { grid-area: 1 / 1; display: flex; align-items: center; min-height: 48px; }
+.su-foot__row { justify-content: center; }
+.su-foot.has-two .su-foot__row { justify-content: space-between; }
+.su-foot.has-two .su-foot__row > :first-child { margin-left: -10px; }
+.su-foot.has-two .su-foot__row > :last-child { margin-right: -12px; }
+.su-foot.is-conf .su-foot__row { visibility: hidden; }
+.su-ask {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--su-danger-soft);
+  color: var(--danger);
+  font: 600 15px/20px var(--font);
+}
+/* The question wraps rather than hide a word (320 px, a long language). */
+.su-ask__q { min-width: 0; line-height: 18px; overflow-wrap: break-word; }
+.su-ask__b { flex: none; display: flex; gap: 6px; }
+.su-foot.is-in.is-conf .su-ask, .su-foot.is-in:not(.is-conf) .su-foot__row { animation: su-fade var(--t-fx) var(--ease-fx) both; }
+.su-yes { isolation: isolate; }
+.su-yes::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--su-veil);
+  transform-origin: right center;
+  transform: scaleX(0);
+}
+.su-yes:disabled:not([aria-busy])::after { transform: none; }
+.su-foot.is-in .su-yes:disabled::after { animation: su-arm 500ms linear both; }
+.su-yes[aria-busy="true"] { cursor: progress; opacity: .7; }
+.su-created { margin: -14px 0 0; text-align: center; font: var(--fs-cap); color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* 3.4 Active links: each row is one button. The ring is a status, the › says it opens. */
+.su-rows__list { display: grid; margin: 0; padding: 0; list-style: none; }
+.su-rows__list > li { position: relative; }
+.su-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 2px 0 0;
+  border-radius: 14px;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  outline: none;
+}
+.su-row > * { position: relative; }
+.su-row::before {
+  content: "";
+  position: absolute;
+  inset: 2px -8px;
+  border-radius: 14px;
+  background: var(--fill);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast) var(--ease-fx);
+}
+/* The hairline between two rows, and over "Active links" under the form. */
+.su-rows__list > li + li > .su-row::after, .su-nav::after { content: ""; position: absolute; top: 0; left: 48px; right: 0; height: .5px; background: var(--hairline); }
+.su-row:active::before { opacity: 1; transition-duration: 0s; }
+.su-row:focus-visible::before { opacity: .6; box-shadow: inset 0 0 0 2px var(--accent); }
+.su-row__main { flex: 1 1 auto; display: grid; gap: 1px; min-width: 0; }
+.su-row__name { font: 600 16px/21px var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.su-row__sub { font: var(--fs-foot); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.su-row__ring { flex: none; display: grid; place-items: center; width: 28px; height: 40px; color: var(--text-2); }
+.su-row__ring .su-g { width: 22px; height: 22px; }
+.su-row__ring .su-g--inf { stroke-width: 2; }
+.su-row__ring.is-soon { color: var(--su-soon); }
+.su-row__tail { flex: none; width: 18px; height: 18px; margin-left: -4px; color: var(--text-3); }
+/* While the list loads: three grey rows that breathe. None yet: one calm block. The links that ended last: a group
+   that opens (a <details>), dimmed, with no action. */
+.su-sk > .su-row { cursor: default; animation: su-pulse 1.1s ease-in-out infinite alternate; }
+.su-sk > .su-row::before { inset: 14px auto 14px 0; width: 36px; border-radius: 50%; opacity: 1; }
+.su-sk > .su-row::after { content: ""; position: absolute; top: 25px; left: 48px; width: 46%; height: 12px; border-radius: 6px; background: var(--fill); }
+.su-empty { display: grid; justify-items: center; gap: 4px; padding: 28px 16px 20px; text-align: center; color: var(--text-2); }
+.su-empty > .su-i { width: 22px; height: 22px; margin-bottom: 6px; }
+.su-empty b { font: 600 16px/21px var(--font); color: var(--text); }
+.su-empty p { margin: 0; font: var(--fs-foot); text-wrap: pretty; }
+.su-ended { margin-top: 8px; }
+.su-ended__t {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  box-shadow: inset 0 .5px 0 var(--hairline);
+  color: var(--text-2);
+  font: 600 13px/18px var(--font);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+  cursor: pointer;
+}
+.su-ended__t::-webkit-details-marker { display: none; }
+.su-ended__t .su-i { width: 16px; height: 16px; transition: transform var(--t-fx) var(--ease-out); }
+.su-ended[open] > .su-ended__t .su-i { transform: rotate(90deg); }
+.su-row.is-ended { cursor: default; }
+.su-row.is-ended::before { content: none; }
+.is-ended .su-av { opacity: .55; }
+.is-ended .su-row__name { color: var(--text-2); }
+.su-fine { margin: 8px 4px 6px; font: var(--fs-cap); color: var(--text-2); }
+
+/* 3.5 Focus: a ring in the accent on every control of the keyboard; the field and the rows draw their own. */
+.su-ls :focus-visible, .su-rows :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.su-ls .su-url:focus-visible, .su-rows .su-row:focus-visible { outline: none; }
+.su-ls .su-mi:focus-visible { outline-offset: -2px; }
+
+/* 3.6 The phone at 320 px: four steps two by two (three still fit in a row); Copy on a row of its own, Send and the
+   QR code under it (the longer words of a language, "Скопійовано", "Надіслати…", do not fit two in a row). */
+@media (max-width: 359px) {
+  .su-chips:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .su-acts { gap: 8px; }
+  .su-acts:not(.is-one) { grid-template-columns: minmax(0, 1fr) 50px; }
+  .su-acts:not(.is-one) > .su-copy { grid-column: 1 / -1; }
+}
+
+/* 3.7 PC (the popover): sizes for a mouse. */
+.su-ls[data-pc] { gap: 16px; }
+[data-pc] .su-btn { min-height: 40px; font: 600 15px/20px var(--font); border-radius: 10px; }
+[data-pc] .su-btn--plain, [data-pc] .su-btn--quiet { min-height: 36px; font-size: 14px; }
+[data-pc] .su-btn--sm { min-height: 30px; font-size: 13px; border-radius: 8px; }
+[data-pc] .su-acts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 8px; }
+[data-pc] .su-acts.is-one { grid-template-columns: minmax(0, 1fr) 40px; }
+[data-pc] .su-acts > .su-qrb { width: 40px; }
+[data-pc] .su-url { min-height: 38px; border-radius: 10px; font-size: 14px; }
+[data-pc] .su-name { font: 700 20px/26px var(--font); }
+[data-pc] .su-av--lg { width: 44px; height: 44px; font-size: 18px; }
+[data-pc] .su-qr, [data-pc] .su-ask { border-radius: 12px; }
+[data-pc] .su-term { padding: 12px 0; }
+[data-pc] .su-term__g .su-g { width: 28px; height: 28px; }
+[data-pc] .su-term__big { font-size: 16px; line-height: 21px; }
+[data-pc] .su-pill { min-height: 30px; padding: 0 12px; border-radius: 8px; font: 600 13px/18px var(--font); }
+[data-pc] .su-pill::before { inset: 0; }
+[data-pc] .su-pill[aria-expanded="true"] { background: var(--fill-2); color: var(--text); }
+[data-pc] .su-ok { padding-left: 40px; }
+[data-pc] .su-row { min-height: 54px; gap: 10px; border-radius: 10px; }
+[data-pc] .su-row::before { inset: 2px -6px; border-radius: 10px; }
+[data-pc] .su-rows__list > li + li > .su-row::after { left: 46px; }
+[data-pc] .su-row__name { font-size: 15px; line-height: 20px; }
+[data-pc] .su-row__ring { width: 24px; height: 34px; }
+[data-pc] .su-row__ring .su-g { width: 20px; height: 20px; }
+[data-pc] .su-row__tail { width: 16px; height: 16px; }
+@media (hover: hover) {
+  [data-pc] .su-btn--primary:hover { filter: brightness(1.15); }
+  [data-pc] .su-btn--tonal:hover, [data-pc] .su-pill:hover { background: var(--fill-2); }
+  [data-pc] .su-btn--plain:hover { background: var(--fill); }
+  [data-pc] .su-btn--quiet:hover { background: var(--su-danger-soft); }
+  [data-pc] .su-row:hover::before { opacity: .7; }
+  [data-pc] .su-row:hover .su-row__tail { color: var(--text-2); }
+  .su-mi:hover { background: var(--fill); }
+}
+@media (hover: hover) and (prefers-color-scheme: dark) {
+  [data-pc] .su-btn--primary:hover { filter: brightness(.9); }
+}
+
+/* 3.8 Motion: opacity and transform only. */
+@keyframes su-fade { from { opacity: 0; } }
+@keyframes su-fade-out { to { opacity: 0; } }
+@keyframes su-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes su-qr { from { opacity: 0; transform: scale(.96); } }
+@keyframes su-ok { from { opacity: 0; transform: scale(.4); } }
+@keyframes su-pop { 0% { transform: scale(.82); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes su-drop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes su-swap-in { from { opacity: 0; transform: scale(.8); } }
+@keyframes su-swap-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.8); } }
+@keyframes su-arm { from { transform: none; } to { transform: scaleX(0); } }
+@keyframes su-pulse { to { opacity: .45; } }
+
+/* Reduced motion: nothing moves or grows; what changes only fades. */
+@media (prefers-reduced-motion: reduce) {
+  .su-btn:active, .su-pill:active, .su-chip:active { transform: none; opacity: .75; }
+  .su-av__ok.is-in, .su-qr.is-in, .su-ok.is-in, .su-chips.is-in, .su-menu.is-in, .su-term__g.is-in,
+  .su-copy.is-in.is-done > .su-swap__b, .su-copy.is-in:not(.is-done) > .su-swap__a { animation-name: su-fade; }
+  .su-copy.is-in.is-done > .su-swap__a, .su-copy.is-in:not(.is-done) > .su-swap__b { animation-name: su-fade-out; }
+  .su-foot.is-in .su-yes:disabled::after { animation-name: su-fade-out; }
+}
+
+@media (forced-colors: active) {
+  .su-url, .su-btn, .su-pill, .su-chip, .su-menu { border: 1px solid ButtonText; }
+  .su-qrb[aria-expanded="true"], .su-pill[aria-expanded="true"] { outline: 2px solid Highlight; }
+}

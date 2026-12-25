@@ -1,0 +1,351 @@
+# sockets-uploads.ws.kinds
+
+GET /ws/<id> with `Sec-WebSocket-Protocol: kartka.v1, <token>` for every token kind; the client sends hello.
+
+
+## ws · link (view)
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"view","person":"Person view","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.view#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · link (data)
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.data>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"data","person":"Person data","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.data#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · owner (author)
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.owner>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"owner","person":"author","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"owner","mid":"<A.mid:author>","exp":1798156937}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · owner (editor)
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.owner:editor>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"owner","person":"editor","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"owner","mid":"<A.mid:editor>","exp":1798156937}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · follow-link A~A.view on B
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"view","person":"Person view","version":1,"rev":"<B.rev>","ct":"1798200137.-5ylwVjc-DqJpAqK384sgQ","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<B>", {"count":true})
+  <B>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}; x-kartka-meta: {"country":null}}))
+slots: <A>:f:l:<A.view#id>
+
+## ws · follow-link A~A.data on B
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.data>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"data","person":"Person data","version":1,"rev":"<B.rev>","ct":"1798200137.-5ylwVjc-DqJpAqK384sgQ","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.vouch({"kind":"link","linkId":"<A.data#id>"}, "<B>", {"count":true})
+  <B>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.data#id>","level":"data","person":"Person data","publisher":"author@example.com","member":null,"until":null}; x-kartka-meta: {"country":null}}))
+slots: <A>:f:l:<A.data#id>
+
+## ws · follow-owner A~A.owner on B
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.owner>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"owner","person":"author","version":1,"rev":"<B.rev>","ct":"1798200137.-5ylwVjc-DqJpAqK384sgQ","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.vouch({"kind":"owner","mid":"<A.mid:author>","exp":1798156937}, "<B>", {"count":true})
+  <B>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"member","rootId":"<A.mid:author>","level":"owner","person":"author","publisher":"author@example.com","member":"author@example.com","until":null}; x-kartka-meta: {"country":null}}))
+slots: <A>:f:m:<A.mid:author>
+
+## ws · view session (link) on A
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.session:link>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"view","person":"Person view","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"view","subject":"link","linkId":"<A.view#id>","exp":1798114337}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · view session (member) on A
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.session:member>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"owner","person":"author","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"view","subject":"member","mid":"<A.mid:author>","exp":1798114337}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · content token of A
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, 1798200137.tIGyRKJUy8rAgS649Bwnmg
+> upgrade: websocket
+< 401
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## ws · bad: forged MAC
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.view#id>.AAAAAAAAAAAAAAAAAAAAAA
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## ws · bad: no token shape
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, not-a-token
+> upgrade: websocket
+< 401
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## ws · bad: B's link on A
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <B.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## ws · bad: owner token past its exp
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.owner:old>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"expired"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## ws · bad: follow to its own card A~A.view on A
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## ws · bad: follow with a forged root
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view#id>.AAAAAAAAAAAAAAAAAAAAAA
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## ws · bad: follow nested C~A~A.view on B
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <C>~<A>~<A.view>
+> upgrade: websocket
+< 401
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## ws · bad: follow with an expired owner root
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.owner:old>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"expired"}
+ws close: 4000 "bye"
+do: -
+slots: -
+
+## ws · refused: link revoked
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.revoked>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.revoked#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · refused: link expired
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.expired>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<A.expired#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · refused: owner token of a removed member
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.owner:removed>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"owner","mid":"<A.mid:removed>","exp":1798156937}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · refused: link of a trashed card
+> GET /ws/<C>
+> sec-websocket-protocol: kartka.v1, <C.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <C>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"link","linkId":"<C.view#id>"}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · refused: owner token of a trashed card
+> GET /ws/<C>
+> sec-websocket-protocol: kartka.v1, <C.owner>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"deleted"}
+ws close: 4000 "bye"
+do: <C>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"owner","mid":"<C.mid:author>","exp":1798156937}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · refused: follow A~A.view to E (no edge)
+> GET /ws/<E>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<E>", {"count":true})
+slots: <A>:f:l:<A.view#id>
+
+## ws · refused: follow A~A.view to C (trashed)
+> GET /ws/<C>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<C>", {"count":true})
+  <C>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}; x-kartka-meta: {"country":null}}))
+slots: <A>:f:l:<A.view#id>
+
+## ws · refused: follow A~A.view to D (no reach)
+> GET /ws/<D>
+> sec-websocket-protocol: kartka.v1, <A>~<A.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.vouch({"kind":"link","linkId":"<A.view#id>"}, "<D>", {"count":true})
+  <D>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"follow","from":"<A>","root":"link","rootId":"<A.view#id>","level":"view","person":"Person view","publisher":"author@example.com","member":null,"until":null}; x-kartka-meta: {"country":null}}))
+slots: <A>:f:l:<A.view#id>
+
+## ws · refused: follow F~F.view to B (F trashed)
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <F>~<F.view>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <F>.vouch({"kind":"link","linkId":"<F.view#id>"}, "<B>", {"count":true})
+slots: <F>:f:l:<F.view#id>
+
+## ws · refused: follow A~A.revoked on B
+> GET /ws/<B>
+> sec-websocket-protocol: kartka.v1, <A>~<A.revoked>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"bye","reason":"revoked"}
+ws close: 4000 "bye"
+do: <A>.vouch({"kind":"link","linkId":"<A.revoked#id>"}, "<B>", {"count":true})
+slots: <A>:f:l:<A.revoked#id>
+
+## ws · view session (data link) on A
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.session:data>
+> upgrade: websocket
+< 101
+< sec-websocket-protocol: kartka.v1
+ws message: {"t":"welcome","level":"data","person":"Person data","version":1,"rev":"<A.rev>","ct":"1798200137.tIGyRKJUy8rAgS649Bwnmg","ctExp":1798200137000,"seq":1,"docs":[{"path":"items/bread","id":"bread","data":{"name":"Bread","qty":1,"done":false},"v":1,"seq":1},{"path":"items/milk","id":"milk","data":{"name":"Milk","qty":2,"done":true},"v":1,"seq":1},{"path":"notes/n1","id":"n1","data":{"text":"Buy before 6 pm"},"v":1,"seq":1}]}
+ws close: (open; the test closed it)
+do: <A>.fetch(Request(GET https://artifact.internal/ws {upgrade: websocket; x-kartka-claims: {"kind":"view","subject":"link","linkId":"<A.data#id>","exp":1798114337}; x-kartka-meta: {"country":null}}))
+slots: -
+
+## ws · bad: view session past its exp
+> GET /ws/<A>
+> sec-websocket-protocol: kartka.v1, <A.session:old>
+> upgrade: websocket
+< 401
+< cache-control: no-store
+< content-type: text/plain; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -

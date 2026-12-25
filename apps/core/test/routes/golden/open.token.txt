@@ -1,0 +1,290 @@
+# open.token
+
+GET|HEAD /open/<id>[?via=<A>] with `Kartka-Request: owner-token`: the fetch metadata, the member, via.
+
+
+## same-origin: the author's token
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"token":"<minted:1>"}
+do: <O>.getMemberByEmail("author@example.com")
+slots: -
+
+## no Sec-Fetch-Site (Safari before 16.4)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"token":"<minted:1>"}
+do: <O>.getMemberByEmail("author@example.com")
+slots: -
+
+## HEAD
+> HEAD /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <O>.getMemberByEmail("author@example.com")
+slots: -
+
+## the shell's Origin
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> origin: https://kartka.example.com
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"token":"<minted:1>"}
+do: <O>.getMemberByEmail("author@example.com")
+slots: -
+
+## the editor's token
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"token":"<minted:2>"}
+do: <O>.getMemberByEmail("editor@example.com")
+slots: -
+
+## via: <P>~<owner token of P>
+> GET /open/<O>?via=<P>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"token":"<P>~<minted:3>"}
+do: <P>.getMemberByEmail("author@example.com")
+slots: -
+
+## via: no member of P (404)
+> GET /open/<O>?via=<P>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <P>.getMemberByEmail("editor@example.com")
+slots: -
+
+## Sec-Fetch-Site: same-site (the content host, 404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-site
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## Sec-Fetch-Site: cross-site (404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: cross-site
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## Sec-Fetch-Site: none (404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: none
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## another Origin (404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> origin: https://u.kartka.example.com
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## Origin: null (404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> origin: null
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## another value of Kartka-Request (404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: token
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## a stranger (404)
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:stranger@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: <O>.getMemberByEmail("stranger@example.com")
+slots: -
+
+## no Access assertion (401)
+> GET /open/<O>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## a trashed card's member
+> GET /open/<Q>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< cross-origin-opener-policy: same-origin
+< cross-origin-resource-policy: same-origin
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"token":"<minted:4>"}
+do: <Q>.getMemberByEmail("editor@example.com")
+slots: -
+
+## every HMAC throws
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< throws: token secret is missing or too short (the runtime's own error answer)
+do: <O>.getMemberByEmail("author@example.com")
+slots: -
+
+## the member lookup throws
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+> kartka-request: owner-token
+> sec-fetch-site: same-origin
+< throws: test: DO unavailable (the runtime's own error answer)
+do: <O>.getMemberByEmail("author@example.com")
+slots: -

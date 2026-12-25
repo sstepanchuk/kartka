@@ -2,7 +2,7 @@
 // rt's navigation in the chat viewer's frame (ARCHITECTURE 9.7, 9.12): an about:srcdoc document whose <base> points
 // at the card on u.kartka. happy-dom cannot be about:srcdoc, so the test window stands in for it at a path that is
 // not the card's; its origin is the base's, as a srcdoc page's links share the base's origin.
-import { NAV_KEY_RE } from "@kartka/proto/bridge";
+import { NAV_KEY_RE } from "@kartka/proto/nav";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { click, connect, events, link, stopAll, stopEvents, task, tick } from "./rt-fakes.ts";
 
@@ -102,7 +102,9 @@ describe("chat", () => {
     const seen = events();
     const s = connect({ base: BASE });
     await task();
-    expect(s.all("nav.replace").map((r) => r.params)).toEqual([{ kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#t2", s: { tab: 2 } }]);
+    expect(s.all("nav.replace").map((r) => r.params)).toEqual([
+      { kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#t2", s: { tab: 2 } },
+    ]);
     expect(seen).toEqual([]);
   });
 

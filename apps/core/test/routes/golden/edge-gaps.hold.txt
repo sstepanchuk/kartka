@@ -1,0 +1,68 @@
+# edge-gaps.hold
+
+A photo upload (/api) and a staged upload (/up) while the isolate's hold budget is full (hold-full.ts): each waits 20 s, then 503.
+
+
+## /api: a photo (the DO says yes, then the hold waits)
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 68
+> x-file-name: photo.png
+< 503
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< retry-after: 5
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable","reason":"too many large uploads at once; try again"}
+do: <A>.canUpload({"kind":"link","linkId":"<A.data#id>"}, 68)
+slots: -
+
+## /api: a text file needs no hold
+> POST /api/<A>/files
+> authorization: Bearer <A.data>
+> content-length: 5
+> content-type: text/plain;charset=UTF-8
+> x-file-name: note.txt
+< 200
+< access-control-allow-origin: *
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"id":"<file:1>","url":"https://u.kartka.example.com/<A>/1798200106.90kP0q4l8h0HzN9iiWDjag/<A.rev>/_f/<file:1>"}
+do: <A>.recordFile({"kind":"link","linkId":"<A.data#id>"}, {"id":"<file:1>","name":"note.txt","type":"application/octet-stream","size":5})
+slots: -
+r2: put f/<A>/<file:1> {"httpMetadata":{"contentType":"application/octet-stream"},"customMetadata":{"name":"note.txt"}}
+
+## /up: the declared PNG (the hold waits)
+> PUT /up/<space:author>.<secret:1>
+> content-length: 68
+< 503
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< retry-after: 5
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"error":"unavailable","reason":"too many large uploads at once; run the same curl again"}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113736000)
+slots: -
+
+## /up: the same PUT once the budget is free
+> PUT /up/<space:author>.<secret:1>
+> content-length: 68
+< 200
+< cache-control: no-store
+< content-type: application/json; charset=utf-8
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: {"upload":"<upload:1>","path":"img/p.png","size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","type":"image/png","cleaned":false}
+do: space(<space:author>).uploadFind("<upload:1>", "<secret:1#sha256>", 1798113766000)
+  space(<space:author>).uploadStored("<upload:1>", "<secret:1#sha256>", {"size":68,"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058","cleaned":false}, 1798113766000)
+slots: -
+r2: put up/<space:author>/<upload:1> {"httpMetadata":{"contentType":"image/png"},"customMetadata":{"sha256":"63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"}}

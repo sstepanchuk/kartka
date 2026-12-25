@@ -2,7 +2,7 @@
 // evaluation and write ops. The shell runs both over its cache (reads, subscriptions, the optimistic outbox overlay,
 // the confirmed state after an `ack`, which carries only versions) and uses `coalesce` to merge a page's writes
 // before they leave. The store merges `update` with this same mergePatch, so the merge rules exist once; it runs queries
-// in SQL, which apps/core/test/query-parity.test.ts checks against runQuery, and apps/shell/test/worker/e2e.test.ts
+// in SQL, which apps/core/test/query-parity.test.ts checks against runQuery, and apps/core/test/e2e/flows.test.ts
 // checks applyOp and coalesce against the real store.
 //
 // Queries:
@@ -28,7 +28,7 @@ import {
   type WhereClause,
   type WriteOp,
 } from "./data.ts";
-import { isDeleteSentinel, isPlainObject, jsonByteLength } from "./guards.ts";
+import { isDeleteSentinel, isPlainObject, jsonByteLength } from "./json.ts";
 
 /** The value at a dot path through object keys (never array indexes); `undefined` when missing. */
 export function fieldValue(data: JsonObject, field: string): JsonValue | undefined {

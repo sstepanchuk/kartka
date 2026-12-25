@@ -1,0 +1,883 @@
+=== data_query big: a full read past 24 KiB, page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"big"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<19507 bytes, sha256 b61be394310492d7c19b349b8f07b8732f7169594dbbb9c47523208a3153ee24>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"collection\\\":\\\"big\\\",\\\"docs\\\":[{\\\"id\\\":\\\"d00\\\",\\\"v\\\":1,\\\"data\\\":{\\\"n\\\":0,\\\"text\\\":\\\"000 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ends: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"}}],\\\"cursor\\\":\\\"eyJrIjoicSIsInQiOiIxbXV5eGc4IiwicyI6NCwiYyI6eyJieSI6InBhdGgiLCJwYXRoIjoiYmlnL2QxOSJ9fQ\\\"}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 19117 bytes (cap 24576)
+<19117 bytes, sha256 0359bdef505e11e885eb6a8e8386c316e09ca21d8c8937776244f13df0619e82>
+starts: "{\"id\":\"si7024ucuclx\",\"collection\":\"big\",\"docs\":[{\"id\":\"d00\",\"v\":1,\"data\":{\"n\":0,\"text\":\"000 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}},{\"id\":\"d01\",\"v\":1,\"data\":{\"n\":1,\"text\":\"001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ends: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}],\"cursor\":\"eyJrIjoicSIsInQiOiIxbXV5eGc4IiwicyI6NCwiYyI6eyJieSI6InBhdGgiLCJwYXRoIjoiYmlnL2QxOSJ9fQ\"}"
+
+
+=== data_query big: a full read past 24 KiB, page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"big","cursor":"eyJrIjoicSIsInQiOiIxbXV5eGc4IiwicyI6NCwiYyI6eyJieSI6InBhdGgiLCJwYXRoIjoiYmlnL2QxOSJ9fQ"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<19425 bytes, sha256 d9ca127762522cfdf702fc958bdbe19aad0e167ac2373458e659643602380153>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"collection\\\":\\\"big\\\",\\\"docs\\\":[{\\\"id\\\":\\\"d20\\\",\\\"v\\\":1,\\\"data\\\":{\\\"n\\\":20,\\\"text\\\":\\\"020 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ends: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"}}],\\\"seq\\\":4}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 19037 bytes (cap 24576)
+<19037 bytes, sha256 866d30293173c742257ec5470d5a42c7e1b221a9159aa7102ca8d775cb674118>
+starts: "{\"id\":\"si7024ucuclx\",\"collection\":\"big\",\"docs\":[{\"id\":\"d20\",\"v\":1,\"data\":{\"n\":20,\"text\":\"020 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}},{\"id\":\"d21\",\"v\":1,\"data\":{\"n\":21,\"text\":\"021 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ends: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}],\"seq\":4}"
+
+
+=== data_query few: a page of two, page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","limit":2,"orderBy":{"field":"n","dir":"desc"}}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f4\",\"v\":1,\"data\":{\"n\":4,\"tag\":\"even\"}},{\"id\":\"f3\",\"v\":1,\"data\":{\"n\":3,\"tag\":\"odd\"}}],\"cursor\":\"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjozLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YzIiwic2VxIjoyfX0\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 311 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f4","v":1,"data":{"n":4,"tag":"even"}},{"id":"f3","v":1,"data":{"n":3,"tag":"odd"}}],"cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjozLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YzIiwic2VxIjoyfX0"}
+
+=== data_query few: a page of two, page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","limit":2,"orderBy":{"field":"n","dir":"desc"},"cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjozLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YzIiwic2VxIjoyfX0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f2\",\"v\":1,\"data\":{\"n\":2,\"tag\":\"even\"}},{\"id\":\"f1\",\"v\":1,\"data\":{\"n\":1,\"tag\":\"odd\"}}],\"cursor\":\"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjoxLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YxIiwic2VxIjoyfX0\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 311 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f2","v":1,"data":{"n":2,"tag":"even"}},{"id":"f1","v":1,"data":{"n":1,"tag":"odd"}}],"cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjoxLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YxIiwic2VxIjoyfX0"}
+
+=== data_query few: a page of two, page 3
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","limit":2,"orderBy":{"field":"n","dir":"desc"},"cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjoxLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YxIiwic2VxIjoyfX0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f0\",\"v\":1,\"data\":{\"n\":0,\"tag\":\"even\"}}],\"seq\":4}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 103 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f0","v":1,"data":{"n":0,"tag":"even"}}],"seq":4}
+
+=== data_query few: the feed since a seq, two a page, page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","since":1,"limit":2}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f0\",\"v\":1,\"data\":{\"n\":0,\"tag\":\"even\"}},{\"id\":\"f1\",\"v\":1,\"data\":{\"n\":1,\"tag\":\"odd\"}}],\"cursor\":\"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YxIn19\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 236 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f0","v":1,"data":{"n":0,"tag":"even"}},{"id":"f1","v":1,"data":{"n":1,"tag":"odd"}}],"cursor":"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YxIn19"}
+
+=== data_query few: the feed since a seq, two a page, page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","since":1,"limit":2,"cursor":"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YxIn19"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f2\",\"v\":1,\"data\":{\"n\":2,\"tag\":\"even\"}},{\"id\":\"f3\",\"v\":1,\"data\":{\"n\":3,\"tag\":\"odd\"}}],\"cursor\":\"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YzIn19\"}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 236 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f2","v":1,"data":{"n":2,"tag":"even"}},{"id":"f3","v":1,"data":{"n":3,"tag":"odd"}}],"cursor":"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YzIn19"}
+
+=== data_query few: the feed since a seq, two a page, page 3
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","since":1,"limit":2,"cursor":"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YzIn19"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f4\",\"v\":1,\"data\":{\"n\":4,\"tag\":\"even\"}}],\"seq\":4}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 103 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f4","v":1,"data":{"n":4,"tag":"even"}}],"seq":4}
+
+=== few, where tag == even
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","where":[{"field":"tag","op":"==","value":"even"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collection\":\"few\",\"docs\":[{\"id\":\"f0\",\"v\":1,\"data\":{\"n\":0,\"tag\":\"even\"}},{\"id\":\"f2\",\"v\":1,\"data\":{\"n\":2,\"tag\":\"even\"}},{\"id\":\"f4\",\"v\":1,\"data\":{\"n\":4,\"tag\":\"even\"}}],\"seq\":4}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 195 bytes (cap 24576)
+{"id":"si7024ucuclx","collection":"few","docs":[{"id":"f0","v":1,"data":{"n":0,"tag":"even"}},{"id":"f2","v":1,"data":{"n":2,"tag":"even"}},{"id":"f4","v":1,"data":{"n":4,"tag":"even"}}],"seq":4}
+
+=== invalid: the cursor of another query
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"big","cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjozLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YzIiwic2VxIjoyfX0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"the cursor is from another query: keep collection, where and orderBy\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 116 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"the cursor is from another query: keep collection, where and orderBy"}
+
+=== invalid: a cursor of another tool
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","cursor":"eyJrIjoiYSIsInQiOjIwODI4NTA1NjUwMDYsImkiOiJlZGdlc2wwMDAwODcifQ"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: a cursor whose read cursor is broken
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","limit":2,"orderBy":{"field":"n","dir":"desc"},"cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im5vcGUifX0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: a feed cursor that carries a first seq
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","since":1,"limit":2,"cursor":"eyJrIjoicSIsInQiOiJkbWk5NDAiLCJjIjp7ImJ5Ijoic2VxIiwic2VxIjoyLCJwYXRoIjoiZmV3L2YxIn0sInMiOjF9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: a full read's cursor without its first seq
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","limit":2,"orderBy":{"field":"n","dir":"desc"},"cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjozLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YzIiwic2VxIjoyfX0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"pass the cursor of the previous result unchanged\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 96 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"pass the cursor of the previous result unchanged"}
+
+=== invalid: where without collection
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","where":[{"field":"n","op":"==","value":1}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"where\",\"reason\":\"needs collection; data_query {ref} alone lists the collections\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 109 bytes (cap 10000)
+{"error":"invalid","field":"where","reason":"needs collection; data_query {ref} alone lists the collections"}
+
+=== invalid: cursor without collection
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","cursor":"eyJrIjoicSIsInQiOiIxN3RjMXZoIiwicyI6NCwiYyI6eyJieSI6Im9yZGVyIiwibWlzc2luZyI6ZmFsc2UsInJhbmsiOjIsInZhbHVlIjozLCJjdXQiOmZhbHNlLCJwYXRoIjoiZmV3L2YzIiwic2VxIjoyfX0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"cursor\",\"reason\":\"needs collection; data_query {ref} alone lists the collections\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 110 bytes (cap 10000)
+{"error":"invalid","field":"cursor","reason":"needs collection; data_query {ref} alone lists the collections"}
+
+=== invalid: a query the guards refuse (limit 0)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","limit":0}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"query\",\"reason\":\"check collection, where, orderBy and limit: guide {topic: \\\"data\\\"}\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 114 bytes (cap 10000)
+{"error":"invalid","field":"query","reason":"check collection, where, orderBy and limit: guide {topic: \"data\"}"}
+
+=== invalid: since that is no seq
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","since":-1}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"since\",\"reason\":\"the seq of an earlier result\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 75 bytes (cap 10000)
+{"error":"invalid","field":"since","reason":"the seq of an earlier result"}
+
+=== invalid: since with orderBy
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few","since":1,"orderBy":{"field":"n","dir":"asc"}}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"orderBy\",\"reason\":\"since returns changes in seq order; drop orderBy\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 97 bytes (cap 10000)
+{"error":"invalid","field":"orderBy","reason":"since returns changes in seq order; drop orderBy"}
+
+=== not_found: a stranger by id
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx","collection":"few"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== collections (only ref), with the big ones
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_query","arguments":{"ref":"si7024ucuclx"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"collections\":{\"big\":40,\"few\":5,\"huge\":1,\"wide\":1},\"seq\":4}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 80 bytes (cap 24576)
+{"id":"si7024ucuclx","collections":{"big":40,"few":5,"huge":1,"wide":1},"seq":4}
+
+=== data_get huge/one in pieces (next_offset), page 1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<24677 bytes, sha256 c48fbf90094776e49c5b1163da5ba771ed24e97810010f6fae0504eeab69f0ff>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"v\\\":1,\\\"seq\\\":4,\\\"size\\\":70044,\\\"next_offset\\\":24496}\\n{\\\"text\\\":\\\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+ends: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24565 bytes (cap 24576)
+<24565 bytes, sha256 4324af329bd828664d7a3c00b3a952765194a1da87d48ddfa3b7b64de153f231>
+starts: "{\"id\":\"si7024ucuclx\",\"v\":1,\"seq\":4,\"size\":70044,\"next_offset\":24496}\n{\"text\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+ends: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+
+
+=== data_get huge/one in pieces (next_offset), page 2
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one","offset":24496}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<24674 bytes, sha256 7676271595fceb829982a53a7c6fb1ce977e158be96f3cec67090be6771fe283>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"v\\\":1,\\\"seq\\\":4,\\\"size\\\":70044,\\\"next_offset\\\":48992}\\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+ends: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 24565 bytes (cap 24576)
+<24565 bytes, sha256 6b273478dff1b6a568934a8ea8512b544d307dbc15babb5e33ba45c6e9fa7352>
+starts: "{\"id\":\"si7024ucuclx\",\"v\":1,\"seq\":4,\"size\":70044,\"next_offset\":48992}\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+ends: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+
+
+=== data_get huge/one in pieces (next_offset), page 3
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one","offset":48992}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+<21211 bytes, sha256 b711b500ba367ac89717af274d9ba1d342fd721a431705c28c00f9e7c52d69b6>
+starts: "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"id\\\":\\\"si7024ucuclx\\\",\\\"v\\\":1,\\\"seq\\\":4,\\\"size\\\":70044}\\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+ends: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy Кінець 🐈\\\",\\\"list\\\":[1,2,3]}\"}]},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+--- the text, decoded: 21101 bytes (cap 24576)
+<21101 bytes, sha256 21cd901def952c8b47919b93e75c34f5872cb52d2597baf8f6aeb982ecb7c50a>
+starts: "{\"id\":\"si7024ucuclx\",\"v\":1,\"seq\":4,\"size\":70044}\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+ends: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy Кінець 🐈\",\"list\":[1,2,3]}"
+
+
+=== data_get with offset and limit
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one","offset":5,"limit":20}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"v\":1,\"seq\":4,\"size\":70044,\"next_offset\":25}\nt\":\"yyyyyyyyyyyyyyyy"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 86 bytes (cap 24576)
+{"id":"si7024ucuclx","v":1,"seq":4,"size":70044,"next_offset":25}
+t":"yyyyyyyyyyyyyyyy
+
+=== data_get of a small document with a limit (in pieces too)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"few/f1","limit":4}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"v\":1,\"seq\":4,\"size\":19,\"next_offset\":4}\n{\"n\""}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 66 bytes (cap 24576)
+{"id":"si7024ucuclx","v":1,"seq":4,"size":19,"next_offset":4}
+{"n"
+
+=== invalid: offset past the end
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one","offset":10000000}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"offset\",\"reason\":\"0 to 70036\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 58 bytes (cap 10000)
+{"error":"invalid","field":"offset","reason":"0 to 70036"}
+
+=== invalid: limit 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one","limit":0}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"limit\",\"reason\":\"at least 1\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 57 bytes (cap 10000)
+{"error":"invalid","field":"limit","reason":"at least 1"}
+
+=== invalid: a collection path
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"few"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"path\",\"reason\":\"a document path has an even number of segments\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"invalid","field":"path","reason":"a document path has an even number of segments"}
+
+=== not_found: a stranger
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"si7024ucuclx","path":"huge/one"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== conflict: the current document is too long for an error (cut)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"update","path":"wide/doc","data":{"a":1},"ifVersion":7}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"conflict\",\"index\":0,\"path\":\"wide/doc\",\"current\":{\"v\":1,\"size\":12011,\"truncated\":true},\"hint\":\"Someone changed it first; re-read, then retry with the current version.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 177 bytes (cap 10000)
+{"error":"conflict","index":0,"path":"wide/doc","current":{"v":1,"size":12011,"truncated":true},"hint":"Someone changed it first; re-read, then retry with the current version."}
+
+=== conflict: a document that exists, ifVersion 0
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"few/f0","data":{"a":1},"ifVersion":0}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"conflict\",\"index\":0,\"path\":\"few/f0\",\"current\":{\"v\":1,\"data\":{\"n\":0,\"tag\":\"even\"}},\"hint\":\"Someone changed it first; re-read, then retry with the current version.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 173 bytes (cap 10000)
+{"error":"conflict","index":0,"path":"few/f0","current":{"v":1,"data":{"n":0,"tag":"even"}},"hint":"Someone changed it first; re-read, then retry with the current version."}
+
+=== invalid: set without data
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"few/f9"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ops\",\"reason\":\"ops are {op, path, data?, ifVersion?}: guide {topic: \\\"data\\\"}\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 107 bytes (cap 10000)
+{"error":"invalid","field":"ops","reason":"ops are {op, path, data?, ifVersion?}: guide {topic: \"data\"}"}
+
+=== invalid: ops [] (none)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ops\",\"reason\":\"ops are {op, path, data?, ifVersion?}: guide {topic: \\\"data\\\"}\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 107 bytes (cap 10000)
+{"error":"invalid","field":"ops","reason":"ops are {op, path, data?, ifVersion?}: guide {topic: \"data\"}"}
+
+=== too_large: 51 ops
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"many/m0","data":{}},{"op":"set","path":"many/m1","data":{}},{"op":"set","path":"many/m2","data":{}},{"op":"set","path":"many/m3","data":{}},{"op":"set","path":"many/m4","data":{}},{"op":"set","path":"many/m5","data":{}},{"op":"set","path":"many/m6","data":{}},{"op":"set","path":"many/m7","data":{}},{"op":"set","path":"many/m8","data":{}},{"op":"set","path":"many/m9","data":{}},{"op":"set","path":"many/m10","data":{}},{"op":"set","path":"many/m11","data":{}},{"op":"set","path":"many/m12","data":{}},{"op":"set","path":"many/m13","data":{}},{"op":"set","path":"many/m14","data":{}},{"op":"set","path":"many/m15","data":{}},{"op":"set","path":"many/m16","data":{}},{"op":"set","path":"many/m17","data":{}},{"op":"set","path":"many/m18","data":{}},{"op":"set","path":"many/m19","data":{}},{"op":"set","path":"many/m20","data":{}},{"op":"set","path":"many/m21","data":{}},{"op":"set","path":"many/m22","data":{}},{"op":"set","path":"many/m23","data":{}},{"op":"set","path":"many/m24","data":{}},{"op":"set","path":"many/m25","data":{}},{"op":"set","path":"many/m26","data":{}},{"op":"set","path":"many/m27","data":{}},{"op":"set","path":"many/m28","data":{}},{"op":"set","path":"many/m29","data":{}},{"op":"set","path":"many/m30","data":{}},{"op":"set","path":"many/m31","data":{}},{"op":"set","path":"many/m32","data":{}},{"op":"set","path":"many/m33","data":{}},{"op":"set","path":"many/m34","data":{}},{"op":"set","path":"many/m35","data":{}},{"op":"set","path":"many/m36","data":{}},{"op":"set","path":"many/m37","data":{}},{"op":"set","path":"many/m38","data":{}},{"op":"set","path":"many/m39","data":{}},{"op":"set","path":"many/m40","data":{}},{"op":"set","path":"many/m41","data":{}},{"op":"set","path":"many/m42","data":{}},{"op":"set","path":"many/m43","data":{}},{"op":"set","path":"many/m44","data":{}},{"op":"set","path":"many/m45","data":{}},{"op":"set","path":"many/m46","data":{}},{"op":"set","path":"many/m47","data":{}},{"op":"set","path":"many/m48","data":{}},{"op":"set","path":"many/m49","data":{}},{"op":"set","path":"many/m50","data":{}}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"field\":\"ops\",\"hint\":\"Over a size or count limit. guide {topic: \\\"limits\\\"} lists the limits.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 116 bytes (cap 10000)
+{"error":"too_large","field":"ops","hint":"Over a size or count limit. guide {topic: \"limits\"} lists the limits."}
+
+=== too_large: a document over 256 KiB
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <262310 bytes, sha256 d20935a449905cc97464e3880ab2aff91095c6f928344b40cc8d88f9be457fa7>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"data_write\",\"arguments\":{\"ref\":\"si7024ucuclx\",\"ops\":[{\"op\":\"set\",\"path\":\"fat/one\",\"data\":{\"t\":\"fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+ends: "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"field\":\"ops\",\"hint\":\"Over a size or count limit. guide {topic: \\\"limits\\\"} lists the limits.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 116 bytes (cap 10000)
+{"error":"too_large","field":"ops","hint":"Over a size or count limit. guide {topic: \"limits\"} lists the limits."}
+
+=== invalid: a writeId of the wrong form
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"few/f9","data":{}}],"writeId":"short.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"writeId\",\"reason\":\"<client>.<n>: client 8+ of A-Z a-z 0-9 _ -, n a whole number\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 109 bytes (cap 10000)
+{"error":"invalid","field":"writeId","reason":"<client>.<n>: client 8+ of A-Z a-z 0-9 _ -, n a whole number"}
+
+=== invalid: a writeId without its number
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"few/f9","data":{}}],"writeId":"edgesclient"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"writeId\",\"reason\":\"<client>.<n>: client 8+ of A-Z a-z 0-9 _ -, n a whole number\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 109 bytes (cap 10000)
+{"error":"invalid","field":"writeId","reason":"<client>.<n>: client 8+ of A-Z a-z 0-9 _ -, n a whole number"}
+
+=== a member writes through Ann's view link (the retry as the member)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/","ops":[{"op":"set","path":"via/view","data":{"by":"me"}}],"writeId":"edgesview.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"versions\":[1],\"seq\":5}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 44 bytes (cap 24576)
+{"id":"si7024ucuclx","versions":[1],"seq":5}
+
+=== forbidden: a stranger writes through Ann's view link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/","ops":[{"op":"set","path":"via/other","data":{}}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"forbidden\",\"hint\":\"Your access level does not allow this.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 69 bytes (cap 10000)
+{"error":"forbidden","hint":"Your access level does not allow this."}
+
+=== a stranger writes through Dee's data link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/","ops":[{"op":"set","path":"via/dee","data":{"by":"dee"}}],"writeId":"edgesdee0.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"versions\":[1],\"seq\":6}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 44 bytes (cap 24576)
+{"id":"si7024ucuclx","versions":[1],"seq":6}
+
+=== the same writeId through Dee's link again (replayed)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/","ops":[{"op":"set","path":"via/dee","data":{"by":"dee"}}],"writeId":"edgesdee0.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"versions\":[1],\"seq\":6,\"replayed\":true}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 60 bytes (cap 24576)
+{"id":"si7024ucuclx","versions":[1],"seq":6,"replayed":true}
+
+=== the same writeId as the member (another caller: not a replay)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"via/dee2","data":{}}],"writeId":"edgesdee0.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"versions\":[1],\"seq\":7}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 44 bytes (cap 24576)
+{"id":"si7024ucuclx","versions":[1],"seq":7}
+
+=== not_found: a stranger writes by id
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"si7024ucuclx","ops":[{"op":"set","path":"via/x","data":{}}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== not_found: a stranger through the revoked link (decision 119)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/","ops":[{"op":"set","path":"via/x","data":{}}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== revoked: the member through the revoked link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/","path":"few/f0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"revoked\",\"hint\":\"That link or membership was revoked. Ask the owner for a new link.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 95 bytes (cap 10000)
+{"error":"revoked","hint":"That link or membership was revoked. Ask the owner for a new link."}
+
+=== not_found: a stranger reads through the revoked link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/","path":"few/f0"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hint\":\"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"not_found","hint":"No such artifact, link, document or file, or you are not a member of it. kartka_list shows your artifacts."}
+
+=== trashed: data_get of a trashed card
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_get","arguments":{"ref":"25l25txf7s43","path":"a/b"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"trashed\",\"hint\":\"The artifact is in the trash; kartka_trash {ref, restore: true} brings it back.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 108 bytes (cap 10000)
+{"error":"trashed","hint":"The artifact is in the trash; kartka_trash {ref, restore: true} brings it back."}

@@ -1,0 +1,35 @@
+=== one replacement in index.html
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"09pm6fi6jjb9","base_version":1,"edits":[{"old":"Tick what you bought.","new":"Tick what you bought today."}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"open_url\":\"https://kartka.example.com/open/09pm6fi6jjb9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"open_url":"https://kartka.example.com/open/09pm6fi6jjb9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
+
+=== replace: true, a new title
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_edit","arguments":{"ref":"v89nize2uapq","base_version":1,"replace":true,"title":"Notes, v2","files":[{"path":"index.html","text":"<!doctype html><html><head><title>Notes</title></head><body><h1>Notes</h1><p>Plain text, again.</p></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"version\":2,\"open_url\":\"https://kartka.example.com/open/v89nize2uapq\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Notes\\nPlain text, again.\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"v89nize2uapq","title":"Notes, v2","version":2,"open_url":"https://kartka.example.com/open/v89nize2uapq","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Notes\nPlain text, again."}}

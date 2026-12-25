@@ -1,0 +1,9 @@
+{
+  "ref": "a4a6136",
+  "sha": "a4a613657310b349c87f5e092f15426ef61f4d39",
+  "subject": "test: the probe reads RETRY_AFTER_S from its new home, contracts/quotas.ts (P1-Ms moved it)",
+  "files": {
+    "apps/core/src/agent/extract-refs.ts": "152618744f78590b844f88c83464f71d6be1e79d7f6edb1f0b352ab66b70e19e",
+    "apps/core/src/images/decode.ts": "f3901d82c84eb112e3c6a858775de6909f8e92aca8ebda84119ae0fd00a2ba33"
+  }
+}

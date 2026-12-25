@@ -1,0 +1,37 @@
+# The gate on every push (decision Q10 a): the `pnpm check` that each lane and `pnpm release` run (`biome ci`, the
+# format and lint of biome.jsonc, item B29; configure, one build with its size pins, typecheck, test, the ratchets), on
+# the tracked example config. That config and kartka.state.example.json name no real account, so the job gets no
+# secret and needs none; it only reads the repository. pnpm install brings Biome's Linux binary (an optional
+# dependency in the lockfile). Not here: `pnpm sameness` (a report a person reads), the browser probe (`pnpm probe`, a
+# real browser), and smoke, provision and release (they talk to the live deployment). The shell's tests run under
+# happy-dom.
+name: check
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KARTKA_CONFIG: kartka.config.example.json
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The pnpm of package.json's packageManager.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check

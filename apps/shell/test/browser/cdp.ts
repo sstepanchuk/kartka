@@ -13,7 +13,11 @@ type Msg = Record<string, any>;
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Polls `check` until it returns a value other than undefined, false or null, or throws after `ms`. */
-export async function until<T>(what: string, check: () => Promise<T | undefined | false | null>, ms = 5000): Promise<T> {
+export async function until<T>(
+  what: string,
+  check: () => Promise<T | undefined | false | null>,
+  ms = 5000,
+): Promise<T> {
   const end = Date.now() + ms;
   let last: unknown = null;
   for (;;) {
@@ -29,7 +33,7 @@ export async function until<T>(what: string, check: () => Promise<T | undefined 
 }
 
 /** One problem a page reported: an uncaught exception or a console.error. `where`: "top" or the frame's URL path. */
-export type PageError = { where: string; kind: "exception" | "console"; text: string };
+type PageError = { where: string; kind: "exception" | "console"; text: string };
 
 /**
  * The frame on screen (ARCHITECTURE 9.13 item 4): in the card box that is neither kept (`away`) nor opening (`wait`),
@@ -60,14 +64,21 @@ export class Browser {
       }
       for (const l of this.listeners) l(m);
     };
+    // A browser that is gone answers nothing: every request still waiting fails, so no case waits for ever.
+    ws.onclose = () => {
+      for (const p of this.pending.values()) p.reject(new Error("the browser's debugging socket closed"));
+      this.pending.clear();
+    };
   }
 
   /**
    * Starts `binary` headless with a fresh profile in a new directory under `dir`, the mock keychain and basic password
    * store (so it never touches a real profile or the system keychain), a debugging port that the browser picks, and
-   * every host name but localhost resolving to nothing (the fixtures name fonts and other sites).
+   * every host name but localhost resolving to nothing (the fixtures name fonts and other sites). `trust`: the base64
+   * sha256 of one certificate key (servers/tls.ts) that the browser accepts for any host; no other certificate
+   * error is ignored.
    */
-  static async launch(binary: string, dir: string): Promise<Browser> {
+  static async launch(binary: string, dir: string, trust?: string): Promise<Browser> {
     const profile = await mkdtemp(join(dir, "profile-"));
     const proc = spawn(
       binary,
@@ -84,6 +95,7 @@ export class Browser {
         "--disable-sync",
         "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
         "--window-size=420,800",
+        ...(trust === undefined ? [] : [`--ignore-certificate-errors-spki-list=${trust}`]),
         "about:blank",
       ],
       { stdio: "ignore" },
@@ -114,6 +126,7 @@ export class Browser {
   }
 
   send(method: string, params: Msg = {}, sessionId?: string): Promise<Msg> {
+    if (this.ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error(`the browser is gone (${method})`));
     const id = ++this.nextId;
     const msg: Msg = { id, method, params };
     if (sessionId !== undefined) msg["sessionId"] = sessionId;
@@ -128,9 +141,24 @@ export class Browser {
     return () => this.listeners.delete(l);
   }
 
-  /** A new tab, attached, with Page, Runtime and DOM on and the frames of other processes followed. */
-  async tab(): Promise<Tab> {
-    const { targetId } = await this.send("Target.createTarget", { url: "about:blank" });
+  /**
+   * A browser context of its own (cookies, cache, storage, connections), whose every request goes through the proxy
+   * at `proxy` (`http://127.0.0.1:<port>`): the probe's server pairs all answer at the same host names.
+   */
+  async context(proxy: string): Promise<string> {
+    const { browserContextId } = await this.send("Target.createBrowserContext", { proxyServer: proxy });
+    return browserContextId as string;
+  }
+
+  /**
+   * A new tab, attached, with Page, Runtime and DOM on and the frames of other processes followed; in the browser
+   * context `context` (Browser.context) when given.
+   */
+  async tab(context?: string): Promise<Tab> {
+    const { targetId } = await this.send("Target.createTarget", {
+      url: "about:blank",
+      ...(context === undefined ? {} : { browserContextId: context }),
+    });
     const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
     const tab = new Tab(this, targetId as string, sessionId as string);
     await tab.init();
@@ -164,6 +192,8 @@ export class Tab {
   readonly errors: PageError[] = [];
   /** The browser's own messages of level error or warning (the Log domain: a blocked navigation, for example). */
   readonly logs: { where: string; text: string }[] = [];
+  /** Whether close() ran: a closed tab has nothing to read. */
+  closed = false;
   /** Frame targets in other processes, by target id (which is the frame id). */
   private readonly children = new Map<string, string>();
   private readonly childUrl = new Map<string, string>();
@@ -225,12 +255,17 @@ export class Tab {
       case "Runtime.executionContextCreated": {
         const ctx = p["context"] as Msg;
         const aux = (ctx["auxData"] ?? {}) as Msg;
-        if (mine && aux["isDefault"] === true && typeof aux["frameId"] === "string") this.contexts.set(aux["frameId"], ctx["id"] as number);
+        if (mine && aux["isDefault"] === true && typeof aux["frameId"] === "string")
+          this.contexts.set(aux["frameId"], ctx["id"] as number);
         return;
       }
       case "Runtime.exceptionThrown": {
         const d = p["exceptionDetails"] as Msg;
-        this.errors.push({ where, kind: "exception", text: String(d["exception"]?.description ?? d["text"]).split("\n")[0]! });
+        this.errors.push({
+          where,
+          kind: "exception",
+          text: String(d["exception"]?.description ?? d["text"]).split("\n")[0]!,
+        });
         return;
       }
       case "Log.entryAdded": {
@@ -252,12 +287,21 @@ export class Tab {
 
   /** Evaluates `expr` in the top document; promises are awaited and the value comes back as JSON. */
   async eval<T = unknown>(expr: string, gesture = false): Promise<T> {
-    return value<T>(await this.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true, userGesture: gesture }));
+    return value<T>(
+      await this.send("Runtime.evaluate", {
+        expression: expr,
+        awaitPromise: true,
+        returnByValue: true,
+        userGesture: gesture,
+      }),
+    );
   }
 
   /** The frame id of the iframe that `selector` finds in the top document, or null. */
   async frameId(selector: string): Promise<string | null> {
-    const r = await this.send("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(selector)})` });
+    const r = await this.send("Runtime.evaluate", {
+      expression: `document.querySelector(${JSON.stringify(selector)})`,
+    });
     const objectId = r["result"]?.["objectId"] as string | undefined;
     if (objectId === undefined) return null;
     const d = await this.send("DOM.describeNode", { objectId });
@@ -295,7 +339,11 @@ export class Tab {
   async history(): Promise<{ index: number; urls: string[]; ids: number[] }> {
     const h = await this.send("Page.getNavigationHistory");
     const entries = h["entries"] as Msg[];
-    return { index: h["currentIndex"] as number, urls: entries.map((e) => e["url"] as string), ids: entries.map((e) => e["id"] as number) };
+    return {
+      index: h["currentIndex"] as number,
+      urls: entries.map((e) => e["url"] as string),
+      ids: entries.map((e) => e["id"] as number),
+    };
   }
 
   /** The browser's own Back or Forward: a traversal started from outside the page, as the toolbar button does. */
@@ -311,13 +359,33 @@ export class Tab {
    * mouse button ("left", "middle", or "back" and "forward", the side buttons); `modifiers`: the CDP bit mask (Alt 1,
    * Ctrl 2, Meta 4, Shift 8).
    */
-  async click(x: number, y: number, opts: { button?: "left" | "middle" | "back" | "forward"; modifiers?: number } = {}): Promise<void> {
+  async click(
+    x: number,
+    y: number,
+    opts: { button?: "left" | "middle" | "back" | "forward"; modifiers?: number } = {},
+  ): Promise<void> {
     const button = opts.button ?? "left";
     const buttons = { left: 1, middle: 4, back: 8, forward: 16 }[button];
     const modifiers = opts.modifiers ?? 0;
     await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, modifiers });
-    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button, buttons, clickCount: 1, modifiers });
-    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button, buttons: 0, clickCount: 1, modifiers });
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      x,
+      y,
+      button,
+      buttons,
+      clickCount: 1,
+      modifiers,
+    });
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      x,
+      y,
+      button,
+      buttons: 0,
+      clickCount: 1,
+      modifiers,
+    });
   }
 
   /** Types `text` into the focused element, as an input method would. */
@@ -332,7 +400,8 @@ export class Tab {
   async emulateMedia(features: { name: string; value: string }[] | null): Promise<void> {
     this.media = { features: features ?? [] };
     await this.send("Emulation.setEmulatedMedia", this.media);
-    for (const s of this.children.values()) await this.browser.send("Emulation.setEmulatedMedia", this.media, s).catch(() => {});
+    for (const s of this.children.values())
+      await this.browser.send("Emulation.setEmulatedMedia", this.media, s).catch(() => {});
   }
   private media: Msg | null = null;
 
@@ -385,6 +454,8 @@ export class Tab {
   }
 
   async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
     this.off();
     await this.browser.send("Target.closeTarget", { targetId: this.targetId }).catch(() => {});
   }

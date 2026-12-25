@@ -4,17 +4,34 @@
 // Shell's socket, srcdoc frame and bridge; 9. drops; 10. the fallback card. Height and display mode follow Q67.
 // Every side effect is injected, so viewer.ts only wires the browser in and tests drive it with fakes.
 
-import { HOST, openUrl, ORIGIN } from "@kartka/core/hosts";
-import { NAV_GATE, type NavGoParams } from "@kartka/proto/bridge";
-import { isPlainObject } from "@kartka/proto/guards";
-import { CARD_LINE_PX, MCP_APPS_PROTOCOL, parseCardToolResult, VIEWER_OPEN_TOOL, type CardToolResult } from "@kartka/proto/viewer";
-import { FAILING_AFTER, Shell, TEXT, type FrameHandle, type MountOptions, type StatusKey } from "../shell/app.ts";
-import type { SocketFactory } from "../shell/conn.ts";
-import { waitingFrame } from "../shell/dom.ts";
-import { MemoryHistory, Navigator, PushGate } from "../shell/nav.ts";
-import { buildChrome, createDocFrame, type Chrome } from "./chrome.ts";
+import { HOST, ORIGIN } from "@kartka/site/hosts";
+import { openUrl } from "@kartka/site/address";
+import { type NavGoParams } from "@kartka/proto/nav";
+import { isPlainObject } from "@kartka/proto/json";
+import {
+  CARD_LINE_PX,
+  MCP_APPS_PROTOCOL,
+  parseCardToolResult,
+  VIEWER_OPEN_TOOL,
+  type CardToolResult,
+} from "@kartka/proto/viewer";
+import { Shell } from "../client/shell.ts";
+import { type FrameHandle, type MountOptions } from "../client/frames.ts";
+// The fallback card's lines (9.7 step 10; English at runtime, decision 121). The card's socket says why only on a
+// member's card by id: a card of a person's link hears `revoked` for every end, whoever opened it, so it says "Link
+// revoked." (decision 119). The link shell words its ends as three screens (decisions 118, 119).
+import { LINES, STATUS_TEXT, VIEWER_TEXT } from "../shell/strings.ts";
+import type { SocketFactory } from "../client/conn.ts";
+import { chatAccess } from "../client/access.ts";
+import { memoryStore } from "../client/storage.ts";
+import { FAILING_AFTER, type CardState } from "../client/card-state.ts";
+import { finalLineKey } from "../client/faults.ts";
+import { sandboxedFrame, waitingFrame } from "../client/frame.ts";
+import { browserClock, type Clock } from "../client/clock.ts";
+import { MemoryHistory, Navigator, SwitchGate } from "../shell/nav.ts";
+import { buildChrome, type Chrome } from "./chrome.ts";
 import { HostRpc, resultText, type HostTarget } from "./host.ts";
-import { BACK_BAR_PX, inlineCap, inlineFrame } from "./layout.ts";
+import { BACK_BAR_PX, inlineCap, layoutOf } from "./layout.ts";
 import { cardOpenUrl, cardRef } from "./refs.ts";
 import { ViewSession } from "./session.ts";
 import { Theme } from "./theme.ts";
@@ -24,36 +41,9 @@ export const HANDSHAKE_TIMEOUT_MS = 10_000;
 /** A `viewer_open` without an answer in this time is one failed attempt (9.7 step 9). */
 export const VIEWER_OPEN_TIMEOUT_MS = 20_000;
 /** Only to forget the request: a late or missing answer leaves the card as it is. */
-export const DISPLAY_MODE_TIMEOUT_MS = 15_000;
+const DISPLAY_MODE_TIMEOUT_MS = 15_000;
 /** The host asks the person to confirm an external link first. */
 export const OPEN_LINK_TIMEOUT_MS = 120_000;
-
-/** The fallback card's reason lines that the link shell has no words for (9.7 step 10). */
-export const LINES = {
-  cannotConnect: "Cannot connect.",
-  blocked: "Blocked by this app's security policy.",
-  notFound: "Artifact not found.",
-  forbidden: "No access to this artifact.",
-  cannotOpen: "Cannot open this artifact.",
-} as const;
-
-/** A final `viewer_open` refusal, in the link shell's words where it has them. */
-export function finalLine(code: string): string {
-  switch (code) {
-    case "not_found":
-      return LINES.notFound;
-    case "revoked":
-      return TEXT.revoked;
-    case "expired":
-      return TEXT.expired;
-    case "trashed":
-      return TEXT.deleted;
-    case "forbidden":
-      return LINES.forbidden;
-    default:
-      return LINES.cannotOpen;
-  }
-}
 
 export type ViewerDeps = {
   doc: Document;
@@ -66,9 +56,8 @@ export type ViewerDeps = {
   visible(): boolean;
   /** requestAnimationFrame: `size-changed` goes at most once per frame. */
   frame(cb: () => void): void;
-  now?: () => number;
-  clock?: () => number;
-  random?: () => number;
+  /** The card's one clock (client/clock.ts); the browser's when missing. */
+  clock?: Clock;
   /**
    * navigator.userActivation.isActive of the viewer's document, for the push gate (9.12); false when missing. A tap
    * in the page's frame activates the viewer's frame too [to verify].
@@ -80,7 +69,8 @@ type Problem = { line: string; final: boolean };
 
 export class Viewer {
   readonly #deps: ViewerDeps;
-  readonly #now: () => number;
+  /** The card's one clock: its Shell, its navigator, its view session and the go gate read it. */
+  readonly #clock: Clock;
   readonly #rpc: HostRpc;
   readonly #chrome: Chrome;
   readonly #theme: Theme;
@@ -107,14 +97,14 @@ export class Viewer {
   #cardHeight = CARD_LINE_PX;
   #sent: { width: number; height: number } | null = null;
   #sizeQueued = false;
-  /** nav.go (9.13 item 9): the gate of the viewer's taps, the last request's time, and whether it waits. */
-  #goGate: PushGate | null = null;
-  #lastGo = -Infinity;
+  /** nav.go (9.13 item 9): the gate of the viewer's taps, and whether a request waits for its answer. */
+  readonly #gate: SwitchGate;
   #goWait = false;
 
   constructor(deps: ViewerDeps) {
     this.#deps = deps;
-    this.#now = deps.now ?? Date.now;
+    const c = (this.#clock = deps.clock ?? browserClock());
+    this.#gate = new SwitchGate(c.mono, deps.activation ?? (() => false), c.setTimeout);
     this.#chrome = buildChrome(deps.doc);
     this.#theme = new Theme(deps.doc);
     this.#rpc = new HostRpc(deps.host, {
@@ -271,7 +261,7 @@ export class Viewer {
     const session = new ViewSession(
       id,
       () => this.#rpc.request("tools/call", { name: VIEWER_OPEN_TOOL, arguments: { ref } }, VIEWER_OPEN_TIMEOUT_MS),
-      this.#now,
+      this.#clock.now,
       {
         opened: (r) => {
           this.#title = r.title;
@@ -280,68 +270,72 @@ export class Viewer {
         },
         final: (code) => {
           this.#shell?.stop();
-          this.#fail(finalLine(code), true);
+          this.#fail(LINES[finalLineKey(code)], true);
         },
         failed: (inARow) => {
           if (inARow >= FAILING_AFTER) this.#fail(LINES.cannotConnect, false);
         },
       },
     );
-    // `local.*` (9.7 step 7): the card's memory, kept across frame reloads, gone when the card unmounts.
-    const local = new Map<string, string>();
+    const clock = this.#clock;
     const nav = new Navigator({
       card: id,
       history: new MemoryHistory(),
-      clock: this.#deps.clock ?? (() => performance.now()),
+      clock: clock.mono,
       activation: this.#deps.activation ?? (() => false),
-      setTimeout: (cb, ms) => setTimeout(cb, ms),
-      clearTimeout: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+      setTimeout: clock.setTimeout,
+      clearTimeout: clock.clearTimeout,
     });
     // The back control shows and hides with the stack.
     nav.onChange = () => this.#layout();
     this.#nav = nav;
     const shell = new Shell({
       id,
-      token: "",
+      access: chatAccess({
+        session: () => session.get(),
+        resize: (h) => this.#onPageHeight(h),
+        refused: () => session.forget(),
+      }),
       wsUrl: `wss://${HOST.shell}/ws/${id}`,
       contentBase: ORIGIN.content,
       uploadUrl: `${ORIGIN.shell}/api/${id}/files`,
       socket: this.#deps.socket,
-      mountFrame: (doc, _name, opts) => this.#mountFrame(doc, opts),
-      status: (_text, key) => this.#onStatus(key),
-      storage: { getItem: (k) => local.get(k) ?? null, setItem: (k, v) => void local.set(k, v) },
+      mountFrame: (doc, name, opts) => this.#mountFrame(doc, name, opts),
+      onState: (s) => this.#onState(s),
+      // The page's Web Storage (B24): the card's memory, kept across frame reloads, gone when the card unmounts.
+      storage: memoryStore(),
+      session: memoryStore(),
+      watchStorage: () => () => {},
       fetch: this.#deps.fetch,
       openWindow: (url) => this.#openLink(url),
       visible: this.#deps.visible,
-      now: this.#now,
-      ...(this.#deps.clock === undefined ? {} : { clock: this.#deps.clock }),
-      ...(this.#deps.random === undefined ? {} : { random: this.#deps.random }),
-      chat: { session: () => session.get(), resize: (h) => this.#onPageHeight(h), refused: () => session.forget() },
+      clock,
       nav,
       go: (p) => this.#go(p),
+      // No deck and no pill in chat.
+      welcome: () => {},
+      shown: () => {},
+      top: () => 0,
     });
     this.#shell = shell;
     shell.setScroll(this.#fullscreen);
     shell.start();
   }
 
-  #onStatus(key: StatusKey | null): void {
-    switch (key) {
-      case null:
+  /** The card's state (client/card-state.ts) in the viewer's own words. */
+  #onState(s: CardState): void {
+    switch (s.kind) {
+      case "live":
         // A `welcome`: what was still trying is over.
         if (this.#problem !== null && !this.#problem.final) this.#problem = null;
         break;
       case "failing":
         return this.#fail(LINES.cannotConnect, false);
       case "unloadable":
-        return this.#fail(TEXT.unloadable, false);
-      case "revoked":
-      case "expired":
-      case "deleted":
-      case "closed":
-      case "invalid":
-        return this.#fail(TEXT[key], true);
-      case "loading":
+        return this.#fail(STATUS_TEXT.unloadable, false);
+      case "ended":
+        return this.#fail(LINES[s.end], true);
+      case "connecting":
       case "offline":
         // The card keeps what it shows; the page hears `state` itself.
         break;
@@ -359,8 +353,11 @@ export class Viewer {
   // Frame
 
   /** With `wait` the frame lies invisible on top of the old one until `reveal` (9.12), as by link. */
-  #mountFrame(srcdoc: string, opts?: MountOptions): FrameHandle {
-    const frame = createDocFrame(this.#deps.doc, srcdoc);
+  #mountFrame(srcdoc: string, name: string, opts?: MountOptions): FrameHandle {
+    const frame = sandboxedFrame(this.#deps.doc, VIEWER_TEXT.frame);
+    // The page's storage, before its document: rt reads it at parse time (B24).
+    frame.name = name;
+    frame.srcdoc = srcdoc;
     // Laid out c px tall until its first ui.resize: a 100vh page then measures c, not a height of its own making.
     frame.style.height = `${this.#frameCap()}px`;
     const reveal = waitingFrame(this.#deps.doc, this.#chrome.stage, frame, opts?.wait === true);
@@ -452,51 +449,40 @@ export class Viewer {
    * activation. Nothing opens in place, and the card's memory history does not change.
    */
   #go(p: NavGoParams): void {
-    const clock = this.#deps.clock ?? (() => performance.now());
-    this.#goGate ??= new PushGate(clock, this.#deps.activation ?? (() => false));
-    const t = clock();
-    if (this.#goWait || !this.#deps.visible() || t - this.#lastGo <= NAV_GATE.gapMs || !this.#goGate.allow()) return;
-    this.#lastGo = t;
-    this.#goWait = true;
-    const url = openUrl(p.id) + (p.row === undefined ? "" : `#${p.row}`);
-    this.#rpc
-      .request("ui/open-link", { url }, OPEN_LINK_TIMEOUT_MS)
-      .catch(() => {})
-      .finally(() => (this.#goWait = false));
+    this.#gate.go(
+      () => !this.#tornDown && !this.#goWait && this.#deps.visible(),
+      () => {
+        this.#goWait = true;
+        const url = openUrl(p.id) + (p.row === undefined ? "" : `#${p.row}`);
+        this.#rpc
+          .request("ui/open-link", { url }, OPEN_LINK_TIMEOUT_MS)
+          .catch(() => {})
+          .finally(() => (this.#goWait = false));
+      },
+    );
   }
 
-  /** Puts the card in its state: which chrome shows, how tall the card and the frame are. */
+  /** Puts the card in its state: which chrome shows, how tall the card and the frame are (layout.ts layoutOf). */
   #layout(): void {
     const { card, bar, line, fade, more, fallback, title, reason } = this.#chrome;
     const full = this.#fullscreen;
     const barPx = this.#barShown ? BACK_BAR_PX : 0;
-    const c = this.#frameCap();
-    let height = CARD_LINE_PX;
-    let frameHeight = c;
-    let showLine = false;
-    let clipped = false;
     const problem = this.#collapsed ? null : this.#problem;
-    if (this.#collapsed) {
-      height = 0;
-    } else if (problem !== null) {
-      // Over the frame, which may still be there behind it (still trying).
-    } else if (this.#frame === null) {
-      showLine = true;
-    } else if (this.#page === null) {
-      showLine = this.#shownAt === null;
-      height = this.#shownAt === null ? CARD_LINE_PX : this.#shownAt + barPx;
-    } else {
-      const f = inlineFrame(this.#page, c);
-      frameHeight = f.frame;
-      height = f.frame + barPx;
-      clipped = f.clipped;
-      // The frame's height: the bar may come and go while the page stays.
-      this.#shownAt = f.frame;
-    }
+    const shape = layoutOf(
+      this.#collapsed,
+      problem !== null,
+      this.#frame !== null,
+      this.#page,
+      this.#shownAt,
+      barPx,
+      this.#frameCap(),
+    );
+    this.#shownAt = shape.shown;
+    let height = shape.height;
     bar.hidden = barPx === 0;
-    line.hidden = !showLine;
-    fade.hidden = full || !clipped;
-    more.textContent = this.#canFullscreen() ? "Open fully" : "Open in browser";
+    line.hidden = !shape.line;
+    fade.hidden = full || !shape.clipped;
+    more.textContent = this.#canFullscreen() ? VIEWER_TEXT.openFully : VIEWER_TEXT.openInBrowser;
     fallback.hidden = problem === null;
     if (problem !== null) {
       title.textContent = this.#title;
@@ -506,7 +492,7 @@ export class Viewer {
     this.#chrome.stage.hidden = this.#collapsed;
     this.#deps.doc.documentElement.classList.toggle("full", full);
     card.style.height = full ? "" : `${height}px`;
-    if (this.#frame !== null) this.#frame.style.height = full ? "" : `${frameHeight}px`;
+    if (this.#frame !== null) this.#frame.style.height = full ? "" : `${shape.frame}px`;
     this.#cardHeight = height;
     this.#queueSize();
   }

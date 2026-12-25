@@ -1,0 +1,605 @@
+{
+  "list": [
+    {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "role": "author",
+      "updatedAt": 3819690240000,
+      "trashedAt": null
+    },
+    {
+      "id": "rk0000000009",
+      "title": "Нотатки ПЛАНУ",
+      "role": "editor",
+      "updatedAt": 3816234000001,
+      "trashedAt": null
+    },
+    {
+      "id": "rb0000000002",
+      "title": "Recipes",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    },
+    {
+      "id": "rn0000000000",
+      "title": "Probe",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    },
+    {
+      "id": "rx0000000008",
+      "title": "Odd shapes",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    }
+  ],
+  "list trashed": [
+    {
+      "id": "rp0000000006",
+      "title": "Half purged",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": 3819517200000
+    },
+    {
+      "id": "rt0000000004",
+      "title": "Old notes",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": 3819517200000
+    },
+    {
+      "id": "ru0000000007",
+      "title": "Old notes 2",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": 3819517200000
+    }
+  ],
+  "list query плану (Cyrillic, folded)": [
+    {
+      "id": "rk0000000009",
+      "title": "Нотатки ПЛАНУ",
+      "role": "editor",
+      "updatedAt": 3816234000001,
+      "trashedAt": null
+    }
+  ],
+  "list query '  PLAN ' (trimmed, folded)": [
+    {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "role": "author",
+      "updatedAt": 3819690240000,
+      "trashedAt": null
+    }
+  ],
+  "list query % (no LIKE)": [],
+  "list query blank": [
+    {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "role": "author",
+      "updatedAt": 3819690240000,
+      "trashedAt": null
+    },
+    {
+      "id": "rk0000000009",
+      "title": "Нотатки ПЛАНУ",
+      "role": "editor",
+      "updatedAt": 3816234000001,
+      "trashedAt": null
+    },
+    {
+      "id": "rb0000000002",
+      "title": "Recipes",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    },
+    {
+      "id": "rn0000000000",
+      "title": "Probe",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    },
+    {
+      "id": "rx0000000008",
+      "title": "Odd shapes",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    }
+  ],
+  "list editor": [
+    {
+      "id": "ra0000000001",
+      "title": "Plan v2",
+      "role": "editor",
+      "updatedAt": 3819690240000,
+      "trashedAt": null
+    },
+    {
+      "id": "rc0000000003",
+      "title": "Trip",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    }
+  ],
+  "uploadFind img/a.png": {
+    "id": "0nw855XVTDJZtjnljZ9c5g",
+    "path": "img/a.png",
+    "size": 100,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "type": "image/png",
+    "artifactId": "ra0000000001",
+    "state": "pending",
+    "stored": null,
+    "tokenExp": 3819690900000,
+    "createdAt": 3819690000000
+  },
+  "uploadFind img/a.png at its token_exp": null,
+  "uploadFind img/a.png wrong hash": null,
+  "uploadFind d.jpg (used)": null,
+  "uploadFind c.txt (stored, leased)": {
+    "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+    "path": "c.txt",
+    "size": 30,
+    "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "type": "text/plain; charset=utf-8",
+    "artifactId": "ra0000000001",
+    "state": "stored",
+    "stored": {
+      "size": 30,
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "cleaned": false
+    },
+    "tokenExp": 3819690900000,
+    "createdAt": 3819690000000
+  },
+  "uploadsClaim img/a.png (pending)": {
+    "ok": false,
+    "error": "invalid",
+    "upload": "0nw855XVTDJZtjnljZ9c5g",
+    "reason": "not uploaded yet: PUT the file to its url first"
+  },
+  "uploadsClaim img/a.png (pending, token expired)": {
+    "ok": false,
+    "error": "not_found",
+    "upload": "0nw855XVTDJZtjnljZ9c5g",
+    "reason": "the upload URL expired before the file was sent: call kartka_upload again"
+  },
+  "uploadsClaim old.png (older than 24 hours: purged by this call)": {
+    "ok": false,
+    "error": "not_found",
+    "upload": "U5fbjp22IttQa1zCKvwL9Q",
+    "reason": "no such upload, or older than 24 hours: call kartka_upload again"
+  },
+  "R2 staged keys after the purge": "[\"up/<space:author@r.seed.example>/SlNui-PZKX7UHFwzENSHAw\"]",
+  "uploadsClaim e.webp twice": {
+    "ok": false,
+    "error": "invalid",
+    "upload": "SlNui-PZKX7UHFwzENSHAw",
+    "reason": "named twice"
+  },
+  "uploadsClaim d.jpg (used)": {
+    "ok": false,
+    "error": "invalid",
+    "upload": "CO1WuJMykLRgtzc3zStK9g",
+    "reason": "already used by a publish: call kartka_upload again"
+  },
+  "uploadsClaim e.webp for B (declared for A)": {
+    "ok": false,
+    "error": "invalid",
+    "upload": "SlNui-PZKX7UHFwzENSHAw",
+    "reason": "declared for another artifact (ref)"
+  },
+  "uploadsClaim c.txt (seeded lease running)": {
+    "ok": false,
+    "error": "conflict",
+    "upload": "eFlWaC5h0BAZg8LRVcNjKQ",
+    "reason": "another publish is using this upload now; try again in a few minutes"
+  },
+  "uploadStored img/a.png": {
+    "id": "0nw855XVTDJZtjnljZ9c5g",
+    "path": "img/a.png",
+    "size": 100,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "type": "image/png",
+    "artifactId": "ra0000000001",
+    "state": "stored",
+    "stored": {
+      "size": 90,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cleaned": true
+    },
+    "tokenExp": 3819690900000,
+    "createdAt": 3819690000000
+  },
+  "uploadStored img/a.png again (keeps the first values)": {
+    "id": "0nw855XVTDJZtjnljZ9c5g",
+    "path": "img/a.png",
+    "size": 100,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "type": "image/png",
+    "artifactId": "ra0000000001",
+    "state": "stored",
+    "stored": {
+      "size": 90,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cleaned": true
+    },
+    "tokenExp": 3819690900000,
+    "createdAt": 3819690000000
+  },
+  "uploadStored d.jpg (used)": null,
+  "uploadsClaim e.webp, f.gif (no artifact), b.mp4, img/a.png for A": {
+    "ok": true,
+    "uploads": [
+      {
+        "id": "SlNui-PZKX7UHFwzENSHAw",
+        "path": "e.webp",
+        "key": "up/<space:author@r.seed.example>/SlNui-PZKX7UHFwzENSHAw",
+        "size": 50,
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "type": "image/webp"
+      },
+      {
+        "id": "aBu-fJyNThiwskP6B4XW6g",
+        "path": "f.gif",
+        "key": "up/<space:author@r.seed.example>/aBu-fJyNThiwskP6B4XW6g",
+        "size": 60,
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "type": "image/gif"
+      },
+      {
+        "id": "_k3r8l6BUr_Rp8jMfeTKsw",
+        "path": "b.mp4",
+        "key": "up/<space:author@r.seed.example>/_k3r8l6BUr_Rp8jMfeTKsw",
+        "size": 190,
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "type": "video/mp4"
+      },
+      {
+        "id": "0nw855XVTDJZtjnljZ9c5g",
+        "path": "img/a.png",
+        "key": "up/<space:author@r.seed.example>/0nw855XVTDJZtjnljZ9c5g",
+        "size": 90,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "type": "image/png"
+      }
+    ]
+  },
+  "uploadsClaim e.webp again (just leased)": {
+    "ok": false,
+    "error": "conflict",
+    "upload": "SlNui-PZKX7UHFwzENSHAw",
+    "reason": "another publish is using this upload now; try again in a few minutes"
+  },
+  "uploadsClaim c.txt after the seeded lease ended": {
+    "ok": true,
+    "uploads": [
+      {
+        "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+        "path": "c.txt",
+        "key": "up/<space:author@r.seed.example>/eFlWaC5h0BAZg8LRVcNjKQ",
+        "size": 30,
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "type": "text/plain; charset=utf-8"
+      }
+    ]
+  },
+  "uploadsRelease e.webp with another nonce (kept)": "done",
+  "uploadsRelease of v3-read0001": "done",
+  "uploadsUse e.webp, d.jpg (already used)": "done",
+  "R2 staged keys after the use": "[]",
+  "uploadsCreate one file (counts the seeded rows)": {
+    "ok": true,
+    "tickets": [
+      {
+        "id": "YuwAvmu6wc-6hFMgXJ1Tkg",
+        "secret": "8sCKMWxJXZpdBNsOgv3bikGHrtGRkbC6Gpxx2KtHyYI",
+        "expiresAt": 3819691200000
+      }
+    ]
+  },
+  "author Space storage after (no artifacts rows)": {
+    "schema": [
+      {
+        "type": "table",
+        "name": "artifacts",
+        "tbl_name": "artifacts",
+        "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "meta",
+        "tbl_name": "meta",
+        "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "uploads",
+        "tbl_name": "uploads",
+        "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+      }
+    ],
+    "tables": {
+      "artifacts": "<left out>",
+      "meta": [
+        {
+          "k": "schema_version",
+          "v": "3"
+        }
+      ],
+      "uploads": [
+        {
+          "id": "0nw855XVTDJZtjnljZ9c5g",
+          "token_hash": "d27c3ce795d54c3259b639e58d9f5ce651132e5921a91b54c08883f09ed55f0d",
+          "artifact_id": "ra0000000001",
+          "path": "img/a.png",
+          "size": 100,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "type": "image/png",
+          "state": "stored",
+          "stored_size": 90,
+          "stored_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "cleaned": 1,
+          "token_exp": 3819690900000,
+          "created_at": 3819690000000,
+          "claim_nonce": null,
+          "claim_exp": null
+        },
+        {
+          "id": "CO1WuJMykLRgtzc3zStK9g",
+          "token_hash": "08ed56b8933290b460b73737cd2b4af60c6e3ede7f7346b5cbf53a669b3dd07f",
+          "artifact_id": "ra0000000001",
+          "path": "d.jpg",
+          "size": 40,
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "type": "image/jpeg",
+          "state": "used",
+          "stored_size": 40,
+          "stored_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "cleaned": 0,
+          "token_exp": 3819690900000,
+          "created_at": 3819690000000,
+          "claim_nonce": null,
+          "claim_exp": null
+        },
+        {
+          "id": "SlNui-PZKX7UHFwzENSHAw",
+          "token_hash": "4a536e8be3d9297ed41c5c3310d48703a354bc6b6cedb1afaa427964f3b1cf6d",
+          "artifact_id": "ra0000000001",
+          "path": "e.webp",
+          "size": 50,
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "type": "image/webp",
+          "state": "used",
+          "stored_size": 50,
+          "stored_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "cleaned": 0,
+          "token_exp": 3819690900000,
+          "created_at": 3819690000000,
+          "claim_nonce": null,
+          "claim_exp": null
+        },
+        {
+          "id": "YuwAvmu6wc-6hFMgXJ1Tkg",
+          "token_hash": "62ec00be6bbac1cfba8453205c9d53923e4bf8074e71853d4447226ea6fdb5a2",
+          "artifact_id": "ra0000000001",
+          "path": "g.png",
+          "size": 5,
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "type": "image/png",
+          "state": "pending",
+          "stored_size": null,
+          "stored_sha256": null,
+          "cleaned": null,
+          "token_exp": 3819691200000,
+          "created_at": 3819690300000,
+          "claim_nonce": null,
+          "claim_exp": null
+        },
+        {
+          "id": "_k3r8l6BUr_Rp8jMfeTKsw",
+          "token_hash": "fe4debf25e8152bfd1a7c8cc7de4cab3c69a7ebc46568e7f695d4e074eb7f755",
+          "artifact_id": "ra0000000001",
+          "path": "b.mp4",
+          "size": 200,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "type": "video/mp4",
+          "state": "stored",
+          "stored_size": 190,
+          "stored_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+          "cleaned": 1,
+          "token_exp": 3819690900000,
+          "created_at": 3819690000000,
+          "claim_nonce": null,
+          "claim_exp": null
+        },
+        {
+          "id": "aBu-fJyNThiwskP6B4XW6g",
+          "token_hash": "681bbe7c9c8d4e18b0b243fa0785d6ea0cf3eb0c7b37172575aec63d409f00a7",
+          "artifact_id": null,
+          "path": "f.gif",
+          "size": 60,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "type": "image/gif",
+          "state": "stored",
+          "stored_size": 60,
+          "stored_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "cleaned": 0,
+          "token_exp": 3819690960000,
+          "created_at": 3819690060000,
+          "claim_nonce": null,
+          "claim_exp": null
+        },
+        {
+          "id": "eFlWaC5h0BAZg8LRVcNjKQ",
+          "token_hash": "785956682e61d0101983c2d155c36329337aee0f2acc17cbf3362ae5223dd918",
+          "artifact_id": "ra0000000001",
+          "path": "c.txt",
+          "size": 30,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "type": "text/plain; charset=utf-8",
+          "state": "stored",
+          "stored_size": 30,
+          "stored_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "cleaned": 0,
+          "token_exp": 3819690900000,
+          "created_at": 3819690000000,
+          "claim_nonce": "v3-read0003",
+          "claim_exp": 3819690840000
+        }
+      ]
+    },
+    "alarm": null,
+    "kv": []
+  },
+  "v1 list": [
+    {
+      "id": "r1000000000a",
+      "title": "From v1",
+      "role": "author",
+      "updatedAt": 3816234000000,
+      "trashedAt": null
+    }
+  ],
+  "v1 storage after": {
+    "schema": [
+      {
+        "type": "table",
+        "name": "artifacts",
+        "tbl_name": "artifacts",
+        "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "meta",
+        "tbl_name": "meta",
+        "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "uploads",
+        "tbl_name": "uploads",
+        "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+      }
+    ],
+    "tables": {
+      "artifacts": [
+        {
+          "id": "r1000000000a",
+          "title": "From v1",
+          "role": "author",
+          "updated_at": 3816234000000,
+          "trashed_at": null
+        }
+      ],
+      "meta": [
+        {
+          "k": "schema_version",
+          "v": "3"
+        }
+      ],
+      "uploads": []
+    },
+    "alarm": null,
+    "kv": []
+  },
+  "v2 uploadFind f.gif": {
+    "id": "aBu-fJyNThiwskP6B4XW6g",
+    "path": "f.gif",
+    "size": 60,
+    "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "type": "image/gif",
+    "artifactId": null,
+    "state": "stored",
+    "stored": {
+      "size": 60,
+      "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "cleaned": false
+    },
+    "tokenExp": 3819690960000,
+    "createdAt": 3819690060000
+  },
+  "v2 uploadsClaim f.gif": {
+    "ok": true,
+    "uploads": [
+      {
+        "id": "aBu-fJyNThiwskP6B4XW6g",
+        "path": "f.gif",
+        "key": "up/<space:v2@r.seed.example>/aBu-fJyNThiwskP6B4XW6g",
+        "size": 60,
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "type": "image/gif"
+      }
+    ]
+  },
+  "v2 storage after": {
+    "schema": [
+      {
+        "type": "table",
+        "name": "artifacts",
+        "tbl_name": "artifacts",
+        "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "meta",
+        "tbl_name": "meta",
+        "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "uploads",
+        "tbl_name": "uploads",
+        "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+      }
+    ],
+    "tables": {
+      "artifacts": [
+        {
+          "id": "r2000000000a",
+          "title": "From v2",
+          "role": "author",
+          "updated_at": 3816234000000,
+          "trashed_at": null
+        }
+      ],
+      "meta": [
+        {
+          "k": "schema_version",
+          "v": "3"
+        }
+      ],
+      "uploads": [
+        {
+          "id": "aBu-fJyNThiwskP6B4XW6g",
+          "token_hash": "681bbe7c9c8d4e18b0b243fa0785d6ea0cf3eb0c7b37172575aec63d409f00a7",
+          "artifact_id": null,
+          "path": "f.gif",
+          "size": 60,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "type": "image/gif",
+          "state": "stored",
+          "stored_size": 60,
+          "stored_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "cleaned": 0,
+          "token_exp": 3819690960000,
+          "created_at": 3819690060000,
+          "claim_nonce": "v3-v2claim",
+          "claim_exp": 3819690420000
+        }
+      ]
+    },
+    "alarm": null,
+    "kv": []
+  }
+}

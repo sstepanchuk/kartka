@@ -1,9 +1,10 @@
-// Moving between cards, the page's half (ARCHITECTURE 9.13 item 1, MODULES 17.3 "rt intercept"): a person's click
+// Moving between cards, the page's half (ARCHITECTURE 9.13 item 1): a person's click
 // on a kartka: link sends one nav.go with the id, the row and the title, only after a port message with `go`. Any
 // other click on a kartka: link is prevented and sends nothing: natively the address does not work.
-import { NAV_KEY_RE, NAV_TITLE_MAX, NAV_VERSION } from "@kartka/proto/bridge";
+import { TITLE_MAX } from "@kartka/proto/ids";
+import { NAV_KEY_RE, NAV_VERSION } from "@kartka/proto/nav";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { navTitle } from "../../src/rt/nav.ts";
+import { navTitle } from "../../src/rt/nav/url.ts";
 import { click, connect, keys, link, stopAll, stopEvents, task, tick } from "./rt-fakes.ts";
 
 const PAGE = "/abcdefghijkl/CT/v1-abcdefgh/index.html";
@@ -77,7 +78,17 @@ describe("a tap on a kartka: link", () => {
   it("an href out of the grammar sends nothing and stays native", async () => {
     const s = connect({ nav: GO });
     await task();
-    for (const href of [`KARTKA:${B}`, `kartka:${B.toUpperCase()}`, `kartka://${B}`, `kartka:${B}?x`, `kartka:${B}#a.b`, `kartka:${B}x`, `kartka:${B.slice(1)}`, `kartka:${B}#${"r".repeat(65)}`, `kartka:${B}/x`]) {
+    for (const href of [
+      `KARTKA:${B}`,
+      `kartka:${B.toUpperCase()}`,
+      `kartka://${B}`,
+      `kartka:${B}?x`,
+      `kartka:${B}#a.b`,
+      `kartka:${B}x`,
+      `kartka:${B.slice(1)}`,
+      `kartka:${B}#${"r".repeat(65)}`,
+      `kartka:${B}/x`,
+    ]) {
       expect(tap(link(href)), href).toBe(false);
     }
     await tick();
@@ -115,7 +126,8 @@ describe("a tap on a kartka: link", () => {
     prevented.addEventListener("click", (e) => e.preventDefault());
     tap(prevented);
     // The right, back and forward buttons: rt does not touch them.
-    for (const button of [2, 3, 4]) expect(tap(link(`kartka:${B}`), { button }, "auxclick"), String(button)).toBe(false);
+    for (const button of [2, 3, 4])
+      expect(tap(link(`kartka:${B}`), { button }, "auxclick"), String(button)).toBe(false);
     expect(tap(link("#row-1"), { button: 1 }, "auxclick")).toBe(false);
     expect(tap(link("other.html"), { button: 1 }, "auxclick")).toBe(false);
     await tick();
@@ -158,14 +170,23 @@ describe("a tap on a kartka: link", () => {
     ]);
     // The page stops and cancels it (Vue's @click.stop.prevent): cancelled, and no nav.go.
     const after: boolean[] = [];
-    const both = row(`kartka:${B}#d`, (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      after.push(e.defaultPrevented);
-    }, "li");
+    const both = row(
+      `kartka:${B}#d`,
+      (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        after.push(e.defaultPrevented);
+      },
+      "li",
+    );
     expect(hit(both)).toBe(true);
     // A modified click with a stop: cancelled, nothing sent.
-    expect(hit(row(`kartka:${B}#e`, (e) => e.stopPropagation()), { metaKey: true })).toBe(true);
+    expect(
+      hit(
+        row(`kartka:${B}#e`, (e) => e.stopPropagation()),
+        { metaKey: true },
+      ),
+    ).toBe(true);
     await task();
     expect(after).toEqual([true]);
     expect(s.all("nav.go")).toHaveLength(3);
@@ -218,7 +239,9 @@ describe("a tap on a kartka: link", () => {
     expect(tap(link(`kartka:${SELF}`))).toBe(true);
     await tick();
     expect(s.all("nav.go")).toEqual([]);
-    expect(s.all("nav.push").map((r) => r.params)).toStrictEqual([{ kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#row-2" }]);
+    expect(s.all("nav.push").map((r) => r.params)).toStrictEqual([
+      { kind: "view", e: expect.stringMatching(NAV_KEY_RE), h: "#row-2" },
+    ]);
   });
 
   it("in chat (a srcdoc frame with a <base>): this card's own id with a row is the same as a #row link", async () => {
@@ -303,7 +326,7 @@ describe("navTitle", () => {
     document.title = "  a \t b\n\nc  ";
     expect(navTitle(document)).toBe("a b c");
     document.title = "x".repeat(300);
-    expect(navTitle(document)).toBe("x".repeat(NAV_TITLE_MAX));
+    expect(navTitle(document)).toBe("x".repeat(TITLE_MAX));
     document.title = "   ";
     expect(navTitle(document)).toBeUndefined();
   });

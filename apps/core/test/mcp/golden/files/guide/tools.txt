@@ -1,0 +1,67 @@
+# Tools
+
+ref: the artifact id, or any URL of it (a person's link, an owner link, open_url). With a person's link you act
+at that link's level, even on artifacts you are not a member of.
+A result with a cursor has more: call again with the same arguments plus cursor. cut: true means the answer is
+partial and has no cursor (counts are lower bounds): narrow it (link_log link_id or since, data_query collection).
+
+Pages
+- kartka_publish {title, files, links?} creates an artifact; it never takes ref (kartka_edit changes one). Files
+  are {path, text}, {path, base64} or {path, upload} (an id from kartka_upload). -> id, version, open_url, agent_view.
+  links: [{person, level, expires_in?}] (up to 20, as in link_create) makes share links after the publish:
+  -> links: [{person, link_id, url}], in order; one that failed is {person, error, reason}: make it with
+  link_create. In Claude chat a live card shows the new page.
+- kartka_edit {ref, base_version, path?, edits?: [{old, new}], files?, delete?}: exact replacements in one file
+  (default index.html), in order; files adds or replaces files (entries as in kartka_publish); delete removes
+  paths (never index.html). Every other file is kept. One new version; each old must occur exactly once.
+- kartka_edit {ref, base_version, files, replace: true, title?}: files is the whole new file set (with
+  index.html); every file it does not name is deleted. {path, keep: true} keeps the file of base_version
+  without sending it again; {path, upload} works too. title renames. Not with edits, path or delete; no links
+  (link_create makes them).
+- kartka_edit shows no new card: the card already in the chat updates itself, and so does every older card.
+- agent_view (only for a new or changed index.html, with what applies): warnings [{code, where?, fix}];
+  preview, the start of what an AI chat reads without JavaScript, for a new or much changed page; chars, its
+  size, with content_in_script or content_dropped. Codes: island_invalid, island_shape, island_ids,
+  content_in_script, content_duplicated, content_dropped, orphan_state, no_description, inline_media, and for
+  kartka: links unknown_card, not_yours, not_reachable (guide {topic: "links"}). They never block a publish; "{{"
+  in a data-k-notes block does (invalid).
+- kartka_upload {ref?, files: [{path, size, sha256, type?}]}: up to 20 files to send by HTTP PUT. Details:
+  guide {topic: "upload"}.
+- kartka_read {ref}: an outline: a JSON header line that lists the files ({path, size, sha}; files_more counts the
+  files a long list leaves out, see its hint), then the page as AI chats read it (text, notes, islands with rows,
+  fields and first ids). Not the HTML: path or find reads that.
+- kartka_read {ref, path?, offset?, limit?, find?, around?, known_version?, raw?}: a JSON header line, then the
+  file's text (default index.html; a binary file: the header only, binary: true). Inline base64 over 1 KB
+  shows as "…[<n> KB elided]"; raw: true keeps it. offset and limit count characters of that text; when the
+  header has next_offset, call again with offset = next_offset. The first piece has the title.
+  find: the matches, each as a line @<offset> and the text around it (around characters, default 150).
+  known_version: the version you read this file at; if it is still current, a read without find or offset answers
+  {unchanged: true} and no text, else compare each file's sha.
+- kartka_show {ref}: shows the artifact as a live card in Claude chat. Call it only when the person asks to see
+  it (kartka_publish shows one by itself). -> id, title, version, open_url (a person's link when ref was one).
+- kartka_list {query?, trashed?, cursor?}: your artifacts and those shared with you (role: editor), newest
+  first; open_url is given once, with <id> for each artifact's id.
+- kartka_trash {ref, restore?}: author only; moves the artifact to the trash for 30 days, links stop at once.
+  restore: true brings it back.
+
+Sharing
+- link_create {ref, person, level: "view" | "data", expires_in?}: a URL for that one person (expires_in in
+  seconds). link_list {ref, cursor?} shows every link with its URL again; link_revoke {ref, link_id} stops one
+  at once and closes its open pages.
+- link_log {ref, link_id?, since?, events?, limit?, cursor?}: who opened the artifact, kept about 3 months: one
+  row per link or member with opens, first, last, via and countries. events: true lists each open, newest first,
+  limit per page. since: ISO time or epoch ms.
+- member {ref, email}: author only. Another kartka owner (an email your Access policy admits) becomes an editor:
+  full rights except kartka_trash and member; the artifact shows in their kartka_list. Returns members.
+- member {ref, email, remove: true}: the author removes an editor; an editor passes their own email to leave.
+  Access ends at once and their open pages close. The author cannot be removed. link_list {ref} also lists the
+  members.
+
+Data
+- data_get, data_query, data_write: guide {topic: "data"}.
+- files_list {ref, cursor?}: files people uploaded; a file's URL is url_base + its id, valid for 24 hours.
+
+Errors come back as {error, ...details}, with reason or hint naming the next step: not_found, revoked, expired,
+trashed, forbidden, invalid (fix the argument), too_large, conflict (re-read; it carries the current version or
+document), exists, secret_detected (remove the secret, publish again), edit_not_found, edit_ambiguous,
+rate_limited (an upload ceiling), unsupported_media (convert the file), internal (retrying may help).

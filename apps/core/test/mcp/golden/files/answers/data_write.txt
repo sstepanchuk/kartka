@@ -1,0 +1,53 @@
+=== two new documents, with a writeId
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"09pm6fi6jjb9","ops":[{"op":"set","path":"tasks/t1","data":{"title":"Milk","done":false},"ifVersion":0},{"op":"set","path":"tasks/t2","data":{"title":"Bread","done":true}}],"writeId":"golden01.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"versions\":[1,1],\"seq\":1}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","versions":[1,1],"seq":1}
+
+=== the same writeId again (a replay)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"09pm6fi6jjb9","ops":[{"op":"set","path":"tasks/t1","data":{"title":"Milk","done":false},"ifVersion":0},{"op":"set","path":"tasks/t2","data":{"title":"Bread","done":true}}],"writeId":"golden01.1"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"versions\":[1,1],\"seq\":1,\"replayed\":true}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","versions":[1,1],"seq":1,"replayed":true}
+
+=== an update through Alice's data link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"data_write","arguments":{"ref":"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/","ops":[{"op":"update","path":"tasks/t1","data":{"done":true},"ifVersion":1}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"versions\":[2],\"seq\":2}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","versions":[2],"seq":2}

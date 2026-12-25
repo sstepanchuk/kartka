@@ -1,0 +1,668 @@
+=== A, with links, one of which fails inside (internal entry)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Edges","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>Edges</title></head><body><h1>Edges</h1><img src=\"img/dot.png\" alt=\"\"><script src=\"app.js\"></script></body></html>"},{"path":"app.js","text":"kartka.go();\n"},{"path":"img/dot.png","base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="}],"links":[{"person":"Ann","level":"view"},{"person":"Dee","level":"data","expires_in":86400},{"person":"Boom","level":"view"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Edges\"},\"links\":[{\"person\":\"Ann\",\"link_id\":\"AHjDxgT9\",\"url\":\"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/\"},{\"person\":\"Dee\",\"link_id\":\"EhrIS3sN\",\"url\":\"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/\",\"expires_at\":\"2036-01-03T03:04:06Z\"},{\"person\":\"Boom\",\"error\":\"internal\",\"reason\":\"the page is published; make this link with link_create\"}]}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 670 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":1,"open_url":"https://kartka.example.com/open/si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Edges"},"links":[{"person":"Ann","link_id":"AHjDxgT9","url":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/"},{"person":"Dee","link_id":"EhrIS3sN","url":"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/","expires_at":"2036-01-03T03:04:06Z"},{"person":"Boom","error":"internal","reason":"the page is published; make this link with link_create"}]}
+
+=== B, an index.html of about 60 KB
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <63005 bytes, sha256 027c2f5a00818dc5e093145f4aecd153f9b49c81301f62b11c106672a0466201>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"Long\",\"files\":[{\"path\":\"index.html\",\"text\":\"<!doctype html><html><head><meta charset=\\\"utf-8\\\"><title>Long</title></head><body><h1>Long</h1><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+ends: " amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. </p><p>Кінець — the end 🐈</p></body></html>\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Long\\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 561 bytes (cap 24576)
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Long\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing"}}
+
+=== M, 100 files (the most)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <10548 bytes, sha256 544a139f826930bd8d657effa8987155810efb9acd6ef1c6ef535b7e2bc5ce3c>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"Many\",\"files\":[{\"path\":\"index.html\",\"text\":\"<!doctype html><html><head><meta charset=\\\"utf-8\\\"><title>Many</title></head><body><h1>Many</h1></body></html>\"},{\"path\":\"notes/chapter-000-xxxxxxxxxxxxxx"
+ends: "tes/chapter-097-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"text\":\"chapter 97\\n\"},{\"path\":\"notes/chapter-098-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"text\":\"chapter 98\\n\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/25l25txf7s43\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Many\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 281 bytes (cap 24576)
+{"id":"25l25txf7s43","title":"Many","version":1,"open_url":"https://kartka.example.com/open/25l25txf7s43","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Many"}}
+
+=== U, for the uploads
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Uploads","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>Uploads</title></head><body><h1>Uploads</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"7wqbixgfv2pj\",\"title\":\"Uploads\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/7wqbixgfv2pj\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Uploads\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 287 bytes (cap 24576)
+{"id":"7wqbixgfv2pj","title":"Uploads","version":1,"open_url":"https://kartka.example.com/open/7wqbixgfv2pj","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Uploads"}}
+
+=== invalid: base_version (it only creates)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"base_version":1,"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"base_version\",\"reason\":\"kartka_publish only creates; to replace every file: kartka_edit {ref, base_version, files, replace: true}; to make links: link_create\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 187 bytes (cap 10000)
+{"error":"invalid","field":"base_version","reason":"kartka_publish only creates; to replace every file: kartka_edit {ref, base_version, files, replace: true}; to make links: link_create"}
+
+=== invalid: a link's person is empty
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}],"links":[{"person":" ","level":"view"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"links[0].person\",\"reason\":\"1 to 64 characters\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 75 bytes (cap 10000)
+{"error":"invalid","field":"links[0].person","reason":"1 to 64 characters"}
+
+=== invalid: a link's level
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}],"links":[{"person":"Pat","level":"owner"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"links[0].level\",\"reason\":\"view or data\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 68 bytes (cap 10000)
+{"error":"invalid","field":"links[0].level","reason":"view or data"}
+
+=== invalid: a link's expires_in
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}],"links":[{"person":"Pat","level":"view","expires_in":0}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"links[0].expires_in\",\"reason\":\"between 60 and 31622400 seconds\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 92 bytes (cap 10000)
+{"error":"invalid","field":"links[0].expires_in","reason":"between 60 and 31622400 seconds"}
+
+=== invalid: 21 links (the most is 20)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}],"links":[{"person":"P0","level":"view"},{"person":"P1","level":"view"},{"person":"P2","level":"view"},{"person":"P3","level":"view"},{"person":"P4","level":"view"},{"person":"P5","level":"view"},{"person":"P6","level":"view"},{"person":"P7","level":"view"},{"person":"P8","level":"view"},{"person":"P9","level":"view"},{"person":"P10","level":"view"},{"person":"P11","level":"view"},{"person":"P12","level":"view"},{"person":"P13","level":"view"},{"person":"P14","level":"view"},{"person":"P15","level":"view"},{"person":"P16","level":"view"},{"person":"P17","level":"view"},{"person":"P18","level":"view"},{"person":"P19","level":"view"},{"person":"P20","level":"view"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"links\",\"reason\":\"at most 20 links; link_create makes more\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 87 bytes (cap 10000)
+{"error":"invalid","field":"links","reason":"at most 20 links; link_create makes more"}
+
+=== links: [] is no links
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"No links","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}],"links":[]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"92w8tso6xi6o\",\"title\":\"No links\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/92w8tso6xi6o\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### x\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 282 bytes (cap 24576)
+{"id":"92w8tso6xi6o","title":"No links","version":1,"open_url":"https://kartka.example.com/open/92w8tso6xi6o","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### x"}}
+
+=== invalid: no title
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"title\",\"reason\":\"title is required to create\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 74 bytes (cap 10000)
+{"error":"invalid","field":"title","reason":"title is required to create"}
+
+=== invalid: an empty title
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"   ","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"title\",\"reason\":\"title must be 1 to 200 characters\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 80 bytes (cap 10000)
+{"error":"invalid","field":"title","reason":"title must be 1 to 200 characters"}
+
+=== invalid: a title of 201 characters
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"title\",\"reason\":\"title must be 1 to 200 characters\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 80 bytes (cap 10000)
+{"error":"invalid","field":"title","reason":"title must be 1 to 200 characters"}
+
+=== invalid: no index.html
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"app.js","text":"1"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"reason\":\"files must include index.html\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 60 bytes (cap 10000)
+{"error":"invalid","reason":"files must include index.html"}
+
+=== too_large: 101 files
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"1"},{"path":"f1.txt","text":"1"},{"path":"f2.txt","text":"1"},{"path":"f3.txt","text":"1"},{"path":"f4.txt","text":"1"},{"path":"f5.txt","text":"1"},{"path":"f6.txt","text":"1"},{"path":"f7.txt","text":"1"},{"path":"f8.txt","text":"1"},{"path":"f9.txt","text":"1"},{"path":"f10.txt","text":"1"},{"path":"f11.txt","text":"1"},{"path":"f12.txt","text":"1"},{"path":"f13.txt","text":"1"},{"path":"f14.txt","text":"1"},{"path":"f15.txt","text":"1"},{"path":"f16.txt","text":"1"},{"path":"f17.txt","text":"1"},{"path":"f18.txt","text":"1"},{"path":"f19.txt","text":"1"},{"path":"f20.txt","text":"1"},{"path":"f21.txt","text":"1"},{"path":"f22.txt","text":"1"},{"path":"f23.txt","text":"1"},{"path":"f24.txt","text":"1"},{"path":"f25.txt","text":"1"},{"path":"f26.txt","text":"1"},{"path":"f27.txt","text":"1"},{"path":"f28.txt","text":"1"},{"path":"f29.txt","text":"1"},{"path":"f30.txt","text":"1"},{"path":"f31.txt","text":"1"},{"path":"f32.txt","text":"1"},{"path":"f33.txt","text":"1"},{"path":"f34.txt","text":"1"},{"path":"f35.txt","text":"1"},{"path":"f36.txt","text":"1"},{"path":"f37.txt","text":"1"},{"path":"f38.txt","text":"1"},{"path":"f39.txt","text":"1"},{"path":"f40.txt","text":"1"},{"path":"f41.txt","text":"1"},{"path":"f42.txt","text":"1"},{"path":"f43.txt","text":"1"},{"path":"f44.txt","text":"1"},{"path":"f45.txt","text":"1"},{"path":"f46.txt","text":"1"},{"path":"f47.txt","text":"1"},{"path":"f48.txt","text":"1"},{"path":"f49.txt","text":"1"},{"path":"f50.txt","text":"1"},{"path":"f51.txt","text":"1"},{"path":"f52.txt","text":"1"},{"path":"f53.txt","text":"1"},{"path":"f54.txt","text":"1"},{"path":"f55.txt","text":"1"},{"path":"f56.txt","text":"1"},{"path":"f57.txt","text":"1"},{"path":"f58.txt","text":"1"},{"path":"f59.txt","text":"1"},{"path":"f60.txt","text":"1"},{"path":"f61.txt","text":"1"},{"path":"f62.txt","text":"1"},{"path":"f63.txt","text":"1"},{"path":"f64.txt","text":"1"},{"path":"f65.txt","text":"1"},{"path":"f66.txt","text":"1"},{"path":"f67.txt","text":"1"},{"path":"f68.txt","text":"1"},{"path":"f69.txt","text":"1"},{"path":"f70.txt","text":"1"},{"path":"f71.txt","text":"1"},{"path":"f72.txt","text":"1"},{"path":"f73.txt","text":"1"},{"path":"f74.txt","text":"1"},{"path":"f75.txt","text":"1"},{"path":"f76.txt","text":"1"},{"path":"f77.txt","text":"1"},{"path":"f78.txt","text":"1"},{"path":"f79.txt","text":"1"},{"path":"f80.txt","text":"1"},{"path":"f81.txt","text":"1"},{"path":"f82.txt","text":"1"},{"path":"f83.txt","text":"1"},{"path":"f84.txt","text":"1"},{"path":"f85.txt","text":"1"},{"path":"f86.txt","text":"1"},{"path":"f87.txt","text":"1"},{"path":"f88.txt","text":"1"},{"path":"f89.txt","text":"1"},{"path":"f90.txt","text":"1"},{"path":"f91.txt","text":"1"},{"path":"f92.txt","text":"1"},{"path":"f93.txt","text":"1"},{"path":"f94.txt","text":"1"},{"path":"f95.txt","text":"1"},{"path":"f96.txt","text":"1"},{"path":"f97.txt","text":"1"},{"path":"f98.txt","text":"1"},{"path":"f99.txt","text":"1"},{"path":"f100.txt","text":"1"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"reason\":\"at most 100 files\",\"count\":101}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 62 bytes (cap 10000)
+{"error":"too_large","reason":"at most 100 files","count":101}
+
+=== invalid: a path with ..
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"a/../b.txt","text":"1"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a/../b.txt\",\"reason\":\"paths are [A-Za-z0-9._-] segments joined by '/', no '.' or '..' segment, not starting with '_'\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 145 bytes (cap 10000)
+{"error":"invalid","path":"a/../b.txt","reason":"paths are [A-Za-z0-9._-] segments joined by '/', no '.' or '..' segment, not starting with '_'"}
+
+=== invalid: a path that starts with _
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"_x.txt","text":"1"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"_x.txt\",\"reason\":\"paths are [A-Za-z0-9._-] segments joined by '/', no '.' or '..' segment, not starting with '_'\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 141 bytes (cap 10000)
+{"error":"invalid","path":"_x.txt","reason":"paths are [A-Za-z0-9._-] segments joined by '/', no '.' or '..' segment, not starting with '_'"}
+
+=== invalid: a duplicate path
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"index.html\",\"reason\":\"duplicate path\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 65 bytes (cap 10000)
+{"error":"invalid","path":"index.html","reason":"duplicate path"}
+
+=== invalid: text and base64 both
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"a","base64":"YQ=="}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"index.html\",\"reason\":\"give exactly one of text, base64, upload or keep: true\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 105 bytes (cap 10000)
+{"error":"invalid","path":"index.html","reason":"give exactly one of text, base64, upload or keep: true"}
+
+=== invalid: none of text, base64, upload, keep
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"index.html\",\"reason\":\"give exactly one of text, base64, upload or keep: true\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 105 bytes (cap 10000)
+{"error":"invalid","path":"index.html","reason":"give exactly one of text, base64, upload or keep: true"}
+
+=== invalid: an upload id of the wrong shape
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"a.png","upload":"nope"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"reason\":\"upload is an id from kartka_upload\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 80 bytes (cap 10000)
+{"error":"invalid","path":"a.png","reason":"upload is an id from kartka_upload"}
+
+=== invalid: keep on a create
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"a.txt","keep":true}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.txt\",\"reason\":\"keep: true works only in kartka_edit with replace: true (it keeps the file of base_version)\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 137 bytes (cap 10000)
+{"error":"invalid","path":"a.txt","reason":"keep: true works only in kartka_edit with replace: true (it keeps the file of base_version)"}
+
+=== invalid: base64 that is not base64
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"a.png","base64":"@@@@"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"reason\":\"base64 is not valid standard base64\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 81 bytes (cap 10000)
+{"error":"invalid","path":"a.png","reason":"base64 is not valid standard base64"}
+
+=== invalid: base64 of length 4n+1
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"a.png","base64":"AAAAA"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"a.png\",\"reason\":\"base64 is not valid standard base64\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 81 bytes (cap 10000)
+{"error":"invalid","path":"a.png","reason":"base64 is not valid standard base64"}
+
+=== too_large: a text file over 2 MB (before encoding)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <2097302 bytes, sha256 dcee3643c235c48a2c96e8aa3bd88d1379724ac68b4354317d1235b891697c2b>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"x\",\"files\":[{\"path\":\"index.html\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ends: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"path\":\"index.html\",\"max\":2097152,\"hint\":\"Over a size or count limit. guide {topic: \\\"limits\\\"} lists the limits.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 136 bytes (cap 10000)
+{"error":"too_large","path":"index.html","max":2097152,"hint":"Over a size or count limit. guide {topic: \"limits\"} lists the limits."}
+
+=== too_large: a text file over 2 MB (its UTF-8)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <2097303 bytes, sha256 1d3ab96b89fd67717862e699a80b908e2bcdddd638a538f473f974be1f908d3b>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"x\",\"files\":[{\"path\":\"index.html\",\"text\":\"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"
+ends: "жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"path\":\"index.html\",\"size\":2097154,\"max\":2097152,\"hint\":\"Over a size or count limit. guide {topic: \\\"limits\\\"} lists the limits.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 151 bytes (cap 10000)
+{"error":"too_large","path":"index.html","size":2097154,"max":2097152,"hint":"Over a size or count limit. guide {topic: \"limits\"} lists the limits."}
+
+=== too_large: over 10 MB of text and base64 in one call
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <12583141 bytes, sha256 d5fec60f6a954827756b619b1ba5efd0bf2831d1e71bdf9f711dbc7eac6523f0>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"x\",\"files\":[{\"path\":\"index.html\",\"text\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+ends: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"too_large\",\"reason\":\"at most 10485760 bytes of text and base64 per call\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 83 bytes (cap 10000)
+{"error":"too_large","reason":"at most 10485760 bytes of text and base64 per call"}
+
+=== unsupported_media: base64 bytes that claim to be a JPEG
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1></body></html>"},{"path":"a.jpg","base64":"bm90IGEganBlZyBhdCBhbGw="}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"unsupported_media\",\"path\":\"a.jpg\",\"reason\":\"The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 193 bytes (cap 10000)
+{"error":"unsupported_media","path":"a.jpg","reason":"The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that."}
+
+=== unsupported_media: a data:image the cleaner cannot check
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <4290 bytes, sha256 8306ac3dd826f4538a477badfbc515eb5771ccc39daf3e50f1bd8782b8a32768>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"x\",\"files\":[{\"path\":\"index.html\",\"text\":\"<!doctype html><html><head><meta charset=\\\"utf-8\\\"><title>x</title></head><body><h1>x</h1><img src=\\\"data:image/jpeg;base64,AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhq"
+ends: "lbHN6gYiPlp2kq7K5wMfO1dzj6vH4/wYNFBsiKTA3PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30+wIJEBceJSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4FDBMaISgvNj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8/oB\\\"></body></html>\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"unsupported_media\",\"path\":\"index.html\",\"reason\":\"a data:image URI in this file cannot be checked (The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that.). Text files are stored as written, so upload the image as a file (kartka_upload, or base64 under 2 MB) and use its path.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 369 bytes (cap 10000)
+{"error":"unsupported_media","path":"index.html","reason":"a data:image URI in this file cannot be checked (The file is not an image format the server can check (JPEG, PNG, WebP, GIF, AVIF, BMP or ICO); convert it to JPEG or PNG and upload that.). Text files are stored as written, so upload the image as a file (kartka_upload, or base64 under 2 MB) and use its path."}
+
+=== invalid: text that holds kartka_read's elision marker
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1><img src=\"data:image/png;base64,…[3 KB elided]\"></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"index.html\",\"reason\":\"This text holds a marker that kartka_read put in place of a data: URI. Publishing it would lose that data. Change the file with kartka_edit and keep the data: URI out of old and new, or read it with raw: true.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 260 bytes (cap 10000)
+{"error":"invalid","path":"index.html","reason":"This text holds a marker that kartka_read put in place of a data: URI. Publishing it would lose that data. Change the file with kartka_edit and keep the data: URI out of old and new, or read it with raw: true."}
+
+=== secret_detected: an AWS key id and a PEM key
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1><p>AKIAABCDEFGHIJKLMNOP</p></body></html>"},{"path":"key.txt","text":"-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"secret_detected\",\"reason\":\"These files look like they contain credentials or access links. Everyone with a link can read a published page, so remove them (keep secrets out of pages entirely) and publish again.\",\"findings\":[{\"path\":\"index.html\",\"line\":1,\"kind\":\"aws_access_key\",\"why\":\"an AWS access key id\"},{\"path\":\"key.txt\",\"line\":1,\"kind\":\"private_key\",\"why\":\"a PEM private key\"}]}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 393 bytes (cap 10000)
+{"error":"secret_detected","reason":"These files look like they contain credentials or access links. Everyone with a link can read a published page, so remove them (keep secrets out of pages entirely) and publish again.","findings":[{"path":"index.html","line":1,"kind":"aws_access_key","why":"an AWS access key id"},{"path":"key.txt","line":1,"kind":"private_key","why":"a PEM private key"}]}
+
+=== invalid: {{ in the data-k-notes block
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"x","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><h1>x</h1><script type=\"text/markdown\" data-k-notes>Row {{name}}</script></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path\":\"index.html\",\"reason\":\"Notes are not a template: remove {{ from the data-k-notes block.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 115 bytes (cap 10000)
+{"error":"invalid","path":"index.html","reason":"Notes are not a template: remove {{ from the data-k-notes block."}
+
+=== X, a card whose id is drawn again next
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Twice","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>Twice</title></head><body><h1>Twice</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"gxpyozqx4zrc\",\"title\":\"Twice\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/gxpyozqx4zrc\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Twice\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 283 bytes (cap 24576)
+{"id":"gxpyozqx4zrc","title":"Twice","version":1,"open_url":"https://kartka.example.com/open/gxpyozqx4zrc","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Twice"}}
+
+=== exists: the same id drawn again (its R2 files are deleted after the refused create)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Twice","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>Twice</title></head><body><h1>Twice</h1></body></html>"}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"error\":\"exists\",\"hint\":\"An artifact with this id already exists.\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 68 bytes (cap 10000)
+{"error":"exists","hint":"An artifact with this id already exists."}
+
+=== Z, for the storage edges
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_publish","arguments":{"title":"Storage","files":[{"path":"index.html","text":"<!doctype html><html><head><meta charset=\"utf-8\"><title>Storage</title></head><body><h1>Storage</h1><img src=\"img/old.png\" alt=\"\"></body></html>"},{"path":"notes.txt","text":"notes\n"},{"path":"img/old.png","base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="}]}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"bg70azcwdhbi\",\"title\":\"Storage\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/bg70azcwdhbi\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Storage\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 287 bytes (cap 24576)
+{"id":"bg70azcwdhbi","title":"Storage","version":1,"open_url":"https://kartka.example.com/open/bg70azcwdhbi","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Storage"}}
+
+=== V, four text files of 2 MB (8 MB of text)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> <8388982 bytes, sha256 743164d593250084d99fc070a7b4f2b070f9db1a5a5435a1c8f2eaecba287879>
+starts: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"kartka_publish\",\"arguments\":{\"title\":\"Text\",\"files\":[{\"path\":\"index.html\",\"text\":\"<!doctype html><html><head><meta charset=\\\"utf-8\\\"><title>Text</title></head><body><h1>Text</h1></body></html>\"},{\"path\":\"t1.txt\",\"text\":\"aaaaaaaaaaaaaaaa"
+ends: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]}}}"
+
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"fworevkxojv6\",\"title\":\"Text\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/fworevkxojv6\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Text\"}}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded: 281 bytes (cap 24576)
+{"id":"fworevkxojv6","title":"Text","version":1,"open_url":"https://kartka.example.com/open/fworevkxojv6","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Text"}}

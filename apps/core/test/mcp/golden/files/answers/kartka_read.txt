@@ -1,0 +1,144 @@
+=== the outline (only ref)
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"09pm6fi6jjb9"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"files\":[{\"path\":\"app.js\",\"size\":184,\"sha\":\"6a231a98\"},{\"path\":\"img/dot.png\",\"size\":68,\"sha\":\"63ef318d\"},{\"path\":\"index.html\",\"size\":369,\"sha\":\"0843852c\"}]}\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \"index.html\"; find: \"<text>\" gives snippets.\n### Groceries\nTick what you bought today.\nImage: dot (img/dot.png)\nIsland items: 2 rows; fields title; ids milk, bread"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"files":[{"path":"app.js","size":184,"sha":"6a231a98"},{"path":"img/dot.png","size":68,"sha":"63ef318d"},{"path":"index.html","size":369,"sha":"0843852c"}]}
+Outline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: "index.html"; find: "<text>" gives snippets.
+### Groceries
+Tick what you bought today.
+Image: dot (img/dot.png)
+Island items: 2 rows; fields title; ids milk, bread
+
+=== a file's text
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"09pm6fi6jjb9","path":"index.html"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"path\":\"index.html\"}\n<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Groceries</title></head>\n<body>\n<h1>Groceries</h1>\n<p>Tick what you bought today.</p>\n<script type=\"application/json\" id=\"items\">[{\"id\":\"milk\",\"title\":\"Milk\"},{\"id\":\"bread\",\"title\":\"Bread\"}]</script>\n<ul id=\"list\"></ul>\n<img src=\"img/dot.png\" alt=\"dot\">\n<script src=\"app.js\"></script>\n</body>\n</html>\n"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"path":"index.html"}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Groceries</title></head>
+<body>
+<h1>Groceries</h1>
+<p>Tick what you bought today.</p>
+<script type="application/json" id="items">[{"id":"milk","title":"Milk"},{"id":"bread","title":"Bread"}]</script>
+<ul id="list"></ul>
+<img src="img/dot.png" alt="dot">
+<script src="app.js"></script>
+</body>
+</html>
+
+
+=== find
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"09pm6fi6jjb9","find":"Bread"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"version\":2,\"matches\":1}\n@100\n<h1>Groceries</h1>\n<p>Tick what you bought today.</p>\n<script type=\"application/json\" id=\"items\">[{\"id\":\"milk\",\"title\":\"Milk\"},{\"id\":\"bread\",\"title\":\"Bread\"}]</script>\n<ul id=\"list\"></ul>\n<img src=\"img/dot.png\" alt=\"dot\">\n<script src=\"app.js\"></script>\n</body>\n</html>\n\n"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","version":2,"matches":1}
+@100
+<h1>Groceries</h1>
+<p>Tick what you bought today.</p>
+<script type="application/json" id="items">[{"id":"milk","title":"Milk"},{"id":"bread","title":"Bread"}]</script>
+<ul id="list"></ul>
+<img src="img/dot.png" alt="dot">
+<script src="app.js"></script>
+</body>
+</html>
+
+
+
+=== known_version still current
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"09pm6fi6jjb9","path":"index.html","known_version":2}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"version\":2,\"unchanged\":true}"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","version":2,"unchanged":true}
+
+=== a binary file
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"09pm6fi6jjb9","path":"img/dot.png"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"path\":\"img/dot.png\",\"binary\":true,\"files\":[{\"path\":\"app.js\",\"size\":184,\"sha\":\"6a231a98\"},{\"path\":\"img/dot.png\",\"size\":68,\"sha\":\"63ef318d\"},{\"path\":\"index.html\",\"size\":369,\"sha\":\"0843852c\"}]}\n"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"path":"img/dot.png","binary":true,"files":[{"path":"app.js","size":184,"sha":"6a231a98"},{"path":"img/dot.png","size":68,"sha":"63ef318d"},{"path":"index.html","size":369,"sha":"0843852c"}]}
+
+
+=== through Alice's link
+> POST /mcp
+> Accept: application/json, text/event-stream
+> Content-Type: application/json
+> MCP-Protocol-Version: 2025-06-18
+> {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"kartka_read","arguments":{"ref":"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/","path":"app.js"}}}
+< HTTP 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"path\":\"app.js\",\"level\":\"data\"}\n(async () => {\n  const db = await kartka.use(\"db\");\n  db.collection(\"tasks\").onSnapshot((snap) => {\n    list.textContent = snap.docs.map((d) => d.data().title).join(\", \");\n  });\n})();\n"}]},"jsonrpc":"2.0","id":1}
+
+--- the text, decoded
+{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"path":"app.js","level":"data"}
+(async () => {
+  const db = await kartka.use("db");
+  db.collection("tasks").onSnapshot((snap) => {
+    list.textContent = snap.docs.map((d) => d.data().title).join(", ");
+  });
+})();
+

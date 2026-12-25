@@ -1,0 +1,353 @@
+# mcp-http.gate
+
+/mcp before the SDK: the Access assertion, the Host header, the Origin, the method (mcp.ts serveMcp).
+
+
+## a malformed assertion (401)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## an assertion for another AUD (401)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com:wrong-aud>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## an assertion of another issuer (401)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com:wrong-iss>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## an expired assertion (401)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com:exp>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## no assertion, PUT (401 before the method)
+> PUT /mcp
+> accept: application/json, text/event-stream
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 401
+< cache-control: no-store
+< content-type: text/plain
+< x-robots-tag: none
+< body: Unauthorized
+do: -
+slots: -
+
+## initialize, no Origin
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## initialize, Origin https://claude.ai
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://claude.ai
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## initialize, Origin https://claude.com
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://claude.com
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## Origin https://evil.example
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://evil.example
+< 403
+< content-type: application/json
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin: evil.example"},"id":null}
+do: -
+slots: -
+
+## Origin null
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: null
+< 403
+< content-type: application/json
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin header: null"},"id":null}
+do: -
+slots: -
+
+## Origin https://claude.ai.evil.example
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://claude.ai.evil.example
+< 403
+< content-type: application/json
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin: claude.ai.evil.example"},"id":null}
+do: -
+slots: -
+
+## Origin http://claude.ai
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: http://claude.ai
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## Origin https://www.claude.ai
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://www.claude.ai
+< 403
+< content-type: application/json
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin: www.claude.ai"},"id":null}
+do: -
+slots: -
+
+## a Host header of another host (404)
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> host: other.example.com
+> mcp-protocol-version: 2025-06-18
+< 404
+< cache-control: no-store
+< content-type: text/plain
+< cross-origin-opener-policy: same-origin
+< referrer-policy: no-referrer
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: Not found
+do: -
+slots: -
+
+## the Host header with a port
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> host: kartka.example.com:443
+> mcp-protocol-version: 2025-06-18
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## the Host header in capitals
+(body: initialize)
+> POST /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> host: KARTKA.example.com
+> mcp-protocol-version: 2025-06-18
+< 200
+< cache-control: no-cache, no-transform
+< connection: keep-alive
+< content-type: text/event-stream
+< x-accel-buffering: no
+< body (4 lines):
+<| event: message
+<| data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"listChanged":false}},"serverInfo":{"name":"kartka","version":"1.0.0"},"instructions":"kartka publishes HTML pages with live shared data. Call guide before writing a page. kartka_publish creates a page and its share links; data_query reads what people entered. ref: an artifact id, its open_url, or a person's share link (you then act at that link's level). cursor: copy it unchanged from the previous result to get the next page."},"jsonrpc":"2.0","id":1}
+<| 
+<| 
+do: -
+slots: -
+
+## method PUT (405)
+> PUT /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 405
+< allow: POST
+< content-type: text/plain;charset=UTF-8
+< body: Method not allowed
+do: -
+slots: -
+
+## method PATCH (405)
+> PATCH /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 405
+< allow: POST
+< content-type: text/plain;charset=UTF-8
+< body: Method not allowed
+do: -
+slots: -
+
+## method HEAD (405)
+> HEAD /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 405
+< allow: POST
+< content-type: text/plain;charset=UTF-8
+< body: Method not allowed
+do: -
+slots: -
+
+## method OPTIONS (405)
+> OPTIONS /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+< 405
+< allow: POST
+< content-type: text/plain;charset=UTF-8
+< body: Method not allowed
+do: -
+slots: -
+
+## OPTIONS from claude.ai (no CORS preflight answer)
+> OPTIONS /mcp
+> accept: application/json, text/event-stream
+> access-control-request-method: POST
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://claude.ai
+< 405
+< allow: POST
+< content-type: text/plain;charset=UTF-8
+< body: Method not allowed
+do: -
+slots: -
+
+## a bad Origin wins over the method
+> PUT /mcp
+> accept: application/json, text/event-stream
+> cf-access-jwt-assertion: <jwt:routes-mcp@example.com>
+> content-type: application/json
+> mcp-protocol-version: 2025-06-18
+> origin: https://evil.example
+< 403
+< content-type: application/json
+< body: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin: evil.example"},"id":null}
+do: -
+slots: -

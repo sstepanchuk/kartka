@@ -11,15 +11,23 @@
     "configure": "node scripts/configure.ts",
     "provision": "node scripts/provision.ts",
     "release": "node scripts/release.ts",
-    "build": "pnpm --filter @kartka/shell run build",
-    "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r --workspace-concurrency=1 run test",
+    "build": "node scripts/build/build.ts",
+    "typecheck": "pnpm build && pnpm -r run typecheck",
+    "test": "pnpm build && pnpm -r --parallel --no-bail run test",
     "dev": "pnpm --filter @kartka/core run dev",
     "dev:content": "pnpm --filter @kartka/core run dev:content",
     "smoke": "node scripts/smoke/smoke.ts",
+    "check": "node scripts/check.ts",
+    "format": "biome format --write",
+    "lint": "biome lint",
+    "ratchet": "node scripts/ratchet/ratchet.ts",
+    "measure": "node scripts/measure.ts",
+    "sameness": "node scripts/sameness.ts",
+    "probe": "node scripts/probe.ts",
     "types": "pnpm -r run types"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "typescript": "7.1.2"
   }
 }

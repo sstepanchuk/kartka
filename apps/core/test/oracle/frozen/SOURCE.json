@@ -1,0 +1,15 @@
+{
+  "ref": "7b6c3a4",
+  "sha": "7b6c3a4dafbbe9a9f4b3b7eed3d505b3dcccba6c",
+  "subject": "Safety net on master: the guide goldens re-recorded for the released smart pill (its guide rule); the share URL etag case reads this build's index.html ETag instead of a pinned one",
+  "files": {
+    "apps/core/src/hosts.ts": "621f20e986a50486564ef4e48b5b354a43715566c4a7fea5416abccc0d7729a3",
+    "apps/core/src/tokens.ts": "f52db653dd7d755bf34c5ab035ba37537ec024c6bc5c18a9c9f7c4abc77b498c",
+    "packages/proto/src/data.ts": "6781908d7315195702d2482580a51d7aa6d2e0216ba40ebd27f505f0f9832881",
+    "packages/proto/src/guards.ts": "29cf3084a453a51602e94dcc8ae034d1d0c0168b7b869339307d3a5645a71ab5",
+    "packages/proto/src/ids.ts": "177e21d332dd901947326463a3277db14406037892240e8d98f0a82909a4de81",
+    "packages/proto/src/images.ts": "344412b451d60d34820a49464008fa7ce9c014efcd590edf5f9ebb9e63143a14",
+    "packages/proto/src/query.ts": "5bc8c233e308e618462acab95a94b56d8583b8c55eb109549478f5ecadc76f6b",
+    "packages/proto/src/ws.ts": "f7eea06be81c963572eabd764eef5a80e4c20ba917ff037310e77ec6ac7c1cec"
+  }
+}
