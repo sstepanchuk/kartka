@@ -13,6 +13,10 @@
   <a href="docs/ARCHITECTURE.md">Docs</a>
 </p>
 
+> [!WARNING]
+> AI agents (Claude Code) wrote nearly all of this code. I made the decisions and run it in production, but I did
+> not read every line. Read the code before you deploy it.
+
 Ask your AI agent for a packing list for a trip. It writes a small web page and publishes it to kartka. You send
 each person their own link, and everyone ticks off the same list from their phone.
 
@@ -62,10 +66,6 @@ The interface follows the system: light or dark, and one of 16 languages, from U
 </p>
 
 ## Quick start
-
-> [!WARNING]
-> Claude Code wrote nearly all of this code. I made the decisions and run it in production, but I did not read
-> every line. Read the code before you deploy it.
 
 You need Node 24 or newer, pnpm, and a Cloudflare account with Workers Paid, R2, Analytics Engine and Zero Trust.
 

@@ -254,6 +254,6 @@
     "apps/shell/test/dom/rt-golden/links.txt": {"bytes":203936,"sha256":"c6823ae8623fb9b6881f10d92e232b4b3e48156a0533ac444e1e749d72350c3d"},
     "apps/shell/test/dom/rt-golden/window-open.txt": {"bytes":4640,"sha256":"1ae2bcc380df336050b3cc3a3339d05384cefe00b0ef75ace03c7722038c602a"},
     "packages/site/src/generated/hosts.gen.ts#HOST": {"bytes":63,"sha256":"454b5c9b95181ccaf34f29b95bba17544acc59ca2778949eb60a153647a9fd9d"},
-    "worker bundle: apps/core/src/index.ts": {"bytes":1337582,"sha256":"7bd6e03de32b4ea467c2974e80d7e169097d2ab0945c1dab722313437a055d16"}
+    "worker bundle: apps/core/src/index.ts": {"bytes":1339873,"sha256":"dbca0c2497a02b6ddd764172049e4afc4eda3e5ace4a98774a136b2ba59bdc7b"}
   }
 }

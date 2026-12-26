@@ -9,12 +9,15 @@ rehearsals pass. Both read an **item**: `items/<name>.ts`, whose default export 
 - `release(dump)`: a migrated DO's storage dump as the old release holds the same rows, the exact undo of the entries.
 
 `items/noop.ts` adds one entry per class that changes no row: only `schema_version` goes up. It proves the harness.
-`items/mg1.ts` is MG1 (decision 125): the edges and the reach move from `meta` to the `edges` table.
+`items/mg1.ts` is MG1 (decision 125): the edges and the reach move from `meta` to the `edges` table. `items/mg2.ts` is
+MG2 (decision 126): the day counters `page_rows` and `agent_uploads` move from `meta` to the `counters` table.
 
 **Landed items.** Once src holds an item's entries, `landed.ts` lists it. The storage compat files of `test/do/` read
 their dumps through `goldenDumpOf`, the landed items' `release` in turn, so the frozen goldens and the frozen seed keep
-the rows of the release before the first item. `replant.ts` puts a card back in those rows, so a suite can run a
-transcript once more on a card that migrates at its next wake (the follow transcripts do).
+the rows of the release before the first item. An item's own test reads its seed through `releaseBefore(item, dump)`:
+the undo of that item and of every item that landed after it, so it holds when a later item lands. `replant.ts` puts a
+card back in the goldens' rows, so a suite can run a transcript once more on a card that migrates at its next wake (the
+follow transcripts do).
 
 **An item's own seed.** When the frozen seed lacks an item's cases, the item has a directory of its own. MG1's is
 `mg1/`: `world.ts` makes the cards through the RPC paths of the release before MG1 (an empty card, a full card with
@@ -29,9 +32,22 @@ KARTKA_CONFIG=../../kartka.config.example.json pnpm exec vitest run --config tes
 ```
 
 It compares; with `VITE_KARTKA_GOLDEN_WRITE=1` it writes. `mg1.test.ts` (main suite) plants that seed under the
-current code: each card wakes at version 2 with its edges rows, reads and acts as the release did, and `release` turns
-its rows back into the seed's; the release's lists refuse it; odd stored values (no JSON, odd pairs, a repeated id,
-more than 100 pairs) and blank or purged DOs migrate without an error.
+current code: each card wakes at the code's version with its edges rows, reads and acts as the release did, and the
+release view turns its rows back into the seed's; the release's lists refuse it; odd stored values (no JSON, odd pairs,
+a repeated id, more than 100 pairs) and blank or purged DOs migrate without an error.
+
+MG2's is `mg2/`, made the same way by the release before MG2 (MG1's): an empty card (no counter was ever set), a full
+card (members, share links, a follow, documents, a page write, a person's file, agent uploads, staged uploads),
+yesterday's counters, agent uploads at both ceilings (10,000 files, 1 GiB, in 100 commits) and one below them, and page
+rows at the ceiling (the release's own writer stores all but three, and a socket's close flushes the rest: a million
+page writes take too long for a seed). No RPC answer shows a counter, so the reads take each counter where the budget
+takes it (MetaRepo's `pageRows` and `agentUploads`) and ask the ceilings (`canUpload`) on the day before, on the day
+and on the day after. The writes count: page writes over a socket, commits with uploads, a person's file, each at and
+past a ceiling, and on the next day. `seed.json` also holds 47 stored values that no writer made (no JSON, no object,
+missing, typed wrong, negative, past 2^53, `2.0`, `1e3`, two equal keys, JSON5) and the release's read of each.
+`mg2.test.ts` plants it all under the current code: each card wakes with typed `counters` rows, the reads and writes
+answer and count as the release did, the release view gives the seed's rows back, the release's lists refuse it, and
+every odd value reads as the release read it.
 
 ## 1. Offline (vitest, workerd)
 
@@ -43,6 +59,9 @@ KARTKA_CONFIG=../../kartka.config.example.json VITE_KARTKA_REHEARSE=<item> pnpm 
 Every storage compat file of `test/do/` runs on the frozen P0.4 seed with the item's lists (appended to src's while
 src lacks them, src's own once it holds them; an edit of a shipped entry is refused). Each storage dump goes through
 `release`, so every answer and every dump must still equal the goldens. Nothing is recorded in this mode.
+An item is rehearsed on the branch where its entries are the newest: once a later item lands, `listsFor` refuses the
+older one (`the artifact list of this code has 3 entries; the item migrates from 1 ...`), and its own test in the main
+suite (`mg1.test.ts`) carries on instead.
 
 `rehearse.test.ts` runs in the main suite: the no-op item on the seed, the release view, a purged DO that never
 migrates, and the release's lists refusing each migrated DO (`schema_version N is newer than this code (M)`).
@@ -77,7 +96,8 @@ Both run on one state directory (`--state`, new or empty) in the Miniflare of th
    every new DO back into OLD's rows (tables, DDL, alarm, kv keys).
 3. OLD again: each read that reaches a migrated class fails, the others answer as in 1, the runtime log holds the
    refusal per migrated class, and no row changes.
-4. NEW again: the reads answer as in 2; a write, its read back and a new card work.
+4. NEW again: the reads answer as in 2; a write, its read back and a new card work; a page write over a socket and a
+   version with one agent upload make A's day counters count on from the rows that NEW read in 2 (either layout).
 
 It prints `PASS`/`FAIL` lines and keeps `reads/<phase>.json` and `logs/<phase>.log` in the state directory (tokens
 masked). `--keep <dir>` also keeps a copy of the state after each phase (`<dir>/<phase>`, a `--persist-to` directory
@@ -113,7 +133,7 @@ node scripts/test/migrate-rehearse.ts --old "$(git rev-parse HEAD)" --new rehear
 git worktree remove --force "$T" && git branch -D rehearse-noop
 ```
 
-The script prints 21 `PASS` lines and exits 0; the offline run passes 5 files. The script keeps its own build of
+The script prints 22 `PASS` lines and exits 0; the offline run passes 5 files. The script keeps its own build of
 `rehearse-noop` under `--builds` (`<tmp>/kartka-rehearse/builds` by default): remove it with
 `git worktree remove --force <that dir>`. With the entry in one list only, run without `--item`: the reads of the other
 class must keep answering in step 3.

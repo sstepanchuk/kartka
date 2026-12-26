@@ -1,11 +1,12 @@
 // DailyBudget: what pages used of one UTC day's ceilings (QUOTAS page_rows, upload_bytes, upload_files).
 //
 // Persisting a counter on every write would double the rows a change costs, so the document-row count lives in
-// memory, in a meta row written every BUDGET_FLUSH_ROWS rows, and in each socket's attachment (`pend`) for the rows
+// memory, in a `counters` row written every BUDGET_FLUSH_ROWS rows, and in each socket's attachment (`pend`) for the rows
 // since then: hibernation keeps attachments, and a closing socket persists its share. Only an eviction without close
 // events can lose up to a flush interval. Uploads come over RPC, with no socket to carry a share, but each one is a
 // `files` row with its size and time: today's file count and bytes are read back from those rows when the budget
-// loads. Files that came in commits have no row: their count is the `agent_uploads` meta row.
+// loads. Files that came in commits have no row: their count is the `agent_uploads` row of `counters` (do/schema.ts
+// COUNTER).
 
 import type { UploadedCount } from "../../contracts/artifact-rpc.ts";
 import type { Err } from "../../contracts/fault.ts";
@@ -13,17 +14,17 @@ import { QUOTAS } from "../../contracts/quotas.ts";
 import { DAY_MS } from "../../lib/time.ts";
 import type { Tables } from "./card.ts";
 import { err } from "./input.ts";
-import { agentUploadsRow, type MetaRepo, type MetaValues } from "./meta.ts";
+import type { MetaRepo } from "./meta.ts";
 import { attachmentOf, type SocketAttachment } from "./sockets/state.ts";
 
 /**
- * Page-write rows between two writes of the `page_rows` meta row: the counter costs one row per this many, and an
+ * Page-write rows between two writes of the `page_rows` counter row: the counter costs one row per this many, and an
  * eviction without close events forgets at most this many. Tied to the ceiling: 0.1% of it either way.
  */
 export const BUDGET_FLUSH_ROWS = Math.ceil(QUOTAS.page_rows.max / 1000);
 
 /**
- * One day's use. `used`: document rows of page writes, `flushed` of them in the `page_rows` meta row. `files` /
+ * One day's use. `used`: document rows of page writes, `flushed` of them in the `page_rows` counter row. `files` /
  * `bytes`: today's uploads, read from the `files` rows themselves, which recordFile writes anyway, so they never
  * need a flush.
  */
@@ -67,14 +68,16 @@ export class DailyBudget {
 
   /**
    * The day's upload ceiling for agent-uploaded files of a commit (10.2 item 8), together with people's uploads.
-   * Synchronous: the caller checks and then writes in the same run. Returns the meta value to write (none when
-   * nothing is counted) and the in-memory update to apply after the write; `rate_limited` past the ceiling.
+   * Synchronous: the caller checks and then writes in the same run. Returns the counter's write, to run inside the
+   * caller's transaction (it writes nothing when nothing is counted), and the in-memory update to apply after the
+   * transaction; `rate_limited` past the ceiling.
    */
   countUploaded(
     uploaded: UploadedCount | undefined,
     now: number,
-  ): { set: MetaValues; apply: () => void } | Err<"rate_limited"> {
-    if (uploaded === undefined || (uploaded.files === 0 && uploaded.bytes === 0)) return { set: {}, apply: () => {} };
+  ): { write: () => void; apply: () => void } | Err<"rate_limited"> {
+    if (uploaded === undefined || (uploaded.files === 0 && uploaded.bytes === 0))
+      return { write: () => {}, apply: () => {} };
     const day = Math.floor(now / DAY_MS);
     const b = this.load(day);
     if (b.files + uploaded.files > QUOTAS.upload_files.max || b.bytes + uploaded.bytes > QUOTAS.upload_bytes.max)
@@ -82,7 +85,7 @@ export class DailyBudget {
     // Only the agent part goes into the row: load() adds people's `files` rows to it.
     const agent = this.#meta.agentUploads(day);
     return {
-      set: agentUploadsRow({ d: day, n: agent.n + uploaded.files, b: agent.b + uploaded.bytes }),
+      write: () => this.#meta.setAgentUploads({ d: day, n: agent.n + uploaded.files, b: agent.b + uploaded.bytes }),
       apply: () => {
         b.files += uploaded.files;
         b.bytes += uploaded.bytes;

@@ -225,18 +225,18 @@ Source under `apps/core/src/`, tests under `apps/core/test/`. One Worker serves 
 
 | Module | Responsibility | Public surface | Test |
 |---|---|---|---|
-| `schema.ts` | The SQLite schema of both DOs and the migration runner. | `ARTIFACT_MIGRATIONS`, `SPACE_MIGRATIONS`, `migrate`, `REACH_ROW` | `do/schema.test.ts`, `migrate/mg1.test.ts` |
+| `schema.ts` | The SQLite schema of both DOs and the migration runner. | `ARTIFACT_MIGRATIONS`, `SPACE_MIGRATIONS`, `migrate`, `REACH_ROW`, `COUNTER` | `do/schema.test.ts`, `migrate/mg1.test.ts`, `migrate/mg2.test.ts` |
 | `store.ts` | The documents of one artifact: one row per document change. | `DocStore`, `Store` | `do/store.test.ts` |
 | `artifact/index.ts` | `ArtifactDO`: the thin class over the RPC groups below. | `ArtifactDO` | the `do/artifact/` tests |
 | `artifact/card.ts` | One card's state inside its DO, shared by every group. | `Card`, `Host` | the `do/artifact/` tests |
 | `artifact/access.ts` | Who a caller is on this card, through U1's policies. | `access`, `need`, `resolveAccess` | `do/artifact/access.test.ts` |
 | `artifact/rows.ts` | The link and member rows and their SQL. | `CardRows` | `do/artifact/access.test.ts` |
-| `artifact/meta.ts` | The card's `meta` rows and their codecs, and its `edges` rows (the edges and the reach). | `MetaRepo` | `do/artifact/meta.test.ts` |
+| `artifact/meta.ts` | The card's `meta` rows and their codecs, its `edges` rows (the edges and the reach) and its `counters` rows (the day counters). | `MetaRepo` | `do/artifact/meta.test.ts`, `do/artifact/budget.test.ts` |
 | `artifact/input.ts` | The refusal and the text check that every group shares. | `err`, `isText` | the `do/artifact/` tests |
 | `artifact/lifecycle.ts` | Create, commit, trash, restore and the trash alarm. | `create`, `commitVersion`, `trash`, `restore`, `alarm` | `do/artifact/lifecycle.test.ts` |
 | `artifact/data.ts` | The data over RPC: MCP, `data.json`, the agent view. | `dataQuery`, `dataWrite`, `dataJson`, `agentView` | `do/artifact/data.test.ts` |
 | `artifact/files.ts` | The `files` rows of people's uploads. | `recordFile`, `canUpload`, `listFiles` | `do/artifact/files.test.ts` |
-| `artifact/budget.ts` | The day's write and upload ceilings. | `DailyBudget` | `do/artifact/budget.test.ts` |
+| `artifact/budget.ts` | The day's write and upload ceilings, and when their `counters` rows are written. | `DailyBudget` | `do/artifact/budget.test.ts` |
 | `artifact/members.ts` | The editors. | `addMember`, `removeMember` | `do/artifact/members.test.ts` |
 | `artifact/share-links.ts` | Create, list, revoke and extend share links. | `createLink`, `listLinks`, `revokeLink`, `extendLink` | `do/artifact/share-links.test.ts` |
 | `artifact/follow.ts` | Links between cards: A vouches, B keeps the cuts. | `vouch`, `followCut`, `Follows` | `do/artifact/follow.test.ts` |
@@ -517,11 +517,15 @@ gives the steps.
 - **Landed items.** Once an item's entry is in `src/do/schema.ts`, `test/migrate/landed.ts` lists it. The storage
   compat files read each dump through `goldenDumpOf` (`test/do/compat-support.ts`): the landed items' exact undo, so
   the frozen goldens and the frozen seed keep the rows of release r-2026-12-25. `dumpOf` stays the storage as it is.
+  An item's own test reads its seed through `releaseBefore` (the undo of that item and of every item after it), so
+  it still holds when a later item lands.
 - **An item's own seed.** MG1's cases that the frozen seed lacks (an empty card, 100 edges, reach without edges,
   edges to a trashed card, the follow writes) are `test/migrate/mg1/`: `world.ts` makes them through the RPC paths of
   the release before MG1, `seed.make.ts` records `seed.json` there (its own vitest config; not in the main suite), and
   `test/migrate/mg1.test.ts` wakes the current code on it. `migrate-rehearse.ts --offline` checks the seed again on a
-  fresh worktree of that release.
-- **Follows on migrated cards.** `test/migrate/replant.ts` puts a card back in the release's rows; the follow
+  fresh worktree of that release. MG2's are `test/migrate/mg2/`, written by MG1's release: an empty card, a full card,
+  yesterday's counters, agent uploads at and one below both ceilings, page rows at the ceiling, the writes that count,
+  and 47 stored values that no writer made, with the release's read of each (`test/migrate/mg2.test.ts`).
+- **Follows on migrated cards.** `test/migrate/replant.ts` puts a card back in the goldens' release rows; the follow
   transcripts (`test/sockets/golden/`, a link root and an owner root) run once more on such cards, with the same
   files.

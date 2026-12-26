@@ -6,13 +6,24 @@
 import type { StorageDump } from "../do/compat-support.ts";
 import type { Item } from "./item.ts";
 import mg1 from "./items/mg1.ts";
+import mg2 from "./items/mg2.ts";
 
-const LANDED: readonly [Item, ...Item[]] = [mg1];
+const LANDED: readonly [Item, ...Item[]] = [mg1, mg2];
 
 /** The list lengths that the goldens' release ships: the schema_version its DOs hold (the oldest item's `from`). */
 export const GOLDEN_FROM: Item["from"] = LANDED[0].from;
 
+/**
+ * A dump as the release before `item` holds the same rows: the undo of every item that landed after it, newest
+ * first, then its own. So an item's seed (test/migrate/<item>/) still compares once later items have landed.
+ */
+export function releaseBefore(item: Item, dump: StorageDump): StorageDump {
+  const at = LANDED.indexOf(item);
+  if (at < 0) throw new Error(`landed: ${item.about} has not landed`);
+  return LANDED.slice(at).reduceRight((d, i) => i.release(d), dump);
+}
+
 /** A dump as the goldens' release holds the same rows: each landed item's undo, newest first. */
 export function goldenView(dump: StorageDump): StorageDump {
-  return LANDED.reduceRight((d, item) => item.release(d), dump);
+  return releaseBefore(LANDED[0], dump);
 }

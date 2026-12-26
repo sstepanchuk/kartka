@@ -2,8 +2,8 @@
 // in mg1/world.ts (made by mg1/seed.make.ts on it; scripts/test/migrate-rehearse.ts --offline checks it again on a
 // fresh worktree of the release). Here the current code wakes on those rows: each DO runs the migration once, the
 // reads and the follow writes answer exactly as the release answered, every dump seen through the item's release
-// view equals the release's own, and the release's lists refuse each migrated DO. Then the stored states that only a
-// hand can make: a broken `links` row, odd pairs, a duplicate id, more pairs than the cap, a card's tables without a
+// view equals the release's own (through the undo of every later item too, landed.ts releaseBefore), and the
+// release's lists refuse each migrated DO. Then the stored states that only a hand can make: a broken `links` row, odd pairs, a duplicate id, more pairs than the cap, a card's tables without a
 // card, a purged card and an id never created.
 import type { ArtifactId, LinkId, MemberId } from "@kartka/proto/ids";
 import { runInDurableObject } from "cloudflare:test";
@@ -15,6 +15,7 @@ import { ArtifactDO } from "../../src/do/artifact/index.ts";
 import { ARTIFACT_MIGRATIONS, migrate } from "../../src/do/schema.ts";
 import { dumpOf, installRandom, seedStorage, type StorageDump } from "../do/compat-support.ts";
 import { versionOf } from "./item.ts";
+import { releaseBefore } from "./landed.ts";
 import mg1, { MG1_ENTRY } from "./items/mg1.ts";
 import SEED_TEXT from "./mg1/seed.json?raw";
 import { AUTHOR, ID, KEYS, T0, actAll, at, dumpAll, readAll, type Handles } from "./mg1/world.ts";
@@ -38,8 +39,11 @@ const rawOf = (key: string): DurableObjectStub => {
     ? env.ARTIFACT.get(env.ARTIFACT.idFromName(name))
     : env.SPACE.get(env.SPACE.idFromName(name));
 };
+/** The schema version every DO with tables wakes at: the code's, MG1 and every item after it. */
+const NOW = ARTIFACT_MIGRATIONS.length;
+const view = (d: StorageDump): StorageDump => releaseBefore(mg1, d);
 const release = (all: Record<string, StorageDump>): Record<string, StorageDump> =>
-  Object.fromEntries(Object.entries(all).map(([k, d]) => [k, mg1.release(d)]));
+  Object.fromEntries(Object.entries(all).map(([k, d]) => [k, view(d)]));
 const metaOf = (d: StorageDump, k: string): string | undefined =>
   d.tables["meta"]?.find((r) => r["k"] === k)?.["v"] as string | undefined;
 
@@ -83,7 +87,7 @@ afterAll(() => {
 
 describe("MG1 on the storage of the release before it", () => {
   it("the item's entry is src's v2, and the release's lists are src's first entry", () => {
-    expect(ARTIFACT_MIGRATIONS).toHaveLength(2);
+    expect(NOW).toBeGreaterThanOrEqual(2);
     expect(ARTIFACT_MIGRATIONS[1]).toBe(MG1_ENTRY);
     expect(mg1.from.artifact).toBe(1);
     for (const key of KEYS) expect(versionOf(SEED.seed[key]!), key).toBe(key.startsWith("artifact") ? 1 : 3);
@@ -91,7 +95,7 @@ describe("MG1 on the storage of the release before it", () => {
 
   it("each DO migrates once at its wake; reads, follow writes and every dump equal the release's", async () => {
     for (const key of KEYS) await seedStorage(rawOf(key), SEED.seed[key]!);
-    // The wake: each Artifact DO is at schema 2, its edges and reach are rows of `edges`, `meta` holds neither key.
+    // The wake: each Artifact DO is at the code's schema, its edges and reach are rows of `edges`, `meta` holds neither key.
     const woke = await dumpAll();
     for (const key of KEYS) {
       const before = SEED.seed[key]!;
@@ -100,11 +104,11 @@ describe("MG1 on the storage of the release before it", () => {
         expect(now, key).toEqual(before);
         continue;
       }
-      expect(versionOf(now), key).toBe(2);
+      expect(versionOf(now), key).toBe(NOW);
       expect(now.tables["edges"], key).toEqual(edgeRowsOf(before));
       expect(metaOf(now, "links"), key).toBeUndefined();
       expect(metaOf(now, "reach"), key).toBeUndefined();
-      expect(mg1.release(now), key).toEqual(before);
+      expect(view(now), key).toEqual(before);
     }
     // The 100 edges of H, and an edge to the trashed T, survived as rows.
     expect(woke[`artifact ${ID.H}`]!.tables["edges"]!.filter((r) => r["id"] !== "*")).toHaveLength(EDGES_MAX);
@@ -118,7 +122,7 @@ describe("MG1 on the storage of the release before it", () => {
     // A second wake runs nothing: the version stays, the rows stay.
     for (const key of KEYS.filter((k) => k.startsWith("artifact"))) {
       const before = await dumpOf(rawOf(key));
-      expect(await runInDurableObject(rawOf(key), (_i, st) => migrate(st.storage, ARTIFACT_MIGRATIONS)), key).toBe(2);
+      expect(await runInDurableObject(rawOf(key), (_i, st) => migrate(st.storage, ARTIFACT_MIGRATIONS)), key).toBe(NOW);
       expect(await dumpOf(rawOf(key)), key).toEqual(before);
     }
   });
@@ -127,7 +131,7 @@ describe("MG1 on the storage of the release before it", () => {
     for (const key of KEYS.filter((k) => k.startsWith("artifact"))) {
       const before = await dumpOf(rawOf(key));
       const run = runInDurableObject(rawOf(key), (_i, st) => migrate(st.storage, ARTIFACT_MIGRATIONS.slice(0, 1)));
-      await expect(run, key).rejects.toThrow("schema_version 2 is newer than this code (1)");
+      await expect(run, key).rejects.toThrow(`schema_version ${NOW} is newer than this code (1)`);
       expect(await dumpOf(rawOf(key)), key).toEqual(before);
     }
   });
@@ -169,7 +173,7 @@ describe("MG1 on stored states that only a hand makes", () => {
   it("a broken or odd links row moves nothing, the card opens, and it lists no edge (the release read no edge)", async () => {
     for (const bad of ["{", "", "null", "{}", '"x"', "7", "[1, 2]", '["m1b000000002"]', "[[1, null]]"]) {
       const stub = await plant(bad);
-      expect(versionOf(await dumpOf(stub)), bad).toBe(2);
+      expect(versionOf(await dumpOf(stub)), bad).toBe(NOW);
       expect(await edgesOf(stub), bad).toEqual([]);
       expect(await listed(stub), bad).toBe(null);
     }
@@ -243,9 +247,9 @@ describe("MG1 on stored states that only a hand makes", () => {
     };
     await seedStorage(empty, tablesOnly);
     const woke = await dumpOf(empty);
-    expect(versionOf(woke)).toBe(2);
+    expect(versionOf(woke)).toBe(NOW);
     expect(woke.tables["edges"]).toEqual([]);
-    expect(mg1.release(woke)).toEqual(tablesOnly);
+    expect(view(woke)).toEqual(tablesOnly);
     // Purged: only the `gone` mark; it never migrates.
     const gone = env.ARTIFACT.get(env.ARTIFACT.idFromName("m1z900000002"));
     const purged: StorageDump = {

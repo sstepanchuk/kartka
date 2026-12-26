@@ -129,10 +129,13 @@ async function objectBytes(key: string): Promise<Uint8Array | null> {
   return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
 }
 
+/** The card's `agent_uploads` counter (do/schema.ts COUNTER): `d` its day, `n` files, `b` bytes; null if never set. */
 async function agentUploads(id: ArtifactId): Promise<unknown> {
   return runInDurableObject(env.ARTIFACT.get(env.ARTIFACT.idFromName(id)), (_i, st) => {
-    const v = st.storage.sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'agent_uploads'").toArray()[0]?.v;
-    return v === undefined ? null : (JSON.parse(v) as unknown);
+    const r = st.storage.sql
+      .exec<{ day: number; n: number; bytes: number }>("SELECT day, n, bytes FROM counters WHERE k = 'agent_uploads'")
+      .toArray()[0];
+    return r === undefined ? null : { d: r.day, n: r.n, b: r.bytes };
   });
 }
 
@@ -631,8 +634,10 @@ describe("the artifact's daily upload ceiling (9.8 step 4)", () => {
     const d = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
     await runInDurableObject(stub, (_i, st) => {
       st.storage.sql.exec(
-        "INSERT OR REPLACE INTO meta (k, v) VALUES ('agent_uploads', ?)",
-        JSON.stringify({ d, n, b }),
+        "INSERT OR REPLACE INTO counters (k, day, n, bytes) VALUES ('agent_uploads', ?, ?, ?)",
+        d,
+        n,
+        b,
       );
     });
     await evictDurableObject(stub);

@@ -959,7 +959,7 @@ The migrations of both DOs are `apps/core/src/do/schema.ts`; the documents' stor
 ```sql
 CREATE TABLE meta    (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
   -- id, title, author, version, rev, manifest (JSON: path, size, type, hash), created_at, updated_at, trashed_at,
-  -- purged_at, seq_floor (5.1), page_rows and agent_uploads (10.2 item 8), purging and gone (9.6), schema_version
+  -- purged_at, seq_floor (5.1), purging and gone (9.6), schema_version
 CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,
                       expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID;
   -- at most 100 working rows and the 200 that ended last (decision 120; createLink deletes the other ended rows)
@@ -975,14 +975,26 @@ CREATE TABLE edges   (id TEXT PRIMARY KEY,   -- the target card, or '*' for the 
                       n INT,                 -- the edge's place in link order, 0 first; NULL on the reach row
                       voucher TEXT,          -- the voucher's email, or NULL
                       reach TEXT) WITHOUT ROWID;  -- the reach row only: view | data
+-- migration v3 (MG2, decision 126): the day counters (10.2 item 8), out of meta's keys page_rows and agent_uploads
+CREATE TABLE counters (k TEXT PRIMARY KEY,     -- page_rows | agent_uploads
+                       day INT NOT NULL,       -- the UTC day number it counts (epoch ms / 86,400,000, rounded down)
+                       n INT NOT NULL,         -- page rows, or agent-uploaded files
+                       bytes INT) WITHOUT ROWID;  -- agent_uploads only: their stored bytes; NULL for page_rows
 ```
 
-- The Artifact schema is at version 2. Version 2 (MG1) moved each `[id, voucher]` pair of the meta key `links`, in
-  its order, to an `edges` row, and the meta key `reach` to the reach row, in the one transaction of `migrate()` at
-  the card's first wake on the new code. A value that is no JSON array moved nothing, and a repeated id kept its first
+- The Artifact schema is at version 3. Each version runs in the one transaction of `migrate()` at the card's first
+  wake on the code that ships it. A DO of an id that was never created stays without tables (B10), and a purged one
+  keeps its `gone` row. Older code refuses a newer card (`schema_version 3 is newer than this code (2)`).
+- Version 2 (MG1) moved each `[id, voucher]` pair of the meta key `links`, in its order, to an `edges` row, and the
+  meta key `reach` to the reach row. A value that is no JSON array moved nothing, and a repeated id kept its first
   place, so no stored value can stop the migration. The read keeps the old checks (an id, an email or NULL, at most
-  100), so every card reads as before. A DO of an id that was never created stays without tables (B10), and a purged
-  one keeps its `gone` row. Older code refuses a version-2 card (`schema_version 2 is newer than this code (1)`).
+  100), so every card reads as before.
+- Version 3 (MG2) moved the meta keys `page_rows` (`{"d": day, "n": rows}`) and `agent_uploads`
+  (`{"d": day, "n": files, "b": bytes}`) to one `counters` row each. A value moved when the old read took a count from
+  it, as `JSON.parse` and the old checks took it: a JSON object (of two equal keys, the last); `d`, `n` and `b` numbers
+  with an integer value; `n` and `b` from 0 to 2^53 - 1; `agent_uploads` with its `b`. Every other value read as zero,
+  so it moved nothing, and no stored value can stop the migration. A row of another day moved as it was: it still
+  counts as zero, and the counter's next write replaces it. So every count and every ceiling reads as before.
 
 - A write writes 1 row per changed document, with or without a replay mark; the first write of the day writes 1 more
   (`purged_at`).
@@ -992,8 +1004,8 @@ CREATE TABLE edges   (id TEXT PRIMARY KEY,   -- the target card, or '*' for the 
   ~600 bytes. A client is a tab (the socket's `wid`) or an agent (the MCP `writeId` with the prefix `@m<mid>:` or
   `@l<linkId>:`, 7). A tab's mark matches any `n` ≤ its own; an agent's mark matches only the same `n`.
 - The DO counts uploads per day (count and bytes, 10.2 item 8) from the `files` rows (`at`, `size`), without new rows.
-  Agent uploads have no `files` row, so a commit that brings uploaded files adds them to `meta.agent_uploads`
-  (JSON `{"d": UTC day, "n": files, "b": bytes}`), 1 row in the same write.
+  Agent uploads have no `files` row, so a commit that brings uploaded files adds them to the `agent_uploads` row of
+  `counters`, 1 row in the same transaction. The page rows of the day are the `page_rows` row (10.2 item 8).
 - Only `create` makes the tables (decision 124, B10). A wake reads first what the storage holds (`storedState`):
   no `meta` table (an id that was never created, such as a guessed id, an MCP call with an unknown id or an edge to
   no card) answers `not_found` and writes nothing; a card that the trash alarm purged keeps one `gone` row and
@@ -5056,18 +5068,18 @@ Cache-Control: public, max-age=2592000, immutable      (errors: public, max-age=
    `kartka.d.ts` say this.
    - Rows: 1,000,000 (`ROWS_PER_DAY_MAX`, Q53): documents that page writes changed, and uploaded files, one row
      each. Over the ceiling, `write` gets an `ack` with `rate_limited`. The counter lives in memory, in socket
-     attachments and in `meta.page_rows`, which is written once per 1,000 rows (`BUDGET_FLUSH_ROWS`, 0.1% of the
-     ceiling) and when a socket closes.
+     attachments and in the `page_rows` row of `counters` (5.2), which is written once per 1,000 rows
+     (`BUDGET_FLUSH_ROWS`, 0.1% of the ceiling) and when a socket closes.
    - Uploads: up to 1 GB (`UPLOAD_BYTES_PER_DAY_MAX`, Q60) and up to 10,000 files (`UPLOAD_FILES_PER_DAY_MAX`, Q61).
      The DO counts files and bytes from the `files` rows of this day with one `SELECT` when it first takes the budget
      after a wake-up, and after that in memory; `forgetFile` gives back its share. There is no separate counter, no
-     `meta` row and no remainder in the attachment, so eviction loses nothing. Over any of the ceilings,
+     counter row and no remainder in the attachment, so eviction loses nothing. Over any of the ceilings,
      `recordFile` answers `rate_limited` (HTTP 429) before the write to R2. A file costs 1 Class A, 4.5 times more
      than a row, so the row ceiling is not enough for files.
    - Agent uploads (9.8) count toward the same two upload ceilings, not toward rows: a commit adds its uploaded
-     files and their stored bytes to `meta.agent_uploads`, and the DO adds that row to the day's counts when it
-     loads the budget. Over a ceiling, the commit answers `rate_limited` and the new prefix is deleted. Kept files
-     and inline files do not count. Before any commit, a person can stage at most 500 uploads and 2 GB in 24 hours
+     files and their stored bytes to the `agent_uploads` row of `counters` (5.2), and the DO adds that row to the
+     day's counts when it loads the budget. Over a ceiling, the commit answers `rate_limited` and the new prefix is
+     deleted. Kept files and inline files do not count. Before any commit, a person can stage at most 500 uploads and 2 GB in 24 hours
      (5.3), so staged bytes are bounded too.
 9. In chat mode, foreign code lives only in a child frame with an opaque origin; it has no access to the viewer or
    the host (9.7). The viewer takes JSON-RPC only from `window.parent` and the bridge hello only from its own frame.

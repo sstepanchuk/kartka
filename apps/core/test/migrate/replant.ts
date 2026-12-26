@@ -1,19 +1,20 @@
-// Cards back in the rows of the release before MG1 (items/mg1.ts `release`, the exact undo), planted raw, so their
-// next wake runs MG1 on them (decision 125). The follow transcripts of test/sockets/golden run on such cards too: the
-// plan's extra rehearsal of MG1 (a link root and an owner root on migrated cards).
+// Cards back in the rows of the release before the landed migrations (landed.ts `goldenView`: each landed item's exact
+// undo, MG1 and MG2), planted raw, so their next wake runs every landed migration on them (decisions 125 and 126). The
+// follow transcripts of test/sockets/golden run on such cards too: the plan's extra rehearsal of MG1 (a link root and
+// an owner root on migrated cards).
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { dumpOf, seedStorage } from "../do/compat-support.ts";
 import { whenSpaceSynced } from "../support/sync.ts";
 import { versionOf } from "./item.ts";
-import mg1 from "./items/mg1.ts";
+import { GOLDEN_FROM, goldenView } from "./landed.ts";
 
 export async function inReleaseLayout(...ids: string[]): Promise<void> {
   await whenSpaceSynced(...ids);
   for (const id of ids) {
     const stub = env.ARTIFACT.get(env.ARTIFACT.idFromName(id));
-    const old = mg1.release(await dumpOf(stub));
-    if (versionOf(old) !== mg1.from.artifact) throw new Error(`${id}: not at the release's version after the view`);
+    const old = goldenView(await dumpOf(stub));
+    if (versionOf(old) !== GOLDEN_FROM.artifact) throw new Error(`${id}: not at the release's version after the view`);
     await runInDurableObject(stub, async (_i, st: DurableObjectState) => {
       await st.storage.deleteAll();
     });

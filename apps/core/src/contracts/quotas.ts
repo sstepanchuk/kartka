@@ -58,7 +58,7 @@ type Enforcer =
   | "binding"
   /** Artifact DO memory: exact while the DO lives; a DO does not hibernate mid-burst. */
   | "do_memory"
-  /** Artifact DO storage (meta rows): survives eviction. */
+  /** Artifact DO storage (the `counters` and `files` rows): survives eviction. */
   | "do_storage"
   /** Space DO storage (the `uploads` rows). */
   | "space_storage"

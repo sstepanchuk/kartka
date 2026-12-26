@@ -1,0 +1,18 @@
+# 11 fixture kauf-v3: a release's rt against the new rt @ r-2026-12-25-mg1
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)
+
+## tab 1, top document 1
+hello from <content>/kauf00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/kauf00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1 (rule 6: a KARTKA_FIXTURES card, messages as hashes)
+rt > shell nav.replace#1 sha256:c2f126ba12ea4df3
+shell > rt nav.replace#1 sha256:29ce5881c49e540b
+rt > shell db.subscribe#1 sha256:13c797d9d95c85ee
+shell > rt db.subscribe#1 sha256:e9957b5b425ca205
+rt > shell nav.ready#1 sha256:fb8be6199e1b8242
+shell > rt nav.ready#1 sha256:d3e755feb5e06b2a
+rt > shell db.write#1 sha256:69a260cb8aee36a5
+shell > rt db.write#1 sha256:aa1d01a2c2fc239c
+shell > rt db.snapshot sha256:c273bd426357f21c
+shell > rt db.snapshot sha256:78e95606e2c537bd
+shell > rt db.snapshot sha256:6182e6964d78fed4

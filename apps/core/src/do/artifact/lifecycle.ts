@@ -143,8 +143,8 @@ export async function create(
   if ("ok" in count) return count;
   const member: MemberRow = { email: author, mid: newMemberId(), role: "author", addedAt: now };
   card.transaction(() => {
+    count.write();
     card.meta.set({
-      ...count.set,
       [ARTIFACT_META.id]: id,
       [ARTIFACT_META.title]: title,
       [ARTIFACT_META.author]: author,
@@ -192,8 +192,8 @@ export async function commitVersion(
   const oldEdgeIds = card.meta.edgeIds();
   let edges: Edge[] = [];
   card.transaction(() => {
+    count.write();
     card.meta.set({
-      ...count.set,
       [ARTIFACT_META.version]: String(baseVersion + 1),
       [ARTIFACT_META.rev]: rev,
       [ARTIFACT_META.manifest]: JSON.stringify(manifest),

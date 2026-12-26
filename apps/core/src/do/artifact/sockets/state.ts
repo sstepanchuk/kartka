@@ -24,7 +24,10 @@ export type SocketAttachment = {
   sid: string;
   /** `hello` arrived: only then is the socket served and pushed to; a second one closes it (one welcome per socket). */
   hello?: boolean;
-  /** Page-write rows of this socket not yet in the `page_rows` meta row, and their UTC day (survives hibernation). */
+  /**
+   * Page-write rows of this socket not yet in the `page_rows` row of `counters`, and their UTC day (survives
+   * hibernation).
+   */
   pend?: number;
   pd?: number;
   /** A follow only: the card it came through, the kind of that card's token, and when A must vouch again (ms). */

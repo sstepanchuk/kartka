@@ -8,7 +8,8 @@ const META_DDL = "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NO
 /**
  * Keys of the Artifact DO `meta` table. Values are TEXT; numbers are stored as decimal text, `manifest` as
  * JSON (`Manifest` in ../contracts/r2-keys.ts). Absent keys mean "not set" (e.g. no `trashed_at` = not in the trash).
- * The edges and the reach have their own table since v2 (`edges`, REACH_ROW; MG1, decision 125).
+ * The edges and the reach have their own table since v2 (`edges`, REACH_ROW; MG1, decision 125), the day counters
+ * since v3 (`counters`, COUNTER; MG2, decision 126).
  */
 export const ARTIFACT_META = {
   schemaVersion: "schema_version",
@@ -30,13 +31,6 @@ export const ARTIFACT_META = {
    * may have missed a delete and gets `reset`.
    */
   seqFloor: "seq_floor",
-  /** Page-write rows counted today (ROWS_PER_DAY_MAX): JSON `{"d": UTC day number, "n": rows}`. */
-  pageRows: "page_rows",
-  /**
-   * Agent-uploaded files committed today (9.3): JSON `{"d": UTC day number, "n": files, "b": bytes}`. They have no
-   * `files` row, so this one row carries them into the day's upload ceiling (10.2 item 8).
-   */
-  agentUploads: "agent_uploads",
   /** Set when the trash alarm starts deleting: from then on restore is refused even if the alarm fails midway. */
   purging: "purging",
   /**
@@ -55,6 +49,23 @@ export type ArtifactMetaKey = (typeof ARTIFACT_META)[keyof typeof ARTIFACT_META]
  * `reach` is `view` or `data`, `n` and `voucher` NULL. No reach row: not reachable. At most EDGES_MAX edge rows.
  */
 export const REACH_ROW = "*";
+
+/**
+ * The Artifact DO `counters` table (v3; MG2, decision 126; ARCHITECTURE 5.2, 10.2 item 8): one row per day counter of
+ * budget.ts, `k` its name, `day` the UTC day number it counts, `n` its count, `bytes` the bytes of agent uploads (NULL
+ * for page rows). A row of another day counts as zero; the counter's next write replaces it. No row: never counted.
+ */
+export const COUNTER = {
+  /** Page-write rows counted on `day` (ROWS_PER_DAY_MAX): `n` rows. */
+  pageRows: "page_rows",
+  /**
+   * Agent-uploaded files committed on `day` (9.3): `n` files, `bytes` bytes. They have no `files` row, so this row
+   * carries them into the day's upload ceiling (10.2 item 8).
+   */
+  agentUploads: "agent_uploads",
+} as const;
+
+export type Counter = (typeof COUNTER)[keyof typeof COUNTER];
 
 /** Artifact DO migrations; index i moves the schema from version i to i + 1. */
 export const ARTIFACT_MIGRATIONS: readonly string[] = [
@@ -87,6 +98,29 @@ INSERT OR IGNORE INTO edges (id, n, voucher)
 INSERT INTO edges (id, reach) SELECT '*', v FROM meta WHERE k = 'reach';
 DELETE FROM meta WHERE k IN ('links', 'reach');
 `,
+  // v3 (MG2, decision 126): the day counters move out of `meta` (its keys `page_rows` and `agent_uploads`, JSON text)
+  // into `counters` (COUNTER). A value moves when the old read took a count from it, as JSON.parse and the old checks
+  // took it: a JSON object; of two equal keys the last; `d`, `n` and `b` numbers with an integer value (`2.0`, `1e3`),
+  // `n` and `b` from 0 to 2^53 - 1; `agent_uploads` needs `b`. Any other value read as zero, so it moves nothing; the
+  // nested CASE keeps json_type from a value that is no JSON. So no stored value can make the transaction fail. A row of
+  // another day moves as it is (it still reads as zero).
+  `
+CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, day INT NOT NULL, n INT NOT NULL, bytes INT) WITHOUT ROWID;
+INSERT INTO counters (k, day, n, bytes)
+  SELECT k, d, n, CASE WHEN k = 'agent_uploads' THEN b END FROM (
+    SELECT k,
+      (SELECT CASE WHEN type IN ('integer', 'real') AND atom = CAST(atom AS INT) THEN CAST(atom AS INT) END
+        FROM json_each(o) WHERE key = 'd' ORDER BY id DESC LIMIT 1) AS d,
+      (SELECT CASE WHEN type IN ('integer', 'real') AND atom BETWEEN 0 AND 9007199254740991 AND atom = CAST(atom AS INT)
+        THEN CAST(atom AS INT) END FROM json_each(o) WHERE key = 'n' ORDER BY id DESC LIMIT 1) AS n,
+      (SELECT CASE WHEN type IN ('integer', 'real') AND atom BETWEEN 0 AND 9007199254740991 AND atom = CAST(atom AS INT)
+        THEN CAST(atom AS INT) END FROM json_each(o) WHERE key = 'b' ORDER BY id DESC LIMIT 1) AS b
+    FROM (SELECT k, CASE WHEN json_valid(v) THEN CASE WHEN json_type(v) = 'object' THEN v END END AS o
+      FROM meta WHERE k IN ('page_rows', 'agent_uploads'))
+  )
+  WHERE d IS NOT NULL AND n IS NOT NULL AND (k = 'page_rows' OR b IS NOT NULL);
+DELETE FROM meta WHERE k IN ('page_rows', 'agent_uploads');
+`,
 ];
 
 /** Space DO migrations. `meta` is not in ARCHITECTURE 5.3; it exists only to hold `schema_version`. */
@@ -111,7 +145,7 @@ ALTER TABLE uploads ADD COLUMN claim_exp INT;
 ];
 
 /** Every user table of each DO after all migrations, sorted (tests compare against sqlite_master). */
-export const ARTIFACT_TABLES = ["docs", "edges", "files", "links", "members", "meta"] as const;
+export const ARTIFACT_TABLES = ["counters", "docs", "edges", "files", "links", "members", "meta"] as const;
 export const SPACE_TABLES = ["artifacts", "meta", "uploads"] as const;
 
 /** Leaves only `meta` with the `gone` marker (call after deleteAll()). */

@@ -534,12 +534,16 @@ node scripts/test/migrate-rehearse.ts --old <release tag> --new <ref> --item <it
 ```
 
 The item's own seed, written by the release before it, lives beside it when the frozen seed does not hold its cases
-(MG1: `apps/core/test/migrate/mg1/`). `--offline` makes the script check that seed again on a fresh worktree of the
-old release, then run the offline rehearsal under the item:
+(MG1: `apps/core/test/migrate/mg1/`; MG2: `apps/core/test/migrate/mg2/`). `--offline` makes the script check that seed
+again on a fresh worktree of the old release, then run the offline rehearsal under the item:
 
 ```sh
 node scripts/test/migrate-rehearse.ts --offline --old <release tag> --new <ref> --item <item>
 ```
+
+`--old` is always the release that the item migrates from (its `from`): the script refuses any other. The migrations
+ship one by one and in order: MG1 (Artifact schema 2), then MG2 (schema 3, `--old` MG1's release), then MG3. Each one
+is a release of its own; never deploy two at once, and never skip one.
 
 **The release of a migration.** It is a release of its own, with nothing else in it:
 

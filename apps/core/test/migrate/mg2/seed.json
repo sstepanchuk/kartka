@@ -1,0 +1,5522 @@
+{
+  "seed": {
+    "artifact m2e000000001": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "fWtgLX92",
+            "role": "author",
+            "added_at": 3892356000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "id",
+            "v": "m2e000000001"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v1-eeeeeeee"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 E"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2b000000002": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [
+          {
+            "id": "*",
+            "n": null,
+            "voucher": null,
+            "reach": "data"
+          }
+        ],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "58F4wxKb",
+            "role": "author",
+            "added_at": 3892356000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "id",
+            "v": "m2b000000002"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v1-bbbbbbbb"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 B"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2f000000003": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "items/bread",
+            "v": 1,
+            "seq": 1,
+            "by": "author@mg2.example",
+            "at": 3892356180000,
+            "deleted": 0,
+            "w": "@mMJ0_H0C_:agentMG2A:1",
+            "data": "{\"n\":1}"
+          },
+          {
+            "path": "items/milk",
+            "v": 1,
+            "seq": 1,
+            "by": "author@mg2.example",
+            "at": 3892356180000,
+            "deleted": 0,
+            "w": "@mMJ0_H0C_:agentMG2A:1",
+            "data": "{\"n\":2}"
+          },
+          {
+            "path": "ticks/bread",
+            "v": 1,
+            "seq": 2,
+            "by": "Bob",
+            "at": 3892356540000,
+            "deleted": 0,
+            "w": "tabBob:1",
+            "data": "{\"done\":true}"
+          }
+        ],
+        "edges": [
+          {
+            "id": "*",
+            "n": null,
+            "voucher": null,
+            "reach": "view"
+          },
+          {
+            "id": "m2b000000002",
+            "n": 0,
+            "voucher": "author@mg2.example",
+            "reach": null
+          }
+        ],
+        "files": [
+          {
+            "id": "f0000000000mg201",
+            "name": "receipt.jpg",
+            "type": "image/jpeg",
+            "size": 2048,
+            "by": "Bob",
+            "at": 3892356600000
+          }
+        ],
+        "links": [
+          {
+            "id": "akDrKm-l",
+            "person": "Dan",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": 3892356480000,
+            "created_at": 3892356420000
+          },
+          {
+            "id": "g6AhLHoZ",
+            "person": "Carol",
+            "level": "data",
+            "expires_at": 3892442400000,
+            "revoked_at": null,
+            "created_at": 3892356360000
+          },
+          {
+            "id": "ohAGkfoB",
+            "person": "Bob",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892356300000
+          },
+          {
+            "id": "z-0MeyP-",
+            "person": "Alice",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892356240000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "MJ0_H0C_",
+            "role": "author",
+            "added_at": 3892356060000
+          },
+          {
+            "email": "editor@mg2.example",
+            "mid": "tq8Y2UoK",
+            "role": "editor",
+            "added_at": 3892356120000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":3,\"b\":170}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356060000"
+          },
+          {
+            "k": "id",
+            "v": "m2f000000003"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":1}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892356180000"
+          },
+          {
+            "k": "rev",
+            "v": "v2-ffffffff"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 F"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356660000"
+          },
+          {
+            "k": "version",
+            "v": "2"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2y000000004": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "notes/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Yul",
+            "at": 3892269720000,
+            "deleted": 0,
+            "w": "tabYul:1",
+            "data": "{\"a\":1}"
+          },
+          {
+            "path": "notes/b",
+            "v": 1,
+            "seq": 1,
+            "by": "Yul",
+            "at": 3892269720000,
+            "deleted": 0,
+            "w": "tabYul:1",
+            "data": "{\"b\":2}"
+          }
+        ],
+        "edges": [],
+        "files": [
+          {
+            "id": "f0000000000mg202",
+            "name": "old.pdf",
+            "type": "application/pdf",
+            "size": 100,
+            "by": "Yul",
+            "at": 3892269780000
+          }
+        ],
+        "links": [
+          {
+            "id": "i8MfqCy2",
+            "person": "Yul",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892269660000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "a9qLfHyt",
+            "role": "author",
+            "added_at": 3892269600000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45049,\"n\":3,\"b\":300}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892269600000"
+          },
+          {
+            "k": "id",
+            "v": "m2y000000004"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45049,\"n\":2}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892269720000"
+          },
+          {
+            "k": "rev",
+            "v": "v1-yyyyyyyy"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 Y"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892269600000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2l000000005": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "XqvFeMEW",
+            "person": "Lou",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357140000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "tfhpAKjP",
+            "role": "author",
+            "added_at": 3892357140000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":10000,\"b\":1073741824}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357140000"
+          },
+          {
+            "k": "id",
+            "v": "m2l000000005"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v101-llllllll"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 L"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357200000"
+          },
+          {
+            "k": "version",
+            "v": "101"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2n000000006": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "mI39t4oI",
+            "person": "Nan",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357140000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "KXcPA45E",
+            "role": "author",
+            "added_at": 3892357140000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":9999,\"b\":1073741823}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357140000"
+          },
+          {
+            "k": "id",
+            "v": "m2n000000006"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v101-nnnnnnnn"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 N"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357200000"
+          },
+          {
+            "k": "version",
+            "v": "101"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2p000000007": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "rows/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/b",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/c",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          }
+        ],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "Vlti33MR",
+            "person": "Pat",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357260000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "50-weIYN",
+            "role": "author",
+            "added_at": 3892357260000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357260000"
+          },
+          {
+            "k": "id",
+            "v": "m2p000000007"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":1000000}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892357320000"
+          },
+          {
+            "k": "rev",
+            "v": "v1-pppppppp"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 P"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357260000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space author@mg2.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "m2b000000002",
+            "title": "MG2 B",
+            "role": "author",
+            "updated_at": 3892356000000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2e000000001",
+            "title": "MG2 E",
+            "role": "author",
+            "updated_at": 3892356000000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2f000000003",
+            "title": "MG2 F",
+            "role": "author",
+            "updated_at": 3892356660000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2l000000005",
+            "title": "MG2 L",
+            "role": "author",
+            "updated_at": 3892357200000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2n000000006",
+            "title": "MG2 N",
+            "role": "author",
+            "updated_at": 3892357200000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2p000000007",
+            "title": "MG2 P",
+            "role": "author",
+            "updated_at": 3892357260000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2y000000004",
+            "title": "MG2 Y",
+            "role": "author",
+            "updated_at": 3892269600000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": [
+          {
+            "id": "5skCY0L2tYqJbtitGRVHRg",
+            "token_hash": "e6c9026342f6b58a896ed8ad1915474667e3385a4b589fe3406396cac61e3aa0",
+            "artifact_id": "m2f000000003",
+            "path": "b.txt",
+            "size": 30,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "type": "text/plain; charset=utf-8",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3892357620000,
+            "created_at": 3892356720000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "_kzTeo43KEAHcE-EqUk7Rg",
+            "token_hash": "fe4cd37a8e37284007704f84a9493b466f348aa7d97ffcd4c387d0707f45e44d",
+            "artifact_id": "m2f000000003",
+            "path": "img/a.png",
+            "size": 100,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "type": "image/png",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3892357620000,
+            "created_at": 3892356720000,
+            "claim_nonce": null,
+            "claim_exp": null
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space editor@mg2.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "m2f000000003",
+            "title": "MG2 F",
+            "role": "editor",
+            "updated_at": 3892356660000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": []
+      },
+      "alarm": null,
+      "kv": []
+    }
+  },
+  "reads": {
+    "getMeta E": {
+      "ok": true,
+      "meta": {
+        "id": "m2e000000001",
+        "title": "MG2 E",
+        "author": "author@mg2.example",
+        "version": 1,
+        "rev": "v1-eeeeeeee",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "createdAt": 3892356000000,
+        "updatedAt": 3892356000000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "fWtgLX92",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView E": {
+      "ok": true,
+      "body": {
+        "id": "m2e000000001",
+        "title": "MG2 E",
+        "version": 1,
+        "rev": "v1-eeeeeeee",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892356000000,
+        "data": {
+          "seq": 0,
+          "docs": [],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks E": {
+      "ok": true,
+      "links": [],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "fWtgLX92",
+          "role": "author",
+          "addedAt": 3892356000000
+        }
+      ]
+    },
+    "listFiles E": {
+      "ok": true,
+      "files": [],
+      "rev": "v1-eeeeeeee"
+    },
+    "counters E": {
+      "D-1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45049,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45050,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "getMeta B": {
+      "ok": true,
+      "meta": {
+        "id": "m2b000000002",
+        "title": "MG2 B",
+        "author": "author@mg2.example",
+        "version": 1,
+        "rev": "v1-bbbbbbbb",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "createdAt": 3892356000000,
+        "updatedAt": 3892356000000,
+        "trashedAt": null,
+        "reach": "data"
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "58F4wxKb",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView B": {
+      "ok": true,
+      "body": {
+        "id": "m2b000000002",
+        "title": "MG2 B",
+        "version": 1,
+        "rev": "v1-bbbbbbbb",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892356000000,
+        "data": {
+          "seq": 0,
+          "docs": [],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks B": {
+      "ok": true,
+      "links": [],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "58F4wxKb",
+          "role": "author",
+          "addedAt": 3892356000000
+        }
+      ]
+    },
+    "listFiles B": {
+      "ok": true,
+      "files": [],
+      "rev": "v1-bbbbbbbb"
+    },
+    "counters B": {
+      "D-1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45049,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45050,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "getMeta F": {
+      "ok": true,
+      "meta": {
+        "id": "m2f000000003",
+        "title": "MG2 F",
+        "author": "author@mg2.example",
+        "version": 2,
+        "rev": "v2-ffffffff",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "createdAt": 3892356060000,
+        "updatedAt": 3892356660000,
+        "trashedAt": null,
+        "reach": "view"
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "MJ0_H0C_",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView F": {
+      "ok": true,
+      "body": {
+        "id": "m2f000000003",
+        "title": "MG2 F",
+        "version": 2,
+        "rev": "v2-ffffffff",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892356660000,
+        "links": [
+          "m2b000000002"
+        ],
+        "data": {
+          "seq": 2,
+          "docs": [
+            {
+              "path": "items/bread",
+              "id": "bread",
+              "data": {
+                "n": 1
+              },
+              "v": 1,
+              "seq": 1
+            },
+            {
+              "path": "items/milk",
+              "id": "milk",
+              "data": {
+                "n": 2
+              },
+              "v": 1,
+              "seq": 1
+            },
+            {
+              "path": "ticks/bread",
+              "id": "bread",
+              "data": {
+                "done": true
+              },
+              "v": 1,
+              "seq": 2
+            }
+          ],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks F": {
+      "ok": true,
+      "links": [
+        {
+          "id": "z-0MeyP-",
+          "person": "Alice",
+          "level": "view",
+          "expiresAt": null,
+          "revokedAt": null,
+          "createdAt": 3892356240000
+        },
+        {
+          "id": "ohAGkfoB",
+          "person": "Bob",
+          "level": "data",
+          "expiresAt": null,
+          "revokedAt": null,
+          "createdAt": 3892356300000
+        },
+        {
+          "id": "g6AhLHoZ",
+          "person": "Carol",
+          "level": "data",
+          "expiresAt": 3892442400000,
+          "revokedAt": null,
+          "createdAt": 3892356360000
+        },
+        {
+          "id": "akDrKm-l",
+          "person": "Dan",
+          "level": "view",
+          "expiresAt": null,
+          "revokedAt": 3892356480000,
+          "createdAt": 3892356420000
+        }
+      ],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "MJ0_H0C_",
+          "role": "author",
+          "addedAt": 3892356060000
+        },
+        {
+          "email": "editor@mg2.example",
+          "mid": "tq8Y2UoK",
+          "role": "editor",
+          "addedAt": 3892356120000
+        }
+      ]
+    },
+    "listFiles F": {
+      "ok": true,
+      "files": [
+        {
+          "id": "f0000000000mg201",
+          "name": "receipt.jpg",
+          "type": "image/jpeg",
+          "size": 2048,
+          "by": "Bob",
+          "at": 3892356600000
+        }
+      ],
+      "rev": "v2-ffffffff"
+    },
+    "counters F": {
+      "D-1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45049,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D": {
+        "pageRows": 1,
+        "agentUploads": {
+          "d": 45050,
+          "n": 3,
+          "b": 170
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "getMeta Y": {
+      "ok": true,
+      "meta": {
+        "id": "m2y000000004",
+        "title": "MG2 Y",
+        "author": "author@mg2.example",
+        "version": 1,
+        "rev": "v1-yyyyyyyy",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "createdAt": 3892269600000,
+        "updatedAt": 3892269600000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "a9qLfHyt",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView Y": {
+      "ok": true,
+      "body": {
+        "id": "m2y000000004",
+        "title": "MG2 Y",
+        "version": 1,
+        "rev": "v1-yyyyyyyy",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892269600000,
+        "data": {
+          "seq": 1,
+          "docs": [
+            {
+              "path": "notes/a",
+              "id": "a",
+              "data": {
+                "a": 1
+              },
+              "v": 1,
+              "seq": 1
+            },
+            {
+              "path": "notes/b",
+              "id": "b",
+              "data": {
+                "b": 2
+              },
+              "v": 1,
+              "seq": 1
+            }
+          ],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks Y": {
+      "ok": true,
+      "links": [
+        {
+          "id": "i8MfqCy2",
+          "person": "Yul",
+          "level": "data",
+          "expiresAt": null,
+          "revokedAt": null,
+          "createdAt": 3892269660000
+        }
+      ],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "a9qLfHyt",
+          "role": "author",
+          "addedAt": 3892269600000
+        }
+      ]
+    },
+    "listFiles Y": {
+      "ok": true,
+      "files": [
+        {
+          "id": "f0000000000mg202",
+          "name": "old.pdf",
+          "type": "application/pdf",
+          "size": 100,
+          "by": "Yul",
+          "at": 3892269780000
+        }
+      ],
+      "rev": "v1-yyyyyyyy"
+    },
+    "counters Y": {
+      "D-1": {
+        "pageRows": 2,
+        "agentUploads": {
+          "d": 45049,
+          "n": 3,
+          "b": 300
+        }
+      },
+      "D": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45050,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "getMeta L": {
+      "ok": true,
+      "meta": {
+        "id": "m2l000000005",
+        "title": "MG2 L",
+        "author": "author@mg2.example",
+        "version": 101,
+        "rev": "v101-llllllll",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "createdAt": 3892357140000,
+        "updatedAt": 3892357200000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "tfhpAKjP",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView L": {
+      "ok": true,
+      "body": {
+        "id": "m2l000000005",
+        "title": "MG2 L",
+        "version": 101,
+        "rev": "v101-llllllll",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892357200000,
+        "data": {
+          "seq": 0,
+          "docs": [],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks L": {
+      "ok": true,
+      "links": [
+        {
+          "id": "XqvFeMEW",
+          "person": "Lou",
+          "level": "data",
+          "expiresAt": null,
+          "revokedAt": null,
+          "createdAt": 3892357140000
+        }
+      ],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "tfhpAKjP",
+          "role": "author",
+          "addedAt": 3892357140000
+        }
+      ]
+    },
+    "listFiles L": {
+      "ok": true,
+      "files": [],
+      "rev": "v101-llllllll"
+    },
+    "counters L": {
+      "D-1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45049,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45050,
+          "n": 10000,
+          "b": 1073741824
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "getMeta N": {
+      "ok": true,
+      "meta": {
+        "id": "m2n000000006",
+        "title": "MG2 N",
+        "author": "author@mg2.example",
+        "version": 101,
+        "rev": "v101-nnnnnnnn",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "createdAt": 3892357140000,
+        "updatedAt": 3892357200000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "KXcPA45E",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView N": {
+      "ok": true,
+      "body": {
+        "id": "m2n000000006",
+        "title": "MG2 N",
+        "version": 101,
+        "rev": "v101-nnnnnnnn",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892357200000,
+        "data": {
+          "seq": 0,
+          "docs": [],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks N": {
+      "ok": true,
+      "links": [
+        {
+          "id": "mI39t4oI",
+          "person": "Nan",
+          "level": "data",
+          "expiresAt": null,
+          "revokedAt": null,
+          "createdAt": 3892357140000
+        }
+      ],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "KXcPA45E",
+          "role": "author",
+          "addedAt": 3892357140000
+        }
+      ]
+    },
+    "listFiles N": {
+      "ok": true,
+      "files": [],
+      "rev": "v101-nnnnnnnn"
+    },
+    "counters N": {
+      "D-1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45049,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45050,
+          "n": 9999,
+          "b": 1073741823
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "getMeta P": {
+      "ok": true,
+      "meta": {
+        "id": "m2p000000007",
+        "title": "MG2 P",
+        "author": "author@mg2.example",
+        "version": 1,
+        "rev": "v1-pppppppp",
+        "manifest": [
+          {
+            "path": "index.html",
+            "size": 120,
+            "type": "text/html; charset=utf-8",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "createdAt": 3892357260000,
+        "updatedAt": 3892357260000,
+        "trashedAt": null,
+        "reach": null
+      },
+      "access": {
+        "ok": true,
+        "level": "owner",
+        "person": "author",
+        "subject": {
+          "kind": "member",
+          "mid": "50-weIYN",
+          "email": "author@mg2.example",
+          "role": "author",
+          "person": "author",
+          "level": "owner"
+        }
+      }
+    },
+    "agentView P": {
+      "ok": true,
+      "body": {
+        "id": "m2p000000007",
+        "title": "MG2 P",
+        "version": 1,
+        "rev": "v1-pppppppp",
+        "level": "owner",
+        "person": null,
+        "updatedAt": 3892357260000,
+        "data": {
+          "seq": 1,
+          "docs": [
+            {
+              "path": "rows/a",
+              "id": "a",
+              "data": {},
+              "v": 1,
+              "seq": 1
+            },
+            {
+              "path": "rows/b",
+              "id": "b",
+              "data": {},
+              "v": 1,
+              "seq": 1
+            },
+            {
+              "path": "rows/c",
+              "id": "c",
+              "data": {},
+              "v": 1,
+              "seq": 1
+            }
+          ],
+          "counts": {}
+        }
+      }
+    },
+    "listLinks P": {
+      "ok": true,
+      "links": [
+        {
+          "id": "Vlti33MR",
+          "person": "Pat",
+          "level": "data",
+          "expiresAt": null,
+          "revokedAt": null,
+          "createdAt": 3892357260000
+        }
+      ],
+      "members": [
+        {
+          "email": "author@mg2.example",
+          "mid": "50-weIYN",
+          "role": "author",
+          "addedAt": 3892357260000
+        }
+      ]
+    },
+    "listFiles P": {
+      "ok": true,
+      "files": [],
+      "rev": "v1-pppppppp"
+    },
+    "counters P": {
+      "D-1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45049,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D": {
+        "pageRows": 1000000,
+        "agentUploads": {
+          "d": 45050,
+          "n": 0,
+          "b": 0
+        }
+      },
+      "D+1": {
+        "pageRows": 0,
+        "agentUploads": {
+          "d": 45051,
+          "n": 0,
+          "b": 0
+        }
+      }
+    },
+    "ceilings D-1 E": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D-1 B": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D-1 F": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D-1 Y": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D-1 L": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D-1 N": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D-1 P": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D E": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D B": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D F": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D Y": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D L": {
+      "canUpload 1": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "canUpload 2": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "canUpload 26214400": {
+        "ok": false,
+        "error": "rate_limited"
+      }
+    },
+    "ceilings D N": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "canUpload 26214400": {
+        "ok": false,
+        "error": "rate_limited"
+      }
+    },
+    "ceilings D P": {
+      "canUpload 1": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "canUpload 2": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "canUpload 26214400": {
+        "ok": false,
+        "error": "rate_limited"
+      }
+    },
+    "ceilings D+1 E": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D+1 B": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D+1 F": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D+1 Y": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D+1 L": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D+1 N": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "ceilings D+1 P": {
+      "canUpload 1": {
+        "ok": true
+      },
+      "canUpload 2": {
+        "ok": true
+      },
+      "canUpload 26214400": {
+        "ok": true
+      }
+    },
+    "vouch F owner into B": {
+      "ok": true,
+      "vouch": {
+        "root": "member",
+        "rootId": "MJ0_H0C_",
+        "level": "owner",
+        "person": "author",
+        "publisher": "author@mg2.example",
+        "member": "author@mg2.example",
+        "until": null
+      }
+    },
+    "follow F into B": {
+      "ok": false,
+      "error": "not_found"
+    }
+  },
+  "afterReads": {
+    "artifact m2e000000001": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "fWtgLX92",
+            "role": "author",
+            "added_at": 3892356000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "id",
+            "v": "m2e000000001"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v1-eeeeeeee"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 E"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2b000000002": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [
+          {
+            "id": "*",
+            "n": null,
+            "voucher": null,
+            "reach": "data"
+          }
+        ],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "58F4wxKb",
+            "role": "author",
+            "added_at": 3892356000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "id",
+            "v": "m2b000000002"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v1-bbbbbbbb"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 B"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2f000000003": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "items/bread",
+            "v": 1,
+            "seq": 1,
+            "by": "author@mg2.example",
+            "at": 3892356180000,
+            "deleted": 0,
+            "w": "@mMJ0_H0C_:agentMG2A:1",
+            "data": "{\"n\":1}"
+          },
+          {
+            "path": "items/milk",
+            "v": 1,
+            "seq": 1,
+            "by": "author@mg2.example",
+            "at": 3892356180000,
+            "deleted": 0,
+            "w": "@mMJ0_H0C_:agentMG2A:1",
+            "data": "{\"n\":2}"
+          },
+          {
+            "path": "ticks/bread",
+            "v": 1,
+            "seq": 2,
+            "by": "Bob",
+            "at": 3892356540000,
+            "deleted": 0,
+            "w": "tabBob:1",
+            "data": "{\"done\":true}"
+          }
+        ],
+        "edges": [
+          {
+            "id": "*",
+            "n": null,
+            "voucher": null,
+            "reach": "view"
+          },
+          {
+            "id": "m2b000000002",
+            "n": 0,
+            "voucher": "author@mg2.example",
+            "reach": null
+          }
+        ],
+        "files": [
+          {
+            "id": "f0000000000mg201",
+            "name": "receipt.jpg",
+            "type": "image/jpeg",
+            "size": 2048,
+            "by": "Bob",
+            "at": 3892356600000
+          }
+        ],
+        "links": [
+          {
+            "id": "akDrKm-l",
+            "person": "Dan",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": 3892356480000,
+            "created_at": 3892356420000
+          },
+          {
+            "id": "g6AhLHoZ",
+            "person": "Carol",
+            "level": "data",
+            "expires_at": 3892442400000,
+            "revoked_at": null,
+            "created_at": 3892356360000
+          },
+          {
+            "id": "ohAGkfoB",
+            "person": "Bob",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892356300000
+          },
+          {
+            "id": "z-0MeyP-",
+            "person": "Alice",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892356240000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "MJ0_H0C_",
+            "role": "author",
+            "added_at": 3892356060000
+          },
+          {
+            "email": "editor@mg2.example",
+            "mid": "tq8Y2UoK",
+            "role": "editor",
+            "added_at": 3892356120000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":3,\"b\":170}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356060000"
+          },
+          {
+            "k": "id",
+            "v": "m2f000000003"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":1}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892356180000"
+          },
+          {
+            "k": "rev",
+            "v": "v2-ffffffff"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 F"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356660000"
+          },
+          {
+            "k": "version",
+            "v": "2"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2y000000004": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "notes/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Yul",
+            "at": 3892269720000,
+            "deleted": 0,
+            "w": "tabYul:1",
+            "data": "{\"a\":1}"
+          },
+          {
+            "path": "notes/b",
+            "v": 1,
+            "seq": 1,
+            "by": "Yul",
+            "at": 3892269720000,
+            "deleted": 0,
+            "w": "tabYul:1",
+            "data": "{\"b\":2}"
+          }
+        ],
+        "edges": [],
+        "files": [
+          {
+            "id": "f0000000000mg202",
+            "name": "old.pdf",
+            "type": "application/pdf",
+            "size": 100,
+            "by": "Yul",
+            "at": 3892269780000
+          }
+        ],
+        "links": [
+          {
+            "id": "i8MfqCy2",
+            "person": "Yul",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892269660000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "a9qLfHyt",
+            "role": "author",
+            "added_at": 3892269600000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45049,\"n\":3,\"b\":300}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892269600000"
+          },
+          {
+            "k": "id",
+            "v": "m2y000000004"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45049,\"n\":2}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892269720000"
+          },
+          {
+            "k": "rev",
+            "v": "v1-yyyyyyyy"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 Y"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892269600000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2l000000005": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "XqvFeMEW",
+            "person": "Lou",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357140000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "tfhpAKjP",
+            "role": "author",
+            "added_at": 3892357140000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":10000,\"b\":1073741824}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357140000"
+          },
+          {
+            "k": "id",
+            "v": "m2l000000005"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v101-llllllll"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 L"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357200000"
+          },
+          {
+            "k": "version",
+            "v": "101"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2n000000006": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "mI39t4oI",
+            "person": "Nan",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357140000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "KXcPA45E",
+            "role": "author",
+            "added_at": 3892357140000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":9999,\"b\":1073741823}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357140000"
+          },
+          {
+            "k": "id",
+            "v": "m2n000000006"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v101-nnnnnnnn"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 N"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357200000"
+          },
+          {
+            "k": "version",
+            "v": "101"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2p000000007": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "rows/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/b",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/c",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          }
+        ],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "Vlti33MR",
+            "person": "Pat",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357260000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "50-weIYN",
+            "role": "author",
+            "added_at": 3892357260000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357260000"
+          },
+          {
+            "k": "id",
+            "v": "m2p000000007"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":1000000}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892357320000"
+          },
+          {
+            "k": "rev",
+            "v": "v1-pppppppp"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 P"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357260000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space author@mg2.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "m2b000000002",
+            "title": "MG2 B",
+            "role": "author",
+            "updated_at": 3892356000000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2e000000001",
+            "title": "MG2 E",
+            "role": "author",
+            "updated_at": 3892356000000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2f000000003",
+            "title": "MG2 F",
+            "role": "author",
+            "updated_at": 3892356660000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2l000000005",
+            "title": "MG2 L",
+            "role": "author",
+            "updated_at": 3892357200000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2n000000006",
+            "title": "MG2 N",
+            "role": "author",
+            "updated_at": 3892357200000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2p000000007",
+            "title": "MG2 P",
+            "role": "author",
+            "updated_at": 3892357260000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2y000000004",
+            "title": "MG2 Y",
+            "role": "author",
+            "updated_at": 3892269600000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": [
+          {
+            "id": "5skCY0L2tYqJbtitGRVHRg",
+            "token_hash": "e6c9026342f6b58a896ed8ad1915474667e3385a4b589fe3406396cac61e3aa0",
+            "artifact_id": "m2f000000003",
+            "path": "b.txt",
+            "size": 30,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "type": "text/plain; charset=utf-8",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3892357620000,
+            "created_at": 3892356720000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "_kzTeo43KEAHcE-EqUk7Rg",
+            "token_hash": "fe4cd37a8e37284007704f84a9493b466f348aa7d97ffcd4c387d0707f45e44d",
+            "artifact_id": "m2f000000003",
+            "path": "img/a.png",
+            "size": 100,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "type": "image/png",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3892357620000,
+            "created_at": 3892356720000,
+            "claim_nonce": null,
+            "claim_exp": null
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space editor@mg2.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "m2f000000003",
+            "title": "MG2 F",
+            "role": "editor",
+            "updated_at": 3892356660000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": []
+      },
+      "alarm": null,
+      "kv": []
+    }
+  },
+  "acts": {
+    "Y page write on D (yesterday's row: zero)": {
+      "answer": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "notes/c",
+            "v": 1,
+            "seq": 2
+          }
+        ]
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 3,
+            "b": 300
+          }
+        },
+        "D": {
+          "pageRows": 1,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "Y commit with uploads on D": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2y000000004",
+          "title": "MG2 Y",
+          "author": "author@mg2.example",
+          "version": 2,
+          "rev": "v2-yyyyyyyy",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ],
+          "createdAt": 3892269600000,
+          "updatedAt": 3892358460000,
+          "trashedAt": null,
+          "reach": null
+        },
+        "previousRev": "v1-yyyyyyyy",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 1,
+          "agentUploads": {
+            "d": 45050,
+            "n": 1,
+            "b": 5
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "F page write (two rows)": {
+      "answer": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "ticks/milk",
+            "v": 1,
+            "seq": 3
+          },
+          {
+            "path": "ticks/eggs",
+            "v": 1,
+            "seq": 3
+          }
+        ]
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 3,
+          "agentUploads": {
+            "d": 45050,
+            "n": 3,
+            "b": 170
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "F commit with uploads": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2f000000003",
+          "title": "MG2 F",
+          "author": "author@mg2.example",
+          "version": 3,
+          "rev": "v3-ffffffff",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+            }
+          ],
+          "createdAt": 3892356060000,
+          "updatedAt": 3892358580000,
+          "trashedAt": null,
+          "reach": "view"
+        },
+        "previousRev": "v2-ffffffff",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 3,
+          "agentUploads": {
+            "d": 45050,
+            "n": 4,
+            "b": 180
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "F person's file": {
+      "answer": {
+        "ok": true,
+        "file": {
+          "id": "f0000000000mg203",
+          "name": "two.png",
+          "type": "image/png",
+          "size": 512,
+          "by": "Bob",
+          "at": 3892358640000
+        },
+        "rev": "v3-ffffffff"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 3,
+          "agentUploads": {
+            "d": 45050,
+            "n": 4,
+            "b": 180
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "E commit without uploads": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2e000000001",
+          "title": "MG2 E",
+          "author": "author@mg2.example",
+          "version": 2,
+          "rev": "v2-eeeeeeee",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ],
+          "createdAt": 3892356000000,
+          "updatedAt": 3892358700000,
+          "trashedAt": null,
+          "reach": null
+        },
+        "previousRev": "v1-eeeeeeee",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "E commit with zero uploads": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2e000000001",
+          "title": "MG2 E",
+          "author": "author@mg2.example",
+          "version": 3,
+          "rev": "v3-eeeeeeee",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+            }
+          ],
+          "createdAt": 3892356000000,
+          "updatedAt": 3892358760000,
+          "trashedAt": null,
+          "reach": null
+        },
+        "previousRev": "v2-eeeeeeee",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "E commit with uploads": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2e000000001",
+          "title": "MG2 E",
+          "author": "author@mg2.example",
+          "version": 4,
+          "rev": "v4-eeeeeeee",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+            }
+          ],
+          "createdAt": 3892356000000,
+          "updatedAt": 3892358820000,
+          "trashedAt": null,
+          "reach": null
+        },
+        "previousRev": "v3-eeeeeeee",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 2,
+            "b": 10
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "L commit one more file": {
+      "answer": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 10000,
+            "b": 1073741824
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "L commit one more byte": {
+      "answer": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 10000,
+            "b": 1073741824
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "L person's file": {
+      "answer": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 10000,
+            "b": 1073741824
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "L page write": {
+      "answer": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "p/a",
+            "v": 1,
+            "seq": 1
+          }
+        ]
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 1,
+          "agentUploads": {
+            "d": 45050,
+            "n": 10000,
+            "b": 1073741824
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "L commit on D+1 (a new day)": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2l000000005",
+          "title": "MG2 L",
+          "author": "author@mg2.example",
+          "version": 102,
+          "rev": "v102-llllllll",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ],
+          "createdAt": 3892357140000,
+          "updatedAt": 3892444800000,
+          "trashedAt": null,
+          "reach": null
+        },
+        "previousRev": "v101-llllllll",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 1,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 100,
+            "b": 262144000
+          }
+        }
+      }
+    },
+    "N commit to the ceilings": {
+      "answer": {
+        "ok": true,
+        "meta": {
+          "id": "m2n000000006",
+          "title": "MG2 N",
+          "author": "author@mg2.example",
+          "version": 102,
+          "rev": "v102-nnnnnnnn",
+          "manifest": [
+            {
+              "path": "index.html",
+              "size": 120,
+              "type": "text/html; charset=utf-8",
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ],
+          "createdAt": 3892357140000,
+          "updatedAt": 3892359120000,
+          "trashedAt": null,
+          "reach": null
+        },
+        "previousRev": "v101-nnnnnnnn",
+        "vouched": []
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 10000,
+            "b": 1073741824
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "N commit past them": {
+      "answer": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 10000,
+            "b": 1073741824
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "P page write": {
+      "answer": {
+        "t": "ack",
+        "rid": 1,
+        "error": "rate_limited"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 1000000,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "P person's file": {
+      "answer": {
+        "ok": false,
+        "error": "rate_limited"
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 1000000,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "P agent write": {
+      "answer": {
+        "ok": true,
+        "results": [
+          {
+            "path": "rows/agent",
+            "v": 1,
+            "seq": 2
+          }
+        ],
+        "changed": [
+          {
+            "path": "rows/agent",
+            "id": "agent",
+            "data": {},
+            "v": 1,
+            "seq": 2
+          }
+        ],
+        "seq": 2,
+        "replayed": false
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 1000000,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    },
+    "P page write on D+1 (a new day)": {
+      "answer": {
+        "t": "ack",
+        "rid": 1,
+        "results": [
+          {
+            "path": "rows/e",
+            "v": 1,
+            "seq": 3
+          }
+        ]
+      },
+      "counters": {
+        "D-1": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45049,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D": {
+          "pageRows": 0,
+          "agentUploads": {
+            "d": 45050,
+            "n": 0,
+            "b": 0
+          }
+        },
+        "D+1": {
+          "pageRows": 1,
+          "agentUploads": {
+            "d": 45051,
+            "n": 0,
+            "b": 0
+          }
+        }
+      }
+    }
+  },
+  "afterActs": {
+    "artifact m2e000000001": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "fWtgLX92",
+            "role": "author",
+            "added_at": 3892356000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":2,\"b\":10}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "id",
+            "v": "m2e000000001"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"4444444444444444444444444444444444444444444444444444444444444444\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v4-eeeeeeee"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 E"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892358820000"
+          },
+          {
+            "k": "version",
+            "v": "4"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2b000000002": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [
+          {
+            "id": "*",
+            "n": null,
+            "voucher": null,
+            "reach": "data"
+          }
+        ],
+        "files": [],
+        "links": [],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "58F4wxKb",
+            "role": "author",
+            "added_at": 3892356000000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "id",
+            "v": "m2b000000002"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v1-bbbbbbbb"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 B"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892356000000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2f000000003": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "items/bread",
+            "v": 1,
+            "seq": 1,
+            "by": "author@mg2.example",
+            "at": 3892356180000,
+            "deleted": 0,
+            "w": "@mMJ0_H0C_:agentMG2A:1",
+            "data": "{\"n\":1}"
+          },
+          {
+            "path": "items/milk",
+            "v": 1,
+            "seq": 1,
+            "by": "author@mg2.example",
+            "at": 3892356180000,
+            "deleted": 0,
+            "w": "@mMJ0_H0C_:agentMG2A:1",
+            "data": "{\"n\":2}"
+          },
+          {
+            "path": "ticks/bread",
+            "v": 1,
+            "seq": 2,
+            "by": "Bob",
+            "at": 3892356540000,
+            "deleted": 0,
+            "w": "tabBob:1",
+            "data": "{\"done\":true}"
+          },
+          {
+            "path": "ticks/eggs",
+            "v": 1,
+            "seq": 3,
+            "by": "Bob",
+            "at": 3892358520000,
+            "deleted": 0,
+            "w": "tabBob:2",
+            "data": "{}"
+          },
+          {
+            "path": "ticks/milk",
+            "v": 1,
+            "seq": 3,
+            "by": "Bob",
+            "at": 3892358520000,
+            "deleted": 0,
+            "w": "tabBob:2",
+            "data": "{\"done\":false}"
+          }
+        ],
+        "edges": [
+          {
+            "id": "*",
+            "n": null,
+            "voucher": null,
+            "reach": "view"
+          }
+        ],
+        "files": [
+          {
+            "id": "f0000000000mg201",
+            "name": "receipt.jpg",
+            "type": "image/jpeg",
+            "size": 2048,
+            "by": "Bob",
+            "at": 3892356600000
+          },
+          {
+            "id": "f0000000000mg203",
+            "name": "two.png",
+            "type": "image/png",
+            "size": 512,
+            "by": "Bob",
+            "at": 3892358640000
+          }
+        ],
+        "links": [
+          {
+            "id": "akDrKm-l",
+            "person": "Dan",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": 3892356480000,
+            "created_at": 3892356420000
+          },
+          {
+            "id": "g6AhLHoZ",
+            "person": "Carol",
+            "level": "data",
+            "expires_at": 3892442400000,
+            "revoked_at": null,
+            "created_at": 3892356360000
+          },
+          {
+            "id": "ohAGkfoB",
+            "person": "Bob",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892356300000
+          },
+          {
+            "id": "z-0MeyP-",
+            "person": "Alice",
+            "level": "view",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892356240000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "MJ0_H0C_",
+            "role": "author",
+            "added_at": 3892356060000
+          },
+          {
+            "email": "editor@mg2.example",
+            "mid": "tq8Y2UoK",
+            "role": "editor",
+            "added_at": 3892356120000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":4,\"b\":180}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892356060000"
+          },
+          {
+            "k": "id",
+            "v": "m2f000000003"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"3333333333333333333333333333333333333333333333333333333333333333\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":3}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892356180000"
+          },
+          {
+            "k": "rev",
+            "v": "v3-ffffffff"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 F"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892358580000"
+          },
+          {
+            "k": "version",
+            "v": "3"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2y000000004": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "notes/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Yul",
+            "at": 3892269720000,
+            "deleted": 0,
+            "w": "tabYul:1",
+            "data": "{\"a\":1}"
+          },
+          {
+            "path": "notes/b",
+            "v": 1,
+            "seq": 1,
+            "by": "Yul",
+            "at": 3892269720000,
+            "deleted": 0,
+            "w": "tabYul:1",
+            "data": "{\"b\":2}"
+          },
+          {
+            "path": "notes/c",
+            "v": 1,
+            "seq": 2,
+            "by": "Yul",
+            "at": 3892358400000,
+            "deleted": 0,
+            "w": "tabYul:2",
+            "data": "{\"c\":3}"
+          }
+        ],
+        "edges": [],
+        "files": [
+          {
+            "id": "f0000000000mg202",
+            "name": "old.pdf",
+            "type": "application/pdf",
+            "size": 100,
+            "by": "Yul",
+            "at": 3892269780000
+          }
+        ],
+        "links": [
+          {
+            "id": "i8MfqCy2",
+            "person": "Yul",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892269660000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "a9qLfHyt",
+            "role": "author",
+            "added_at": 3892269600000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":1,\"b\":5}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892269600000"
+          },
+          {
+            "k": "id",
+            "v": "m2y000000004"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":1}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892358400000"
+          },
+          {
+            "k": "rev",
+            "v": "v2-yyyyyyyy"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 Y"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892358460000"
+          },
+          {
+            "k": "version",
+            "v": "2"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2l000000005": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "p/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Lou",
+            "at": 3892359060000,
+            "deleted": 0,
+            "w": "tabLou:1",
+            "data": "{}"
+          }
+        ],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "XqvFeMEW",
+            "person": "Lou",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357140000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "tfhpAKjP",
+            "role": "author",
+            "added_at": 3892357140000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45051,\"n\":100,\"b\":262144000}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357140000"
+          },
+          {
+            "k": "id",
+            "v": "m2l000000005"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45050,\"n\":1}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892359060000"
+          },
+          {
+            "k": "rev",
+            "v": "v102-llllllll"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 L"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892444800000"
+          },
+          {
+            "k": "version",
+            "v": "102"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2n000000006": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "mI39t4oI",
+            "person": "Nan",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357140000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "KXcPA45E",
+            "role": "author",
+            "added_at": 3892357140000
+          }
+        ],
+        "meta": [
+          {
+            "k": "agent_uploads",
+            "v": "{\"d\":45050,\"n\":10000,\"b\":1073741824}"
+          },
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357140000"
+          },
+          {
+            "k": "id",
+            "v": "m2n000000006"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}]"
+          },
+          {
+            "k": "rev",
+            "v": "v102-nnnnnnnn"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 N"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892359120000"
+          },
+          {
+            "k": "version",
+            "v": "102"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "artifact m2p000000007": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "docs",
+          "tbl_name": "docs",
+          "sql": "CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,\n                                    deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "edges",
+          "tbl_name": "edges",
+          "sql": "CREATE TABLE edges (id TEXT PRIMARY KEY, n INT, voucher TEXT, reach TEXT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "files",
+          "tbl_name": "files",
+          "sql": "CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "links",
+          "tbl_name": "links",
+          "sql": "CREATE TABLE links   (id TEXT PRIMARY KEY, person TEXT NOT NULL, level TEXT NOT NULL,\n                                    expires_at INT, revoked_at INT, created_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "members",
+          "tbl_name": "members",
+          "sql": "CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT NULL,\n                                    added_at INT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "docs": [
+          {
+            "path": "rows/a",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/agent",
+            "v": 1,
+            "seq": 2,
+            "by": "author@mg2.example",
+            "at": 3892359360000,
+            "deleted": 0,
+            "w": "@m50-weIYN:agentMG2P:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/b",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/c",
+            "v": 1,
+            "seq": 1,
+            "by": "Pat",
+            "at": 3892357320000,
+            "deleted": 0,
+            "w": "tabPat:1",
+            "data": "{}"
+          },
+          {
+            "path": "rows/e",
+            "v": 1,
+            "seq": 3,
+            "by": "Pat",
+            "at": 3892444860000,
+            "deleted": 0,
+            "w": "tabPat:3",
+            "data": "{}"
+          }
+        ],
+        "edges": [],
+        "files": [],
+        "links": [
+          {
+            "id": "Vlti33MR",
+            "person": "Pat",
+            "level": "data",
+            "expires_at": null,
+            "revoked_at": null,
+            "created_at": 3892357260000
+          }
+        ],
+        "members": [
+          {
+            "email": "author@mg2.example",
+            "mid": "50-weIYN",
+            "role": "author",
+            "added_at": 3892357260000
+          }
+        ],
+        "meta": [
+          {
+            "k": "author",
+            "v": "author@mg2.example"
+          },
+          {
+            "k": "created_at",
+            "v": "3892357260000"
+          },
+          {
+            "k": "id",
+            "v": "m2p000000007"
+          },
+          {
+            "k": "manifest",
+            "v": "[{\"path\":\"index.html\",\"size\":120,\"type\":\"text/html; charset=utf-8\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]"
+          },
+          {
+            "k": "page_rows",
+            "v": "{\"d\":45051,\"n\":1}"
+          },
+          {
+            "k": "purged_at",
+            "v": "3892444860000"
+          },
+          {
+            "k": "rev",
+            "v": "v1-pppppppp"
+          },
+          {
+            "k": "schema_version",
+            "v": "2"
+          },
+          {
+            "k": "title",
+            "v": "MG2 P"
+          },
+          {
+            "k": "updated_at",
+            "v": "3892357260000"
+          },
+          {
+            "k": "version",
+            "v": "1"
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space author@mg2.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "m2b000000002",
+            "title": "MG2 B",
+            "role": "author",
+            "updated_at": 3892356000000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2e000000001",
+            "title": "MG2 E",
+            "role": "author",
+            "updated_at": 3892358820000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2f000000003",
+            "title": "MG2 F",
+            "role": "author",
+            "updated_at": 3892358580000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2l000000005",
+            "title": "MG2 L",
+            "role": "author",
+            "updated_at": 3892444800000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2n000000006",
+            "title": "MG2 N",
+            "role": "author",
+            "updated_at": 3892359120000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2p000000007",
+            "title": "MG2 P",
+            "role": "author",
+            "updated_at": 3892357260000,
+            "trashed_at": null
+          },
+          {
+            "id": "m2y000000004",
+            "title": "MG2 Y",
+            "role": "author",
+            "updated_at": 3892358460000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": [
+          {
+            "id": "5skCY0L2tYqJbtitGRVHRg",
+            "token_hash": "e6c9026342f6b58a896ed8ad1915474667e3385a4b589fe3406396cac61e3aa0",
+            "artifact_id": "m2f000000003",
+            "path": "b.txt",
+            "size": 30,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "type": "text/plain; charset=utf-8",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3892357620000,
+            "created_at": 3892356720000,
+            "claim_nonce": null,
+            "claim_exp": null
+          },
+          {
+            "id": "_kzTeo43KEAHcE-EqUk7Rg",
+            "token_hash": "fe4cd37a8e37284007704f84a9493b466f348aa7d97ffcd4c387d0707f45e44d",
+            "artifact_id": "m2f000000003",
+            "path": "img/a.png",
+            "size": 100,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "type": "image/png",
+            "state": "pending",
+            "stored_size": null,
+            "stored_sha256": null,
+            "cleaned": null,
+            "token_exp": 3892357620000,
+            "created_at": 3892356720000,
+            "claim_nonce": null,
+            "claim_exp": null
+          }
+        ]
+      },
+      "alarm": null,
+      "kv": []
+    },
+    "space editor@mg2.example": {
+      "schema": [
+        {
+          "type": "table",
+          "name": "artifacts",
+          "tbl_name": "artifacts",
+          "sql": "CREATE TABLE artifacts (id TEXT PRIMARY KEY, title TEXT NOT NULL, role TEXT NOT NULL,\n                                      updated_at INT NOT NULL, trashed_at INT) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "meta",
+          "tbl_name": "meta",
+          "sql": "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "type": "table",
+          "name": "uploads",
+          "tbl_name": "uploads",
+          "sql": "CREATE TABLE uploads (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, artifact_id TEXT,\n                                    path TEXT NOT NULL, size INT NOT NULL, sha256 TEXT NOT NULL, type TEXT NOT NULL,\n                                    state TEXT NOT NULL, stored_size INT, stored_sha256 TEXT, cleaned INT,\n                                    token_exp INT NOT NULL, created_at INT NOT NULL, claim_nonce TEXT, claim_exp INT) WITHOUT ROWID"
+        }
+      ],
+      "tables": {
+        "artifacts": [
+          {
+            "id": "m2f000000003",
+            "title": "MG2 F",
+            "role": "editor",
+            "updated_at": 3892358580000,
+            "trashed_at": null
+          }
+        ],
+        "meta": [
+          {
+            "k": "schema_version",
+            "v": "3"
+          }
+        ],
+        "uploads": []
+      },
+      "alarm": null,
+      "kv": []
+    }
+  },
+  "odd": {
+    "7": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "null": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "[]": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "\"x\"": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "[45050,3]": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"n\":5,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":\"45050\",\"n\":5,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":[45050],\"n\":5,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45049,\"n\":5,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050.5,\"n\":5,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050.0,\"n\":4,\"b\":4}": {
+      "pageRows": 4,
+      "agentUploads": {
+        "d": 45050,
+        "n": 4,
+        "b": 4
+      }
+    },
+    "{\"d\":45050e0,\"n\":4,\"b\":4}": {
+      "pageRows": 4,
+      "agentUploads": {
+        "d": 45050,
+        "n": 4,
+        "b": 4
+      }
+    },
+    "{\"d\":45050,\"n\":-1,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":-0,\"b\":-0}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":0,\"b\":0}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":1.5,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":\"5\",\"b\":\"5\"}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":true,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":null,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":{\"a\":1},\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":2.0,\"b\":5e0}": {
+      "pageRows": 2,
+      "agentUploads": {
+        "d": 45050,
+        "n": 2,
+        "b": 5
+      }
+    },
+    "{\"d\":45050,\"n\":1e3,\"b\":1E3}": {
+      "pageRows": 1000,
+      "agentUploads": {
+        "d": 45050,
+        "n": 1000,
+        "b": 1000
+      }
+    },
+    "{\"d\":45050,\"n\":1e-400,\"b\":7}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 7
+      }
+    },
+    "{\"d\":45050,\"n\":1e400,\"b\":7}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":9007199254740991,\"b\":9007199254740991}": {
+      "pageRows": 9007199254740991,
+      "agentUploads": {
+        "d": 45050,
+        "n": 9007199254740991,
+        "b": 9007199254740991
+      }
+    },
+    "{\"d\":45050,\"n\":9007199254740992,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":9007199254740991.0,\"b\":5}": {
+      "pageRows": 9007199254740991,
+      "agentUploads": {
+        "d": 45050,
+        "n": 9007199254740991,
+        "b": 5
+      }
+    },
+    "{\"d\":45050,\"n\":99999999999999999999,\"b\":5}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":2}": {
+      "pageRows": 2,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":2,\"b\":-1}": {
+      "pageRows": 2,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":2,\"b\":1.5}": {
+      "pageRows": 2,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":3,\"b\":4,\"x\":1}": {
+      "pageRows": 3,
+      "agentUploads": {
+        "d": 45050,
+        "n": 3,
+        "b": 4
+      }
+    },
+    "{\"b\":4,\"n\":3,\"d\":45050}": {
+      "pageRows": 3,
+      "agentUploads": {
+        "d": 45050,
+        "n": 3,
+        "b": 4
+      }
+    },
+    " {\"d\":45050,\"n\":3,\"b\":4} ": {
+      "pageRows": 3,
+      "agentUploads": {
+        "d": 45050,
+        "n": 3,
+        "b": 4
+      }
+    },
+    "{\"d\":45050,\"n\":3,\"n\":4,\"b\":1,\"b\":7}": {
+      "pageRows": 4,
+      "agentUploads": {
+        "d": 45050,
+        "n": 4,
+        "b": 7
+      }
+    },
+    "{\"d\":45049,\"d\":45050,\"n\":6,\"b\":6}": {
+      "pageRows": 6,
+      "agentUploads": {
+        "d": 45050,
+        "n": 6,
+        "b": 6
+      }
+    },
+    "{\"d\":45050,\"d\":45049,\"n\":6,\"b\":6}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"\\u0064\":45050,\"n\":3,\"b\":4}": {
+      "pageRows": 3,
+      "agentUploads": {
+        "d": 45050,
+        "n": 3,
+        "b": 4
+      }
+    },
+    "{d:45050,n:3,b:4}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":3,\"b\":4,}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":0x10,\"b\":4}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":NaN,\"b\":4}": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    },
+    "{\"d\":45050,\"n\":3,\"b\":4}garbage": {
+      "pageRows": 0,
+      "agentUploads": {
+        "d": 45050,
+        "n": 0,
+        "b": 0
+      }
+    }
+  }
+}

@@ -1,19 +1,18 @@
-// The card's `meta` rows (ARCHITECTURE 5.2; do/schema.ts ARTIFACT_META), one key per row, TEXT values, and its `edges`
-// rows (do/schema.ts REACH_ROW; decision 125): MetaRepo reads and writes them, the one place that knows each value's
-// encoding. In `meta`: the card itself (id, title, version, rev, manifest, the times, the trash), the day's counters of
-// budget.ts (`page_rows`, `agent_uploads`) and the purge's marker. In `edges`: its edges and its reach (4.11 items 2
-// and 3). DocStore keeps its own two keys (`purged_at`, `seq_floor`, store.ts), and migrate() and the purge their
-// markers (`schema_version`, `gone`, schema.ts).
+// The card's `meta` rows (ARCHITECTURE 5.2; do/schema.ts ARTIFACT_META), one key per row, TEXT values, its `edges`
+// rows (do/schema.ts REACH_ROW; decision 125) and its `counters` rows (do/schema.ts COUNTER; decision 126): MetaRepo
+// reads and writes them, the one place that knows each value's encoding. In `meta`: the card itself (id, title,
+// version, rev, manifest, the times, the trash) and the purge's marker. In `edges`: its edges and its reach (4.11 items
+// 2 and 3). In `counters`: the day counters of budget.ts (page rows, agent uploads). DocStore keeps its own two keys
+// (`purged_at`, `seq_floor`, store.ts), and migrate() and the purge their markers (`schema_version`, `gone`, schema.ts).
 //
 // The card and its edges are cached in memory: almost every call reads them, and only this repo writes their rows.
 // A write through it drops the cache, and so do a rolled-back transaction and the purge (card.ts).
 
 import { isNonNegativeInt } from "@kartka/proto/guards";
 import { isArtifactId, type ArtifactId, type Revision } from "@kartka/proto/ids";
-import { isPlainObject } from "@kartka/proto/json";
 import { EDGES_MAX, isEmail, type ArtifactMeta, type Reach } from "../../contracts/artifact-rpc.ts";
 import type { Manifest } from "../../contracts/r2-keys.ts";
-import { ARTIFACT_META, REACH_ROW, type ArtifactMetaKey } from "../schema.ts";
+import { ARTIFACT_META, COUNTER, REACH_ROW, type ArtifactMetaKey, type Counter } from "../schema.ts";
 import type { Tables } from "./card.ts";
 
 /**
@@ -22,34 +21,18 @@ import type { Tables } from "./card.ts";
  */
 export type Edge = { id: ArtifactId; voucher: string | null };
 
-/** Today's agent uploads (`meta.agent_uploads`): files and bytes that came in commits, which have no `files` row. */
+/** A day's agent uploads (the `agent_uploads` counter): files and bytes that came in commits, with no `files` row. */
 type AgentUploads = { d: number; n: number; b: number };
 
 /** Values to write, by key (MetaRepo.set). */
-export type MetaValues = Partial<Record<ArtifactMetaKey, string>>;
+type MetaValues = Partial<Record<ArtifactMetaKey, string>>;
 
 type MetaRow = { k: string; v: string };
 type EdgeRow = { id: string; n: number | null; voucher: string | null; reach: string | null };
+type CounterRow = { n: number; bytes: number | null };
 
 /** A stored voucher as the edge carries it: an email or null; anything else means the row is no edge. */
 const voucherOf = (v: unknown): string | null | undefined => (v === null || isEmail(v) ? v : undefined);
-
-/** The day's counter rows as JSON: `{"d": UTC day, ...}`; another day's row, or a bad one, counts as none. */
-function dayRow(v: string | undefined, day: number): Record<string, unknown> | null {
-  if (v === undefined) return null;
-  try {
-    const o: unknown = JSON.parse(v);
-    return isPlainObject(o) && o["d"] === day ? o : null;
-  } catch {
-    // A bad row counts as zero; the next write of it rewrites it.
-    return null;
-  }
-}
-
-/** The `agent_uploads` row of a commit (budget.ts countUploaded), to write with the commit's other keys. */
-export function agentUploadsRow(a: AgentUploads): MetaValues {
-  return { [ARTIFACT_META.agentUploads]: JSON.stringify(a) };
-}
 
 export class MetaRepo {
   readonly #tables: Tables;
@@ -205,22 +188,27 @@ export class MetaRepo {
     this.#edges = undefined;
   }
 
-  /** Document rows that page writes stored for `day` (`page_rows`: `{"d": UTC day, "n": rows}`). */
+  /** Document rows that page writes stored for `day` (the `page_rows` counter); another day's row counts as zero. */
   pageRows(day: number): number {
-    const v = dayRow(this.#value(ARTIFACT_META.pageRows), day);
-    return v !== null && isNonNegativeInt(v["n"]) ? v["n"] : 0;
+    const r = this.#counter(COUNTER.pageRows, day);
+    return r !== undefined && isNonNegativeInt(r.n) ? r.n : 0;
   }
 
-  /** A counter row: no cached value reads it. */
+  /** A counter row: no cached value reads it. It replaces the counter's row of any other day. */
   setPageRows(day: number, n: number): void {
-    this.#upsert(ARTIFACT_META.pageRows, JSON.stringify({ d: day, n }));
+    this.#setCounter(COUNTER.pageRows, day, n, null);
   }
 
-  /** `agent_uploads` for `day`; another day's row counts as zero. */
+  /** The agent uploads of `day` (the `agent_uploads` counter); another day's row counts as zero. */
   agentUploads(day: number): AgentUploads {
-    const v = dayRow(this.#value(ARTIFACT_META.agentUploads), day);
-    if (v !== null && isNonNegativeInt(v["n"]) && isNonNegativeInt(v["b"])) return { d: day, n: v["n"], b: v["b"] };
+    const r = this.#counter(COUNTER.agentUploads, day);
+    if (r !== undefined && isNonNegativeInt(r.n) && isNonNegativeInt(r.bytes)) return { d: day, n: r.n, b: r.bytes };
     return { d: day, n: 0, b: 0 };
+  }
+
+  /** Writes a commit's agent uploads (budget.ts countUploaded) inside the commit's transaction. */
+  setAgentUploads(a: AgentUploads): void {
+    this.#setCounter(COUNTER.agentUploads, a.d, a.n, a.b);
   }
 
   /** The purge has started (`purging`): from then on the trash cannot be undone. */
@@ -237,7 +225,19 @@ export class MetaRepo {
     this.#sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", k, v);
   }
 
-  #value(k: ArtifactMetaKey): string | undefined {
-    return this.#sql.exec<MetaRow>("SELECT k, v FROM meta WHERE k = ?", k).toArray()[0]?.v;
+  /** The counter's row of `day`, if it has one. A purged card keeps no `counters` table and counts nothing. */
+  #counter(k: Counter, day: number): CounterRow | undefined {
+    if (this.#tables.gone) return undefined;
+    return this.#sql.exec<CounterRow>("SELECT n, bytes FROM counters WHERE k = ? AND day = ?", k, day).toArray()[0];
+  }
+
+  #setCounter(k: Counter, day: number, n: number, bytes: number | null): void {
+    this.#sql.exec(
+      "INSERT INTO counters (k, day, n, bytes) VALUES (?, ?, ?, ?) ON CONFLICT (k) DO UPDATE SET day = excluded.day, n = excluded.n, bytes = excluded.bytes",
+      k,
+      day,
+      n,
+      bytes,
+    );
   }
 }

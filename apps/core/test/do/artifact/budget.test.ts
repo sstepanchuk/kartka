@@ -1,5 +1,5 @@
 // ArtifactDO tests (ARCHITECTURE 3.1, 5.2) for src/do/artifact/budget.ts: the daily page budget: rows,
-// upload bytes and files. Fixtures: ./support.ts.
+// upload bytes and files, and its rows in `counters`. Fixtures: ./support.ts.
 import {
   FILE_MAX_BYTES,
   OPS_PER_WRITE_MAX,
@@ -32,6 +32,19 @@ import {
 
 restoreClockAfterEach();
 
+const today = () => Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+
+/** A day counter's row in `counters` (do/schema.ts COUNTER; decision 126), or null when it was never written. */
+function counterOf(s: Seeded, k: "page_rows" | "agent_uploads") {
+  return runInDurableObject(
+    s.raw,
+    (_i, st) =>
+      st.storage.sql
+        .exec<{ day: number; n: number; bytes: number | null }>("SELECT day, n, bytes FROM counters WHERE k = ?", k)
+        .toArray()[0] ?? null,
+  );
+}
+
 describe("daily page budget: rows, upload bytes and files", () => {
   async function fill(s: Seeded, c: Client, rows: number, prefix: string): Promise<void> {
     // Spread over many one-second windows so the per-socket limits never trip.
@@ -52,20 +65,20 @@ describe("daily page budget: rows, upload bytes and files", () => {
   /** A stored count for today, as if pages had written `n` rows already (a day's worth through a socket takes minutes). */
   function storePageRows(s: Seeded, n: number): Promise<void> {
     return runInDurableObject(s.raw, (_i, st) => {
-      const v = JSON.stringify({ d: Math.floor(Date.now() / (24 * 60 * 60 * 1000)), n });
       st.storage.sql.exec(
-        "INSERT INTO meta (k, v) VALUES ('page_rows', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
-        v,
+        "INSERT INTO counters (k, day, n, bytes) VALUES ('page_rows', ?, ?, NULL) ON CONFLICT (k) DO UPDATE SET day = excluded.day, n = excluded.n",
+        today(),
+        n,
       );
     });
   }
 
   /** What a socket's close handler leaves: the stored count and the sockets the DO still holds. */
   function afterClose(s: Seeded): Promise<{ stored: unknown; sockets: number }> {
-    return runInDurableObject(s.raw, (_i, st) => {
-      const v = st.storage.sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'page_rows'").toArray()[0]?.v;
-      return { stored: v === undefined ? null : JSON.parse(v), sockets: st.getWebSockets().length };
-    });
+    return runInDurableObject(s.raw, (_i, st) => ({
+      stored: st.storage.sql.exec("SELECT day, n, bytes FROM counters WHERE k = 'page_rows'").toArray()[0] ?? null,
+      sockets: st.getWebSockets().length,
+    }));
   }
 
   it("refuses page writes past ROWS_PER_DAY_MAX with rate_limited; the count survives eviction and reconnects", async () => {
@@ -103,21 +116,15 @@ describe("daily page budget: rows, upload bytes and files", () => {
     d.close();
   }, 30_000);
 
-  it("writes the count to meta once per BUDGET_FLUSH_ROWS page rows (0.1% of the ceiling), not once per write", async () => {
+  it("writes the count to its counters row once per BUDGET_FLUSH_ROWS page rows (0.1% of the ceiling), not once per write", async () => {
     expect(BUDGET_FLUSH_ROWS).toBe(ROWS_PER_DAY_MAX / 1000);
     const s = await seed();
     const c = await connect(s, linkClaims(await newLink(s, "data")));
     await c.hello();
-    const pageRows = () =>
-      runInDurableObject(
-        s.raw,
-        (_i, st) =>
-          st.storage.sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'page_rows'").toArray()[0]?.v ?? null,
-      );
     await fill(s, c, BUDGET_FLUSH_ROWS - 1, "a");
-    expect(await pageRows()).toBeNull();
+    expect(await counterOf(s, "page_rows")).toBeNull();
     await fill(s, c, 1, "b");
-    expect(JSON.parse((await pageRows()) ?? "null")).toMatchObject({ n: BUDGET_FLUSH_ROWS });
+    expect(await counterOf(s, "page_rows")).toEqual({ day: today(), n: BUDGET_FLUSH_ROWS, bytes: null });
     c.close();
   }, 60_000);
 
@@ -131,10 +138,10 @@ describe("daily page budget: rows, upload bytes and files", () => {
     for (let i = 0; i < 40; i++) expect((await s.stub.recordFile(link, file(FILE_MAX_BYTES))).ok).toBe(true);
     // An eviction forgets nothing and nothing was flushed: the next load sums today's files rows.
     await evictDurableObject(s.raw);
-    const meta = await runInDurableObject(s.raw, (_i, st) =>
-      st.storage.sql.exec("SELECT v FROM meta WHERE k = 'page_rows'").toArray(),
+    const counters = await runInDurableObject(s.raw, (_i, st) =>
+      st.storage.sql.exec("SELECT k FROM counters").toArray(),
     );
-    expect(meta).toEqual([]);
+    expect(counters).toEqual([]);
     expect(await s.stub.recordFile(link, file(24 * MiB + 1))).toEqual({ ok: false, error: "rate_limited" });
     const last = file(24 * MiB);
     expect((await s.stub.recordFile(link, last)).ok).toBe(true); // exactly the ceiling
@@ -194,12 +201,11 @@ describe("daily page budget: rows, upload bytes and files", () => {
     } as never);
   }
 
-  const agentUploads = (s: Seeded) =>
-    runInDurableObject(s.raw, (_i, st) => {
-      const v = st.storage.sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'agent_uploads'").toArray()[0]?.v;
-      return v === undefined ? null : (JSON.parse(v) as unknown);
-    });
-  const today = () => Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  /** Today's agent uploads as the `agent_uploads` counter holds them (`d` its day, `n` files, `b` bytes), or null. */
+  const agentUploads = async (s: Seeded) => {
+    const r = await counterOf(s, "agent_uploads");
+    return r === null ? null : { d: r.day, n: r.n, b: r.bytes };
+  };
 
   it("agent uploads in a commit count toward the day's bytes together with people's uploads (agent_uploads)", async () => {
     const s = await seed();
@@ -240,8 +246,11 @@ describe("daily page budget: rows, upload bytes and files", () => {
         );
       }
       // Yesterday's agent uploads would fill the day; they do not count today.
-      const yesterday = JSON.stringify({ d: today() - 1, n: 5000, b: 1024 * MiB });
-      st.storage.sql.exec("INSERT INTO meta (k, v) VALUES ('agent_uploads', ?)", yesterday);
+      st.storage.sql.exec(
+        "INSERT INTO counters (k, day, n, bytes) VALUES ('agent_uploads', ?, 5000, ?)",
+        today() - 1,
+        1024 * MiB,
+      );
     });
     await evictDurableObject(s.raw);
     expect(await commitUploaded(s, { files: 4, bytes: 4 })).toEqual({ ok: false, error: "rate_limited" });
@@ -274,12 +283,8 @@ describe("daily page budget: rows, upload bytes and files", () => {
     }
     expect((await stub.create({ ...base, uploaded: { files: 3, bytes: 3 * MiB } })).ok).toBe(true);
     const raw = env.ARTIFACT.get(env.ARTIFACT.idFromName(id));
-    const v = await runInDurableObject(
-      raw,
-      (_i, st) => st.storage.sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'agent_uploads'").one().v,
-    );
-    expect(JSON.parse(v)).toEqual({ d: today(), n: 3, b: 3 * MiB });
     const s: Seeded = { id, stub, raw, author: (await stub.getMemberByEmail(AUTHOR)) as MemberRow };
+    expect(await agentUploads(s)).toEqual({ d: today(), n: 3, b: 3 * MiB });
     expect(await commitUploaded(s, { files: 1, bytes: "1" })).toEqual({ ok: false, error: "invalid" });
   });
 

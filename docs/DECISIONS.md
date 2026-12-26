@@ -2,7 +2,7 @@
 
 Date: 2026-12-20; decisions 32–52: 2026-12-21; decisions 53–86: 2026-12-22 (86 built and the note of 69 on 2026-12-23);
 decisions 87–117: 2026-12-23; decisions 118–124: 2026-12-24 (124's last answers on 2026-12-25); decision 125:
-2026-12-25. Source: the interview
+2026-12-25; decision 126: 2026-12-26. Source: the interview
 with the owner (Q1–Q47, Q52–Q87, Q90–Q115), six reports in `docs/research/` (A-mcp, B-cloudflare, C-sync,
 D-security-analogs, E-mcp-apps, F-build-facts), the P6 probe logs (kept privately, not published), the probe of
 2026-12-22 (`docs/history/architecture-16.md` item 45), the links research note L3 with its Chromium probes (2026-12-23,
@@ -155,6 +155,7 @@ The index lists every entry with its status.
 | 123 | The share panel | superseded in part by 124 |
 | 124 | The refactor | live |
 | 125 | MG1: the edges table | live |
+| 126 | MG2: the counters table | live |
 
 ## People and clients
 1. *Status: live.*
@@ -1292,7 +1293,8 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
     - Q6 (MG1, MG2, MG3): every migration candidate is approved, each as its own release after the refactor release:
       - MG1: the card edges and `reach` move out of `meta` into an `edges` table (decision 88). *Status: built,
         rehearsed; released in its own release* (decision 125).
-      - MG2: the counters `page_rows` and `agent_uploads`, which `meta` holds as JSON today, move into a typed table.
+      - MG2: the counters `page_rows` and `agent_uploads`, which `meta` held as JSON, move into a typed table.
+        *Status: built, rehearsed; released in its own release* (decision 126).
       - MG3: the `files` columns get `NOT NULL`.
 
       Each one is rehearsed first: offline on the frozen seed of the stored rows; in local workerd with the old build,
@@ -1503,7 +1505,7 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
     123 (the ring is no longer a button; a row opens the link screen; the panel on a PC; the open count), and 106 and
     113 (B25: the tap's activation may come up to 200 ms after `nav.go`).
 
-## The storage migrations (2026-12-25)
+## The storage migrations (2026-12-25 and 2026-12-26)
 
 125. *Status: live.*
     MG1 (decision 124 Q6). The card's edges and its reach move out of `meta` into their own table, `edges`: the
@@ -1529,3 +1531,26 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
     edges are typed rows; `vouch` reads one row instead of one JSON array of up to 100 pairs. The cost: one release
     without a rollback, and a migration in every card at its next open. `ARCHITECTURE.md`, 4.11 item 3 and 5.2;
     `docs/DEV.md` 5, "A storage migration".
+
+126. *Status: live.*
+    MG2 (decision 124 Q6). The card's two day counters move out of `meta`, where each was JSON text, into their own
+    table, `counters`: the Artifact schema goes from version 2 to 3. The owner approved the move; the layout below
+    follows from it, the owner did not choose each part.
+    - One row per counter: `k` its name (`page_rows` or `agent_uploads`, the old meta keys), `day` the UTC day number
+      it counts, `n` its count (page rows, or agent-uploaded files), `bytes` the bytes of the agent uploads (NULL for
+      the page rows). A row of another day counts as zero, and the counter's next write replaces it, as before.
+    - The migration moves each value from which the old read took a count, as `JSON.parse` and the old checks took
+      it (of two equal keys the last; `2.0` and `1e3` are integers), then deletes both keys. Every other value read
+      as zero, so it moves nothing, and no stored value can make it fail. A value of another day moves as it is. It
+      runs once per card, at its first wake on the new code, in the one transaction of `migrate()`.
+    - Nothing else changes: the same rows are written at the same times (the page rows once per 1,000 rows and when
+      a socket closes, with the share of each socket's attachment, `pend`; the agent uploads in the commit's
+      transaction), and the same ceilings answer.
+    - It is its own release. Before it, the rehearsal ran: offline on the frozen seed of the refactor and on a seed
+      that the previous release (MG1's) wrote and read (an empty card, a full card, yesterday's counters, agent
+      uploads at and one below both ceilings, page rows at the ceiling, and 47 stored values that no writer made), and
+      in local workerd (the old build, the new one, the old one again, which refuses). The release has no rollback:
+      the old code refuses a card at version 3, so only a forward fix is possible.
+    Why: no JSON is left in `meta` but the manifest; the counters are typed rows, read with one keyed `SELECT`
+    instead of a parse. The cost: one release without a rollback, and a migration in every card at its next open.
+    `ARCHITECTURE.md` 5.2 and 10.2 item 8; `docs/DEV.md` 5, "A storage migration".

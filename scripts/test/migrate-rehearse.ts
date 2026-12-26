@@ -12,7 +12,8 @@
 //   3. OLD again: each DO class the migration touched must refuse to open (migrate() throws "schema_version N is
 //      newer than this code (M)", seen in the runtime log), the reads that reach such a DO fail, the others answer
 //      as in 1, and no row changes. So the loss of the rollback is seen, not assumed.
-//   4. NEW again: the same reads as in 2, then a write, its read back and a new card.
+//   4. NEW again: the same reads as in 2, then a write, its read back and a new card; then a page write and an agent
+//      upload on A, whose day counters must count on from the rows that NEW read after the migration (2).
 //
 //   node scripts/test/migrate-rehearse.ts [--new <ref>] [--old <ref>] [--item <name>] [--builds <dir>] [--state <dir>]
 //     [--keep <dir>]
@@ -560,6 +561,21 @@ function tokenOf(id: string, url: unknown): string {
   return m[1];
 }
 
+/** An agent upload of PNG at `path`, as smoke makes one: declare, then PUT the bytes to the URL of the curl line. */
+async function agentUpload(rt: Runtime, mcp: Mcp, path: string): Promise<string> {
+  const up = await mcp.ok("kartka_upload", {
+    files: [{ path, size: PNG.byteLength, sha256: createHash("sha256").update(PNG).digest("hex") }],
+  });
+  const f = (up["files"] as Json[] | undefined)?.[0];
+  const curl = /'(https?:\/\/[^']+\/up\/[^']+)'$/.exec(String(f?.["curl"] ?? ""));
+  if (!curl?.[1] || typeof f?.["upload"] !== "string") throw new Error("kartka_upload: no upload URL");
+  SECRET.add(new URL(curl[1]).pathname);
+  const put = await rt.fetch(curl[1], { method: "PUT", body: PNG, headers: { "Content-Type": "image/png" } });
+  if (put.status !== 200) throw new Error(`PUT /up: HTTP ${put.status}`);
+  await put.body?.cancel();
+  return f["upload"];
+}
+
 async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
   const B = String(
     (
@@ -574,17 +590,7 @@ async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
       })
     )["id"],
   );
-  // An agent upload, as smoke makes one: declare, then PUT the bytes to the URL of the curl line.
-  const up = await mcp.ok("kartka_upload", {
-    files: [{ path: "img/photo.png", size: PNG.byteLength, sha256: createHash("sha256").update(PNG).digest("hex") }],
-  });
-  const f = (up["files"] as Json[] | undefined)?.[0];
-  const curl = /'(https?:\/\/[^']+\/up\/[^']+)'$/.exec(String(f?.["curl"] ?? ""));
-  if (!curl?.[1] || typeof f?.["upload"] !== "string") throw new Error("kartka_upload: no upload URL");
-  SECRET.add(new URL(curl[1]).pathname);
-  const put = await rt.fetch(curl[1], { method: "PUT", body: PNG, headers: { "Content-Type": "image/png" } });
-  if (put.status !== 200) throw new Error(`PUT /up: HTTP ${put.status}`);
-  await put.body?.cancel();
+  const photo = await agentUpload(rt, mcp, "img/photo.png");
   const a = await mcp.ok("kartka_publish", {
     title: "rehearse A",
     files: [
@@ -595,7 +601,7 @@ async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
           `<p id="v">one</p><p><a href="kartka:${B}">The target</a></p><img src="img/photo.png" alt="">`,
         ),
       },
-      { path: "img/photo.png", upload: f["upload"] },
+      { path: "img/photo.png", upload: photo },
       { path: "dot.png", base64: PNG.toString("base64") },
     ],
     links: [
@@ -887,6 +893,63 @@ async function readAll(list: readonly Read[]): Promise<Record<string, Rec>> {
   const out: Record<string, Rec> = {};
   for (const r of list) out[r.name] = await r.run();
   return out;
+}
+
+/**
+ * After the migration, writes that count (MG2): a page write over Bob's socket (one document row of A's page_rows) and
+ * a version of A with one agent upload (one file of agent_uploads, with its stored bytes). The socket closes first, so
+ * its close handler stores its row before the edit reaches the same DO.
+ */
+async function countOn(rt: Runtime, mcp: Mcp, w: World, shell: string): Promise<void> {
+  const { sock } = await Sock.open(rt, shell, w.A, w.tok["Bob"]!);
+  if (sock === null) throw new Error("the socket of Bob's link did not open");
+  sock.send({ t: "hello" });
+  if ((await sock.next("welcome")) === null) throw new Error("no welcome on Bob's socket");
+  sock.send({ t: "write", rid: 1, wid: "tabBob-rehearse.2", ops: [{ op: "set", path: "tasks/t4", data: {} }] });
+  if ((await sock.next("ack")) === null) throw new Error("no ack of Bob's page write");
+  sock.close();
+  const again = await agentUpload(rt, mcp, "img/again.png");
+  // makeWorld leaves A at version 2 (the editor's edit), and no step after it publishes A.
+  await mcp.ok("kartka_edit", { ref: w.A, base_version: 2, files: [{ path: "img/again.png", upload: again }] });
+}
+
+/** The Artifact DO of card `id` in a snapshot. */
+function cardOf(s: Snapshot, id: string): Dump {
+  const d = Object.values(s).find(
+    (e) => e.kind === "artifact" && e.dump.tables["meta"]?.some((r) => r["k"] === "id" && r["v"] === id),
+  )?.dump;
+  if (d === undefined) throw new Error(`no DO holds card ${id}`);
+  return d;
+}
+
+/**
+ * A day counter of a card's DO as the budget reads it, in either layout: a `counters` row (MG2 and later; `bytes` as
+ * `b`) or the JSON text of its `meta` key (before MG2). Null when it has none.
+ */
+function dayCounter(d: Dump, k: "page_rows" | "agent_uploads"): { d: number; n: number; b?: number } | null {
+  if (d.tables["counters"] !== undefined) {
+    const r = d.tables["counters"].find((c) => c["k"] === k);
+    if (r === undefined) return null;
+    return { d: Number(r["day"]), n: Number(r["n"]), ...(r["bytes"] === null ? {} : { b: Number(r["bytes"]) }) };
+  }
+  const v = d.tables["meta"]?.find((r) => r["k"] === k)?.["v"];
+  return typeof v === "string" ? (JSON.parse(v) as { d: number; n: number; b?: number }) : null;
+}
+
+/**
+ * A's day counters before and after countOn: on the same UTC day, page_rows one more and agent_uploads one more file
+ * and more bytes; if the day turned between the runs, each starts again from the write.
+ */
+function countedOn(before: Dump, after: Dump): { ok: boolean; detail: string } {
+  const [r0, r1] = [dayCounter(before, "page_rows"), dayCounter(after, "page_rows")];
+  const [u0, u1] = [dayCounter(before, "agent_uploads"), dayCounter(after, "agent_uploads")];
+  const detail = `page_rows ${JSON.stringify(r0)} -> ${JSON.stringify(r1)}, agent_uploads ${JSON.stringify(u0)} -> ${JSON.stringify(u1)}`;
+  if (r0 === null || r1 === null || u0 === null || u1 === null) return { ok: false, detail };
+  const rows = r1.d === r0.d ? r1.n === r0.n + 1 : r1.n === 1;
+  const sameDay = u1.d === u0.d;
+  const files = sameDay ? u1.n === u0.n + 1 : u1.n === 1;
+  const bytes = (u1.b ?? 0) > (sameDay ? (u0.b ?? 0) : 0);
+  return { ok: rows && files && bytes, detail };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1326,6 +1389,7 @@ async function main(argv: readonly string[]): Promise<number> {
       !write.isError && !after.isError && after.text.includes("after the migration") && !d2.isError,
       "4-new-again: a write, its read back and a new card work",
     );
+    await countOn(rt, mcp, w, ctx.shell);
   });
   const s4 = snapshot(ctx.state, ctx.worker);
   const v4 = atVersion(s4, newB.lists);
@@ -1333,6 +1397,12 @@ async function main(argv: readonly string[]): Promise<number> {
     v4.ok && keys.every((k) => blank(s4[k]!.dump) === blank(s1[k]!.dump)),
     "4-new-again: every DO with tables, the new card's too, holds the new schema_version; the blank ones stay blank",
     v4.detail,
+  );
+  const c = countedOn(cardOf(s2, w.A), cardOf(s4, w.A));
+  check(
+    c.ok,
+    "4-new-again: A's day counters count on from the stored rows (one page row, one agent upload and its bytes)",
+    c.detail,
   );
 
   console.log(

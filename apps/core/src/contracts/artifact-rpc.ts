@@ -282,7 +282,8 @@ export function readCursorError(c: unknown, query: Query | null): string | null 
 
 /**
  * Agent-uploaded files a commit brings (9.3 step 5): how many, and their stored bytes. They have no `files` row, so
- * the DO adds them to `meta.agent_uploads` and counts them toward the day's upload ceiling (10.2 item 8).
+ * the DO adds them to the `agent_uploads` row of `counters` and counts them toward the day's upload ceiling (10.2
+ * item 8).
  */
 export type UploadedCount = { files: number; bytes: number };
 
@@ -496,7 +497,8 @@ export interface ArtifactRPC {
    * First publish: writes meta (version 1), the author's `members` row, and the author's Space entry.
    * `exists` if this DO already holds an artifact. One DO request for the publish itself (plus the Space).
    * `rate_limited` when `uploaded` would pass today's upload ceiling (UPLOAD_FILES_PER_DAY_MAX,
-   * UPLOAD_BYTES_PER_DAY_MAX, together with people's uploads); else it is added to `agent_uploads` in the same write.
+   * UPLOAD_BYTES_PER_DAY_MAX, together with people's uploads); else it is added to the `agent_uploads` counter in the
+   * same transaction.
    */
   create(
     input: CreateInput,
