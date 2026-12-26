@@ -4,6 +4,7 @@ import { FILE_MAX_BYTES, UPLOAD_BYTES_PER_DAY_MAX } from "@kartka/proto/data";
 import { newFileId, type FileId } from "@kartka/proto/ids";
 import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { LIST_FILES_LIMIT_MAX } from "../../../src/contracts/artifact-rpc.ts";
 import { AUTHOR, linkClaims, member, newLink, ownerClaims, seed } from "./support.ts";
 
 describe("files", () => {
@@ -40,7 +41,7 @@ describe("files", () => {
     ]) {
       expect(await s.stub.recordFile(member(AUTHOR), f as never)).toEqual({ ok: false, error: "invalid" });
     }
-    const list = await s.stub.listFiles(linkClaims(view));
+    const list = await s.stub.listFiles(linkClaims(view), { limit: LIST_FILES_LIMIT_MAX });
     expect(list.ok && list.files.map((f) => f.id)).toEqual([id]);
     expect(list.ok && list.rev).toBe(meta.meta.rev);
     expect(await s.stub.getFile(linkClaims(view), id)).toMatchObject({ ok: true, file: { id } });

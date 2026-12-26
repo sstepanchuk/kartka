@@ -11,6 +11,8 @@ rehearsals pass. Both read an **item**: `items/<name>.ts`, whose default export 
 `items/noop.ts` adds one entry per class that changes no row: only `schema_version` goes up. It proves the harness.
 `items/mg1.ts` is MG1 (decision 125): the edges and the reach move from `meta` to the `edges` table. `items/mg2.ts` is
 MG2 (decision 126): the day counters `page_rows` and `agent_uploads` move from `meta` to the `counters` table.
+`items/mg3.ts` is MG3 (decision 127): the `files` table is rebuilt with NOT NULL on every column; its `release` puts
+v1's DDL text back (the rows stay), which is exact for every row a writer made.
 
 **Landed items.** Once src holds an item's entries, `landed.ts` lists it. The storage compat files of `test/do/` read
 their dumps through `goldenDumpOf`, the landed items' `release` in turn, so the frozen goldens and the frozen seed keep
@@ -48,6 +50,19 @@ missing, typed wrong, negative, past 2^53, `2.0`, `1e3`, two equal keys, JSON5) 
 `mg2.test.ts` plants it all under the current code: each card wakes with typed `counters` rows, the reads and writes
 answer and count as the release did, the release view gives the seed's rows back, the release's lists refuse it, and
 every odd value reads as the release read it.
+
+MG3's is `mg3/`, made by the release before MG3 (MG2's): an empty card (no file ever), a target card with a file
+through each kind of follow root, a full card (members, share links, documents, a page write, files by a link and by
+a member, one recorded and forgotten, agent and staged uploads) and a card with 1,050 files by one link over three
+days, two at each `at`, so a walk crosses a `listFiles` page (1,000 rows) and pages of 7 end inside the pairs. The reads
+walk every card's files (the big card's walks as a digest: its rows are in the dumps), read each file, scan each day
+as the upload ceiling does (DailyBudget `load`) and ask the ceilings; the writes record, repeat an id, forget and
+count on the next day. `seed.json` also holds rows that no writer made, a NULL in each column but `id` (SQLite refuses
+that one itself), and the release's reads and writes of them. `mg3.test.ts` plants it all under the current code: each
+card wakes with the NOT NULL table and the same rows, value for value, the reads and writes answer as the release's,
+the release view gives the seed's rows back, the release's lists refuse it, every NULL reads as its filled value (two
+answers differ, and the test names them: a walk now pages on past a row whose `at` was NULL, and day 0 counts such a
+row), and the table refuses a NULL in each column.
 
 ## 1. Offline (vitest, workerd)
 
@@ -87,17 +102,19 @@ node scripts/test/migrate-rehearse.ts [--new <ref>] [--old <tag>] [--item <name>
 Both run on one state directory (`--state`, new or empty) in the Miniflare of the current tree:
 
 1. OLD: cards with links (data, view, revoked, expiring), a member and the member's edit, a follow, data writes by the
-   owner, a link and a page socket, an agent upload, a person upload, a trashed card; a card with reach and no edges,
+   owner, a link and a page socket, an agent upload, two person uploads, a trashed card; a card with reach and no edges,
    an empty card, and a card with 100 edges (to the trashed card, the empty one, 96 cards never created and, last, the
    one with reach); 34 reads, twice; stop. A DO that a read only asked, of a card never created, holds no table (B10)
    in every phase.
 2. NEW: every read but the two that serve the build's own files (the shell page, a page's HTML with its injected
-   runtime) answers what OLD answered; every DO wakes at the new `schema_version`; with `--item`, `release` turns
-   every new DO back into OLD's rows (tables, DDL, alarm, kv keys).
+   runtime) answers what OLD answered; every DO wakes at the new `schema_version`; every card's `files` rows are the
+   same, value for value; with `--item`, `release` turns every new DO back into OLD's rows (tables, DDL, alarm, kv
+   keys).
 3. OLD again: each read that reaches a migrated class fails, the others answer as in 1, the runtime log holds the
    refusal per migrated class, and no row changes.
 4. NEW again: the reads answer as in 2; a write, its read back and a new card work; a page write over a socket and a
-   version with one agent upload make A's day counters count on from the rows that NEW read in 2 (either layout).
+   version with one agent upload make A's day counters count on from the rows that NEW read in 2 (either layout); a
+   person's upload lands in `files`, and files_list lists it after the rows that NEW read in 2.
 
 It prints `PASS`/`FAIL` lines and keeps `reads/<phase>.json` and `logs/<phase>.log` in the state directory (tokens
 masked). `--keep <dir>` also keeps a copy of the state after each phase (`<dir>/<phase>`, a `--persist-to` directory
@@ -133,7 +150,7 @@ node scripts/test/migrate-rehearse.ts --old "$(git rev-parse HEAD)" --new rehear
 git worktree remove --force "$T" && git branch -D rehearse-noop
 ```
 
-The script prints 22 `PASS` lines and exits 0; the offline run passes 5 files. The script keeps its own build of
+The script prints 24 `PASS` lines and exits 0; the offline run passes 5 files. The script keeps its own build of
 `rehearse-noop` under `--builds` (`<tmp>/kartka-rehearse/builds` by default): remove it with
 `git worktree remove --force <that dir>`. With the entry in one list only, run without `--item`: the reads of the other
 class must keep answering in step 3.

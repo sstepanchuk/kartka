@@ -576,6 +576,22 @@ async function agentUpload(rt: Runtime, mcp: Mcp, path: string): Promise<string>
   return f["upload"];
 }
 
+/** A person's upload of PNG through link `token` of card `id`, as the shell posts one; the new file's id. */
+async function personUpload(rt: Runtime, shell: string, id: string, token: string, name: string): Promise<string> {
+  const file = await rt.fetch(`${shell}/api/${id}/files`, {
+    method: "POST",
+    body: PNG,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-File-Name": encodeURIComponent(name),
+      "Content-Type": "application/octet-stream",
+    },
+  });
+  const body = (await file.json()) as Json;
+  if (file.status !== 200 || typeof body["id"] !== "string") throw new Error(`POST /api/files: HTTP ${file.status}`);
+  return body["id"];
+}
+
 async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
   const B = String(
     (
@@ -646,19 +662,9 @@ async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
   });
   if ((await sock.next("ack")) === null) throw new Error("no ack of Bob's page write");
   sock.close();
-  // A person's upload through Bob's link.
-  const file = await rt.fetch(`${shell}/api/${A}/files`, {
-    method: "POST",
-    body: PNG,
-    headers: {
-      Authorization: `Bearer ${tok["Bob"]}`,
-      "X-File-Name": encodeURIComponent("bob.png"),
-      "Content-Type": "application/octet-stream",
-    },
-  });
-  const fileBody = (await file.json()) as Json;
-  if (file.status !== 200 || typeof fileBody["id"] !== "string")
-    throw new Error(`POST /api/files: HTTP ${file.status}`);
+  // Two of a person's uploads through Bob's link (the `files` rows, MG3).
+  const fileId = await personUpload(rt, shell, A, tok["Bob"], "bob.png");
+  await personUpload(rt, shell, A, tok["Bob"], "bob 2 ç.png");
   const gus = await mcp.ok("link_create", { ref: A, person: "Gus", level: "view", expires_in: 30 * 86400 });
   tok["Gus"] = tokenOf(A, gus["url"]);
   const links = await mcp.ok("link_list", { ref: A });
@@ -695,7 +701,7 @@ async function makeWorld(rt: Runtime, mcp: Mcp, shell: string): Promise<World> {
   const H = String(h["id"]);
   const hal = ((h["links"] as Json[] | undefined) ?? []).find((l) => l["person"] === "Hal");
   tok["Hal"] = tokenOf(H, hal?.["url"]);
-  return { A, B, C, R, E, H, never: neverId(1), tok, fileId: fileBody["id"] };
+  return { A, B, C, R, E, H, never: neverId(1), tok, fileId };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -986,9 +992,12 @@ function alarmsOf(dir: string): Map<string, number> {
 function dumpFile(path: string, alarm: number | null): Dump {
   const db = new DatabaseSync(path, { readOnly: true });
   try {
+    // node:sqlite's rows have no prototype; plain objects, as workerd's rows are, so an item's release view that
+    // builds a schema entry anew (MG3's DDL text) compares equal under isDeepStrictEqual.
     const schema = db
       .prepare(`SELECT type, name, tbl_name, sql FROM sqlite_master WHERE ${USER} ORDER BY type DESC, name`)
-      .all() as Dump["schema"];
+      .all()
+      .map((r) => ({ ...r })) as Dump["schema"];
     const tables: Dump["tables"] = {};
     for (const t of schema) {
       if (t.type !== "table") continue;
@@ -1330,6 +1339,12 @@ async function main(argv: readonly string[]): Promise<number> {
     "2-new: every DO with tables woke and holds the new schema_version; a never-created card's still holds none",
     v2.detail,
   );
+  const filesOff = keys.filter((k) => !isDeepStrictEqual(s2[k]!.dump.tables["files"], s1[k]!.dump.tables["files"]));
+  check(
+    filesOff.length === 0,
+    "2-new: every card's `files` rows are the same, value for value (MG3 rebuilt the table with NOT NULL)",
+    filesOff.map(short).join(", "),
+  );
   if (item !== null) {
     const off = keys.filter((k) => !isDeepStrictEqual(item.release(s2[k]!.dump), s1[k]!.dump));
     check(
@@ -1388,6 +1403,22 @@ async function main(argv: readonly string[]): Promise<number> {
     check(
       !write.isError && !after.isError && after.text.includes("after the migration") && !d2.isError,
       "4-new-again: a write, its read back and a new card work",
+    );
+    const upId = await personUpload(rt, ctx.shell, w.A, w.tok["Bob"]!, "after.png");
+    const filesOf = (text: unknown): Json[] =>
+      ((JSON.parse(String(text)) as Json)["files"] as Json[] | undefined) ?? [];
+    const list = await mcp.tool("files_list", { ref: w.A });
+    const files = list.isError ? [] : filesOf(list.text);
+    const was = filesOf((r2["mcp files_list A"]?.value as Json | undefined)?.["text"]);
+    const up = files.find((f) => f["id"] === upId);
+    check(
+      files.length === was.length + 1 &&
+        isDeepStrictEqual(files.slice(0, -1), was) &&
+        files.at(-1) === up &&
+        up?.["by"] === "Bob" &&
+        up?.["name"] === "after.png",
+      "4-new-again: a person's upload lands in the rebuilt `files` table and files_list lists it last, after the rows of 2-new",
+      `${was.length} -> ${files.length} files`,
     );
     await countOn(rt, mcp, w, ctx.shell);
   });

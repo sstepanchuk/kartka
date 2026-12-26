@@ -46,9 +46,9 @@ Each concept has one model. Every surface reads it through its own projection, a
 11. A contract between the Worker and the DOs changes additively for one release: during a deploy an old Worker
     meets a new DO and the other way round. The old field goes in the next release. R1 is the refactor release
     (decision 124 Q14): `apps/core/src/contracts/compat.ts` names each field it keeps (the extend refusal's `reason`,
-    `listFiles` with no page, the `now` that an old Worker still sends to `uploadsUse`), the modules that hold it and
-    the release that removes it; `scripts/test/source-rules.test.ts` fails when a module words such a field and
-    compat.ts does not name it.
+    the `now` that an old Worker still sends to `uploadsUse`), the modules that hold it and the release that removes
+    it (`listFiles` with no page went in MG3's release, decision 127); `scripts/test/source-rules.test.ts` fails when
+    a module words such a field and compat.ts does not name it.
 12. Tests mirror the source tree. A module that moves takes its tests with it.
 
 **Language and style.** TypeScript 7.1.2 only, strict; `any` only at a boundary, with a comment that says why.
@@ -225,7 +225,7 @@ Source under `apps/core/src/`, tests under `apps/core/test/`. One Worker serves 
 
 | Module | Responsibility | Public surface | Test |
 |---|---|---|---|
-| `schema.ts` | The SQLite schema of both DOs and the migration runner. | `ARTIFACT_MIGRATIONS`, `SPACE_MIGRATIONS`, `migrate`, `REACH_ROW`, `COUNTER` | `do/schema.test.ts`, `migrate/mg1.test.ts`, `migrate/mg2.test.ts` |
+| `schema.ts` | The SQLite schema of both DOs and the migration runner. | `ARTIFACT_MIGRATIONS`, `SPACE_MIGRATIONS`, `migrate`, `REACH_ROW`, `COUNTER` | `do/schema.test.ts`, `migrate/mg1.test.ts`, `migrate/mg2.test.ts`, `migrate/mg3.test.ts` |
 | `store.ts` | The documents of one artifact: one row per document change. | `DocStore`, `Store` | `do/store.test.ts` |
 | `artifact/index.ts` | `ArtifactDO`: the thin class over the RPC groups below. | `ArtifactDO` | the `do/artifact/` tests |
 | `artifact/card.ts` | One card's state inside its DO, shared by every group. | `Card`, `Host` | the `do/artifact/` tests |
@@ -525,7 +525,11 @@ gives the steps.
   `test/migrate/mg1.test.ts` wakes the current code on it. `migrate-rehearse.ts --offline` checks the seed again on a
   fresh worktree of that release. MG2's are `test/migrate/mg2/`, written by MG1's release: an empty card, a full card,
   yesterday's counters, agent uploads at and one below both ceilings, page rows at the ceiling, the writes that count,
-  and 47 stored values that no writer made, with the release's read of each (`test/migrate/mg2.test.ts`).
+  and 47 stored values that no writer made, with the release's read of each (`test/migrate/mg2.test.ts`). MG3's are
+  `test/migrate/mg3/`, written by MG2's release: an empty card (no file ever), a full card (files by a link, a member
+  and two follows, one forgotten), 1,050 files over three days (more than one `listFiles` page), the pages, the day
+  scans and the writes that use the rows, and rows with a NULL in each column, with the release's reads of them
+  (`test/migrate/mg3.test.ts`: the same answers, each NULL as its filled value).
 - **Follows on migrated cards.** `test/migrate/replant.ts` puts a card back in the goldens' release rows; the follow
   transcripts (`test/sockets/golden/`, a link root and an owner root) run once more on such cards, with the same
   files.

@@ -11,7 +11,7 @@
 // Rewrite: cd apps/core && VITE_KARTKA_GOLDEN_WRITE=1 npx vitest run test/oracle/access-matrix.test.ts
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { FollowClaims, MemberCaller } from "../../src/contracts/artifact-rpc.ts";
+import { LIST_FILES_LIMIT_MAX, type FollowClaims, type MemberCaller } from "../../src/contracts/artifact-rpc.ts";
 import { ArtifactDO } from "../../src/do/artifact/index.ts";
 import { buildUpgradeRequest } from "../../src/contracts/forward.ts";
 import { goldenJson, goldens } from "../do/compat-golden.ts";
@@ -248,7 +248,7 @@ async function surfaces(s: Setup, caller: unknown): Promise<Cell> {
   await run("agentView", () => stub["agentView"]!(caller, { noOpen: true }));
   await run("agentView head", () => stub["agentView"]!(caller, { head: true }));
   await run("agentView preview", () => stub["agentView"]!(caller, { head: true, preview: true }));
-  await run("listFiles", () => stub["listFiles"]!(caller));
+  await run("listFiles", () => stub["listFiles"]!(caller, { limit: LIST_FILES_LIMIT_MAX }));
   await run("getFile", () => stub["getFile"]!(caller, s.fileId));
   await run("canUpload", () => stub["canUpload"]!(caller, 10));
   try {

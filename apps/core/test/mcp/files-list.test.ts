@@ -1,6 +1,5 @@
-// files_list across the deploy skew (CODEMAP rule 11): a new Worker asks the DO for one page; a DO of an older
-// release ignores the page and answers every file, and the Worker cuts the same pages from that. Both give the same
-// answers, cursor for cursor.
+// files_list's pages: the Worker asks the DO for one page of rows (LIST_FILES_LIMIT_MAX) after the cursor's row, and
+// answers as many of them as fit; the next cursor starts the next DO page at the last row it answered.
 import { newFileId, type ArtifactId } from "@kartka/proto/ids";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -14,15 +13,12 @@ import { realDeps } from "../support/deps.ts";
 const EMAIL = "files-page@example.com";
 const N = 1100;
 
-/**
- * The DO, recording each page asked and how many rows it answered; `old`: listFiles as an older release answers it,
- * without reading the page.
- */
-function recordingDo(id: ArtifactId, asked: unknown[], rows: number[], old: boolean): ArtifactRPC {
+/** The DO, recording each page asked and how many rows it answered. */
+function recordingDo(id: ArtifactId, asked: unknown[], rows: number[]): ArtifactRPC {
   const s = realDeps().artifact(id);
   const listFiles: ArtifactRPC["listFiles"] = async (caller, page) => {
     asked.push(page);
-    const res = await (old ? s.listFiles(caller) : s.listFiles(caller, page));
+    const res = await s.listFiles(caller, page);
     rows.push(res.ok ? res.files.length : -1);
     return res;
   };
@@ -44,7 +40,7 @@ async function pages(c: McpClient): Promise<unknown[]> {
 let ID: ArtifactId;
 
 describe("files_list's page", () => {
-  it("the same pages from a new DO and from one that ignores the page", async () => {
+  it("pages through more rows than one DO page, each row once, in the DO's order", async () => {
     const jwt = await signAccess(EMAIL);
     const publisher = new McpClient(jwt, { transport: viaHandler(realDeps()) });
     ID = (await publisher.ok("kartka_publish", { title: "Files", files: [{ path: "index.html", text: PAGE }] }))[
@@ -63,24 +59,21 @@ describe("files_list's page", () => {
     });
     const asked: unknown[] = [];
     const rows: number[] = [];
-    const oldRows: number[] = [];
     const now = await pages(
-      new McpClient(jwt, { transport: viaHandler(realDeps({ artifact: (x) => recordingDo(x, asked, rows, false) })) }),
-    );
-    const old = await pages(
-      new McpClient(jwt, { transport: viaHandler(realDeps({ artifact: (x) => recordingDo(x, [], oldRows, true) })) }),
+      new McpClient(jwt, { transport: viaHandler(realDeps({ artifact: (x) => recordingDo(x, asked, rows) })) }),
     );
     expect(now.length).toBeGreaterThan(2);
-    expect(old).toEqual(now);
     const files = now.flatMap((p) => (p as { files: { name: string }[] }).files.map((f) => f.name));
-    expect(files).toHaveLength(N);
     expect(new Set(files).size).toBe(N);
-    // The pages asked: the first with no row, each next one after the last row of the answer before. The new DO's
-    // first answer is cut at the limit; the old DO answers every row each time.
+    // Oldest first: photo-2j and photo-2j+1 share their `at`, so the pairs come in order (within one, by id).
+    expect(files.map((f) => Math.floor(Number(f.slice("photo-".length, -".webp".length)) / 2))).toEqual(
+      Array.from({ length: N }, (_, i) => Math.floor(i / 2)),
+    );
+    // The pages asked: the first with no row, each next one after the last row of the answer before. The DO's first
+    // answer is cut at the limit, the later ones at the rows left.
     expect(asked[0]).toEqual({ limit: LIST_FILES_LIMIT_MAX });
     expect((asked[1] as { after: { at: number } }).after.at).toBeGreaterThan(1_700_000_000_000);
     expect(rows[0]).toBe(LIST_FILES_LIMIT_MAX);
     expect(rows.slice(1).every((n) => n < N)).toBe(true);
-    expect(oldRows.every((n) => n === N)).toBe(true);
   });
 });

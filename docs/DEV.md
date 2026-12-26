@@ -534,25 +534,29 @@ node scripts/test/migrate-rehearse.ts --old <release tag> --new <ref> --item <it
 ```
 
 The item's own seed, written by the release before it, lives beside it when the frozen seed does not hold its cases
-(MG1: `apps/core/test/migrate/mg1/`; MG2: `apps/core/test/migrate/mg2/`). `--offline` makes the script check that seed
-again on a fresh worktree of the old release, then run the offline rehearsal under the item:
+(MG1: `apps/core/test/migrate/mg1/`; MG2: `apps/core/test/migrate/mg2/`; MG3: `apps/core/test/migrate/mg3/`).
+`--offline` makes the script check that seed again on a fresh worktree of the old release, then run the offline
+rehearsal under the item:
 
 ```sh
 node scripts/test/migrate-rehearse.ts --offline --old <release tag> --new <ref> --item <item>
 ```
 
 `--old` is always the release that the item migrates from (its `from`): the script refuses any other. The migrations
-ship one by one and in order: MG1 (Artifact schema 2), then MG2 (schema 3, `--old` MG1's release), then MG3. Each one
-is a release of its own; never deploy two at once, and never skip one.
+ship one by one and in order: MG1 (Artifact schema 2), then MG2 (schema 3, `--old` MG1's release), then MG3 (schema
+4, `--old` MG2's release; its rebuild of `files` writes each file row once). Each one is a release of its own; never
+deploy two at once, and never skip one.
 
-**The release of a migration.** It is a release of its own, with nothing else in it:
+**The release of a migration.** It is a release of its own, with nothing else in it but a one-release field whose
+release has come (MG1 drops the shell's sweep of the stores from before B24, MG3 the `listFiles` call without a page):
 
 1. `pnpm release --label <item>` (it runs `pnpm check` first), then smoke as after every deploy.
 2. Open the smoke card first, then the two regress pages (the car page and the Kaufland page: open, data, in-card
    navigation, Back). Each first open wakes the card on the new code and runs the migration once.
 3. Watch the Worker's logs for 24 hours (the dashboard's Logs, or `pnpm exec wrangler tail` in `apps/core` after `pnpm configure`). A line with
-   `schema_version` (`bad schema_version`, `schema_version N is newer than this code`) or a failed migration is an
-   error: the card does not open until a fix is deployed.
+   `schema_version` (`bad schema_version`, `schema_version N is newer than this code`) or a failed migration (for
+   MG3, an SQLite error that names `files` or `files_new`) is an error: the card does not open until a fix is
+   deployed.
 4. Fix forward only. Older code refuses every card that woke on the new code (`schema_version N is newer than this
    code`), so there is no rollback past this release: never deploy the release before it again.
 

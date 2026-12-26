@@ -177,7 +177,6 @@ describe("an id that was never created (item B10)", () => {
       );
       expect(await stub.canUpload(c, 1), who).toEqual(NOT_FOUND);
       expect(await stub.forgetFile(c, newFileId()), who).toEqual(NOT_FOUND);
-      expect(await stub.listFiles(c), who).toEqual(NOT_FOUND);
       expect(await stub.listFiles(c, { limit: 1 }), who).toEqual(NOT_FOUND);
       expect(await stub.getFile(c, newFileId()), who).toEqual(NOT_FOUND);
     }

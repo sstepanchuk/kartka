@@ -2,7 +2,7 @@
 
 Date: 2026-12-20; decisions 32–52: 2026-12-21; decisions 53–86: 2026-12-22 (86 built and the note of 69 on 2026-12-23);
 decisions 87–117: 2026-12-23; decisions 118–124: 2026-12-24 (124's last answers on 2026-12-25); decision 125:
-2026-12-25; decision 126: 2026-12-26. Source: the interview
+2026-12-25; decisions 126 and 127: 2026-12-26. Source: the interview
 with the owner (Q1–Q47, Q52–Q87, Q90–Q115), six reports in `docs/research/` (A-mcp, B-cloudflare, C-sync,
 D-security-analogs, E-mcp-apps, F-build-facts), the P6 probe logs (kept privately, not published), the probe of
 2026-12-22 (`docs/history/architecture-16.md` item 45), the links research note L3 with its Chromium probes (2026-12-23,
@@ -156,6 +156,7 @@ The index lists every entry with its status.
 | 124 | The refactor | live |
 | 125 | MG1: the edges table | live |
 | 126 | MG2: the counters table | live |
+| 127 | MG3: NOT NULL on the files columns | live |
 
 ## People and clients
 1. *Status: live.*
@@ -1295,7 +1296,8 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
         rehearsed; released in its own release* (decision 125).
       - MG2: the counters `page_rows` and `agent_uploads`, which `meta` held as JSON, move into a typed table.
         *Status: built, rehearsed; released in its own release* (decision 126).
-      - MG3: the `files` columns get `NOT NULL`.
+      - MG3: the `files` columns get `NOT NULL`. *Status: built, rehearsed; released in its own release* (decision
+        127).
 
       Each one is rehearsed first: offline on the frozen seed of the stored rows; in local workerd with the old build,
       then the new one, then the old one again, which must refuse; then live, with the logs watched for 24 hours. A
@@ -1554,3 +1556,33 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
     Why: no JSON is left in `meta` but the manifest; the counters are typed rows, read with one keyed `SELECT`
     instead of a parse. The cost: one release without a rollback, and a migration in every card at its next open.
     `ARCHITECTURE.md` 5.2 and 10.2 item 8; `docs/DEV.md` 5, "A storage migration".
+
+127. *Status: live.*
+    MG3 (decision 124 Q6). Every column of the card's `files` table (a person's uploads: `id`, `name`, `type`, `size`,
+    `by`, `at`) is NOT NULL: the Artifact schema goes from version 3 to 4. The owner approved the change; the steps
+    below follow from it, the owner did not choose each part.
+    - SQLite cannot add NOT NULL to a column, so the migration rebuilds the table in the one transaction of
+      `migrate()`, at each card's first wake on the new code: a new table `files_new` with NOT NULL, the copy of every
+      row, `DROP TABLE files`, then `ALTER TABLE files_new RENAME TO files`. The table has no index but its key, so no
+      index is made again. Every row keeps its values and their types. The cost: one write per file row, once.
+    - No writer of any release stored a NULL in `files`. The git history has one writer, `recordFile`, since the
+      first commit: it binds an id that it checked, a name and a type that are non-blank text, a size that is a whole
+      number of bytes, `by` from a row's NOT NULL column (the link's person, the member's email) or the follow's
+      checked person, and `at` from the DO's clock. `id` is the key of a WITHOUT ROWID table, which SQLite keeps NOT
+      NULL itself.
+    - Still, a NULL takes the value that its readers gave it, so no stored value can make the copy fail: `size` 0
+      (the day scan of the upload ceiling added no bytes for it), `at` 0 (in no day that a card loads, and first in
+      the list, as NULL sorted), `by` '' (`forgetFile` matched no person), `name` and `type` '' (no reader gave them a
+      meaning). A row with a NULL `at` now also pages on (the release refused the page after it) and counts on day 0,
+      a day that no card's clock loads.
+    - The release that ships MG3 also drops the one-release field "listFiles with no page" (decision 124 Q11, CODEMAP
+      rule 11): every Worker and DO that MG3's deploy meets is of R1 or later, and each of them sends and reads the
+      page. `listFiles` without a page is now `invalid`, and files_list no longer cuts the DO's page again.
+    - It is its own release. Before it, the rehearsal ran: offline on the frozen seed of the refactor and on a seed
+      that the previous release (MG2's) wrote and read (an empty card, a full card, 1,050 files over three days with
+      two at each `at`, past one page of `listFiles`, and rows with a NULL in each column, with the release's read of
+      each), and in local workerd (the old build, the new one, the old one again, which refuses). The release has no
+      rollback: the old code refuses a card at version 4, so only a forward fix is possible.
+    Why: the table says what every writer always did, so a later reader need not guard against a NULL. The cost: one
+    release without a rollback, and a rebuild of `files` in every card at its next open. `ARCHITECTURE.md` 5.2;
+    `docs/DEV.md` 5, "A storage migration".

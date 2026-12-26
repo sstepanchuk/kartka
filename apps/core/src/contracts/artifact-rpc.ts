@@ -706,11 +706,10 @@ export interface ArtifactRPC {
 
   /**
    * Oldest first (`at`, then id). `rev`: the current publish, which the caller mints the URLs' content token for
-   * (contentFileUrl). `page` (added in R1, CODEMAP rule 11): the rows after `after` (a row's `at` and id), at most
-   * `limit` of them (1 to LIST_FILES_LIMIT_MAX); a malformed page is `invalid`. A DO of an older release ignores
-   * `page` and answers every row, so the caller cuts the page itself too.
+   * (contentFileUrl). `page`: the rows after `after` (a row's `at` and id), at most `limit` of them (1 to
+   * LIST_FILES_LIMIT_MAX); a malformed page is `invalid`.
    */
-  listFiles(caller: Caller, page?: FilesPage): Promise<Ok<{ files: FileRow[]; rev: Revision }> | Denied | Invalid>;
+  listFiles(caller: Caller, page: FilesPage): Promise<Ok<{ files: FileRow[]; rev: Revision }> | Denied | Invalid>;
 
   /** `not_found` for an unknown file id. */
   getFile(caller: Caller, fileId: FileId): Promise<Ok<{ file: FileRow }> | Denied>;

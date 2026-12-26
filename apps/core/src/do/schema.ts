@@ -121,6 +121,20 @@ INSERT INTO counters (k, day, n, bytes)
   WHERE d IS NOT NULL AND n IS NOT NULL AND (k = 'page_rows' OR b IS NOT NULL);
 DELETE FROM meta WHERE k IN ('page_rows', 'agent_uploads');
 `,
+  // v4 (MG3, decision 127): every column of `files` is NOT NULL. SQLite cannot add NOT NULL to a column, so the table
+  // is rebuilt: a new table, the copy, the old one dropped, the new one renamed (`files` has no index but its key). No
+  // writer ever stored a NULL there (recordFile binds the strings and numbers it checked; `id` is the key). Yet a NULL
+  // takes the value its readers gave it, so no stored value can make the copy fail: `size` 0 (the day scan summed no
+  // bytes), `at` 0 (in no day a card loads; first in the list), `by` '' (forgetFile matched no person), `name` and
+  // `type` ''.
+  `
+CREATE TABLE files_new (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, size INT NOT NULL,
+                        by TEXT NOT NULL, at INT NOT NULL) WITHOUT ROWID;
+INSERT INTO files_new (id, name, type, size, by, at)
+  SELECT id, coalesce(name, ''), coalesce(type, ''), coalesce(size, 0), coalesce(by, ''), coalesce(at, 0) FROM files;
+DROP TABLE files;
+ALTER TABLE files_new RENAME TO files;
+`,
 ];
 
 /** Space DO migrations. `meta` is not in ARCHITECTURE 5.3; it exists only to hold `schema_version`. */

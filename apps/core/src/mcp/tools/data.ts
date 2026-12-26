@@ -284,7 +284,7 @@ const filesList = tool({
     const from = keyCursor(args.cursor, CURSOR_KIND.files);
     const t = await readAs(args.ref, me, deps.keys.link);
     const { id, caller } = t;
-    // A page of the DO (more rows than one answer holds); a DO of an older release answers every row (rule 11).
+    // A page of the DO, after the cursor's row: more rows than one answer holds.
     const page = { ...(from === null ? {} : { after: { at: from.t, id: from.i } }), limit: LIST_FILES_LIMIT_MAX };
     const res = await deps.artifact(id).listFiles(caller, page);
     if (!res.ok) return refused(ctx, t, res.error);
@@ -297,10 +297,10 @@ const filesList = tool({
       url_expires_at: iso(ct.exp * 1000),
     };
     const mine = me.email.toLowerCase();
-    // DO order: at, then id. keysetPage cuts again after the cursor, for an old DO's whole list.
+    // DO order: at, then id. The DO's page starts after the cursor's row already, so keysetPage cuts nothing more.
     const order = { kind: CURSOR_KIND.files, key: (f: (typeof res.files)[number]) => ({ t: f.at, i: f.id }) };
     return ok(
-      await keysetPage(head, "files", res.files, from, order, (f) => ({
+      await keysetPage(head, "files", res.files, null, order, (f) => ({
         id: f.id,
         name: f.name,
         type: f.type,

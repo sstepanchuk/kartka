@@ -19,13 +19,14 @@ import { type ArtifactId, type FileId, type LinkId, type Revision } from "@kartk
 import type { WriteOp } from "@kartka/proto/data";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import type {
-  Caller,
-  FollowClaims,
-  FollowCut,
-  LinkRow,
-  MemberCaller,
-  MemberRow,
+import {
+  LIST_FILES_LIMIT_MAX,
+  type Caller,
+  type FollowClaims,
+  type FollowCut,
+  type LinkRow,
+  type MemberCaller,
+  type MemberRow,
 } from "../../../src/contracts/artifact-rpc.ts";
 import { assetContentType, type Manifest } from "../../../src/contracts/r2-keys.ts";
 import { artifactStub, spaceStub } from "../../../src/contracts/stubs.ts";
@@ -256,7 +257,7 @@ export async function readAll(h: Handles): Promise<Record<string, unknown>> {
     out[`getMeta ${k}`] = plain(meta);
     out[`agentView ${k}`] = plain(await s.agentView(member(AUTHOR)));
     out[`listLinks ${k}`] = plain(await s.listLinks(member(AUTHOR)));
-    out[`listFiles ${k}`] = plain(await s.listFiles(member(AUTHOR)));
+    out[`listFiles ${k}`] = plain(await s.listFiles(member(AUTHOR), { limit: LIST_FILES_LIMIT_MAX }));
   }
   const roots: [Card, string, RootClaims][] = [
     ["F", "owner", owner(h.authorOf.F)],

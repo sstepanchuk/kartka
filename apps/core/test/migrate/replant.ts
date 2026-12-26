@@ -1,5 +1,5 @@
 // Cards back in the rows of the release before the landed migrations (landed.ts `goldenView`: each landed item's exact
-// undo, MG1 and MG2), planted raw, so their next wake runs every landed migration on them (decisions 125 and 126). The
+// undo, MG1, MG2 and MG3), planted raw, so their next wake runs every landed migration on them (decisions 125-127). The
 // follow transcripts of test/sockets/golden run on such cards too: the plan's extra rehearsal of MG1 (a link root and
 // an owner root on migrated cards).
 import { runInDurableObject } from "cloudflare:test";

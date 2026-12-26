@@ -7,8 +7,9 @@ import type { StorageDump } from "../do/compat-support.ts";
 import type { Item } from "./item.ts";
 import mg1 from "./items/mg1.ts";
 import mg2 from "./items/mg2.ts";
+import mg3 from "./items/mg3.ts";
 
-const LANDED: readonly [Item, ...Item[]] = [mg1, mg2];
+const LANDED: readonly [Item, ...Item[]] = [mg1, mg2, mg3];
 
 /** The list lengths that the goldens' release ships: the schema_version its DOs hold (the oldest item's `from`). */
 export const GOLDEN_FROM: Item["from"] = LANDED[0].from;

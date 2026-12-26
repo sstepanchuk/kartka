@@ -5,10 +5,6 @@
 //   The DO sends both (`do/artifact/share-links.ts`), since an old Worker reads only `reason`; the Worker shows the
 //   words of `why`, or the `reason` of an old DO (`routes/owner/links-api.ts`). Then `reason` goes, `why` is
 //   required, and the two texts below move to edge/share-links.ts, beside the other words of the share links.
-// - listFiles with no page (`contracts/artifact-rpc.ts`, `do/artifact/files.ts`): a Worker of a release before R1
-//   calls it so and gets every row. Then `page` is required. The other way, an old DO ignores `page` and answers
-//   every row, so the files tool also cuts after the cursor (`mcp/tools/data.ts`); with every DO on R1 that cut
-//   drops nothing, and its note of an old DO goes.
 // - uploadsUse `now` (`contracts/space-rpc.ts`): R1 removed it. An old Worker still sends it, which the DO ignores
 //   (an extra argument), and an old DO never read it. Nothing is left in the code; only the contract's note goes.
 // do/ may not import edge/ (CODEMAP rule 5), so the words a DO sends live here, once. A module of core whose comments

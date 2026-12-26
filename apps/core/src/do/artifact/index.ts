@@ -174,7 +174,7 @@ export class ArtifactDO extends DurableObject<Env> implements ArtifactRPC {
     return forgetFile(this.card, caller, fileId);
   }
 
-  listFiles(caller: Caller, page?: FilesPage) {
+  listFiles(caller: Caller, page: FilesPage) {
     return listFiles(this.card, caller, page);
   }
 

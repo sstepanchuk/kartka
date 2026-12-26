@@ -10,6 +10,7 @@ import { asciiJson, FOLLOW_CLAIMS_MAX, parseSocketClaims } from "../../../src/co
 import {
   FOLLOW_CUT_MS,
   FOLLOW_RECHECK_MS,
+  LIST_FILES_LIMIT_MAX,
   type Caller,
   type FollowClaims,
   type FollowCut,
@@ -337,7 +338,7 @@ describe("links between cards: vouch, follow access, follow sockets, cuts and th
       expect(await b.stub.listLinks(claims as never)).toEqual(no);
       expect(await b.stub.dataGet(claims, "a/b" as never)).toEqual(no);
       expect(await b.stub.dataWrite(claims, [setOp("a/b", { x: 1 })])).toEqual(no);
-      expect(await b.stub.listFiles(claims)).toEqual(no);
+      expect(await b.stub.listFiles(claims, { limit: 1 })).toEqual(no);
       expect(await b.stub.commitVersion(claims, await nextOf(b))).toEqual(no);
       // The collections overview (decision 75) is refused to a follow too.
       expect(await b.stub.dataCollections(claims)).toEqual(no);
@@ -351,7 +352,7 @@ describe("links between cards: vouch, follow access, follow sockets, cuts and th
       const r = await b.stub.recordFile(claims, { id: fileId, name: "a.png", type: "image/png", size: 10 });
       expect(r.ok && r.file.by).toBe("Alice");
       expect(await b.stub.forgetFile(claims, fileId)).toEqual({ ok: true });
-      const files = await b.stub.listFiles(member(AUTHOR));
+      const files = await b.stub.listFiles(member(AUTHOR), { limit: LIST_FILES_LIMIT_MAX });
       expect(files.ok && files.files).toEqual([]);
       const { a: a2, b: b2, link: viewLinkOfA } = await pair("view", "data");
       const viewClaims = await vouched(a2, linkClaims(viewLinkOfA), b2.id);

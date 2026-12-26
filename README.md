@@ -90,6 +90,17 @@ The MCP address is `https://<your-domain>/mcp`, and Cloudflare Access handles th
 
 The agent calls the `guide` tool first. It explains the page API, the tools and the limits.
 
+### MCP support
+
+- **Protocol:** MCP revision 2026-07-28, plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 for older
+  clients. Built on the official TypeScript SDK (`@modelcontextprotocol/server` 2.6).
+- **Transport:** Streamable HTTP, stateless, so it runs on Cloudflare Workers with no session to keep.
+- **Authorization:** OAuth 2.1 through Cloudflare Access, with Protected Resource Metadata (RFC 9728) and
+  Authorization Server Metadata (RFC 8414) for discovery.
+- **MCP Apps:** the live card in the chat is an MCP Apps UI resource (`text/html;profile=mcp-app`, extension
+  revision 2026-01-26).
+- **Server features:** 18 tools with annotations (read-only, destructive, idempotent) and one resource, the card.
+
 <details>
 <summary>The page runtime</summary>
 

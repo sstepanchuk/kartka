@@ -12,7 +12,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AGENT_VARY } from "../../../src/view/detect.ts";
 import { INDEX_MD_VARY, TEXT_VIEW } from "../../../src/edge/headers.ts";
 import { artifactStub, type ArtifactStub } from "../../../src/contracts/stubs.ts";
-import { FOLLOW_CUT_MS, type MemberRow, type Reach } from "../../../src/contracts/artifact-rpc.ts";
+import {
+  FOLLOW_CUT_MS,
+  LIST_FILES_LIMIT_MAX,
+  type MemberRow,
+  type Reach,
+} from "../../../src/contracts/artifact-rpc.ts";
 import { ASSET_ENTRY, assetContentType, assetKey } from "../../../src/contracts/r2-keys.ts";
 import { ArtifactDO } from "../../../src/do/artifact/index.ts";
 import { contentUrl } from "@kartka/site/address";
@@ -859,7 +864,7 @@ describe("a media upload asks A again after the body (4.11 item 7)", () => {
       }),
     );
     expect([refused.status, refused.body]).toEqual([404, '{"error":"not_found"}']);
-    const files = await b.stub.listFiles(member(AUTHOR));
+    const files = await b.stub.listFiles(member(AUTHOR), { limit: LIST_FILES_LIMIT_MAX });
     expect(files.ok && files.files).toHaveLength(1);
   });
 });

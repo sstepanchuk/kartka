@@ -969,7 +969,10 @@ CREATE TABLE members (email TEXT PRIMARY KEY, mid TEXT NOT NULL, role TEXT NOT N
 CREATE TABLE docs    (path TEXT PRIMARY KEY, v INT NOT NULL, seq INT NOT NULL, by TEXT, at INT NOT NULL,
                       deleted INT NOT NULL DEFAULT 0, w TEXT, data TEXT NOT NULL) WITHOUT ROWID;
   -- w: replay marks (5.4), `<client>:<n>` of the 8 clients that changed the document last, space-separated
-CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INT, by TEXT, at INT) WITHOUT ROWID;
+-- migration v4 (MG3, decision 127) rebuilt files with NOT NULL on every column (sqlite_master: CREATE TABLE "files")
+CREATE TABLE files   (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, size INT NOT NULL,
+                      by TEXT NOT NULL, at INT NOT NULL) WITHOUT ROWID;
+  -- a person's upload (9.5): name, type, size in bytes, by (the link's person or the member's email), at
 -- migration v2 (MG1, decision 125): the edges and the reach (4.11 item 3), out of meta's keys links and reach
 CREATE TABLE edges   (id TEXT PRIMARY KEY,   -- the target card, or '*' for the reach row
                       n INT,                 -- the edge's place in link order, 0 first; NULL on the reach row
@@ -982,9 +985,9 @@ CREATE TABLE counters (k TEXT PRIMARY KEY,     -- page_rows | agent_uploads
                        bytes INT) WITHOUT ROWID;  -- agent_uploads only: their stored bytes; NULL for page_rows
 ```
 
-- The Artifact schema is at version 3. Each version runs in the one transaction of `migrate()` at the card's first
+- The Artifact schema is at version 4. Each version runs in the one transaction of `migrate()` at the card's first
   wake on the code that ships it. A DO of an id that was never created stays without tables (B10), and a purged one
-  keeps its `gone` row. Older code refuses a newer card (`schema_version 3 is newer than this code (2)`).
+  keeps its `gone` row. Older code refuses a newer card (`schema_version 4 is newer than this code (3)`).
 - Version 2 (MG1) moved each `[id, voucher]` pair of the meta key `links`, in its order, to an `edges` row, and the
   meta key `reach` to the reach row. A value that is no JSON array moved nothing, and a repeated id kept its first
   place, so no stored value can stop the migration. The read keeps the old checks (an id, an email or NULL, at most
@@ -995,6 +998,13 @@ CREATE TABLE counters (k TEXT PRIMARY KEY,     -- page_rows | agent_uploads
   with an integer value; `n` and `b` from 0 to 2^53 - 1; `agent_uploads` with its `b`. Every other value read as zero,
   so it moved nothing, and no stored value can stop the migration. A row of another day moved as it was: it still
   counts as zero, and the counter's next write replaces it. So every count and every ceiling reads as before.
+- Version 4 (MG3) put NOT NULL on every column of `files`. SQLite cannot add it to a column, so the version rebuilds
+  the table: `files_new` with NOT NULL, the copy of every row, `DROP TABLE files`, `ALTER TABLE files_new RENAME TO
+  files` (the table has no index but its key, so no index is made again). Every row keeps its values and their types.
+  No writer of any release stored a NULL there: `recordFile` binds only the strings and numbers it checked, and `id`
+  is the key, which SQLite keeps NOT NULL. Still, a NULL takes the value its readers gave it, so no stored value can
+  stop the migration: `size` 0 (the day scan added no bytes for it), `at` 0 (in no day that a card loads, and first
+  in the list, as NULL sorted), `by` '' (`forgetFile` matched no person), `name` and `type` ''.
 
 - A write writes 1 row per changed document, with or without a replay mark; the first write of the day writes 1 more
   (`purged_at`).

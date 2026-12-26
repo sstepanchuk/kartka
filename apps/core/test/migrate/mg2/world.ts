@@ -23,7 +23,13 @@ import { ROWS_PER_DAY_MAX, type WriteOp } from "@kartka/proto/data";
 import type { ArtifactId, FileId, LinkId, Revision } from "@kartka/proto/ids";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import type { Caller, LinkRow, MemberCaller, MemberRow } from "../../../src/contracts/artifact-rpc.ts";
+import {
+  LIST_FILES_LIMIT_MAX,
+  type Caller,
+  type LinkRow,
+  type MemberCaller,
+  type MemberRow,
+} from "../../../src/contracts/artifact-rpc.ts";
 import { assetContentType, type Manifest } from "../../../src/contracts/r2-keys.ts";
 import { artifactStub, spaceStub } from "../../../src/contracts/stubs.ts";
 import { ArtifactDO } from "../../../src/do/artifact/index.ts";
@@ -325,7 +331,7 @@ export async function readAll(h: Handles): Promise<Record<string, unknown>> {
     out[`getMeta ${k}`] = plain(await s.getMeta(member(AUTHOR)));
     out[`agentView ${k}`] = plain(await s.agentView(member(AUTHOR)));
     out[`listLinks ${k}`] = plain(await s.listLinks(member(AUTHOR)));
-    out[`listFiles ${k}`] = plain(await s.listFiles(member(AUTHOR)));
+    out[`listFiles ${k}`] = plain(await s.listFiles(member(AUTHOR), { limit: LIST_FILES_LIMIT_MAX }));
     out[`counters ${k}`] = await countersOf(ID[k]);
   }
   for (const [label, t] of [

@@ -1,5 +1,5 @@
-// ArtifactDO.listFiles' page (added in R1, CODEMAP rule 11): the rows after a row, at most `limit` of them, in the
-// order of the whole list; no page is every row, as before; a malformed page is `invalid`.
+// ArtifactDO.listFiles' page: the rows after a row, at most `limit` of them, in the order of the whole list; no page
+// or a malformed one is `invalid` (the page is required since MG3's release, CODEMAP rule 11).
 import { newFileId, type FileId } from "@kartka/proto/ids";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -24,10 +24,10 @@ async function insertFiles(id: string, n: number): Promise<void> {
 }
 
 describe("listFiles' page", () => {
-  it("cuts the whole list at a row and a limit; no page answers every row", async () => {
+  it("cuts the whole list at a row and a limit", async () => {
     const card = await seedCard();
     await insertFiles(card.id, 9);
-    const all = await card.stub.listFiles(author);
+    const all = await card.stub.listFiles(author, { limit: LIST_FILES_LIMIT_MAX });
     if (!all.ok) throw new Error(all.error);
     expect(all.files).toHaveLength(9);
     const ids = (files: FileRow[]) => files.map((f) => f.id);
@@ -47,6 +47,7 @@ describe("listFiles' page", () => {
   it("refuses a malformed page; access is checked first", async () => {
     const card = await seedCard();
     const bad: unknown[] = [
+      undefined,
       {},
       { limit: 0 },
       { limit: LIST_FILES_LIMIT_MAX + 1 },

@@ -110,22 +110,16 @@ export async function forgetFile(card: Card, caller: Caller, fileId: FileId): Pr
   return { ok: true };
 }
 
-/** One page of the files in upload order (at, then id). No page: every row, for a Worker of an older release. */
+/** One page of the files in upload order (at, then id). */
 export async function listFiles(
   card: Card,
   caller: Caller,
-  page?: FilesPage,
+  page: FilesPage,
 ): Promise<Ok<{ files: FileRow[]; rev: Revision }> | Denied | Invalid> {
   const meta = card.meta.card();
   const a = need(card, caller, "view", meta);
   if (!a.ok) return a;
   if (!meta) return err("not_found");
-  if (page === undefined)
-    return {
-      ok: true,
-      files: card.sql.exec<FileSql>(`${FILE_COLS} ORDER BY at, id`).toArray().map(toFile),
-      rev: meta.rev,
-    };
   if (!isFilesPage(page)) return err("invalid");
   const sql = card.sql;
   const rows =

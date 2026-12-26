@@ -23,6 +23,7 @@
       "!apps/core/test/do/compat-seed.json",
       "!apps/core/test/migrate/mg1/seed.json",
       "!apps/core/test/migrate/mg2/seed.json",
+      "!apps/core/test/migrate/mg3/seed.json",
       "!scripts/sameness.baseline.json",
       "!scripts/build/ledger.json",
       "!pnpm-lock.yaml",

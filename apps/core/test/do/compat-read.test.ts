@@ -10,7 +10,7 @@ import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { artifactStub, spaceStub, type ArtifactStub } from "../../src/contracts/stubs.ts";
-import { type Caller } from "../../src/contracts/artifact-rpc.ts";
+import { LIST_FILES_LIMIT_MAX, type Caller } from "../../src/contracts/artifact-rpc.ts";
 import { type SpaceEntry } from "../../src/contracts/space-rpc.ts";
 import {
   artifactPrefixes,
@@ -311,8 +311,8 @@ describe("storage compat: the current code reads what the release wrote", () => 
         "agentView head with after (invalid)",
         () => A.agentView(link("A", "Bob") as never, { head: true, after: "items/bread" as never }),
       ],
-      ["listFiles member", () => A.listFiles(member(AUTHOR))],
-      ["listFiles link Alice", () => A.listFiles(link("A", "Alice"))],
+      ["listFiles member", () => A.listFiles(member(AUTHOR), { limit: LIST_FILES_LIMIT_MAX })],
+      ["listFiles link Alice", () => A.listFiles(link("A", "Alice"), { limit: LIST_FILES_LIMIT_MAX })],
       ["getFile link Bob f1", () => A.getFile(link("A", "Bob"), "f000000000000001" as FileId)],
       ["getFile forgotten f3", () => A.getFile(member(AUTHOR), "f000000000000003" as FileId)],
       ["canUpload link Bob", () => A.canUpload(link("A", "Bob"), 1000)],
