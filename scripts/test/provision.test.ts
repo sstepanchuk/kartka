@@ -10,6 +10,8 @@ import { KEY_NAMES, MIN_KEY_LENGTH } from "../keys.ts";
 import {
   accessDestinations,
   COOKIE_SETTINGS,
+  mergedOauth,
+  missingOauthUris,
   OAUTH_CONFIGURATION,
   parseArgs,
   plan,
@@ -443,7 +445,9 @@ describe("an existing application (read by id from the state)", () => {
       name: "kartka-mcp",
       type: "self_hosted",
     });
-    expect(body["oauth_configuration"]).toEqual(OAUTH_CONFIGURATION);
+    // Managed OAuth already has every redirect URI: it goes back as read.
+    expect(body["oauth_configuration"]).toEqual(app.oauth_configuration);
+    expect(out()).not.toContain("OAuth redirect URIs");
     // The owners policy goes back unchanged, by id, without its read-only fields.
     expect(body["policies"]).toEqual([
       {
@@ -549,6 +553,130 @@ describe("an existing application (read by id from the state)", () => {
     );
     expect(await provision({ dryRun: false, appId: APP_ID }, d)).toBe(0);
     expect(JSON.parse(await readFile(t.state, "utf8"))).toEqual(provisionedState());
+  });
+});
+
+describe("Managed OAuth redirect URIs (owner's decision of 2026-12-28)", () => {
+  const WANT: readonly string[] = OAUTH_CONFIGURATION.dynamic_client_registration.allowed_uris;
+  /** A redirect URI the owner added by hand on the dashboard. */
+  const OWN = "https://own.example.org/oauth/callback";
+  const RULE = {
+    id: "expire-staged-uploads",
+    conditions: { prefix: "up/" },
+    deleteObjectsTransition: { condition: { maxAge: 86400, type: "Age" } },
+  };
+
+  /** Managed OAuth as an owner may have set it: other grant values, one toggle off, a field provision does not know. */
+  function liveOauth(uris: readonly string[]): NonNullable<AccessApp["oauth_configuration"]> {
+    return {
+      enabled: true,
+      grant: { session_duration: "24h", access_token_lifetime: "5m" },
+      dynamic_client_registration: {
+        enabled: true,
+        allowed_uris: uris,
+        allow_any_on_localhost: true,
+        allow_any_on_loopback: false,
+      },
+      device_authorization: { enabled: false },
+    };
+  }
+
+  function appWith(oauth: AccessApp["oauth_configuration"]): AccessApp {
+    const app = currentApp();
+    app.oauth_configuration = oauth;
+    return app;
+  }
+
+  it("has no entry twice", () => {
+    expect(new Set(WANT).size).toBe(WANT.length);
+    expect(WANT.length).toBeGreaterThan(0);
+  });
+
+  it("merges any entries: the live list first, then the missing ones, a wildcard like any other string", () => {
+    const oauth = liveOauth([OWN, "https://a.example.net/cb"]);
+    for (const want of [["https://*/*"], ["https://a.example.net/cb", "https://b.example.net/*"], [], WANT]) {
+      const missing = missingOauthUris(oauth, want);
+      expect(missing).toEqual(want.filter((u) => u !== OWN && u !== "https://a.example.net/cb"));
+      expect(mergedOauth(oauth, want)).toEqual({
+        ...oauth,
+        dynamic_client_registration: {
+          ...oauth.dynamic_client_registration,
+          allowed_uris: [OWN, "https://a.example.net/cb", ...missing],
+        },
+      });
+    }
+    // A wildcard the owner set does not stand for the entries it may match: they are still added.
+    expect(missingOauthUris(liveOauth(["https://*/*"]), ["https://a.example.net/cb"])).toEqual([
+      "https://a.example.net/cb",
+    ]);
+    // No DCR settings at all: only allowed_uris appears, no toggle is made up.
+    expect(mergedOauth({ enabled: true }, ["https://*/*"])).toEqual({
+      enabled: true,
+      dynamic_client_registration: { allowed_uris: ["https://*/*"] },
+    });
+    // The settings read are not changed in place.
+    expect(oauth.dynamic_client_registration?.allowed_uris).toEqual([OWN, "https://a.example.net/cb"]);
+  });
+
+  it("adds the missing URIs without a question, keeps the owner's own, and leaves grant and toggles as read", async () => {
+    const t = await tempDeployment(LIVE_SHAPE, provisionedState());
+    await writeKeys(t.keys);
+    const live = [OWN];
+    const oauth = liveOauth(live);
+    const ask = vi.fn(async () => "n");
+    const { d, calls, runs, out } = deps(world({ app: appWith(oauth), bucket: true, rules: [RULE] }), t.env, {
+      isTTY: false,
+      ask,
+    });
+    expect(await provision({ dryRun: false }, d)).toBe(0);
+    expect(ask).not.toHaveBeenCalled();
+    const put = writes(calls);
+    expect(put.map((c) => `${c.method} ${c.path}`)).toEqual([`PUT /accounts/${ACCOUNT}/access/apps/${APP_ID}`]);
+    const missing = WANT.filter((u) => !live.includes(u));
+    expect((put[0]?.body as Record<string, unknown>)["oauth_configuration"]).toEqual({
+      ...oauth,
+      dynamic_client_registration: { ...oauth.dynamic_client_registration, allowed_uris: [...live, ...missing] },
+    });
+    expect(out()).toContain(`~ OAuth redirect URIs: +${missing.length} (added to the live list; none removed)`);
+    for (const u of missing) expect(out()).toContain(`              + ${u}`);
+    expect(runs).toEqual([]);
+  });
+
+  it("shows the missing URIs in a dry run and changes nothing", async () => {
+    const t = await tempDeployment(LIVE_SHAPE, provisionedState());
+    await writeKeys(t.keys);
+    const { d, calls, out } = deps(world({ app: appWith(liveOauth([OWN])), bucket: true, rules: [RULE] }), t.env);
+    expect(await provision({ dryRun: true }, d)).toBe(0);
+    expect(writes(calls)).toEqual([]);
+    expect(out()).toContain(`~ OAuth redirect URIs: +${WANT.length} (added to the live list; none removed)`);
+    expect(out()).not.toContain(`+ ${OWN}`);
+  });
+
+  it("is up to date when every URI is there, the owner's own too, and after its own update", async () => {
+    const t = await tempDeployment(LIVE_SHAPE, provisionedState());
+    await writeKeys(t.keys);
+    const merged = mergedOauth(liveOauth([OWN])) as AccessApp["oauth_configuration"];
+    expect(missingOauthUris(merged)).toEqual([]);
+    const { d, calls, out } = deps(world({ app: appWith(merged), bucket: true, rules: [RULE] }), t.env);
+    expect(await provision({ dryRun: false }, d)).toBe(0);
+    expect(writes(calls)).toEqual([]);
+    expect(out()).toContain("is up to date");
+    expect(out()).not.toContain("OAuth redirect URIs");
+  });
+
+  it("turns Managed OAuth on with OAUTH_CONFIGURATION whole when it is off, as before", async () => {
+    const t = await tempDeployment(LIVE_SHAPE, provisionedState());
+    await writeKeys(t.keys);
+    const off = { ...liveOauth([OWN]), enabled: false };
+    const { d, calls, out } = deps(world({ app: appWith(off), bucket: true, rules: [RULE] }), t.env);
+    expect(await provision({ dryRun: false }, d)).toBe(0);
+    const put = writes(calls);
+    expect(put).toHaveLength(1);
+    expect((put[0]?.body as Record<string, unknown>)["oauth_configuration"]).toEqual(OAUTH_CONFIGURATION);
+    expect(out()).toContain("~ Managed OAuth with DCR turned on");
+    expect(out()).not.toContain("OAuth redirect URIs");
+    const app = appWith(off);
+    expect(updatedAppBody(app, LIVE_SHAPE as never, false)["oauth_configuration"]).toBe(OAUTH_CONFIGURATION);
   });
 });
 

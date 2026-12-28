@@ -395,15 +395,18 @@ refused run changes nothing. `--dry-run` stops after the plan.
    `--app-id`. An application is never adopted by its domain. When none names the domain, it creates a self-hosted
    application named `<worker>-mcp` (ARCHITECTURE 4.10):
    - destinations `<domain>/mcp` and `<domain>/open/*`;
-   - Managed OAuth with dynamic client registration, the claude.ai and claude.com callbacks, and any localhost or
-     loopback callback;
+   - Managed OAuth with dynamic client registration, the callbacks of the popular MCP clients
+     (`OAUTH_CONFIGURATION`, ARCHITECTURE 4.10), and any localhost or loopback callback;
    - the cookie: HttpOnly, with a path attribute, `SameSite=Lax`;
    - not in the App Launcher;
    - one allow policy `owners` with the emails from `owners`.
 
    On an existing application it sets the destinations to exactly that list and sets the cookie attributes. It turns
-   Managed OAuth on if it is off. It keeps everything else: identity providers, session lengths, other policies. The
-   plan shows each change. A destination that would be removed loses Access at once, so it needs the same `y/N` as
+   Managed OAuth on if it is off. If Managed OAuth is on, it adds the redirect URIs of `OAUTH_CONFIGURATION` that the
+   application does not have, after the application's own ones. It never removes one, and it needs no yes for this
+   (the owner's decision of 2026-12-28). The plan prints `~ OAuth redirect URIs: +N` and each URI it adds. It keeps
+   everything else: identity providers, session lengths, the OAuth grant and switches, other policies. The plan
+   shows each change. A destination that would be removed loses Access at once, so it needs the same `y/N` as
    the owners below. Then it writes the application id, the team domain and the AUD to the state file.
 
    If the application in the state file was deleted, provision refuses. To make a new one (a new AUD), move

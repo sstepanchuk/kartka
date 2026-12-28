@@ -103,7 +103,16 @@ Cards work on Android in Claude Duet and in the normal chat. Still open: claude.
 ## Access and sign-in
 
 - **V23. MCP clients.** claude.ai, the Claude apps, Claude Code and Gemini CLI connect through dynamic client
-  registration and see the owner's email. The `Origin` allow-list on `/mcp` refuses none of them. They send
+  registration and see the owner's email. Provision allows the callbacks of more clients too: ChatGPT, the Gemini
+  app, Cursor, Grok, VS Code and GitHub Copilot, Perplexity, Mistral Le Chat, Microsoft 365 Copilot, Copilot Studio,
+  Devin, Google Antigravity, and the local clients on localhost or `127.0.0.1`. A client is verified when its
+  registration (`POST` to Access's registration endpoint) with its full `redirect_uris` array returns 201. Record
+  each client that is verified, and each that Access refuses with 400 `invalid_redirect_uri`. Result 2026-12-28:
+  201 for Claude, ChatGPT (both callbacks), the Gemini app (six patterns), Cursor, Grok, VS Code, Perplexity (eight
+  hosts), Mistral, Microsoft 365 Copilot, Copilot Studio, Devin, Antigravity, Codex (`127.0.0.1` with no port), Claude
+  Code and `http://[::1]/` (goose); 400 for an unlisted host. Registration is not a full sign-in: Copilot Studio and
+  Microsoft 365 Copilot send no RFC 8707 `resource` and are not yet signed in end to end. The `Origin` allow-list on
+  `/mcp` refuses none of them. They send
   `Mcp-Method` and `Mcp-Name`. A client that asks for `/.well-known/oauth-authorization-server` connects.
 - **V24. An editor.** An editor added with `member` signs in on `/open/<id>` in a browser and opens the card.
 - **V25. Access in front of the owner routes.** Provision prints no `WARNING   Access …` line, so Access answers no

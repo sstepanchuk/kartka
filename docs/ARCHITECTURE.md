@@ -593,11 +593,18 @@ keeps it in step with the config (DEV 5).
   `kartka.state.json` and never adopts one by its domain: a new application would get a new AUD. Without an id (a
   lost state file) it lists the account's applications only to refuse when one already covers the domain, and prints
   that application's id for `--app-id`. `--app-id` refuses an application that does not cover the domain.
-- **Managed OAuth.** Dynamic client registration on, with the callbacks
-  `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`, and any localhost or
-  loopback callback. Grant session 336 h, access token 15 min. A new application also gets an application session of
-  730 h and stays out of the App Launcher. On an existing application, provision keeps these and the identity
-  providers as they are; it turns Managed OAuth on only if it is off.
+- **Managed OAuth.** Dynamic client registration on. Any popular MCP client may connect (the owner's decision of
+  2026-12-28); sign-in stays limited to the `owners` policy. The allowed redirect URIs (`OAUTH_CONFIGURATION` in
+  `scripts/provision.ts`) are the callbacks of Claude, ChatGPT, the Gemini app, Cursor, Grok, VS Code and GitHub
+  Copilot, Perplexity, Mistral Le Chat, Microsoft 365 Copilot, Copilot Studio, Devin and Google Antigravity. Access
+  refuses a whole registration if one of its redirect URIs is not allowed, so the list must hold every callback that
+  a client registers. Any localhost, `127.0.0.1` or `[::1]` callback is allowed too, for Claude Code, Codex, Gemini CLI and the
+  other local clients. Access has no switch that allows every redirect URI: it refuses `https://*/*`, `https://*`
+  and `https://*.com/*` ("wildcard hostname must include a full domain", probe 2026-12-28). Grant session 336 h, access token 15 min. A new application also gets an
+  application session of 730 h and stays out of the App Launcher. On an existing application, provision turns
+  Managed OAuth on only if it is off. If it is on, provision adds the listed redirect URIs that the application does
+  not have, after its own ones, and needs no yes for it. It never removes a redirect URI (the owner may add their
+  own), and it keeps the grant, the localhost and loopback switches and the identity providers as they are.
 - **Policy.** One allow policy, `owners`, with the config's `owners` emails. Provision changes only its email rules,
   and only after a yes on a terminal (decision 64). The MCP tools have no allow-list of their own (anyone Access
   admits can publish), so every plan prints a WARNING for each rule that admits more: a non-email rule in `owners`

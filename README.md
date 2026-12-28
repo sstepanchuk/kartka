@@ -95,6 +95,8 @@ The agent calls the `guide` tool first. It explains the page API, the tools and 
 - MCP 2026-07-28. Clients on 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 work too.
 - Streamable HTTP, stateless.
 - OAuth 2.1 through Cloudflare Access, found by RFC 9728 and RFC 8414 discovery.
+- Clients that can register: Claude, Claude Code, ChatGPT, Codex, Cursor, VS Code with Copilot, Gemini, Grok,
+  Perplexity, Mistral, Devin, Antigravity, and any client with a localhost callback. Only the owners can sign in.
 - The chat card is an [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) resource.
 
 <details>

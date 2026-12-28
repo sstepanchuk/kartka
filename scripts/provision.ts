@@ -57,17 +57,102 @@ type Settings = Omit<ResolvedConfig, "state">;
 // ---------------------------------------------------------------------------------------------------------
 // What the Access application must look like
 
-/** The live application's settings (probe 2026-12-22), kept for new applications. */
+/**
+ * Managed OAuth. A new application gets all of it. Grant and toggles are the live application's settings (probe
+ * 2026-12-22). The callbacks are those of the popular MCP clients (the owner's decision of 2026-12-28): any of them
+ * may connect, and sign-in stays limited to the owners policy. On an existing application provision only adds the
+ * callbacks it lacks (diffApp).
+ *
+ * Access refuses a whole registration (400 `invalid_redirect_uri`) if one of its redirect_uris is not allowed, so a
+ * client's every callback must be here. An http(s) entry may end in `/*` to match sub-paths; a custom scheme matches
+ * exactly. Loopback clients (Claude Code, Codex, Gemini CLI, Zed, MCP Inspector, goose, Kiro, mcp-remote) need no
+ * entry: the two toggles allow any `http://localhost:*` and `http://127.0.0.1:*` callback (`http://[::1]/` passed
+ * too, probe 2026-12-28). Access has no allow-any entry: a host wildcard must name a full domain (`*.example.com`).
+ */
 export const OAUTH_CONFIGURATION = {
   enabled: true,
   grant: { session_duration: "336h", access_token_lifetime: "15m" },
   dynamic_client_registration: {
     enabled: true,
-    allowed_uris: ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"],
+    allowed_uris: [
+      // Claude: claude.ai, the Desktop and mobile apps, Cowork.
+      "https://claude.ai/api/mcp/auth_callback",
+      "https://claude.com/api/mcp/auth_callback",
+      // ChatGPT (and Codex cloud): a per-connection callback, as Access has no RFC 9207 `iss`; the stable one too.
+      "https://chatgpt.com/connector/oauth/*",
+      "https://chatgpt.com/connector_platform_oauth_redirect",
+      // Gemini app: the six patterns Google asks to allow; its registration sends all of them.
+      "https://oauth-redirect.googleusercontent.com/r/*",
+      "https://oauth-redirect-sandbox.googleusercontent.com/r/*",
+      "https://oauth-redirect-test.googleusercontent.com/r/*",
+      "https://oauth-redirect.googleusercontent.com/a/*",
+      "https://oauth-redirect-sandbox.googleusercontent.com/a/*",
+      "https://oauth-redirect-test.googleusercontent.com/a/*",
+      // Cursor: the desktop scheme, cloud agents, the bot (its localhost:8787 callback is a loopback one).
+      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "https://www.cursor.com/agents/mcp/oauth/callback",
+      "https://www.cursor.com/bot/mcp/oauth/callback",
+      // Grok: grok.com and the xAI console connectors.
+      "https://grok.com/connectors-oauth-exchange-code/",
+      "https://console.x.ai/connectors-oauth-exchange-code/",
+      // VS Code and GitHub Copilot: the web redirects it registers next to its loopback ones.
+      "https://vscode.dev/redirect",
+      "https://insiders.vscode.dev/redirect",
+      // Perplexity: the eight hosts of its client metadata.
+      "https://www.perplexity.ai/rest/connections/oauth_callback",
+      "https://enterprise.perplexity.ai/rest/connections/oauth_callback",
+      "https://staging.perplexity.ai/rest/connections/oauth_callback",
+      "https://testing.perplexity.ai/rest/connections/oauth_callback",
+      "https://www.perplexity.com/rest/connections/oauth_callback",
+      "https://enterprise.perplexity.com/rest/connections/oauth_callback",
+      "https://staging.perplexity.com/rest/connections/oauth_callback",
+      "https://testing.perplexity.com/rest/connections/oauth_callback",
+      // Mistral Le Chat.
+      "https://callback.mistral.ai/v1/integrations_auth/oauth2_callback",
+      // Microsoft 365 Copilot (Teams token store).
+      "https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect",
+      // Copilot Studio: a per-connector callback, and the bare path some setups use.
+      "https://global.consent.azure-apim.net/redirect/*",
+      "https://global.consent.azure-apim.net/redirect",
+      // Devin (cloud): the registered callback and the client-metadata one.
+      "https://api.devin.ai/mcp/oauth/callback",
+      "https://api.devin.ai/mcp/oauth/document-callback",
+      // Google Antigravity.
+      "https://antigravity.google/oauth-callback",
+    ],
     allow_any_on_localhost: true,
     allow_any_on_loopback: true,
   },
 } as const;
+
+type OauthConfiguration = NonNullable<AccessApp["oauth_configuration"]>;
+
+/** The redirect URIs every application should allow. */
+const OAUTH_URIS: readonly string[] = OAUTH_CONFIGURATION.dynamic_client_registration.allowed_uris;
+
+/**
+ * The entries of `want` that the Managed OAuth settings `oauth` lack, in `want`'s order. Exact strings, whatever
+ * the entries are (a wildcard too): no entry is read as covering another.
+ */
+export function missingOauthUris(oauth: OauthConfiguration | undefined, want = OAUTH_URIS): string[] {
+  const have = oauth?.dynamic_client_registration?.allowed_uris ?? [];
+  return want.filter((u) => !have.includes(u));
+}
+
+/**
+ * `oauth` (an application's own settings) with only `allowed_uris` changed: the live list, then the missing
+ * entries of `want`. An entry the owner added by hand stays; grant, toggles and every other field stay as read.
+ */
+export function mergedOauth(oauth: OauthConfiguration | undefined, want = OAUTH_URIS): Record<string, unknown> {
+  const dcr = oauth?.dynamic_client_registration ?? {};
+  return {
+    ...oauth,
+    dynamic_client_registration: {
+      ...dcr,
+      allowed_uris: [...(dcr.allowed_uris ?? []), ...missingOauthUris(oauth, want)],
+    },
+  };
+}
 
 /** Path-scoped, HttpOnly, SameSite=Lax: the cookie reaches only /mcp and /open/* (probe 2026-12-22). */
 export const COOKIE_SETTINGS = {
@@ -106,7 +191,18 @@ export type AccessApp = {
   destinations?: Destination[];
   self_hosted_domains?: string[];
   policies?: Policy[];
-  oauth_configuration?: { enabled?: boolean };
+  oauth_configuration?: {
+    enabled?: boolean;
+    grant?: { session_duration?: string; access_token_lifetime?: string; [key: string]: unknown };
+    dynamic_client_registration?: {
+      enabled?: boolean;
+      allowed_uris?: readonly string[];
+      allow_any_on_localhost?: boolean;
+      allow_any_on_loopback?: boolean;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 };
 
@@ -235,6 +331,8 @@ type AppDiff = {
   cookies: string[];
   /** Managed OAuth is off or missing and gets OAUTH_CONFIGURATION. */
   oauth: boolean;
+  /** Managed OAuth is on and lacks these redirect URIs of OAUTH_CONFIGURATION; they are added (mergedOauth). */
+  oauthUris: string[];
   /**
    * Owners policy: emails to add and remove; `missing` when the application has no policy named "owners";
    * `reusable` when it is an account-level policy (changed on its own, and other applications share it: `appCount`).
@@ -264,6 +362,7 @@ function diffApp(app: AccessApp, s: Settings, owners?: Policy): AppDiff {
     removeDest: have.filter((d) => !want.includes(d)),
     cookies,
     oauth: app.oauth_configuration?.enabled !== true,
+    oauthUris: app.oauth_configuration?.enabled === true ? missingOauthUris(app.oauth_configuration) : [],
     owners: {
       add: s.owners.filter((e) => !current.includes(e)),
       remove: current.filter((e) => !s.owners.includes(e)),
@@ -287,6 +386,7 @@ function appDiffers(d: AppDiff): boolean {
     d.removeDest.length > 0 ||
     d.cookies.length > 0 ||
     d.oauth ||
+    d.oauthUris.length > 0 ||
     (ownersDiffer(d) && !d.owners.reusable)
   );
 }
@@ -312,7 +412,8 @@ export function reusableOwnersBody(policy: Policy, owners: readonly string[]): R
 
 /**
  * The PUT body for an existing application: everything it has (identity providers, session lengths, OAuth, other
- * policies) sent back as it is, with the destinations, cookie settings and, only when `changeOwners`, the owners
+ * policies) sent back as it is, with the destinations, cookie settings, the OAuth redirect URIs it lacks
+ * (mergedOauth; OAUTH_CONFIGURATION whole when Managed OAuth is off) and, only when `changeOwners`, the owners
  * policy made right. The update replaces the whole application, so a field left out would be reset. A reusable
  * owners policy always goes back as a reference: reusable and inline policies cannot be mixed on one application
  * (API reference, "Update an Access application"), and it is changed with its own PUT.
@@ -330,7 +431,8 @@ export function updatedAppBody(
   body["domain"] = dests[0];
   body["destinations"] = [...dests.map((uri) => ({ type: "public", uri })), ...others];
   Object.assign(body, COOKIE_SETTINGS);
-  if (app.oauth_configuration?.enabled !== true) body["oauth_configuration"] = OAUTH_CONFIGURATION;
+  body["oauth_configuration"] =
+    app.oauth_configuration?.enabled === true ? mergedOauth(app.oauth_configuration) : OAUTH_CONFIGURATION;
   const policies = app.policies ?? [];
   // A reusable policy goes back as a reference; an application's own policy goes back whole, with its id, so it is
   // changed in place rather than made anew.
@@ -692,6 +794,10 @@ export function plan(w: World): Plan {
     for (const d of diff.removeDest) log(`            - destination ${d} (Access no longer guards it)`);
     for (const c of diff.cookies) log(`            ~ ${c}`);
     if (diff.oauth) log("            ~ Managed OAuth with DCR turned on");
+    if (diff.oauthUris.length > 0) {
+      log(`            ~ OAuth redirect URIs: +${diff.oauthUris.length} (added to the live list; none removed)`);
+      for (const u of diff.oauthUris) log(`              + ${u}`);
+    }
   } else {
     log(`  access    application ${app.id} is up to date`);
   }
