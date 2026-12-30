@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import * as live from "./live-tokens.ts";
 import * as liveSiteAddress from "@kartka/site/address";
 import * as liveHosts from "@kartka/site/hosts";
+import { cardPath as protoCardPath, pagePath as protoPagePath } from "@kartka/proto/address";
 import { guardConsole } from "../support/console-guard.ts";
 import * as old from "./frozen/apps/core/src/tokens.ts";
 import * as oldHosts from "./frozen/apps/core/src/hosts.ts";
@@ -125,6 +126,28 @@ describe("tokenShape, splitFollowToken, isPathTokenShape", () => {
  * ref with an owner token (`/<id>/o…/`, or `/<B>/<A>~o…/` through another card) is the bare id of its path's card,
  * and a link or follow ref no longer says `tokenKind` (it is always a link token now).
  */
+/**
+ * Decision 128: the shell host's addresses grow forms that the frozen code has no answer for. A signed-in address
+ * `/<slug>-<id>` or `/<id>`, with `/<place>` after either (proto cardPath), is the card's own ref (`open`); so a second
+ * segment that is not near a token is a place, and such a path is no link any more. A link or follow path may have a
+ * place after its token. On those URLs the site tests (packages/site/test/address.test.ts) pin the live answer; on
+ * every other input it is the frozen one.
+ */
+function d128New(input: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(input);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.hostname !== liveHosts.HOST.shell || u.port !== "" || u.username !== "")
+    return false;
+  const segs = u.pathname.split("/").slice(1);
+  if (protoCardPath(segs) !== null) return true;
+  const n = segs.length;
+  return protoPagePath(segs) !== null && !(n === 2 || (n === 3 && ["", "data.json", "index.md"].includes(segs[2]!)));
+}
+
 function b2Ref(ref: ReturnType<typeof old.parseRef>): unknown {
   if (ref === null || (ref.kind !== "link" && ref.kind !== "follow")) return ref;
   if (ref.tokenKind === "owner") return { kind: "id", id: ref.id };
@@ -139,6 +162,10 @@ describe("parseRef", () => {
     const n = cases(20_000);
     for (let i = 0; i < n; i++) {
       const input = refInput(r, liveHosts.HOST.shell);
+      if (d128New(input)) {
+        floor.add("d128 new form");
+        continue;
+      }
       const a = outcome(() => old.parseRef(input));
       const want = "ok" in a ? { ok: b2Ref(a.ok) } : a;
       expect(show(outcome(() => live.parseRef(input))), at("parseRef", i)).toBe(show(want));
@@ -152,7 +179,10 @@ describe("parseRef", () => {
       );
     }
     expect(
-      floor.missing(["null", "id", "open", "link:link", "link:owner", "follow:link", "follow:owner"], cases(100)),
+      floor.missing(
+        ["null", "id", "open", "link:link", "link:owner", "follow:link", "follow:owner", "d128 new form"],
+        cases(100),
+      ),
     ).toEqual([]);
   });
 
@@ -174,6 +204,7 @@ describe("parseRef", () => {
       const floor = new Floor();
       for (let i = 0; i < cases(5000); i++) {
         const input = refInput(r, liveHosts.HOST.shell, Object.keys(table));
+        if (d128New(input)) continue;
         const a = old.parseRef(input);
         const b1 = a?.kind === "open" && onAlias(input);
         expect(show(live.parseRef(input)), at("parseRef alias", i)).toBe(show(b1 ? null : b2Ref(a)));

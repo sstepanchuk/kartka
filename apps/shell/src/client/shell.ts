@@ -105,6 +105,8 @@ export class Shell {
   #readyWaiters: Waiter[] = [];
 
   readonly #deps: ShellDeps;
+  /** The page's title as rt last sent it (`ui.title`, decision 129); "" before. */
+  #title = "";
 
   constructor(deps: ShellDeps) {
     this.#deps = deps;
@@ -197,6 +199,11 @@ export class Shell {
    * thread, a frame with no rt), at the card's end, or when it fails to connect. The ask goes now if the first frame
    * is ready, else once it is (frames.ts `shown`). A new ask replaces the one that waits.
    */
+  /** The page's title, as its frame last named it (decision 129): the copy toast's name of the place. */
+  get title(): string {
+    return this.#title;
+  }
+
   probe(r: NavRect, done: (busy: boolean | null) => void): void {
     this.#deps.clock.clearTimeout(this.#probe?.timer);
     this.#probe = { ...r, n: ++this.#probes, done };
@@ -251,6 +258,8 @@ export class Shell {
     }
     // Navigation (9.12): the entry this document starts at, as it is now (a page that reloads itself starts anew).
     message.nav = { v: NAV_VERSION, at: this.#deps.nav.start(), go: true };
+    // The link shell, which has Copy and kartka.share, names the place by the page's title (decision 129).
+    if (this.#deps.share !== undefined) message.nav.title = true;
     const top = this.#deps.top();
     if (top > 0) message.nav.top = top;
     win.postMessage(message, "*", [channel.port2]);
@@ -547,6 +556,15 @@ export class Shell {
       case "nav.busy":
         this.#answer(call.params.busy, call.params.n);
         return null;
+      case "ui.title":
+        // Only the current port gets here: the frame on screen names its place (decision 129).
+        this.#title = call.params.t;
+        return null;
+      case "ui.share":
+        // The host decides (decision 130): only the card on screen, in a person's tap, at a valid place.
+        return this.#deps.share === undefined ? "unavailable" : this.#deps.share(call.params?.place ?? null);
+      case "ui.canShare":
+        return this.#deps.canShare?.() ?? false;
     }
   }
 

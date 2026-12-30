@@ -20,6 +20,11 @@ export type Pair = {
    * pair.
    */
   part: string | null;
+  /**
+   * The place form of the pair's shell: true when it writes the place in the top path, with no fragment (decision 128);
+   * false for a release before it, which keeps the place in the top fragment (`/<id>/<token>/#<place>`).
+   */
+  placePath: boolean;
   /** The shell's origin, `https://<domain>`. */
   shell: string;
   /** The content origin, `https://u.<domain>`. */
@@ -77,6 +82,7 @@ export async function startPair(o: PairOptions): Promise<Pair> {
   return {
     label: `${o.shell.name} shell + ${o.rt.name} rt`,
     part: partOf(o.shell, o.rt),
+    placePath: o.shell.placePath,
     shell,
     content: `https://${HOST.content}`,
     other: `https://${OTHER_HOST}`,

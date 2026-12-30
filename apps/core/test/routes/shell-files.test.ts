@@ -120,7 +120,9 @@ describe("the shell's files", () => {
   it("paths no route takes, discovery, /mcp's gate, an unknown host", async () => {
     const t = new Table(
       "shell-files.misc",
-      "The shell host's paths that no route takes, the OAuth discovery documents, /mcp without Access, and an unknown host.",
+      "The shell host's paths that no route takes, the OAuth discovery documents, /mcp without Access, and an unknown host. " +
+        "Since decision 128 some of these paths are the shell: a card address (/<id>, /<id>/<place>) and a link with a place " +
+        "after its token (/<id>/<token>/<place>).",
     );
     const id = "rtsf00000001";
     const tok = "AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA";

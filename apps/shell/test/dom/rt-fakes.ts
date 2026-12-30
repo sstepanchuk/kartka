@@ -61,6 +61,9 @@ function shellPair(o: Opts) {
     "nav.step": () => null,
     "nav.ready": () => null,
     "ui.pos": () => null,
+    "ui.title": () => null,
+    "ui.share": () => "opened",
+    "ui.canShare": () => true,
   };
   shell.onmessage = ({ data }) => {
     const r = data as Req;
@@ -69,9 +72,12 @@ function shellPair(o: Opts) {
     if (a !== undefined) reply(r.id, a());
   };
   const notify = (method: string, params: unknown): void => shell.postMessage({ jsonrpc: "2.0", method, params });
+  /** A JSON-RPC error answer, as an older shell gives to a method it does not know (-32601). */
+  const fail = (id: number, code: number): void =>
+    shell.postMessage({ jsonrpc: "2.0", id, error: { code, message: "no" } });
   const all = (m: string): Req[] => reqs.filter((r) => r.method === m);
   const nav = (): Req[] => reqs.filter((r) => r.method.startsWith("nav.") || r.method === "ui.pos");
-  return { page, reqs, reply, notify, all, nav };
+  return { page, reqs, reply, notify, fail, all, nav };
 }
 
 let runtimes: Runtime[] = [];

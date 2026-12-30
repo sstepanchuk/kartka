@@ -231,7 +231,7 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
       ],
     });
     const id = String(published["id"]);
-    expect(published).toMatchObject({ title: "Shopping", version: 1, open_url: `${MCP}/open/${id}` });
+    expect(published).toMatchObject({ title: "Shopping", version: 1, open_url: `${MCP}/shopping-${id}` });
     await whenSpaceSynced(id);
     expect(await ok(jwt, "kartka_list", {})).toMatchObject({ artifacts: [{ id, title: "Shopping" }] });
 
@@ -390,12 +390,16 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
       `/${rev2}/_f/${uploaded.id}`,
     );
 
-    // 10. The owner's browser sign-in (decision 118): /open serves the shell page with no token in it; the page's own
-    // token request on the same URL gets an owner token that opens a socket.
-    const page = await worker.fetch(`${MCP}/open/${id}`, {
+    // 10. The owner's browser sign-in (decisions 118, 128): /open sends the member to the signed-in address, which
+    // serves the shell page with no token in it; the page's own token request on /open gets an owner token that opens
+    // a socket.
+    const open = await worker.fetch(`${MCP}/open/${id}?at=week-2`, {
       headers: { "Cf-Access-Jwt-Assertion": jwt },
       redirect: "manual",
     });
+    expect(open.status).toBe(302);
+    expect(open.headers.get("Location")).toBe(`${MCP}/shopping-${id}/week-2`);
+    const page = await worker.fetch(open.headers.get("Location")!, { redirect: "manual" });
     expect(page.status).toBe(200);
     expect(await page.text()).toContain("/shell.js");
     const o = await openSocket(id, await ownerToken(id, jwt));
@@ -461,7 +465,8 @@ describe("end to end: MCP publish -> link -> sockets -> data -> u.kartka -> uplo
     /** B's browser: /open, then a socket with the owner token of the page's token request, past welcome. */
     const bSocket = async (): Promise<Sock> => {
       const open = await signIn(b);
-      expect(open.status).toBe(200);
+      expect(open.status).toBe(302);
+      expect(open.headers.get("Location")).toBe(`${MCP}/together-${id}`);
       await open.body?.cancel();
       const s = (await openSocket(id, await ownerToken(id, b))).sock;
       s.send({ t: "hello" });
@@ -618,12 +623,12 @@ describe("end to end: the chat card (M4)", () => {
       ],
     });
     const id = String(published["id"]);
-    expect(published["open_url"]).toBe(`${MCP}/open/${id}`);
+    expect(published["open_url"]).toBe(`${MCP}/card-${id}`);
 
     // 2. viewer_open as the member, twice: two cards of one artifact in the conversation.
     const before = Date.now();
     const m1 = await ok(jwt, "viewer_open", { ref: String(published["open_url"]) });
-    expect(m1).toMatchObject({ id, title: "Card", open_url: `${MCP}/open/${id}` });
+    expect(m1).toMatchObject({ id, title: "Card", open_url: `${MCP}/card-${id}` });
     expect(String(m1["session"])).toMatch(/^vm/);
     expect(Number(m1["exp"])).toBeGreaterThanOrEqual(before + VIEW_TTL_S * 1000 - 2000);
     expect(Number(m1["exp"])).toBeLessThanOrEqual(Date.now() + VIEW_TTL_S * 1000 + 1000);

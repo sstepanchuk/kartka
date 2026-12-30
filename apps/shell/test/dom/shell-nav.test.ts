@@ -270,8 +270,9 @@ describe("a card opened at a follow address (ARCHITECTURE 4.11, 9.12)", () => {
     expect(await page.call("nav.push", { kind: "view", e: "a.2", h: "#photo", s: { photo: 2 } })).toMatchObject({
       result: { pushed: true, i: 1 },
     });
-    expect(location.pathname).toBe(PATH);
-    expect(location.hash).toBe("#photo");
+    // The place is in the path (decision 128); the fragment stays in the entry.
+    expect(location.pathname).toBe(`${PATH}photo`);
+    expect(location.hash).toBe("");
     expect(history.state).toMatchObject({ c: ID, i: 1, e: "a.2", h: "#photo", s: { photo: 2 } });
 
     // The server asks for a new check of the follow (WS_CLOSE.recheck): the shell reconnects, the frame and the
@@ -304,7 +305,7 @@ describe("a card opened at a follow address (ARCHITECTURE 4.11, 9.12)", () => {
       h: "#photo",
       s: { photo: 2 },
     });
-    expect(location.pathname).toBe(PATH);
+    expect(location.pathname).toBe(`${PATH}photo`);
     again.shell.stop();
   });
 

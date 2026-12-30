@@ -138,7 +138,11 @@ function post(id: string, body: unknown, email = AUTHOR, headers: Record<string,
 
 describe("/open", () => {
   it("the page", async () => {
-    const t = new Table("open.page", "GET|HEAD /open/<id>[?via=<A>]: Access, the member check, via, methods.");
+    const t = new Table(
+      "open.page",
+      "GET|HEAD /open/<id>[?via=<A>][&at=<place>]: Access, the member check, via, the redirect to the signed-in address " +
+        "(decision 128), methods.",
+    );
     const add = (s: Sent): void => t.add(s.lines);
     const O = o.id;
     add(await send(rig, "no Access assertion (401)", open(`/open/${O}`, null), { bodies }));
@@ -183,7 +187,7 @@ describe("/open", () => {
     add(
       await send(
         rig,
-        "the author: the shell without the agents line",
+        "the author: 302 to the signed-in address with the slug",
         open(`/open/${O}`, AUTHOR, { headers: { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" } }),
         { bodies },
       ),
@@ -193,6 +197,10 @@ describe("/open", () => {
     add(await send(rig, "a removed member (404)", open(`/open/${O}`, "removed@example.com"), { bodies }));
     add(await send(rig, "a stranger (404, one DO request)", open(`/open/${O}`, STRANGER), { bodies }));
     add(await send(rig, "a member of a trashed card", open(`/open/${q.id}`, EDITOR), { bodies }));
+    add(
+      await send(rig, "at: the place goes into the path", open(`/open/${O}?at=answers%2Fweek-2`, AUTHOR), { bodies }),
+    );
+    add(await send(rig, "at: a bad place is dropped", open(`/open/${O}?at=%3Cscript%3E`, AUTHOR), { bodies }));
     add(
       await send(rig, "other query parameters are ignored", open(`/open/${O}?utm_source=x&fbclid=y`, AUTHOR), {
         bodies,
@@ -204,7 +212,7 @@ describe("/open", () => {
     add(
       await send(
         rig,
-        "via: the editor of O is no member of P: 302 to /open/O",
+        "via: the editor of O is no member of P: 302 to O's own address",
         open(`/open/${O}?via=${p.id}`, EDITOR),
         { bodies },
       ),
@@ -231,7 +239,8 @@ describe("/open", () => {
         bodies,
       }),
     );
-    rig.failing.add(`${O}.getMemberByEmail`);
+    // Without via, /open asks getMeta as the member: the access and the title for the slug (decision 128).
+    rig.failing.add(`${O}.getMeta`);
     add(await send(rig, "the member lookup throws", open(`/open/${O}`, AUTHOR), { bodies }));
     rig.failing.clear();
     add(
@@ -291,7 +300,7 @@ describe("/open", () => {
     );
     add(await send(rig, "a trashed card's member", ask(SAME_SITE, EDITOR, `/open/${q.id}`), { learn }));
     add(await send(rig, "every HMAC throws", ask(SAME_SITE), { env: brokenKeys(rig), learn }));
-    rig.failing.add(`${O}.getMemberByEmail`);
+    rig.failing.add(`${O}.getMeta`);
     add(await send(rig, "the member lookup throws", ask(SAME_SITE), { learn }));
     rig.failing.clear();
     await t.check();

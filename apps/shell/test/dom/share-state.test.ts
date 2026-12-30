@@ -95,7 +95,7 @@ function fakeLinks(
 
 function rig(
   links: LinksApi,
-  o: { pc?: boolean; send?: boolean | NonNullable<ShareCtx["send"]>; copy?: ShareCtx["copy"] } = {},
+  o: { pc?: boolean; send?: boolean | NonNullable<ShareCtx["send"]>; copy?: ShareCtx["copy"]; at?: string } = {},
 ) {
   const root = document.createElement("div");
   document.body.replaceChildren(root);
@@ -104,7 +104,11 @@ function rig(
   const ctx: ShareCtx = {
     ui: { ...SHARE_ENGLISH, doc: document },
     pc: o.pc === true,
-    card: { id: "list00000001" as ShareCtx["card"]["id"], path: "/open/list00000001" },
+    card: {
+      id: "list00000001" as ShareCtx["card"]["id"],
+      path: "/open/list00000001",
+      ...(o.at === undefined ? {} : { at: o.at }),
+    },
     links,
     copy: o.copy ?? (async (u) => (log.push(`copy ${u}`), "copied")),
     send:
@@ -364,6 +368,19 @@ describe("the link screen", () => {
     ]);
     await vi.advanceTimersByTimeAsync(COPIED_MS);
     expect(r.k("copy").classList.contains("is-done")).toBe(false);
+  });
+
+  it("kartka.share at a place (decision 130): the link field, Copy and Send carry the place after the token", async () => {
+    const r = await onLink("Lk1Mom00", { at: "answers/week-2" });
+    // The route's link URLs end with "/" (`/<id>/<token>/`); the fake's do not, so the place follows the token here.
+    expect(r.k<HTMLInputElement>("url").value).toBe(`${url("Lk1Mom00").slice("https://".length)}answers/week-2`);
+    r.k("copy").click();
+    r.k("send").click();
+    await settle();
+    expect(r.log.filter((l) => !l.startsWith("say"))).toEqual([
+      `copy ${url("Lk1Mom00")}answers/week-2`,
+      `send ${url("Lk1Mom00")}answers/week-2`,
+    ]);
   });
 
   it("the copy shown in a field (the clipboard refused) does not say Copied; the system's copy of the link field does", async () => {

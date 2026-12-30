@@ -78,7 +78,7 @@ Source under `packages/proto/src/`, tests under `packages/proto/test/`. Each mod
 
 | Module | Responsibility | Public surface | Test |
 |---|---|---|---|
-| `address.ts` | The token grammar without hosts: the kind a token looks like, a follow token's parts, the lifetimes, the shell and page paths (U5). | `tokenShape`, `splitFollowToken`, `shellPath`, `pagePath`, `openPath`, `viaOf` | `address.test.ts` |
+| `address.ts` | The token grammar without hosts: the kind a token looks like, a follow token's parts, the lifetimes, the shell and page paths, the signed-in card address, the key split, the near-token rule and the escape of a reserved place (U5; decision 128). | `tokenShape`, `splitFollowToken`, `shellPath`, `pagePath`, `cardPath`, `cardKey`, `placeOf`, `placePathOf`, `cardPathOf`, `openPath`, `viaOf` | `address.test.ts`; `apps/core/test/address-model.test.ts` |
 | `bridge.ts` | The page-shell bridge: JSON-RPC 2.0 over a MessagePort, the handshake, the methods and notifications. | `BRIDGE_VERSION`, `BridgeMethods`, `BridgeNotifications`, `RPC_ERROR` | `apps/shell/test/dom/rt-bridge.test.ts` |
 | `content-url.ts` | The content host's URLs without hosts: a publish's base and an upload under it (U5). | `contentUrlAt`, `contentFileUrlAt`, `contentPath` | `content-url.test.ts` |
 | `data.ts` | The document model: JSON values, paths, the delete sentinel, the size and rate bounds. | `JsonValue`, `DELETE_FIELD`, `DOC_MAX_BYTES`, `WRITES_PER_SECOND_MAX` | `guards.test.ts` |
@@ -90,9 +90,11 @@ Source under `packages/proto/src/`, tests under `packages/proto/test/`. Each mod
 | `images.ts` | The image proxy's URL, and the URL rewrite that the Worker and rt both do. | `imageProxyUrl`, `parseImageProxyPath`, `rewriteSrcset`, `rewriteCssUrls` | `images.test.ts` |
 | `json.ts` | The bounded walk of a JSON value and its UTF-8 size. | `walk`, `jsonByteLength`, `isPlainObject` | `apps/core/test/oracle/data.test.ts` |
 | `nav.ts` | Navigation inside a card and between cards: the constants, grammars and bridge methods. | `NAV_VERSION`, `NAV_HASH_RE`, `NAV_ENTRIES_MAX`, `NavMethods` | `nav.test.ts` |
+| `place.ts` | The place inside a card: its path form, the fragment that goes into it with no loss and comes back byte for byte, and the place rule, shared by the Worker and the shell (decision 128). No imports. | `canonicalPlace`, `placeOfHash`, `hashOfPlace`, `PLACE_MAX` | `apps/core/test/address-model.test.ts` |
 | `pacing.ts` | The client's copies of the server's pacing numbers (U4). | `SOCKET_RATE`, `NAV_GATE`, `RATE_WINDOW_MS` | `apps/core/test/contracts/quotas.test.ts` |
 | `page-api.ts` | The public page API, served to agents as `kartka.d.ts`; types only, no imports. | `Kartka`, `Db`, `FileStore`, `KvStore` | `apps/shell/test/dom/bridge-integration.test.ts` |
 | `paths.ts` | Document, collection and field paths. | `isDocPath`, `pathSegments`, `parentOf` | `apps/core/test/oracle/data.test.ts` |
+| `slug.ts` | The slug of a card's title: the Ukrainian table of 2010, at most 48 characters (decision 128). | `slugOf`, `SLUG_MAX` | `apps/core/test/address-model.test.ts` |
 | `query.ts` | The store's query and write semantics, for clients that hold documents. | `runQuery`, `applyOp`, `mergePatch`, `coalesce` | `query.test.ts` |
 | `share.ts` | The share panel's wire: the request header, levels, caps, extend steps, the link and opens shapes. | `KARTKA_REQUEST_HEADER`, `EXTEND_STEPS_S`, `LinkWire`, `OpensWire`, `LinksOp` | `apps/core/test/routes/owner/links-api.test.ts` |
 | `storage.ts` | A page's Web Storage on the wire: the areas, the cap, the frame name. | `StorageArea`, `STORAGE_MAX_BYTES`, `STORAGE_NAME_PREFIX` | `apps/shell/test/dom/client-storage.test.ts` |
@@ -106,7 +108,7 @@ Source under `packages/site/src/`, tests under `packages/site/test/`.
 | Module | Responsibility | Public surface | Test |
 |---|---|---|---|
 | `hosts.ts` | The two public hosts, from the generated `hosts.gen.ts`. | `HOST`, `ORIGIN`, `MCP_URL` | `apps/core/test/address-model.test.ts` |
-| `address.ts` | U5: every URL of the deployment as one `Address`; a `ref`; the owner's address. | `parseAddress`, `formatAddress`, `parseRef`, `shellUrl`, `followUrl`, `openUrl`, `ownerAddress` | `address.test.ts` |
+| `address.ts` | U5: every URL of the deployment as one `Address`; a `ref`; the owner's sign-in entry and signed-in address. | `parseAddress`, `formatAddress`, `parseRef`, `shellUrl`, `followUrl`, `openUrl`, `cardUrl`, `isOpenUrl`, `ownerAddress` | `address.test.ts` |
 
 ## 5. apps/core: the Worker
 
@@ -298,10 +300,10 @@ card). The share panel is a lazy fourth bundle, `share/panel.ts`. The words of t
 
 | Module | Responsibility | Public surface | Test |
 |---|---|---|---|
-| `shell.ts` | The shell's entry: the locale, the deck, the share trigger. | none (runs on import) | `dom/shell.test.ts` |
+| `shell.ts` | The shell's entry: the locale, the deck, the share trigger, Copy, the page's `kartka.share` (decisions 128 to 130). | none (runs on import) | `dom/shell.test.ts`; `dom/shell-share.test.ts` |
 | `rt.ts` | rt's entry. | none (runs on import) | `dom/rt.test.ts` |
 | `viewer.ts` | The chat viewer's entry. | none (runs on import) | `dom/viewer.test.ts` |
-| `paths.ts` | The shell's addresses: the location, the owner root, the owner token request. | `parseLocation`, `addressOf`, `ownerToken`, `cardPath` | `dom/paths.test.ts` |
+| `paths.ts` | The shell's addresses: the location, the signed-in address, the place in the path, the sign-in entry, the owner root, the owner token request (decision 128). | `parseLocation`, `parseCardLocation`, `baseOf`, `placeUrl`, `placeHashAt`, `signInPath`, `addressOf`, `ownerToken`, `cardPath` | `dom/paths.test.ts`; `dom/deck-units.test.ts` |
 
 **client/**: the card client that the shell and the viewer share.
 
@@ -349,7 +351,7 @@ card). The share panel is a lazy fourth bundle, `share/panel.ts`. The words of t
 | `deck.ts` | U6: the cards of one tab and moving between them. | `Deck` | `dom/shell-deck.test.ts` |
 | `nav.ts` | Navigation inside a card, the top document's half: history, the gates. | `PushGate`, `SwitchGate`, `windowHistory` | `dom/shell-nav.test.ts` |
 | `stage.ts` | A card's box in the stage, its frames, its socket URL. | `cardBox`, `socketUrl` | `dom/shell-stage.test.ts` |
-| `boot.ts` | The owner page's boot: the owner token, in memory only. | `bootOwner` | `dom/shell.test.ts` |
+| `boot.ts` | The owner page's boot: the owner token, in memory only; the sign-in with the place and its loop guard (decision 128). | `bootOwner` | `dom/shell.test.ts` |
 | `locale.ts` | The chrome's language at runtime. | `startLocale`, `fetchTable` | `dom/locale.test.ts` |
 | `strings.ts` | Every word of the chrome in English. | `EN`, `LOCALES`, `fill` | `dom/locale.test.ts` |
 | `timing.ts` | The chrome's timings. | `LOADER_MS`, `FOLD_MS` | `dom/shell-views-loader.test.ts` |
@@ -357,6 +359,7 @@ card). The share panel is a lazy fourth bundle, `share/panel.ts`. The words of t
 | `views/pill.ts` | The back pill. | `backPill` | `dom/shell-views-pill.test.ts` |
 | `views/status-view.ts` | The card's state in words and the end screens. | `statusView` | `dom/shell-views-status.test.ts` |
 | `views/toast.ts` | The toast and the line. | `toastView` | `dom/shell-views-toast.test.ts` |
+| `views/copy.ts` | Copy: the button, the address of the place, the clipboard, the toast's words (decision 129). | `copyButton`, `placeName`, `writeText` | `dom/shell-share.test.ts` |
 
 **share/** and **ui/**: the owner's share panel. `share/trigger.ts` is in `shell.js`; the rest is `share.js`.
 

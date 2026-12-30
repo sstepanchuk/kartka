@@ -4,12 +4,14 @@ import { NAV_GAP_MS, NAV_GO_MAX_MS, NAV_HIT_MS, NOTE_ARM_MS } from "../harness/i
 import { A, B, C, OWNER, R, ROOT, S } from "../harness/probe.ts";
 import { check, noExceptions, opened, settle } from "../harness/run.ts";
 import {
+  A_HOME,
   addrOf,
   anchor,
   barOf,
   boxes,
   cardSrc,
   frameLog,
+  homeOf,
   frameOf,
   hist,
   lineOf,
@@ -53,7 +55,7 @@ export async function caseSwitch(pair: Pair, notes: string[], root = ROOT): Prom
   const made = await pushes(tab, p0);
   check(made.length === 1, `pushes of the switch: ${JSON.stringify(made.map((x) => x[3]))}`);
   const [, , , url, entry, active] = made[0]!;
-  check(url === `${addrOf(B, root)}#borscht`, `the switch's address: ${url}`);
+  check(url === addrOf(B, root, "borscht"), `the switch's address: ${url}`);
   check(
     entry?.["c"] === B &&
       entry["i"] === 0 &&
@@ -69,7 +71,7 @@ export async function caseSwitch(pair: Pair, notes: string[], root = ROOT): Prom
     `history ${h0.index}/${h0.urls.length} -> ${h1.index}/${h1.urls.length}`,
   );
   check(
-    (await tab.eval<string>("location.pathname + location.search + location.hash")) === `${addrOf(B, root)}#borscht`,
+    (await tab.eval<string>("location.pathname + location.search + location.hash")) === addrOf(B, root, "borscht"),
     "the top address is not B's",
   );
   const sb = await sockets(tab, B);
@@ -111,7 +113,7 @@ export async function caseSwitch(pair: Pair, notes: string[], root = ROOT): Prom
   check(sa.length === 1 && sa[0]!.state === 1, `A's sockets: ${JSON.stringify(sa)}`);
   const h2 = await tab.history();
   check(h2.index === h0.index && h2.urls.length === h1.urls.length, `Back: index ${h2.index}, wanted ${h0.index}`);
-  check((await topAddr(tab)) === addrOf(A, root), "the top address is not A's");
+  check((await topAddr(tab)) === homeOf(root), "the top address is not A's");
   check((await barOf(tab)) === null, "the bar stayed on A");
   const kept = await boxes(tab);
   check(
@@ -146,7 +148,7 @@ export async function caseSwitch(pair: Pair, notes: string[], root = ROOT): Prom
         mints[0]!.answered === 200,
       `the token requests: ${JSON.stringify(mints)}`,
     );
-    return `with the owner root: one same-origin token request at /open/${A}; a tap on kartka:B#borscht pushes ${addrOf(B, root)}#borscht (no token); Back shows A's same frame at scrollY ${yA}, ${showA[1] - pop[1]} ms after the popstate; the token is in no address, entry or page byte`;
+    return `with the owner root: one same-origin token request at /open/${A}; a tap on kartka:B#borscht pushes ${addrOf(B, root, "borscht")} (no token); Back shows A's same frame at scrollY ${yA}, ${showA[1] - pop[1]} ms after the popstate; the token is in no address, entry or page byte`;
   }
   return `a tap on kartka:B#borscht makes one entry with B's follow path; Back shows A's same frame at scrollY ${yA} with the typed word, no new socket, ${showA[1] - pop[1]} ms after the popstate; B stays kept with its socket`;
 }
@@ -274,7 +276,7 @@ export async function caseReloadOnB(pair: Pair, notes: string[], root = ROOT): P
     sa.length === 1 && (await tokenIs(tab, sa[0]!.token, root)) && sa[0]!.state === 1,
     `A's sockets: ${JSON.stringify(sa)}`,
   );
-  check((await topAddr(tab)) === addrOf(A, root), "the top address is not A's");
+  check((await topAddr(tab)) === homeOf(root), "the top address is not A's");
   check((await barOf(tab)) === null, "the bar stayed on A");
   let fwd = "";
   if (load2 === load1) {
@@ -405,7 +407,7 @@ export async function caseRefused(pair: Pair, notes: string[]): Promise<string> 
   await sleep(1000);
   const g1 = await tab2.history();
   check(g1.index === g0.index && g1.urls.length === g0.urls.length, "the owner's refusal changed the history");
-  check((await topAddr(tab2)) === `/open/${A}`, "the owner's refusal navigated");
+  check((await topAddr(tab2)) === A_HOME, "the owner's refusal navigated");
   pair.log.mints.splice(0);
   await noLeak(tab2, OWNER);
   noExceptions(tab2, notes);
@@ -485,7 +487,7 @@ export async function caseChain(pair: Pair, notes: string[], root = ROOT): Promi
   await shown(tab, cardSrc(A));
   const back = await pushes(tab, p1);
   check(
-    back.length === 1 && back[0]![3] === `${addrOf(A, root)}#a030`,
+    back.length === 1 && back[0]![3] === addrOf(A, root, "a030"),
     `the push to A: ${JSON.stringify(back.map((x) => x[3]))}`,
   );
   const runs = (await hist(tab)).filter((x) => x[4]?.["c"] === A).map((x) => x[4]!["r"]);
@@ -518,9 +520,9 @@ export async function caseChain(pair: Pair, notes: string[], root = ROOT): Promi
   if (root === OWNER) {
     const mints = pair.log.mints.splice(0);
     check(mints.length === 1 && mints[0]!.url === `/open/${A}`, `the token requests: ${JSON.stringify(mints)}`);
-    return `with the owner root: A -> B -> C pushes /open/<id>?via=${A}; Back, Back rebuilds A with the token the page holds (one token request in all); B's link to A pushes /open/${A}#a030`;
+    return `with the owner root: A -> B -> C pushes /<id>?via=${A}; Back, Back rebuilds A with the token the page holds (one token request in all); B's link to A pushes /${A}/a030`;
   }
-  return "A -> B -> C: C's socket has <A>~<root>, A stops when C shows (2 cards kept); Back shows B at once in its frame; Back again rebuilds A at its row; B's link to A opens /<A>/<root>/#a030 as a new run at that row";
+  return "A -> B -> C: C's socket has <A>~<root>, A stops when C shows (2 cards kept); Back shows B at once in its frame; Back again rebuilds A at its row; B's link to A opens /<A>/<root>/a030 as a new run at that row";
 }
 
 export async function caseDeckGate(pair: Pair, notes: string[]): Promise<string> {
@@ -629,10 +631,10 @@ export async function caseStopped(pair: Pair, notes: string[]): Promise<string> 
   const markA = await tab.frame<string>("window.__frameId");
   const h0 = await tab.history();
   const ways: [string, string][] = [
-    ["#to-b-stop", `/${B}/${via(ROOT)}/#borscht`],
+    ["#to-b-stop", `/${B}/${via(ROOT)}/borscht`],
     ["#to-b-anc", `/${B}/${via(ROOT)}/`],
-    ["#host", `/${B}/${via(ROOT)}/#borscht`],
-    ["#to-b-false", `/${B}/${via(ROOT)}/#beets`],
+    ["#host", `/${B}/${via(ROOT)}/borscht`],
+    ["#to-b-false", `/${B}/${via(ROOT)}/beets`],
   ];
   for (const [sel, path] of ways) {
     const p0 = (await pushes(tab)).length;

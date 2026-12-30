@@ -55,7 +55,7 @@ type TopConfig = { cards: Record<string, CardConfig>; strict?: boolean; secrets?
  */
 export function topScript(cfg: TopConfig): string {
   return `(() => {
-  if (window !== window.top || !/^\\/(?:[a-z0-9]{12}\\/[^/]+\\/|open\\/[a-z0-9]{12})$/.test(location.pathname)) return;
+  if (window !== window.top || !/^\\/(?:[a-z0-9]{12}\\/[^/]+\\/.*|open\\/[a-z0-9]{12}|(?:[a-z0-9-]*-)?[a-z0-9]{12}(?:\\/.*)?)$/.test(location.pathname)) return;
   const cfg = ${JSON.stringify(cfg)};
   const ids = Object.keys(cfg.cards);
   const KEY = "kartka-probe";

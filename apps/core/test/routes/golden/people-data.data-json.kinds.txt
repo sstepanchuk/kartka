@@ -437,7 +437,7 @@ do: -
 slots: -
 
 ## data.json GET · bad: no token shape
-> GET /<A>/not-a-token/data.json
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/data.json
 > user-agent: curl/8.7.1
 < 404
 < cache-control: no-store
@@ -450,7 +450,7 @@ do: -
 slots: -
 
 ## data.json HEAD · bad: no token shape
-> HEAD /<A>/not-a-token/data.json
+> HEAD /<A>/not-a-token.AAAAAAAAAAAAAAAA/data.json
 > user-agent: curl/8.7.1
 < 404
 < cache-control: no-store
@@ -463,7 +463,7 @@ do: -
 slots: -
 
 ## data.json GET ?since=x (bad query) · bad: no token shape
-> GET /<A>/not-a-token/data.json?since=x
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/data.json?since=x
 > user-agent: curl/8.7.1
 < 400
 < cache-control: no-store

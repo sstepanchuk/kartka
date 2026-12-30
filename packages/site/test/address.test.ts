@@ -89,10 +89,6 @@ describe("parseRef", () => {
       `${ORIGIN.content}/${A}/${content}/index.html`,
       `${ORIGIN.shell}:8443/${A}/${link}/`,
       `https://user@${HOST.shell}/${A}/${link}/`,
-      `${ORIGIN.shell}/${A}/`,
-      `${ORIGIN.shell}/${A}/${link}/index.html`,
-      `${ORIGIN.shell}/${A}/${link}/index.md/x`,
-      `${ORIGIN.shell}/${A}/${link}/data.json/x`,
       `${ORIGIN.shell}/${A}/${content}/`,
       `${ORIGIN.shell}/${A}/${view}/`,
       `${ORIGIN.shell}//${A}/${link}/`,
@@ -106,6 +102,13 @@ describe("parseRef", () => {
     ]) {
       expect(parseRef(bad), bad).toBeNull();
     }
+  });
+
+  it("a card address is the card, and a link with a place is the link (decision 128)", () => {
+    for (const u of [`/${A}`, `/${A}/`, `/vidpustky-${A}`, `/vidpustky-${A}/answers/week-2?via=${B}`])
+      expect(parseRef(`${ORIGIN.shell}${u}`), u).toEqual({ kind: "open", id: A });
+    for (const place of ["index.html", "answers/week-2", "index.md/x", "data.json/x"])
+      expect(parseRef(`${ORIGIN.shell}/${A}/${link}/${place}`), place).toEqual({ kind: "link", id: A, token: link });
   });
 });
 
@@ -122,10 +125,11 @@ describe("parseRef through a follow token (ARCHITECTURE 4.11 item 4)", () => {
       `${ORIGIN.shell}/${A}/${token}/`,
       `${ORIGIN.shell}/${B}/${B}~${A}~${link}/`,
       `${ORIGIN.shell}/${B}/${A}%7E${link}/`,
-      `${ORIGIN.shell}/${B}/${token}/index.html`,
     ]) {
       expect(parseRef(bad), bad).toBeNull();
     }
+    // A place after the follow token keeps the follow (decision 128).
+    expect(parseRef(`${ORIGIN.shell}/${B}/${token}/index.html`)).toMatchObject({ kind: "follow", id: B, from: A });
     // The old forms parse exactly as before.
     expect(parseRef(`${ORIGIN.shell}/${A}/${link}/`)).toEqual({ kind: "link", id: A, token: link });
   });
@@ -232,7 +236,6 @@ describe("the Address model (U5): parseAddress and formatAddress", () => {
       `https://evil.example/ws/${A}`,
       `wss://${HOST.shell}/ws/${A}`,
       `${ORIGIN.content}/ws/${A}`,
-      `${ORIGIN.shell}/${A}/${content}/${REV}/index.html`,
       `${ORIGIN.content}/img/short/aGk`,
       `${ORIGIN.shell}/mcp`,
       "not a url",

@@ -425,10 +425,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"pa
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":2,\"open_url\":\"https://kartka.example.com/open/si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":2,\"open_url\":\"https://kartka.example.com/edges-si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 247 bytes (cap 24576)
-{"id":"si7024ucuclx","title":"Edges","version":2,"open_url":"https://kartka.example.com/open/si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
+--- the text, decoded: 248 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":2,"open_url":"https://kartka.example.com/edges-si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
 
 === replace, keeping two files
 > POST /mcp
@@ -443,10 +443,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"ti
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"open_url\":\"https://kartka.example.com/open/si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"open_url\":\"https://kartka.example.com/edges-si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 247 bytes (cap 24576)
-{"id":"si7024ucuclx","title":"Edges","version":3,"open_url":"https://kartka.example.com/open/si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
+--- the text, decoded: 248 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"open_url":"https://kartka.example.com/edges-si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
 
 === trashed: kartka_edit of a card in the trash
 > POST /mcp

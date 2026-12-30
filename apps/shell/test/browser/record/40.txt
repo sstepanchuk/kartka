@@ -7,6 +7,8 @@ hello from <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/
 ### port <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
 rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:1>.1","h":""}}
 shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Storage"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
 shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"storage.set#1","method":"storage.set","params":{"area":"local","changes":{"n":"1"}}}
@@ -20,6 +22,8 @@ hello from <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/
 ### port <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
 rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:2>.1","h":""}}
 shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Storage"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
 shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"storage.set#1","method":"storage.set","params":{"area":"local","changes":{"big":"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"}}}
@@ -32,6 +36,8 @@ shell > rt {"jsonrpc":"2.0","method":"storage.changed","params":{"area":"local",
 hello from <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
 
 ### port <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Storage"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
 shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"storage.set#1","method":"storage.set","params":{"area":"local","changes":{"n":null,"big":null}}}
@@ -45,6 +51,8 @@ hello from <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/
 ### port <content>/storage00001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
 rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:3>.1","h":""}}
 shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Storage"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
 shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"storage.set#1","method":"storage.set","params":{"area":"local","changes":{"n":"2"}}}

@@ -135,7 +135,7 @@ describe("shell.css on a PC window (PC А)", () => {
     expect(rest).not.toMatch(/:hover/);
     // The pill and the share trigger: the float material turns solid; the accent buttons lighten a little toward the
     // page (the mockup's 84 %); the toast's close darkens its fill.
-    expect(rule(hover, ".back button:hover, .share:hover::before")).toBe("background: var(--float-solid);");
+    expect(rule(hover, ".back button:hover, :is(.share, .copy):hover::before")).toBe("background: var(--float-solid);");
     expect(rule(hover, ".toast .act:not(:disabled):hover, .status button:hover")).toBe(
       "background: color-mix(in srgb, var(--accent-fill) 84%, var(--bg));",
     );

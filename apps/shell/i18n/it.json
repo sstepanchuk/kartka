@@ -24,6 +24,12 @@
     "orPress": "o premi {key}",
     "sessionLine": "Accedi per riaprire questa scheda.",
     "share": "Condividi",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "copy": "Copia link",
+    "copied": "Copiato",
+    "copiedAt": "Copiato · si apre su «{place}»",
+    "copiedStart": "Copiato · si apre all’inizio della scheda",
+    "fromStart": "Dall’inizio",
+    "copyFailed": "Impossibile copiare il link."
   }
 }

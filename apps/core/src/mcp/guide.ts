@@ -368,12 +368,17 @@ One history
 - Esc closes the top view pushed with a state (not null) when the page leaves the key alone. A page that
   handles Esc for a view calls history.back() there, or preventDefault() for another use. Close functions
   must also work on a closed view.
-- At start, read location.hash: it comes from the link, so use it only as a key (getElementById, a lookup),
-  never as HTML or code.
+- At start, read location.hash: it comes from the address, so use it only as a key (getElementById, a lookup),
+  never as HTML or code. The address shows it as a path (#week-2 is .../week-2), so a copy opens that view.
 - Avoid location.hash =, location.href = and navigation.navigate(): after a new version Back cannot close
   their entries. Keep views in the hash or the state, not in the query or the path.
 - Opened from another page, the page shows a back button over its top-left corner. A header there takes
   padding-top: var(--kartka-top, 0px) (52px then, else 0px), so the button covers nothing.
+
+Share button
+- In a click handler, kartka.share() does what kartka's Share button does; kartka.share({ place: "week-2" })
+  shares that view (a hash without "#"). It resolves "opened", "copied" or "unavailable"; the page never gets
+  the address. Show the button only if await kartka.canShare() (false for a person who opened a link).
 
 Photo viewer with no script
 - <img src="p1.webp" alt="Kitchen" data-k-zoom> opens full screen on a tap: pinch or double-tap to zoom,

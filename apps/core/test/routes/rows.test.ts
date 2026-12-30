@@ -101,6 +101,15 @@ describe("the kinds drivers walk ROUTES (U2)", () => {
     // The share URL, with or without its last slash: the negotiation picks one (share_view first, the backstop's).
     expect(at(`/${id}/${token}/`)).toEqual(["share_view", "title"]);
     expect(at(`/${id}/${token}`)).toEqual(["share_view", "title"]);
+    // The share URL at a place (decision 128): the same rows.
+    expect(at(`/${id}/${token}/x.txt`)).toEqual(["share_view", "title"]);
+    expect(at(`/${id}/${token}/answers/week-2`)).toEqual(["share_view", "title"]);
+    // A broken or cut token, with a place or not: the share URL, whose answer is the dead link.
+    for (const bad of ["AbCdEfGh.AAAA", "x.AAAAAAAAAAAAAAAAAAAA", `zzzzzzzzzzzz~AbCdEfGh.AA`])
+      for (const p of [`/${id}/${bad}/`, `/${id}/${bad}/x`, `/${id}/${bad}/answers/week-2`])
+        expect(at(p), p).toEqual(["share_view", "title"]);
+    // A content token in a longer path stays no page.
+    expect(at(`/${id}/1700000000.AAAAAAAAAAAAAAAAAAAAAA/x`)).toEqual([]);
     expect(at(`/ws/${id}`)).toEqual(["ws"]);
     expect(at(`/api/${id}/files`)).toEqual(["api"]);
     // A bad id still reaches its row by the fixed words, which answers bad_id itself.
@@ -111,7 +120,8 @@ describe("the kinds drivers walk ROUTES (U2)", () => {
       `/up/${token}`,
       `/open/${id}`,
       "/mcp",
-      `/${id}/${token}/x.txt`,
+      `/${id}`,
+      `/slug-${id}/answers`,
       `/api/${id}`,
       `/ws/${id}/`,
     ]) {

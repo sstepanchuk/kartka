@@ -24,6 +24,12 @@
     "orPress": "vagy nyomd meg: {key}",
     "sessionLine": "Jelentkezz be, hogy újra megnyithasd ezt a kártyát.",
     "share": "Megosztás",
-    "close": "Bezárás"
+    "close": "Bezárás",
+    "copy": "Hivatkozás másolása",
+    "copied": "Másolva",
+    "copiedAt": "Másolva · itt nyílik meg: „{place}”",
+    "copiedStart": "Másolva · a kártya elején nyílik meg",
+    "fromStart": "Az elejéről",
+    "copyFailed": "Nem sikerült másolni a hivatkozást."
   }
 }

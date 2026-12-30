@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import type { Caller } from "../../../src/contracts/artifact-rpc.ts";
 import VIEWER_HTML from "../../../src/generated/viewer.gen.ts";
 import { HOST, ORIGIN } from "@kartka/site/hosts";
-import { openUrl, shellUrl } from "@kartka/site/address";
+import { cardUrl, openUrl, shellUrl } from "@kartka/site/address";
 import { mintOwnerToken, verifyViewToken, type ViewClaims } from "../../../src/tokens/mac.ts";
 import { VIEW_TTL_S } from "@kartka/proto/address";
 import { McpClient, textOf, type ToolResult, viaHandler } from "../../support/mcp.ts";
@@ -65,11 +65,19 @@ describe("kartka_show", () => {
     const mid = (await stub(id).getMemberByEmail(OWNER))?.mid;
     if (mid === undefined) throw new Error("no member");
     const owner = await mintOwnerToken(env.K_LINK, id, mid);
-    const want = { id, title: "Groceries", version: 1, open_url: openUrl(id) };
-    for (const ref of [id, openUrl(id), shellUrl(id, owner.token)]) {
+    // open_url is the readable signed-in address (decision 128); the sign-in entry and an old slug still name the card.
+    const want = { id, title: "Groceries", version: 1, open_url: cardUrl(id, "Groceries") };
+    expect(want.open_url).toBe(`${ORIGIN.shell}/groceries-${id}`);
+    for (const ref of [
+      id,
+      openUrl(id),
+      cardUrl(id, "Groceries"),
+      `${ORIGIN.shell}/old-name-${id}`,
+      shellUrl(id, owner.token),
+    ]) {
       const text = oneText(await c.call("kartka_show", { ref }));
       expect(JSON.parse(text), ref).toEqual(want);
-      expect(parseCardToolResult(text)).toEqual({ id, title: "Groceries", open_url: openUrl(id) });
+      expect(parseCardToolResult(text)).toEqual({ id, title: "Groceries", open_url: cardUrl(id, "Groceries") });
     }
     await c.ok("kartka_edit", { ref: id, base_version: 1, edits: [{ old: "Hello", new: "Hi" }] });
     expect((await c.ok("kartka_show", { ref: id }))["version"]).toBe(2);
@@ -194,7 +202,7 @@ describe("viewer_open", () => {
     const body = JSON.parse(text) as Rec;
     expect(Object.keys(body).sort()).toEqual(["exp", "id", "open_url", "session", "title"]);
     const exp = Math.floor(at / 1000) + VIEW_TTL_S;
-    expect(body).toMatchObject({ id, title: "Live", exp: exp * 1000, open_url: openUrl(id) });
+    expect(body).toMatchObject({ id, title: "Live", exp: exp * 1000, open_url: cardUrl(id, "Live") });
     expect(parseViewerOpenResult(text)).toEqual(body);
     const mid = (await stub(id).getMemberByEmail(OWNER))?.mid;
     const claims = await verifyViewToken(env.K_VIEW, id, body["session"] as string, Math.floor(at / 1000));
@@ -216,7 +224,7 @@ describe("viewer_open", () => {
     if (mid === undefined) throw new Error("no member");
     const owner = await mintOwnerToken(env.K_LINK, id, mid);
     const body = await c.ok(VIEWER_OPEN_TOOL, { ref: shellUrl(id, owner.token) });
-    expect(body["open_url"]).toBe(openUrl(id));
+    expect(body["open_url"]).toBe(cardUrl(id, "Card"));
     expect(await verifyViewToken(env.K_VIEW, id, body["session"] as string)).toMatchObject({ subject: "member", mid });
   });
 
@@ -234,7 +242,7 @@ describe("viewer_open", () => {
     );
     // kartka_publish and kartka_edit always give the owner sign-in: the member's card (9.7 step 2).
     for (const r of [published, edited]) {
-      expect(r?.open_url).toBe(openUrl(id));
+      expect(r?.open_url).toBe(cardUrl(id, "Rule"));
       const claims = await sessionClaims(id, oneText(await c.call(VIEWER_OPEN_TOOL, { ref: r?.open_url ?? "" })));
       expect(claims).toMatchObject({ subject: "member" });
     }
@@ -247,6 +255,12 @@ describe("viewer_open", () => {
       oneText(await stranger.call(VIEWER_OPEN_TOOL, { ref: shown?.open_url ?? "" })),
     );
     expect(claims).toMatchObject({ subject: "link", linkId: link["link_id"] as LinkId });
+    // A signed-in address with an old slug (the card renamed since) still names the member's card.
+    const stale = await sessionClaims(
+      id,
+      oneText(await c.call(VIEWER_OPEN_TOOL, { ref: `${ORIGIN.shell}/old-${id}` })),
+    );
+    expect(stale).toMatchObject({ subject: "member" });
   });
 });
 

@@ -2,7 +2,8 @@
 // the ASSETS index.html with HTMLRewriter. It calls no DO and reads no R2 for them.
 // - A preview bot gets the artifact title. The title is the only page text that enters `text/html` on the shell host,
 //   and only through the two escaping HTMLRewriter calls below.
-// - An owner page (`/open/<id>`) gets no agents line. An old owner token path is a dead link (item B3): it keeps it.
+// - A signed-in address (`/<slug>-<id>/<place>`, decision 128) gets no agents line. An old owner token path is a dead
+//   link (item B3): it keeps it.
 // No token URL ever goes into the page: a link page keeps the static line of index.html, which names no address.
 
 import { TITLE_MAX } from "@kartka/proto/ids";
@@ -49,8 +50,9 @@ export function titleShell(res: Response, title: string): Response {
 }
 
 /**
- * An owner page (decision 118): the shell without the agents line. The owner's agents use MCP, and no agent can fetch
- * `/open/` (Access). The page holds no token either: the shell asks for it with its own request (routes/owner/page.ts).
+ * A signed-in address (decisions 118, 128): the shell without the agents line. A member's agents use MCP, and no agent
+ * view answers for a card id. The page holds no token either: the shell asks `/open/<id>` for it with its own request
+ * (routes/owner/page.ts).
  */
 export function ownerShell(res: Response): Response {
   const { out, body } = rewritten(res);

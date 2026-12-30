@@ -1,5 +1,5 @@
-// The owner routes on the shell host, behind Access like /mcp (core routes/owner/, decisions 118 and 120): the owner
-// page /open/<id>, the shell's token request and the share panel's links requests (read, then write on the run's own
+// The owner routes on the shell host, behind Access like /mcp (core routes/owner/, decisions 118, 120 and 128): the
+// sign-in entry /open/<id> and its redirect to the card address, the shell's token request and the share panel's links requests (read, then write on the run's own
 // card: a link made, extended by a day and revoked). Every request carries the Access token as /mcp does. The shell's
 // own page is what these routes answer to, so each request says what that page's would: `Sec-Fetch-Site: same-origin`,
 // and for a write the shell's Origin, which is the production origin even when --shell points at wrangler dev (the
@@ -134,24 +134,43 @@ const seconds = (iso: string | undefined, what: string): number => {
   return ms / 1000;
 };
 
-export const page = defineCheck("owner: /open/<id> is the shell page, no-store, Vary Kartka-Request", async (c) => {
-  const id = need(c.state.id, "artifact id");
-  const res = await c.http(openUrl(c, id), { headers: { ...c.auth } });
-  const text = await res.text();
-  expect(
-    res.status === 200,
-    `HTTP ${res.status}${res.headers.get("location") ? " (a redirect: Access let no one in?)" : ""}`,
-  );
-  expect(
-    (res.headers.get("content-type") ?? "").startsWith("text/html"),
-    `content-type ${res.headers.get("content-type")}`,
-  );
-  expectHeaders(res, { ...SHELL_HEADERS, "cache-control": "no-store" });
-  expectVary(res, KARTKA_REQUEST);
-  expect(text.includes("/shell.js"), "the page does not load /shell.js");
-  expect(!text.includes("For agents: add index.md"), "the owner page has the agents line");
-  return "200, the shell headers and COOP, no-store, Vary Kartka-Request, no agents line";
-});
+/** The card address `/<slug>-<id>` or `/<id>` (decision 128), with no place and no query. */
+function isCardPath(path: string, id: string): boolean {
+  return path === `/${id}` || (path.endsWith(`-${id}`) && /^\/[a-z0-9-]+$/.test(path));
+}
+
+export const page = defineCheck(
+  "owner: /open/<id> sends the member to the card address, which is the shell page, no-store",
+  async (c) => {
+    const id = need(c.state.id, "artifact id");
+    const res = await c.http(openUrl(c, id), { headers: { ...c.auth } });
+    await res.body?.cancel();
+    const location = res.headers.get("location") ?? "";
+    expect(res.status === 302, `HTTP ${res.status}`);
+    // The Worker builds the address from parsed parts on its configured host, the production one.
+    const to = URL.canParse(location) ? new URL(location) : null;
+    expect(
+      to !== null && to.origin === PROD.shell && to.search === "" && to.hash === "" && isCardPath(to.pathname, id),
+      to === null
+        ? "the redirect has no absolute location"
+        : "the redirect is not to the card address on the shell host",
+    );
+    expectHeaders(res, OWNER_HEADERS);
+    expectVary(res, KARTKA_REQUEST);
+    // The card address itself: the shell page, with no gate and no token.
+    const shell = await c.http(`${c.cfg.shell}${to.pathname}`);
+    const text = await shell.text();
+    expect(shell.status === 200, `the card address: HTTP ${shell.status}`);
+    expect(
+      (shell.headers.get("content-type") ?? "").startsWith("text/html"),
+      `content-type ${shell.headers.get("content-type")}`,
+    );
+    expectHeaders(shell, { ...SHELL_HEADERS, "cache-control": "no-store" });
+    expect(text.includes("/shell.js"), "the page does not load /shell.js");
+    expect(!text.includes("For agents: add index.md"), "the card address has the agents line");
+    return "302 to the card address, no-store, Vary Kartka-Request; there, 200, the shell headers, no agents line";
+  },
+);
 
 export const token = defineCheck(
   "owner: the token request answers a 12-hour owner token, and one through via",
@@ -164,7 +183,9 @@ export const token = defineCheck(
     const t = typeof body["token"] === "string" ? body["token"] : "";
     hide(c, t);
     expectOwnerJson(res, "token");
-    expect(Object.keys(body).join() === "token", `token answer keys [${Object.keys(body).join(", ")}], want [token]`);
+    // Without via the answer adds the card's title and its slug (decision 128); never another key.
+    const keys = Object.keys(body).join(", ");
+    expect(keys === "token, title, slug", `token answer keys [${keys}], want [token, title, slug]`);
     const m = OWNER_TOKEN_RE.exec(t);
     expect(m !== null, "the token has not the owner token's shape");
     const ttl = Number(m[1]) - Date.now() / 1000;
@@ -178,6 +199,8 @@ export const token = defineCheck(
     const viaToken = typeof viaBody["token"] === "string" ? viaBody["token"] : "";
     hide(c, viaToken, viaToken.slice(source.length + 1));
     expectOwnerJson(viaRes, "token with via");
+    const viaKeys = Object.keys(viaBody).join(", ");
+    expect(viaKeys === "token", `token answer with via keys [${viaKeys}], want [token]`);
     expect(
       viaToken.startsWith(`${source}~`) && OWNER_TOKEN_RE.test(viaToken.slice(source.length + 1)),
       "the via token is not <source>~<owner token>",

@@ -1,7 +1,7 @@
 // The chat card's tools (ARCHITECTURE 9.7): kartka_show names the viewer resource (viewer.ts CARD_META), so the host
 // mounts a card; viewer_open is for that card only (APP_ONLY) and mints its view session.
 
-import { shellUrl, openUrl } from "@kartka/site/address";
+import { cardUrl, shellUrl } from "@kartka/site/address";
 import * as z from "zod";
 import { nowSec } from "../../lib/time.ts";
 import { mintLinkToken, mintViewToken, type ViewSubject } from "../../tokens/mac.ts";
@@ -15,7 +15,8 @@ import { APP_ONLY, CARD_META } from "../viewer.ts";
 /**
  * What the card tools show (9.7): access as for the read tools (4.5), one DO request (`getMeta`). getMeta lets a
  * member through to a trashed artifact (to see it in the trash), so the trash is refused here. `open_url` is the
- * person's link when the ref was one (re-minted from the verified linkId: the same link), else the owner sign-in.
+ * person's link when the ref was one (re-minted from the verified linkId: the same link), else the member's address
+ * (decision 128).
  */
 async function shown(ctx: ToolContext, r: string) {
   const { deps, me } = ctx;
@@ -25,7 +26,9 @@ async function shown(ctx: ToolContext, r: string) {
   if (!got.ok) return refused(ctx, t, got.error);
   if (got.meta.trashedAt !== null) denied("trashed");
   const open =
-    caller.kind === "link" ? shellUrl(id, await mintLinkToken(deps.keys.link, id, caller.linkId)) : openUrl(id);
+    caller.kind === "link"
+      ? shellUrl(id, await mintLinkToken(deps.keys.link, id, caller.linkId))
+      : cardUrl(id, got.meta.title);
   return { id, meta: got.meta, subject: got.access.subject, open_url: open };
 }
 

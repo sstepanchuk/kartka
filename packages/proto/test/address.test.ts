@@ -141,6 +141,17 @@ describe("the shell host's paths (U5): shellRoute, shellPath, pathOf", () => {
       [`/ws/`, "ws"],
       [`/up/x`, "up"],
       [`/api/x/files`, "api"],
+      // A place after the token (decision 128); an empty or a refused one opens the page at its start.
+      [`/${A}/${link}/x`, "page"],
+      [`/${A}/${link}//`, "page"],
+      [`/${A}/${link}/data.json/`, "page"],
+      // A signed-in address (decision 128): a key, a slug and a place; a word after a bare id is a place.
+      [`/${A}`, "card"],
+      [`/${A}/`, "card"],
+      [`/${A}//`, "card"],
+      [`/slug-${A}/answers/week-2`, "card"],
+      [`/${A}/a%7Eb/`, "card"],
+      [`/${A}/${"a".repeat(201)}/`, "card"],
     ] as const) {
       expect(shellRoute(segs(path)), path).toBe(kind);
     }
@@ -148,18 +159,15 @@ describe("the shell host's paths (U5): shellRoute, shellPath, pathOf", () => {
       "/",
       "/shell.js",
       "/mcp",
-      `/${A}`,
-      `/${A}/`,
-      `/${A}//`,
-      `/${A}/${link}//`,
+      "/open",
       `/x/${link}/`,
-      `/${A}/a%7Eb/`,
-      `/${A}/${"a".repeat(201)}/`,
+      `/-${A}`,
+      `/${A}-`,
       `/ws/x/`,
       `/open/x/`,
       `/api/x/files/`,
-      `/${A}/${link}/data.json/`,
-      `/${A}/${link}/x`,
+      `/${A}/index.md`,
+      `/slug-${A}/data.json`,
     ]) {
       expect(shellRoute(segs(path)), path).toBeNull();
     }
@@ -175,7 +183,7 @@ describe("the shell host's paths (U5): shellRoute, shellPath, pathOf", () => {
       `/${A}/a b/`,
       `/${A}//`,
     ];
-    for (const path of [...paths, `/${A}/${link}/x`, `/${A}/${"a".repeat(201)}/`, `/open/${A}`]) {
+    for (const path of [...paths, `/${A}/${link}/x`, `/${A}/${"a".repeat(201)}/`, `/open/${A}`, `/s-${A}/x/index.md`]) {
       const s = segs(path);
       const byName = s.length === 3 && (s[2] === "data.json" || s[2] === "index.md");
       expect(shellRoute(s) === "page", path).toBe(byName || pagePath(s) !== null);

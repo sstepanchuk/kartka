@@ -4,6 +4,8 @@
 // (7). The host-free grammar of each kind is proto (address.ts shellPath, content-url.ts contentPath, images.ts).
 
 import {
+  cardPath,
+  cardPathOf,
   FOLLOW_SEP,
   isPathTokenShape,
   openPath,
@@ -26,6 +28,7 @@ import {
 } from "@kartka/proto/content-url";
 import { isArtifactId, type ArtifactId, type FileId, type Revision } from "@kartka/proto/ids";
 import { imageProxyUrl, parseImageProxyPath } from "@kartka/proto/images";
+import { slugOf } from "@kartka/proto/slug";
 import { HOST, ORIGIN } from "./hosts.ts";
 
 // ---------------------------------------------------------------------------------------------------------
@@ -99,9 +102,20 @@ export function followUrl(to: ArtifactId, from: ArtifactId, rootToken: string): 
  */
 export { openPathOf as ownerAddress };
 
-/** Owner sign-in through Access: `https://<domain>/open/<id>` (or with `?via=<A>`). The shell page loads there (4.4). */
+/**
+ * The sign-in entry through Access: `https://<domain>/open/<id>` (or with `?via=<A>`). It answers a redirect to the
+ * signed-in address (4.4, decision 128).
+ */
 export function openUrl(id: ArtifactId, via?: ArtifactId): string {
   return `${ORIGIN.shell}${openPathOf(id, via)}`;
+}
+
+/**
+ * A signed-in person's address of card `id` (9.17, decision 128): `https://<domain>/<slug>-<id>`, the slug of `title`
+ * (proto slug.ts; `/<id>` with none), and `/<place>` when given. `open_url` of the MCP tools.
+ */
+export function cardUrl(id: ArtifactId, title = "", place = ""): string {
+  return `${ORIGIN.shell}${cardPathOf(id, slugOf(title), place)}`;
 }
 
 /**
@@ -115,9 +129,15 @@ export function parseOwnerAddress(pathname: string, search: string): { id: Artif
   return !id || via === null ? null : via ? { id, via } : { id };
 }
 
-/** Whether `url` is exactly the owner sign-in address of `id`, `openUrl(id)`. */
+/**
+ * Whether `url` is exactly a member's own address of `id` with no place and no `via`: the sign-in entry `openUrl(id)`,
+ * or the canonical signed-in address with any slug (`cardUrl`).
+ */
 export function isOpenUrl(url: string, id: ArtifactId): boolean {
-  return url === openUrl(id);
+  if (url === openUrl(id)) return true;
+  const u = urlOf(url);
+  const card = u === null || !on(u, HOST.shell) || u.search !== "" ? null : cardPath(u.pathname.split("/").slice(1));
+  return card?.id === id && card.place === "" && url === `${ORIGIN.shell}${cardPathOf(id, card.slug)}`;
 }
 
 /** An agent file of one publish on this deployment's content host: proto content-url.ts contentUrlAt. */
@@ -152,7 +172,7 @@ export type Ref =
    * everywhere else (4.5).
    */
   | { kind: "follow"; id: ArtifactId; from: ArtifactId; token: string; root: string }
-  /** `https://<domain>/open/<id>` (a `via` is not part of the ref). */
+  /** `https://<domain>/open/<id>`, or a signed-in address `https://<domain>/<slug>-<id>/<place>` (decision 128); a `via` is not part of the ref. */
   | { kind: "open"; id: ArtifactId };
 
 /**
@@ -172,7 +192,10 @@ export function parseRef(input: string): Ref | null {
   const open = openPath(segs);
   if (open !== null) return open;
   const p = pagePath(segs);
-  if (p === null) return null;
+  if (p === null) {
+    const card = cardPath(segs);
+    return card === null ? null : { kind: "open", id: card.id };
+  }
   const { id, token } = p;
   const shape = tokenShape(token);
   if (!isPathTokenShape(shape)) return null;

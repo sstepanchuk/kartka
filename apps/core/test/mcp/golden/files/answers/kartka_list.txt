@@ -11,10 +11,10 @@
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"updated_at\":\"2035-03-04T05:06:12Z\"},{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"updated_at\":\"2035-03-04T05:06:11Z\"}]}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/<id>\",\"artifacts\":[{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"updated_at\":\"2035-03-04T05:06:12Z\"},{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"updated_at\":\"2035-03-04T05:06:11Z\"}]}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"open_url":"https://kartka.example.com/open/<id>","artifacts":[{"id":"v89nize2uapq","title":"Notes, v2","updated_at":"2035-03-04T05:06:12Z"},{"id":"09pm6fi6jjb9","title":"Groceries","updated_at":"2035-03-04T05:06:11Z"}]}
+{"open_url":"https://kartka.example.com/<id>","artifacts":[{"id":"v89nize2uapq","title":"Notes, v2","updated_at":"2035-03-04T05:06:12Z"},{"id":"09pm6fi6jjb9","title":"Groceries","updated_at":"2035-03-04T05:06:11Z"}]}
 
 === only the trash
 > POST /mcp
@@ -29,10 +29,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartk
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[{\"id\":\"709bo11qp3o9\",\"title\":\"Old draft\",\"updated_at\":\"2035-03-04T05:06:10Z\",\"trashed_at\":\"2035-03-04T05:09:02Z\"}]}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/<id>\",\"artifacts\":[{\"id\":\"709bo11qp3o9\",\"title\":\"Old draft\",\"updated_at\":\"2035-03-04T05:06:10Z\",\"trashed_at\":\"2035-03-04T05:09:02Z\"}]}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"open_url":"https://kartka.example.com/open/<id>","artifacts":[{"id":"709bo11qp3o9","title":"Old draft","updated_at":"2035-03-04T05:06:10Z","trashed_at":"2035-03-04T05:09:02Z"}]}
+{"open_url":"https://kartka.example.com/<id>","artifacts":[{"id":"709bo11qp3o9","title":"Old draft","updated_at":"2035-03-04T05:06:10Z","trashed_at":"2035-03-04T05:09:02Z"}]}
 
 === a title query
 > POST /mcp
@@ -47,10 +47,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartk
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"updated_at\":\"2035-03-04T05:06:12Z\"}]}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/<id>\",\"artifacts\":[{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"updated_at\":\"2035-03-04T05:06:12Z\"}]}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"open_url":"https://kartka.example.com/open/<id>","artifacts":[{"id":"v89nize2uapq","title":"Notes, v2","updated_at":"2035-03-04T05:06:12Z"}]}
+{"open_url":"https://kartka.example.com/<id>","artifacts":[{"id":"v89nize2uapq","title":"Notes, v2","updated_at":"2035-03-04T05:06:12Z"}]}
 
 === an editor's list (role editor)
 > POST /mcp
@@ -65,7 +65,7 @@ data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartk
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/open/<id>\",\"artifacts\":[{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"role\":\"editor\",\"updated_at\":\"2035-03-04T05:06:11Z\"}]}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"open_url\":\"https://kartka.example.com/<id>\",\"artifacts\":[{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"role\":\"editor\",\"updated_at\":\"2035-03-04T05:06:11Z\"}]}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"open_url":"https://kartka.example.com/open/<id>","artifacts":[{"id":"09pm6fi6jjb9","title":"Groceries","role":"editor","updated_at":"2035-03-04T05:06:11Z"}]}
+{"open_url":"https://kartka.example.com/<id>","artifacts":[{"id":"09pm6fi6jjb9","title":"Groceries","role":"editor","updated_at":"2035-03-04T05:06:11Z"}]}

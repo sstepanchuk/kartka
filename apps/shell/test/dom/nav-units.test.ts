@@ -287,16 +287,22 @@ describe("Navigator over a memory history", () => {
     for (const bad of [
       "#%3Cimg%20src=x%20onerror=alert(1)%3E",
       "#');fetch(1)//",
-      "#a=b",
+      "#a b",
       "#x%",
       "#%",
       "#%E0%A4",
-      `#${"a".repeat(129)}`,
+      `#${"a".repeat(256)}`,
     ]) {
       expect(setup(new TestHistory(bad)).top().h, bad).toBe("");
     }
     expect(setup(new TestHistory("#%D1%84%D0%BE%D1%82%D0%BE-2")).top().h).toBe("#%D1%84%D0%BE%D1%82%D0%BE-2");
     expect(setup(new TestHistory("#r050.b_1")).top().h).toBe("#r050.b_1");
+    // The place rule (decision 128): the fragment stays byte for byte, `=`, `~`, a last slash and small hex letters too.
+    expect(setup(new TestHistory("#a=b")).top().h).toBe("#a=b");
+    expect(setup(new TestHistory("#a~b")).top().h).toBe("#a~b");
+    expect(setup(new TestHistory("#week/2/")).top().h).toBe("#week/2/");
+    expect(setup(new TestHistory("#tag=R%26D")).top().h).toBe("#tag=R%26D");
+    expect(setup(new TestHistory("#%d1%84")).top().h).toBe("#%d1%84");
   });
 
   it("every entry carries a run key; a reload on an entry from before 9.13 (no r) is a first open of a new run (item B4)", () => {

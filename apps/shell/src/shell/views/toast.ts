@@ -9,7 +9,14 @@ import { ENGLISH, type Strings } from "../locale.ts";
 import { LINE_MIN_MS, NOTE_ARM_MS, OFFLINE_MS, ONLINE_MS } from "../timing.ts";
 
 /** The icon of each message (`data-icon`; the stylesheet draws it): wifi-off, check, link-off, rotate-cw. */
-const ICON: Record<string, string> = { offline: "off", online: "on", cannotOpen: "again" };
+const ICON: Record<string, string> = {
+  offline: "off",
+  online: "on",
+  cannotOpen: "again",
+  copied: "on",
+  copiedAt: "on",
+  copiedStart: "on",
+};
 
 /**
  * The one channel for short messages (9.13 item 7): the toast `<div id="note" class="toast" role="status"
@@ -76,7 +83,8 @@ export function toastView(
     const key = typeof m === "string" ? m : m.key;
     t.setAttribute("data-icon", ICON[key] ?? "no");
     const p = doc.createElement("p");
-    p.textContent = s.t(key);
+    const place = typeof m === "string" ? undefined : m.place;
+    p.textContent = s.t(key, place === undefined ? undefined : { place });
     t.replaceChildren(p);
     const a = typeof m === "string" ? undefined : m.action;
     if (a !== undefined) {
@@ -84,7 +92,9 @@ export function toastView(
       b.disabled = true;
       timer(() => (b.disabled = false), NOTE_ARM_MS);
       b.addEventListener("click", () => {
-        if (!b.disabled) assign(a.path);
+        if (b.disabled) return;
+        if ("path" in a) assign(a.path);
+        else a.run();
       });
     }
     if (m === "offline") {

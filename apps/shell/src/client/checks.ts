@@ -44,6 +44,8 @@ export type ParsedCall = { ok: true; call: BridgeCall } | { ok: false; failure: 
 const NAME_MAX = 1024;
 const TYPE_MAX = 255;
 const HEIGHT_MAX = 1_000_000;
+/** Longest raw place that `ui.share` takes: three times the canonical cap (proto place.ts PLACE_MAX), for escapes. */
+const SHARE_PLACE_MAX = 1536;
 
 export function isBridgeHello(v: unknown): v is BridgeHello {
   return isPlainObject(v) && v["kartka"] === "hello" && v["v"] === BRIDGE_VERSION && Object.keys(v).length === 2;
@@ -184,6 +186,18 @@ const CHECKS: { readonly [M in BridgeMethod]: Row } = {
   ],
   // The answer to nav.probe (9.13 item 5): which ask, and busy or free. Only the pill's look depends on it.
   "nav.busy": [obj(["n", "busy"], (o) => isSafeUint(o["n"]) && typeof o["busy"] === "boolean")],
+  // The page's title for the copy toast (decision 129): text, at most a card title's length.
+  "ui.title": [obj(["t"], (o) => typeof o["t"] === "string" && o["t"].length <= TITLE_MAX)],
+  // kartka.share (decision 130): no params, or only a place as text of a bounded length; the host checks the place
+  // rule, the tap and the rate.
+  "ui.share": [
+    (p) =>
+      p === undefined ||
+      (isPlainObject(p) &&
+        only(p, "place") &&
+        (p["place"] === undefined || (typeof p["place"] === "string" && p["place"].length <= SHARE_PLACE_MAX))),
+  ],
+  "ui.canShare": [none],
 };
 
 /**

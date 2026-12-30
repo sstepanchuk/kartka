@@ -24,6 +24,12 @@
     "orPress": "o presiona {key}",
     "sessionLine": "Inicia sesión para volver a abrir esta tarjeta.",
     "share": "Compartir",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "copiedAt": "Copiado · se abre en «{place}»",
+    "copiedStart": "Copiado · se abre al principio de la tarjeta",
+    "fromStart": "Desde el principio",
+    "copyFailed": "No se pudo copiar el enlace."
   }
 }

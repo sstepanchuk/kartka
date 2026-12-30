@@ -76,10 +76,11 @@ describe("sizes", () => {
     const shareJs = read(`static/${files[1]}`);
     expect(size(shareJs)).toBeLessThan(SIZE_PINS["share.js"].limit);
     expect(gzipSync(shareJs, { level: 9 }).length).toBeLessThan(SIZE_PINS["share.js gzip"].limit);
-    // shell.js names them, and never holds the panel's own code.
+    // shell.js names them, and never holds the panel's own code. (Copy, decision 129, writes the clipboard from
+    // shell.js, so the panel's copy is known by its class.)
     const shellJs = read("static/shell.js");
     for (const f of files) expect(shellJs).toContain(`"/${f}"`);
-    for (const word of ["showModal", "strict-origin", "writeText", "sheet-in"]) expect(shellJs).not.toContain(word);
+    for (const word of ["showModal", "strict-origin", "su-copy", "sheet-in"]) expect(shellJs).not.toContain(word);
     expect(shellJs).toContain('"share"');
   });
 

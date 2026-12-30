@@ -25,7 +25,9 @@
     "./html": "./src/html.ts",
     "./viewer": "./src/viewer.ts",
     "./images": "./src/images.ts",
-    "./files": "./src/files.ts"
+    "./files": "./src/files.ts",
+    "./place": "./src/place.ts",
+    "./slug": "./src/slug.ts"
   },
   "files": [
     "src"

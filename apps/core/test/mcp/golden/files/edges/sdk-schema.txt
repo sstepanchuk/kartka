@@ -101,10 +101,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"fiel
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\"}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/long-it64ktw4n8gr\"}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded: 106 bytes (cap 24576)
-{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr"}
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/long-it64ktw4n8gr"}
 
 === data_write with 3000 ops of an unknown op (a long text, summarised)
 > POST /mcp

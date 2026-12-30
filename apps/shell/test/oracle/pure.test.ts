@@ -5,7 +5,12 @@
 // push gate on seeded clock and activation sequences, the NavEntry check, and the address helpers of paths.ts (U5 makes
 // them views of one Address). Hostile values are built twice from one seed: each side gets its own instance.
 
-import { PATH_TOKEN_RE } from "@kartka/proto/address";
+import {
+  cardPath as protoCardPath,
+  openPath as protoOpenPath,
+  pagePath as protoPagePath,
+  PATH_TOKEN_RE,
+} from "@kartka/proto/address";
 import { NAV_ENTRIES_MAX, NAV_STATE_MAX_BYTES, NAV_VERSION } from "@kartka/proto/nav";
 import { NAV_GATE } from "@kartka/proto/pacing";
 import { RPC_ERROR } from "@kartka/proto/bridge";
@@ -516,7 +521,10 @@ describe("PushGate", () => {
       floor.add(show(o));
       if (show(o) !== show(b4Entry(ea, o))) floor.add("before 9.13");
       const h = r.bool() ? navHash(r) : `#${r.pick(["photo-3", "%D0%B6", "%E0%A4%A", "a.b_c", "a~b", "%2F"])}`;
-      expect(liveNav.isLinkHash(h), at("isLinkHash", i)).toBe(oldNav.isLinkHash(h));
+      // Decision 128: the place rule (paths.ts placeHash) takes every fragment the old first-open rule took, as it
+      // was spelt, and more (`~`, `=`, `/`, up to 255 characters): the second-link and `~` fixes.
+      if (oldNav.isLinkHash(h)) expect(livePaths.placeHash(h), at("placeHash", i)).toBe(h);
+      else if (livePaths.placeHash(h) !== "") floor.add("d128 more");
       const [cur, last, n] = [r.range(0, 60), r.range(0, 60), r.range(-60, 60)];
       expect(liveNav.clampStep(cur, last, n), at("clampStep", i)).toBe(oldNav.clampStep(cur, last, n));
       const bytes = Uint8Array.from({ length: 8 }, () => r.int(256));
@@ -526,7 +534,7 @@ describe("PushGate", () => {
       ).toBe(oldNav.newRun(() => bytes));
     }
     expect(floor.missing(['{"ok":true}', '{"ok":false}'], cases(500))).toEqual([]);
-    expect(floor.missing(["before 9.13"], cases(50))).toEqual([]);
+    expect(floor.missing(["before 9.13", "d128 more"], cases(50))).toEqual([]);
   });
 });
 
@@ -549,6 +557,19 @@ const b3Location = <T extends { id: string; token: string } | null>(o: T): T | n
  */
 const u5Link = <T extends { token: string | null } | null>(o: T): T | null =>
   o !== null && o.token !== null && !PATH_TOKEN_RE.test(o.token) ? null : o;
+/**
+ * Decision 128: the addresses grow forms that the frozen code has no answer for. A signed-in address `/<slug>-<id>`,
+ * `/<id>`, with `/<place>` after either, is the card itself (proto cardPath); so a second segment that is not near a
+ * token (proto tokenLike) is a place, and such a path is no link any more. A link path may have a place after its
+ * token. On those paths the unit tests pin the live answer (paths.test.ts, deck-units.test.ts); on every other path
+ * it is the frozen one, the sign-in entry `/open/<id>` of an old entry included.
+ */
+const d128New = (pathname: string): boolean => {
+  const segs = pathname.split("/").slice(1);
+  if (protoCardPath(segs) !== null) return true;
+  const n = segs.length;
+  return protoPagePath(segs) !== null && !(n === 2 || (n === 3 && ["", "data.json", "index.md"].includes(segs[2]!)));
+};
 
 describe("paths.ts", () => {
   it("parseLocation, cardAt, cardToken, addressOf, cardPath, ownerRoot, isOwnerRoot, tokenExpiry answer alike", () => {
@@ -563,24 +584,32 @@ describe("paths.ts", () => {
         [3, () => ({ a: r.bool() ? id : artifactId(r), r: tokenish(r) })],
       ])();
       const o = oldPaths.cardAt({ pathname, search: q }, root as never);
-      const link = livePaths.parseOwnerAddress(pathname, q) === null;
-      expect(show(livePaths.cardAt({ pathname, search: q }, root as never)), at("cardAt", i)).toBe(
-        show(link ? u5Link(b3CardAt(o)) : b3CardAt(o)),
-      );
-      floor.add(o === null ? "null" : o.old === true ? "old" : o.token === null ? "reload" : "card");
-      const loc = b3Location(oldPaths.parseLocation(pathname));
-      expect(show(livePaths.parseLocation(pathname)), at("parseLocation", i)).toBe(show(u5Link(loc)));
-      if (loc !== null && u5Link(loc) === null) floor.add("outside the alphabet");
+      const link = !pathname.startsWith("/") || protoOpenPath(pathname.split("/").slice(1)) === null;
+      const fresh = d128New(pathname);
+      if (fresh) floor.add("d128 new form");
+      else {
+        expect(show(livePaths.cardAt({ pathname, search: q }, root as never)), at(`cardAt ${pathname} ${q}`, i)).toBe(
+          show(link ? u5Link(b3CardAt(o)) : b3CardAt(o)),
+        );
+        floor.add(o === null ? "null" : o.old === true ? "old" : o.token === null ? "reload" : "card");
+        const loc = b3Location(oldPaths.parseLocation(pathname));
+        expect(show(livePaths.parseLocation(pathname)), at("parseLocation", i)).toBe(show(u5Link(loc)));
+        if (loc !== null && u5Link(loc) === null) floor.add("outside the alphabet");
+      }
       const t = tokenish(r);
       const to = r.bool(0.8) ? artifactId(r) : r.pick([id, mutate(r, id)]);
       const cur = { id: id as never, token: t };
       const tok = oldPaths.cardToken(cur, to as never);
       expect(livePaths.cardToken(cur, to as never), at("cardToken", i)).toBe(tok);
       floor.add(tok === null ? "no token" : "token");
+      // Decision 128: an owner root's address is the signed-in one, `/<id>` (`?via=<A>`), not the sign-in entry.
+      const d128Open = (a: string | null): string | null => (a?.startsWith("/open/") === true ? a.slice(5) : a);
       const addr = oldPaths.addressOf(id as never, t);
-      expect(livePaths.addressOf(id as never, t), at("addressOf", i)).toBe(addr);
+      expect(livePaths.addressOf(id as never, t), at("addressOf", i)).toBe(d128Open(addr));
       floor.add(addr === null ? "no address" : addr.startsWith("/open/") ? "open address" : "link address");
-      expect(livePaths.cardPath(cur, to as never), at("cardPath", i)).toBe(oldPaths.cardPath(cur, to as never));
+      expect(livePaths.cardPath(cur, to as never), at("cardPath", i)).toBe(
+        d128Open(oldPaths.cardPath(cur, to as never)),
+      );
       expect(show(livePaths.ownerRoot(id as never, t)), at("ownerRoot", i)).toBe(
         show(oldPaths.ownerRoot(id as never, t)),
       );
@@ -592,7 +621,18 @@ describe("paths.ts", () => {
     }
     expect(
       floor.missing(
-        ["null", "old", "reload", "card", "no token", "token", "no address", "open address", "link address"],
+        [
+          "null",
+          "old",
+          "reload",
+          "card",
+          "no token",
+          "token",
+          "no address",
+          "open address",
+          "link address",
+          "d128 new form",
+        ],
         cases(100),
       ),
     ).toEqual([]);
@@ -644,7 +684,9 @@ describe("paths.ts", () => {
         );
       const o = await run(oldPaths as never, 0);
       const l = await run(livePaths, 1);
-      expect(l, at("ownerToken", i)).toBe(o);
+      // Decision 128: no session (Access's redirect, 401) is its own end, as the page then goes to sign in.
+      const d128 = (kind === "401" || kind === "opaque") && o === '{"end":"session"}' ? '{"end":"signin"}' : o;
+      expect(l, at("ownerToken", i)).toBe(d128);
       expect(seenUrls[1], at("ownerToken request", i)).toEqual(seenUrls[0]);
       floor.add(o.includes('"token"') ? "token" : o.includes('"end"') ? o : "other");
     }

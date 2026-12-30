@@ -4,6 +4,7 @@
 // - u.<domain>: agent content and the image proxy under /img/ (routes/content/serve.ts). Every reply there carries a
 //   sandbox CSP; no path there reaches the shell's static files, which only routes/people/page.ts asks ASSETS for.
 // - The domain itself, each path shape matched once (U5: proto address.ts shellRoute; U2: each ROUTES row's `match`):
+//   - A signed-in address `/<slug>-<id>/<place>` (decision 128): the plain shell page, with no DO request.
 //   - People (routes/people/): the socket on `/ws/<id>`, uploads on `/api/<id>/files`, `/<id>/<token>/data.json` and
 //     `/<id>/<token>/index.md`, each a row of ROUTES that servePeople runs (the token's MAC before any DO, which is
 //     then asked with verified claims only); the share URL `/<id>/<token>/`, which negotiates between the shell, the
@@ -29,6 +30,7 @@ import { cleanMedia } from "./media/index.ts";
 import { handleContentHost } from "./routes/content/serve.ts";
 import { handleWellKnown, isWellKnownPath } from "./routes/discovery.ts";
 import { serveAsset, servePage, shellNotFound } from "./routes/people/page.ts";
+import { ownerShell } from "./routes/people/page-rewrite.ts";
 import { servePeople } from "./routes/people/serve.ts";
 import type { AnswerKind } from "./routes/people/answers.ts";
 import { type PeopleProof, type PeopleRoute, ROUTES, type RowName, rowsAt } from "./routes/people/table.ts";
@@ -115,6 +117,17 @@ async function shareUrl(request: Request, deps: EdgeDeps, segs: readonly string[
   return withProfile(res, { Vary: AGENT_VARY });
 }
 
+/**
+ * A signed-in address `/<slug>-<id>/<place>` (9.17, decision 128): the same shell page for everyone, with no DO
+ * request, no card title and no redirect for the slug, so the address tells nothing to a person without access. It
+ * has no agents line, as the owner page had (people/page-rewrite.ts ownerShell): no agent view answers for a card id.
+ * The shell then asks `/open/<id>` for its token, behind Access.
+ */
+async function cardPage(request: Request, deps: EdgeDeps): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") return shellNotFound(request, 405);
+  return ownerShell(await deps.shellPage(request));
+}
+
 async function route(
   request: Request,
   env: Env,
@@ -128,6 +141,7 @@ async function route(
     return withProfile(new Response(null, { status: 204 }), API_PREFLIGHT);
   // An agent's staged upload (9.8), cleaned of location and camera metadata before it is staged.
   if (path === "up") return withProfile(await handleUp(request, deps), CODE);
+  if (path === "card") return cardPage(request, deps);
   const [row] = rows;
   if (rows.length > 1) return shareUrl(request, deps, segs);
   if (row !== undefined) return SERVE[row](request, deps, segs);

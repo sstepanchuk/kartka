@@ -78,7 +78,7 @@ describe("the checks", () => {
         "ws: a forged link token ends at once: 101, bye revoked, 4000",
         "links: a target with the reach meta, and a source that links to it, with its share link",
         "links: the target opens through the follow URL; an unlinked page is 404",
-        "owner: /open/<id> is the shell page, no-store, Vary Kartka-Request",
+        "owner: /open/<id> sends the member to the card address, which is the shell page, no-store",
         "owner: the token request answers a 12-hour owner token, and one through via",
         "owner: the token request from another site or origin, or with another value, is the plain 404",
         "owner: the links list of the run's card",

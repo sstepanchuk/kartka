@@ -9,6 +9,8 @@ rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params"
 shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"db.subscribe#1","method":"db.subscribe","params":{"sid":1,"target":{"kind":"query","query":{"collection":"rows"}}}}
 shell > rt {"jsonrpc":"2.0","id":"db.subscribe#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Lab"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
 shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
 rt > shell {"jsonrpc":"2.0","id":"nav.push#1","method":"nav.push","params":{"kind":"view","e":"<rt:1>.2","h":"#sec"}}

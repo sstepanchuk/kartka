@@ -4,23 +4,36 @@
 // card client (src/client/shell.ts), the deck (src/shell/deck.ts), the views (src/shell/views/), the stage
 // (src/shell/stage.ts) and the owner page's boot (src/shell/boot.ts).
 //
-// Two kinds of address (decision 118). A person's link holds its token in the path: `/<id>/<token>/`. An owner
-// address holds none: `/open/<id>` or `/open/<id>?via=<A>`; the page asks the same URL for the token (shell/boot.ts,
-// paths.ts ownerToken) and keeps it in memory only. An owner token in a path (`/<id>/o…/`, an old bookmark from before decision
-// 118) is no card: the page shows the link holder's end screen and never runs that token (paths.ts parseLocation,
-// item B3).
+// Two kinds of address (decisions 118, 128). A person's link holds its token in the path: `/<id>/<token>/`, then the
+// place. A signed-in address holds none: `/<slug>-<id>/<place>`, with `?via=<A>` through card A; the page asks the
+// card's sign-in entry `/open/<id>` for the token (shell/boot.ts, paths.ts ownerToken) and keeps it in memory only.
+// An owner token in a path (`/<id>/o…/`, an old bookmark from before decision 118) is no card: the page shows the
+// link holder's end screen and never runs that token (paths.ts parseLocation, item B3).
 //
 // The chrome speaks the phone's language (9.15, decision 121): the locale starts first, and the views word their keys
 // through it. The card never waits for it.
 
+import type { ShareStatus } from "@kartka/proto/bridge";
 import type { ArtifactId } from "@kartka/proto/ids";
-import { ownerAddress, parseLocation, parseOwnerAddress, uploadPath } from "./paths.ts";
+import { NAV_GATE } from "@kartka/proto/pacing";
+import { canShare, levelOf } from "./client/card-state.ts";
+import {
+  baseOf,
+  hashPlace,
+  parseCardLocation,
+  parseLocation,
+  placeHash,
+  placeUrl,
+  signInPath,
+  uploadPath,
+} from "./paths.ts";
 import { linkAccess } from "./client/access.ts";
 import { browserClock } from "./client/clock.ts";
 import { Shell } from "./client/shell.ts";
 import { bootOwner, type Boot } from "./shell/boot.ts";
 import { browserSocketFactory } from "./client/conn.ts";
-import { Deck } from "./shell/deck.ts";
+import { Deck, type DeckCard } from "./shell/deck.ts";
+import { copyButton, placeName, writeText, type CopyTarget } from "./shell/views/copy.ts";
 import { BACK_TOP, backPill } from "./shell/views/pill.ts";
 import { cardBox, domFrameHost, frameTitles, readContentBase, socketUrl } from "./shell/stage.ts";
 import { loaderView } from "./shell/views/loader.ts";
@@ -29,7 +42,7 @@ import { toastView } from "./shell/views/toast.ts";
 import { browserActivation, openExternal } from "./client/frame.ts";
 import { browserStore, holdArea, storageKey } from "./client/storage.ts";
 import { languagesOf, startLocale } from "./shell/locale.ts";
-import { Navigator, windowHistory } from "./shell/nav.ts";
+import { Navigator, SwitchGate, windowHistory } from "./shell/nav.ts";
 import { SHARE_CSS, SHARE_JS } from "./generated/share.gen.ts";
 import { shareTrigger } from "./share/trigger.ts";
 
@@ -54,21 +67,26 @@ function main(): void {
     online: (f) => window.addEventListener("online", f, { once: true }),
   });
   frameTitles(document, strings);
-  // "Sign in again" reloads the owner address: Access and the Worker map it, and the card comes back at its entry.
-  // "Open as member" goes to the card's own /open/<id>. "Try again" goes to whoever said "No connection": the owner's
-  // token request, else the deck.
+  // "Sign in again" goes to the card's sign-in entry with the place (decision 128): Access and the Worker map it, and
+  // the card comes back at its place. "Open as member" goes to the card's own /open/<id>. "Try again" goes to whoever
+  // said "No connection": the token request, else the deck.
+  const signIn = (): void => {
+    const to = signInPath(location);
+    if (to === null) location.reload();
+    else location.assign(to);
+  };
   const ui: Boot = { cold: () => {}, retry: () => {} };
   // The page holds #status and #stage (static/index.html; the Worker's rewrites keep both).
   const status = statusView(document.getElementById("status")!, {
-    action: () => location.reload(),
+    action: signIn,
     open: (path) => location.assign(path),
     retry: () => ui.retry(),
     root: document.documentElement,
     strings,
   });
 
-  const own = parseOwnerAddress(location.pathname, location.search);
-  const loc = own === null ? parseLocation(location.pathname) : null;
+  const loc = parseLocation(location.pathname);
+  const own = loc === null ? parseCardLocation(location.pathname, location.search) : null;
   if (own === null && loc === null) {
     // An address with no card: the link holder's end screen (decision 119).
     status({ kind: "ended", end: "invalid", screen: "gone" }, { id: null, holder: "link" });
@@ -117,8 +135,72 @@ function main(): void {
     load: () => import(SHARE_JS),
     css: SHARE_CSS,
     fetch: (url, init) => fetch(url, init),
-    signIn: () => location.reload(),
+    signIn,
   });
+  // The card titles that the token request gave (decision 128): the copy toast does not name a place by them.
+  const titles = new Map<ArtifactId, string>();
+  /**
+   * What Copy copies for card `c` at fragment `h` (its entry's by default); null when it has no Copy (decision 129).
+   * The page's title names only the place on screen: another place (kartka.share's) is named by its last segment.
+   */
+  const copyTarget = (c: DeckCard | null, h?: string): CopyTarget | null => {
+    if (c === null || c.holder === "link" || levelOf(c.state) === null) return null;
+    const base = baseOf(location.pathname, location.search);
+    if (base === null) return null;
+    const hash = h ?? c.nav.entry.h;
+    const here = hashPlace(hash) === hashPlace(c.nav.entry.h);
+    return {
+      url: location.origin + placeUrl(base, hash),
+      start: location.origin + placeUrl(base, ""),
+      // Named from the page's own fragment (decision 129), not from the path form, whose escapes it did not write.
+      name: placeName(here ? c.shell.title : "", titles.get(c.id), placeHash(hash).slice(1)),
+    };
+  };
+  const copy = copyButton({
+    doc: document,
+    stage,
+    strings,
+    target: () => copyTarget(deck.current),
+    write: (text) => writeText(document, text),
+    notify: (n, ms) => deck.notify(n, ms),
+  });
+  // kartka.share (decision 130): one gate for the page's asks, as for a switch: a person's tap (the top's activation,
+  // which may come a little after the call), at most one per NAV_GATE.gapMs.
+  const shareGate = new SwitchGate(time.mono, browserActivation(window), (cb, ms) => time.setTimeout(cb, ms));
+  const onScreen = (shell: Shell): DeckCard | null => {
+    const c = deck.current;
+    return c !== null && c.shell === shell && document.visibilityState === "visible" ? c : null;
+  };
+  const pageShare = (shell: Shell, place: string | null): Promise<ShareStatus> => {
+    const c = onScreen(shell);
+    const panel = c !== null && canShare(c.state, c.holder);
+    if (c === null || (!panel && copyTarget(c) === null)) return Promise.resolve("unavailable");
+    let h = c.nav.entry.h;
+    if (place !== null) {
+      // The place as `location.hash` gives it without `#`: the fragment itself, when it is a place (decision 130).
+      h = placeHash(place === "" ? "" : `#${place}`);
+      if (place !== "" && h === "") return Promise.resolve("unavailable");
+    }
+    return new Promise((resolve) => {
+      let done = false;
+      const give = time.setTimeout(() => done || resolve("unavailable"), NAV_GATE.lateMs + 2 * NAV_GATE.tickMs);
+      const waits = shareGate.go(
+        () => onScreen(shell) === c,
+        () => {
+          done = true;
+          time.clearTimeout(give);
+          if (panel) return resolve(share.open(hashPlace(h)) ? "opened" : "unavailable");
+          const t = copyTarget(c, h);
+          if (t === null) return resolve("unavailable");
+          void copy.copy(t).then((ok) => resolve(ok ? "copied" : "unavailable"));
+        },
+      );
+      if (!waits) {
+        time.clearTimeout(give);
+        resolve("unavailable");
+      }
+    });
+  };
 
   const deck: Deck = new Deck({
     doc: document,
@@ -158,12 +240,18 @@ function main(): void {
         nav,
         // The pill shows on every entry of a run that a switch opened (`b`), so each frame of it gets the room.
         top: () => (nav.label === null ? 0 : BACK_TOP),
+        share: (place) => pageShare(shell, place),
+        canShare: () => {
+          const c = onScreen(shell);
+          return c !== null && (canShare(c.state, c.holder) || copyTarget(c) !== null);
+        },
       });
       return { shell, nav, box: card };
     },
     status: (state, card) => {
       status(state, card);
       share.sync(deck.current);
+      copy.sync();
     },
     pill,
     cold: (on) => ui.cold(on),
@@ -180,6 +268,8 @@ function main(): void {
   // Chromium drops this write when the top page reloads (measured; ARCHITECTURE 9.12 "Scroll and view restore").
   window.addEventListener("pagehide", () => deck.onPageHide());
   window.addEventListener("online", () => deck.onOnline());
+  // A fragment that the person pasted in the same tab (decision 128): a new step of the card on screen.
+  window.addEventListener("hashchange", () => deck.onHashChange());
   // Esc with the focus in the shell page, not in a frame (keys in the frame stay there): one step back in the card.
   document.addEventListener("keydown", (e) => {
     // The open share sheet takes its own Esc (its `cancel`).
@@ -197,11 +287,16 @@ function main(): void {
     deck.onEscape();
   });
   if (loc !== null) return deck.start(loc.id, loc.token);
-  // The canonical form, so that every later write keeps only `via` (a messenger may add its own parameters).
-  const canon = ownerAddress(own!.id, own!.via);
-  if (location.pathname + location.search !== canon)
-    window.history.replaceState(window.history.state, "", canon + location.hash);
-  void bootOwner(own!, status, (id, token) => deck.start(id, token), ui);
+  // The navigator's first write keeps only `via` in the query (a messenger may add its own parameters).
+  void bootOwner(
+    own!,
+    status,
+    (id, token, title) => {
+      if (title !== undefined) titles.set(id, title);
+      deck.start(id, token);
+    },
+    ui,
+  );
 }
 
 main();

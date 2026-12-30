@@ -240,7 +240,7 @@ describe("guide text", () => {
     // img.src holds the content token and the rev: the example never stores it.
     expect(nav).not.toMatch(/\.src\b(?! =)/);
     // The topic took the rows example from the base (ARCHITECTURE 6): the cap of GUIDE_TOPIC_MAX in mcp/budget.test.ts.
-    expect(new TextEncoder().encode(nav).byteLength).toBeLessThanOrEqual(3_726);
+    expect(new TextEncoder().encode(nav).byteLength).toBeLessThanOrEqual(4_148);
   });
 
   it("the runtime example updates rows in place by id; what the base said in fewer words stays reachable (decision 115)", () => {

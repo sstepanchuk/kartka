@@ -92,7 +92,7 @@ describe("other paths", () => {
     owner = new McpClient(ownerJwt, { transport: viaHandler(realDeps()) });
     const pub = await owner.ok("kartka_publish", { title: "Open me", files: [{ path: "index.html", text: PAGE }] });
     id = pub["id"] as ArtifactId;
-    expect(pub["open_url"]).toBe(`${ORIGIN.shell}/open/${id}`);
+    expect(pub["open_url"]).toBe(`${ORIGIN.shell}/open-me-${id}`);
   });
 
   it("/invite/... is 404 without touching a DO: members are added by email (member)", async () => {

@@ -25,6 +25,9 @@ const METHODS = [
   "ui.pos",
   "nav.go",
   "nav.busy",
+  "ui.title",
+  "ui.share",
+  "ui.canShare",
 ] as const satisfies readonly BridgeMethod[];
 /** The list is every method: a new one fails the typecheck here until it is listed. */
 const EVERY: [Exclude<BridgeMethod, (typeof METHODS)[number]>] extends [never] ? true : never = true;

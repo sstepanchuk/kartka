@@ -27,25 +27,29 @@ import { NAV_GATE } from "@kartka/proto/pacing";
 import type { JsonValue } from "@kartka/proto/data";
 import { isPlainObject, jsonByteLength } from "@kartka/proto/json";
 import { TITLE_MAX, type ArtifactId } from "@kartka/proto/ids";
-import { ownerAddress, parseLocation, parseOwnerAddress } from "../paths.ts";
+import { baseOf, placeHash, placeHashAt, placeUrl, type Base } from "../paths.ts";
 import { isNavPos } from "../client/checks.ts";
 import { isNavFile, isNavHash, isNavKey, isNavZoom } from "@kartka/proto/guards";
 
 /** The part of window.history and its popstate that the navigator uses. Link: the top window. Chat: MemoryHistory. */
 export interface HistoryLike {
   readonly state: unknown;
-  /** The address's fragment, read once at start ("" for MemoryHistory). */
+  /**
+   * The place that the address names now, as a fragment (paths.ts placeHashAt: a fragment that is a valid place, else
+   * the place in the path), or "" ("" for MemoryHistory). The navigator reads it at a first open and when it adopts
+   * an entry with no state (decision 128).
+   */
   readonly hash: string;
   /**
-   * `h`: "" or a fragment that matches NAV_HASH_RE. windowHistory makes the URL pathname + search + h of its own
-   * window; MemoryHistory ignores it. The navigator never passes a URL.
+   * `h`: "" or a fragment that matches NAV_HASH_RE. windowHistory makes the URL of its own window's address with the
+   * place of `h` in the path, and no fragment (decision 128, paths.ts placeUrl); MemoryHistory ignores it. The
+   * navigator never passes a URL.
    * `path` (a switch, 9.13): only from cardPath, checked by windowHistory, which throws on any other. A link path
-   * (`/<id>/<token>/`, parseLocation) gives path + the window's own search + h; an owner address (decision 118,
-   * `/open/<id>` or `/open/<id>?via=<A>` in the canonical form only) carries its own query: path + h. MemoryHistory
-   * ignores it.
+   * (`/<id>/<token>/`, parseLocation) keeps the window's own query; a signed-in address (`/<id>` or `/<id>?via=<A>`
+   * in the canonical form only) carries its own query. MemoryHistory ignores it.
    */
   pushState(state: unknown, h: string, path?: string): void;
-  /** `h`: as for pushState; the entry keeps its address (path and query). */
+  /** `h`: as for pushState; the entry keeps its address (path and query), with the place of `h`. */
   replaceState(state: unknown, h: string): void;
   go(delta: number): void;
   /**
@@ -92,34 +96,40 @@ export class MemoryHistory implements HistoryLike {
   }
 }
 
-/** An owner address in its canonical form (`ownerAddress`), the query included (decision 118). */
-function isOwnerPath(path: string): boolean {
+/**
+ * The base of a switch's path (9.13): a link path `/<id>/<token>/` with the window's own query, or a signed-in address
+ * with its own canonical query; null for anything else.
+ */
+function switchBase(path: string, search: string): Base | null {
   const q = path.indexOf("?");
-  const a = parseOwnerAddress(q < 0 ? path : path.slice(0, q), q < 0 ? "" : path.slice(q));
-  return a !== null && ownerAddress(a.id, a.via) === path;
+  const base = baseOf(q < 0 ? path : path.slice(0, q), q < 0 ? "" : path.slice(q));
+  if (base === null || `${base.path}${base.query}` !== path) return null;
+  // A link path comes with no query of its own: it takes the window's.
+  if (base.path.endsWith("/")) return q < 0 ? { path: base.path, query: search } : null;
+  return base;
 }
 
 /**
- * `history` and `popstate` of a window. The URL is the window's own path and query plus a checked fragment; a switch
- * gives another card's address: a link path `/<id>/<token>/` (with the window's own query) or an owner address with
- * its own query. The shell writes no owner token into an entry: it runs a card only at a link path or an owner
- * address (paths.ts parseLocation), and a switch's path is a link path only for a link root. An entry from before
- * decision 118 keeps its own path (an expired token), and a push without a path made there copies it.
+ * `history` and `popstate` of a window. The URL is the window's own address (its base: paths.ts baseOf) with the
+ * place of the entry's fragment in the path and no fragment (decision 128); a switch gives another card's address:
+ * a link path `/<id>/<token>/` (with the window's own query) or a signed-in address with its own query. The shell
+ * writes no owner token into an entry: it runs a card only at a link path or a signed-in address (paths.ts
+ * parseLocation, parseCardLocation), and a switch's path is a link path only for a link root.
  */
 export function windowHistory(win: Window): HistoryLike {
   const url = (h: string, path?: string): string => {
-    const hash = isNavHash(h) ? h : "";
-    if (path === undefined) return win.location.pathname + win.location.search + hash;
-    if (isOwnerPath(path)) return path + hash;
-    if (path[0] !== "/" || !path.endsWith("/") || parseLocation(path) === null) throw new TypeError("path");
-    return path + win.location.search + hash;
+    const loc = win.location;
+    const base = path === undefined ? baseOf(loc.pathname, loc.search) : switchBase(path, loc.search);
+    if (path !== undefined && base === null) throw new TypeError("path");
+    // No base: an old address (`/open/<id>` in an entry from before decision 128) keeps its path, with the fragment.
+    return base === null ? loc.pathname + loc.search + h : placeUrl(base, h);
   };
   return {
     get state() {
       return win.history.state;
     },
     get hash() {
-      return win.location.hash;
+      return placeHashAt(win.location);
     },
     pushState: (state, h, path) => win.history.pushState(state, "", url(h, path)),
     replaceState: (state, h) => win.history.replaceState(state, "", url(h)),
@@ -292,10 +302,13 @@ export class SwitchGate {
     this.#later = later;
   }
 
-  /** `go` runs once, now or within lateMs, if the switch passes; else nothing happens. */
-  go(ready: () => boolean, go: () => void): void {
+  /**
+   * `go` runs once, now or within lateMs, if the switch passes; else nothing happens. False: refused at once (not
+   * ready, or within the gap), so `go` never runs.
+   */
+  go(ready: () => boolean, go: () => void): boolean {
     const free = (): boolean => ready() && this.#clock() - this.#last > NAV_GATE.gapMs;
-    if (!free()) return;
+    if (!free()) return false;
     const n = ++this.#wait;
     const end = this.#clock() + NAV_GATE.lateMs;
     const check = (): void => {
@@ -306,20 +319,7 @@ export class SwitchGate {
       } else if (this.#clock() < end) this.#later(check, NAV_GATE.tickMs);
     };
     check();
-  }
-}
-
-/**
- * A fragment that a first open may take from the address (9.12 "A first open"): a plain key, such as "#photo-3".
- * Whoever writes a link chooses it, and the page reads it as `location.hash`, so it may hold only letters, digits,
- * "_", "-" and ".", also after percent-decoding (a non-Latin id), at most 128 of them. Anything else is dropped.
- */
-export function isLinkHash(h: string): boolean {
-  if (!isNavHash(h)) return false;
-  try {
-    return /^[\p{L}\p{N}_.-]{1,128}$/u.test(decodeURIComponent(h.slice(1)));
-  } catch {
-    return false; // a malformed escape
+    return true;
   }
 }
 
@@ -484,9 +484,10 @@ export class Navigator {
 
   /**
    * Reads `history.state`. Not this card's entry: a first open, so the current top entry becomes the card's first
-   * one, with the address's fragment if it is a plain key (isLinkHash). This card's entry: a reload of the top page,
-   * so the frame is rebuilt from it. A page dialog cannot come back in a new document, and a step back would load
-   * the page again, so the entry only loses `d`.
+   * one, at the place that the address names (`history.hash`: a valid fragment, an old `#h`, else the place in the
+   * path; decision 128), and its first write moves the place into the path. This card's entry: a reload of the top
+   * page, so the frame is rebuilt from it. A page dialog cannot come back in a new document, and a step back would
+   * load the page again, so the entry only loses `d`.
    */
   attach(card: NavCard): void {
     this.#card = card;
@@ -509,7 +510,7 @@ export class Navigator {
       } catch {
         // No address: no fragment.
       }
-      this.#cur = this.#first(isLinkHash(hash) ? hash : "");
+      this.#cur = this.#first(placeHash(hash));
       this.#dirty = true;
     }
     this.#last = this.#cur.i;
@@ -644,6 +645,41 @@ export class Navigator {
     const wait = this.#popWait;
     this.#popWait = null;
     wait?.();
+  }
+
+  /**
+   * A top entry with no state at this card's address (decision 128, the second-link fix): the browser made it for a
+   * fragment that the person pasted in the same tab. It becomes the next entry of the run, at the place that the
+   * address names (`history.hash`), with the place in the path; the frame gets it as a traversal, so the page gets
+   * `hashchange`. The entry left keeps what was not written yet, for Back. Only the card on screen adopts.
+   */
+  adopt(): void {
+    if (!this.#screen) return;
+    const cur = this.#cur;
+    if (this.#dirty) this.#left.set(cur.i, cur);
+    let hash = "";
+    try {
+      hash = this.#deps.history.hash;
+    } catch {
+      // No address: the card's start.
+    }
+    const next = copy(cur);
+    next.i = Math.min(cur.i + 1, NAV_ENTRIES_MAX - 1);
+    next.e = this.#key();
+    next.h = placeHash(hash);
+    delete next.s;
+    delete next.d;
+    delete next.z;
+    delete next.pos;
+    this.#cur = next;
+    this.#made = null;
+    this.#last = next.i;
+    for (const k of [...this.#left.keys()]) if (k >= next.i) this.#left.delete(k);
+    this.#dirty = true;
+    this.#write();
+    this.#card?.state(this.#stateOf(next, false));
+    this.onChange();
+    this.onPush();
   }
 
   /** A traversal came to this run (`owns(state)`): become the card on screen and apply it as a popstate. */

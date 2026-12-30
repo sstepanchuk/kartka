@@ -412,22 +412,30 @@ documents table.
 
 ### 4.4 The owner in the browser
 
-The owner opens `https://kartka.example.com/open/<id>` (`open_url`). Access asks to sign in (email + code or IdP).
-The address stays `/open/<id>`: no owner token stands in an address, in the page's bytes or in `history.state`
-(decision 118). The owner routes are `apps/core/src/routes/owner/`. Every answer there carries the owner profile
+The owner opens `https://kartka.example.com/<slug>-<id>` (`open_url`, decision 128; 9.17). That address is the
+shell with no gate. The shell asks `/open/<id>` for its token; with no session it goes to `/open/<id>?at=<place>`,
+where Access asks to sign in (email + code or IdP), and the Worker sends the member back to the address with its
+place. No owner token stands in an address, in the page's bytes or in `history.state` (decision 118). The owner
+routes are `apps/core/src/routes/owner/`. Every answer there carries the owner profile
 (10.1): `no-store` and COOP, and its JSON answers CORP, `Vary: Kartka-Request` and no CORS header. A request that
 the route does not serve (an unknown ask, a non-member, a request not from the shell's page) gets one plain 404,
 which does not tell whether the card exists.
 
-- **The page.** `GET /open/<id>` checks the member (one DO call, `getMemberByEmail`; not a member: 404) and serves
-  the shell (`index.html`) with the shell profile, `Cache-Control: no-store`, `Vary: Kartka-Request` and no agents
-  line. It holds no token.
+- **The sign-in entry** (decision 128). `GET /open/<id>[?at=<place>]` asks the DO as the member (one DO call, `getMeta`:
+  the access and the title; not a member: 404). For a member it answers 302 to the signed-in address
+  `/<slug>-<id>[/<at>]` on the configured host, built from parsed parts (the slug from the title, `at` in its canonical
+  path form, 9.17, or dropped when the place rule refuses it or there is more than one). The browser keeps a fragment
+  over the redirect. The answer has the owner profile, `Vary: Kartka-Request`, and no body.
+- **The signed-in address** (decision 128). `GET /<slug>-<id>[/<place>]` and `/<id>[/<place>]` serve the shell
+  (`index.html`) with the shell profile, `Cache-Control: no-store` and no agents line, with no gate and no DO
+  request. It holds no token, and the slug is not checked: a renamed card keeps its old addresses.
 - **The token request.** The shell asks the same address once with `fetch` and the header
   `Kartka-Request: owner-token` (`credentials: same-origin`, `redirect: manual`). The Worker answers only when the
   request also has `Sec-Fetch-Site: same-origin` or no `Sec-Fetch-Site` at all (Safari before 16.4), and no
   `Origin` or the shell's own; else 404, with no DO request. It checks the Access email, finds the member (one DO
-  call, `getMemberByEmail`), mints a 12 h owner token and answers `{"token": "<owner token>"}` as JSON. Not a member:
-  404. A navigation, a saved page or a link preview cannot send the header; another site's script needs a
+  call, `getMeta` as the member), mints a 12 h owner token and answers `{"token": "<owner token>", "title": "<the
+  card's title>", "slug": "<its slug>"}` as JSON (`title` and `slug` since decision 128, additive: the shell puts the
+  slug into its address and names the card in the copy toast). Not a member: 404. A navigation, a saved page or a link preview cannot send the header; another site's script needs a
   preflight, which gets no CORS answer (the Worker answers none, and Access none while its application has no CORS
   settings; 9.14).
 - **The link request** (the share panel, 9.14; decision 120). The same address with `Kartka-Request: links`: `GET`
@@ -437,22 +445,31 @@ which does not tell whether the card exists.
   owner token has no part in them. The Access email must be a member of the card in the path, with no `via`, and
   each call takes a slot of the member's `links` budget (U4).
 - **The address of a card opened through another.** Card B that the owner opened through card A is
-  `/open/<B>?via=<A>`. At most one `via`; it must be an artifact id other than the path's id; other parameters are
-  ignored (a messenger may add one), and the shell writes the canonical form. The token request on it mints the
-  owner token of A and answers the follow token `<A>~<owner token of A>` (4.11), with no DO request to B. A member of
-  B who is not a member of A gets a 302 to `/open/<B>` (one more DO request, on this path only); anyone else 404.
+  `/<B>?via=<A>`, with no slug (B's title would cost a request to B); its sign-in entry is `/open/<B>?via=<A>`. At
+  most one `via`; it must be an artifact id other than the path's id; other parameters are ignored (a messenger may
+  add one), and the shell writes the canonical form. The token request on `/open/<B>?via=<A>` mints the owner token
+  of A and answers the follow token `<A>~<owner token of A>` (4.11) with no title, and with no DO request to B. A
+  member of B who is not a member of A gets a 302 to B's own address `/<slug>-<B>` (one more DO request, on this path
+  only); anyone else 404.
 - **In the shell.** The token lives in memory only. The deck holds the owner root `{a, r}`: a card rebuilt on Back
   or Forward takes its token from it; an owner address of another root reloads the page, and the Worker maps it. A
   reload or a discarded tab loads the same token-free address, and the `CF_Authorization` cookie (path `/open/*`)
-  passes Access with no prompt, so a reload also renews the session. When the token ends (12 h), the page shows
-  "Session ended." with "Sign in again", which is `location.reload()`. A network error on the token request shows
-  "No connection." with "Try again", which asks again with no reload; so do the browser coming back online and the
-  tab becoming visible (9.15).
+  passes Access with no prompt, so a reload also renews the session. With no session (the token request answers
+  401 or 403, or Access redirects it), the shell goes to the sign-in entry `/open/<id>?at=<place>` once; a guard in
+  `sessionStorage` (`kartka.signin`, 60 s) stops a loop, and then the page shows "Session ended.". A 404 (no access:
+  a person who is no member, or no such card) shows "This link doesn't work." with no button: a copied address can
+  reach anyone, and "Sign in again" would lead only to the Worker's plain 404 (before decision 128, "Session ended.").
+  Through card A (`?via=<A>`) the shell first goes to the sign-in entry once, under the same guard: a member of B
+  who is no member of A gets B's own address there (Q5 a).
+  Any other failure, and the token's end (12 h), show "Session ended." with "Sign in again", which goes to the
+  sign-in entry. A network error on the token request shows "No connection." with "Try again", which asks again with
+  no reload; so do the browser coming back online and the tab becoming visible (9.15).
 - **An owner token in an address** (`/<id>/o…/`, `/<B>/<A>~o…/`) is a dead link (decision 124, Q4 b). The Worker
   answers it as any bad token: the plain shell for a browser and a preview bot, 404 on `data.json`, `index.md` and
   the text view, with no rate slot and no DO request. The shell never runs such a token: it shows "This link doesn't
   work." An MCP `ref` of that form acts as the bare id (4.5).
-- **The cost.** Each load of an owner page is two Worker requests (the page and the token) and two DO requests.
+- **The cost.** Each load of an owner page is two Worker requests (the page and the token) and one DO request; a
+  sign-in through `/open/<id>` adds one Worker request and one DO request (the redirect).
   Each call of the share panel is one Worker request and two DO requests (the member, then the link method); the
   open count asks the opens log instead of the second.
 
@@ -1181,9 +1198,10 @@ request) is not documented, so the costs (11) count it as one, and `ping` is rar
 - **End screens** (decisions 118, 119; their look and lines: 9.15 item 11). The shell shows three in `#status`:
   "This link doesn't work." (a person's link adds "Ask the person who shared it for a new link."; no button), "No
   connection." (above; the button "Try again"), and for the owner "Session ended." with the button "Sign in again"
-  (`location.reload()`). A person's link reaches the first for every `bye`, a close 4000 and a bad token. The owner
-  reaches "Session ended." for every end but `bye deleted` (the trash), which shows "This link doesn't work." with
-  no button; an owner token past its `exp` always shows "Session ended." (`endScreenOf` and the selectors of
+  (to the sign-in entry with the place, decision 128). A person's link reaches the first for every `bye`, a close
+  4000 and a bad token. The owner reaches "Session ended." for every end but `bye deleted` (the trash) and a 404 on
+  the token request (4.4), which show "This link doesn't work." with no button; an owner token past its `exp` always
+  shows "Session ended." (`endScreenOf` and the selectors of
   `apps/shell/src/client/card-state.ts`, U6). One more end for the owner: a
   follow token with an owner root (`/open/<B>?via=<A>`) that ends `bye revoked` or close 4000, before its `exp`. The
   path from A to B is cut (A has no link to B now, A is in the trash, or the owner is not a member of A). The
@@ -1292,7 +1310,15 @@ A page opens its views with standard web APIs, and Back closes them (9.12). Ther
 - **State.** Small JSON, at most 16 KiB (`NAV_STATE_MAX_BYTES`). No file URLs in it: they hold the content token and
   change with each new version. Store an index or the path as written.
 - **At start** the page reads `location.hash`. After a reload or a new version the page gets `popstate` with the
-  saved state.
+  saved state. The fragment is the place of the card's address (decision 128; 9.17): anyone may write it, so the
+  page uses it only as a key, never as HTML or code. The top address shows it as a path (`#answers/week-2` is
+  `/<slug>-<id>/answers/week-2`), so a copied address opens the same view.
+- **A Share button** (decision 130). In a click handler, `kartka.share()` does what the shell's Share button does
+  (9.17): for the owner the shell opens its share panel and moves the focus into it; for another signed-in person it
+  copies the card's address and says so. `kartka.share({ place })` shares that place (a fragment without `#`);
+  the default is the place the person is on. It resolves `"opened"`, `"copied"` or `"unavailable"` (a person who
+  opened a link, no tap, too soon, a bad place, an older shell). The page never gets the address. Show the button
+  only when `await kartka.canShare()` is true.
 - **Photos.** `<img src="p1.webp" alt="…" data-k-zoom>` opens rt's photo viewer: full screen, pinch and double-tap
   zoom, swipe through the images with the same `data-k-zoom` value. Back, Esc and its close button close it.
 - **Avoid** `location.hash =`, `location.href =` and `navigation.navigate()`: they make entries that Back cannot close.
@@ -2073,12 +2099,13 @@ answers its refusals from one table (`routes/people/answers.ts`).
 | Host | Method and path | Who | What |
 |---|---|---|---|
 | `kartka` | `POST /mcp` | agent (Access); the chat viewer's `viewer_open` and `resources/read` come the same way | MCP |
-| `kartka` | `GET /open/<id>[?via=<A>]` | owner (Access) | the shell page with no token; the same URL with `Kartka-Request: owner-token` from the shell's own origin: the owner token as JSON (4.4) |
+| `kartka` | `GET /open/<id>[?via=<A>][&at=<place>]` | owner (Access) | the sign-in entry: 302 to the signed-in address `/<slug>-<id>[/<at>]` (`/<id>[/<at>]?via=<A>` with `via`); the same URL with `Kartka-Request: owner-token` from the shell's own origin: the owner token, with the title and the slug without `via`, as JSON (4.4, decision 128) |
+| `kartka` | `GET /<slug>-<id>[/<place>]`, `GET /<id>[/<place>]` | a signed-in person | the shell page with no token, no gate and no DO request, `no-store`; the slug is not checked (4.4, 9.17, decision 128) |
 | `kartka` | `GET /open/<id>` with `Kartka-Request: links` | the owner's shell (Access) | the card's share links: every working one with its URL, then the 20 that ended last with none, and the counts (9.14) |
 | `kartka` | `POST /open/<id>` with `Kartka-Request: links` | the owner's shell (Access) | make a share link (`{"op": "create", person, level, expires_in?}`), revoke one (`{"op": "revoke", link_id}`) or move its end (`{"op": "extend", link_id, expires_in, from?}`, decision 122) (9.14) |
 | `kartka` | `GET /open/<id>` with `Kartka-Request: opens` | the owner's shell (Access) | how often each share link opened the card: `{"opens": {<link_id>: n}}`, or `{"opens": null}` (9.14, B26) |
 | `kartka` | `GET /.well-known/oauth-protected-resource[/mcp]`, `GET /.well-known/oauth-authorization-server` | MCP client | discovery documents (4.10) |
-| `kartka` | `GET /<id>/<token>/` | person; AI chat fetcher; preview bot | the shell page (`index.html` from assets) with the static agents line, or the agent view by negotiation, or the shell with the title (9.10) |
+| `kartka` | `GET /<id>/<token>/[<place>]` | person; AI chat fetcher; preview bot | the shell page (`index.html` from assets) with the static agents line, or the agent view by negotiation, or the shell with the title (9.10); the place after the token opens the card there (9.17) |
 | `kartka` | `GET /<id>/<token>/index.md` | agent without MCP | the agent view as `text/markdown` or `text/plain`, read only; `?part=page`, `?part=data`, `?after=` (9.10) |
 | `kartka` | `GET /`, `GET /shell.js`, `GET /shell.css` and the shell's other files | browser | static files from assets |
 | `kartka` | `GET /<id>/<token>/data.json` | agent without MCP, script | data as JSON, read only; `?collection=&since=&after=` (pages of ~2 MB: `more`, `after`); 60 requests per minute per link, with the agent view (9.10 step 10) |
@@ -2224,7 +2251,7 @@ view, or data.json for the data as JSON" (9.10 step 8). An owner page has no lin
 4. The shell creates `<iframe sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"
    src="https://u.kartka.example.com/<id>/<ct>/<rev>/index.html">` (`rev` from `welcome`; its `name`, the page's
    storage, is set before `src`: 6). The file and the fragment come from the current history entry: `index.html` and
-   the top address's fragment on a first open, if it is a plain key (9.12).
+   the place of the top address on a first open, as a fragment (9.12, 9.17).
 5. `rt.js` in the page does a handshake with the shell (`postMessage` → transfer of a `MessagePort`). After that, all
    calls go through the port. The shell checks `event.source === iframe.contentWindow`. The port message carries
    `nav` with the entry the frame starts at (9.12).
@@ -3430,21 +3457,28 @@ foreign state.
   could go stale (a push from a lower entry drops entries that an entry below still counts), and then a page's
   `history.go(n)` could reach another site. So no entry stores it, and the navigator never reads
   `history.length` (`HistoryLike` has none).
-- **The address.** The shell keeps its own path and query (`/<id>/<token>/`, and `?view=app` if present; for the
-  owner `/open/<id>` or `/open/<id>?via=<A>`, 4.4, with no token). Inside a card only the fragment changes: it is
-  `h`. A switch (9.13) pushes the address of the target card, which the shell builds from a checked id and the root
-  that it holds (`addressOf`). The shell builds the URL itself and never takes one from the page. The file `p` lives
-  only in the entry, so a copied address opens `index.html`. The Worker sees no change: a fragment never leaves the
-  browser.
-- **A first open.** `history.state` is not a `NavEntry` with `c` = this card. The shell replaces the current top
-  entry with `{kartka: 1, c, i: 0, h, r}` and a new run key. `h` is the top address's fragment if it is a plain key
-  (`isLinkHash`: after percent-decoding, 1 to 128 letters, digits, `_`, `-` or `.`), else `""`. So a shared address
-  such as `…#photo-3` opens that view. Why the narrow rule: whoever writes a link chooses its fragment, and the page
-  reads it as `location.hash`. A page that put it into `innerHTML` would run the link writer's script with the level
-  of the person who opens the link (an `/open/<id>` address keeps the fragment too). A fragment that the page made
-  itself (`h` in an entry) keeps the wider `NAV_HASH_RE`: it comes back after a reload, from `history.state`, not
-  from a link. A non-Latin id passes (it is checked after percent-decoding). A link fragment such as `#tab=2` or
-  `#/detail/3` opens the base view.
+- **The address** (decision 128; 9.17). The shell keeps the card's key in its path (`/<id>/<token>/`, and `?view=app` if
+  present; for a signed-in person `/<slug>-<id>` or `/<id>?via=<A>`, 4.4, with no token). Inside a card only the place
+  changes: it is `h`, and the shell writes it into the path after the key in its path form (`/<id>/<token>/<place>`,
+  `/<slug>-<id>/<place>`; 9.17), with no fragment. `h` itself stays as the page wrote it. A switch (9.13) pushes the
+  address of the target card, which the shell builds from a checked id and the root that it holds (`addressOf`). The
+  shell builds the URL itself and never takes one from the page. The file `p` lives only in the entry, so a copied
+  address opens `index.html`. A fragment that fits `NAV_HASH_RE` but is no valid place stays in the entry only: the top
+  address shows the card's start.
+- **A first open.** `history.state` is not a `NavEntry` with `c` = this card. The shell replaces the current top entry
+  with `{kartka: 1, c, i: 0, h, r}` and a new run key. `h` is the place of the top address as a fragment
+  (`placeHashAt`): the top fragment when it is a valid place (an old address, `…#photo-3`), else the place in the path
+  as a fragment (`hashOfPlace`, 9.17), else `""`. So a shared address such as `…/photo-3` opens that view. The place
+  rule (9.17) keeps markup, quotes, spaces and controls out of a place, and the guide tells pages to use `location.hash`
+  only as a key: whoever writes a link chooses its place. A fragment that the page made itself (`h` in an entry) keeps
+  the wider `NAV_HASH_RE`: it comes back after a reload, from `history.state`, not from a link.
+- **The second link in the same tab** (decision 128). A person opens an address of the card on screen with another
+  place in the same tab: the browser makes a top entry with no state and fires `popstate` (state `null`) and
+  `hashchange`. The deck's one `popstate` listener and a top `hashchange` listener (`deck.onHashChange`) give such an
+  entry, at the address of the card on screen, to its run (`Navigator.adopt`): it becomes the run's next entry at the
+  place of the address, and the frame gets it as a traversal (`nav.state`), so the page gets `popstate` and
+  `hashchange`. The entry left keeps what was not written yet, for Back. An entry with no state at another card's
+  address changes nothing. Before decision 128 such an entry was a silent no-op.
 - **A reload of the top page.** The browser keeps `history.state`. The shell finds its entry and rebuilds the frame
   from it: file, fragment, state and position. On an owner address the reload asks the Worker for a new owner token
   first (4.4), so it also renews the 12 h session.
@@ -3698,7 +3732,8 @@ shell decides each push with `NAV_GATE`:
   - It never sees the top address or the token: `nav.state` carries only `i`, the view, the overlay and the
     position.
   - It cannot make entries for another card: a port serves one card, and the shell writes that card's id.
-  - It can change only the top fragment, within `NAV_HASH_RE`.
+  - It can change only the top place (decision 128: the path after the card's key), within `NAV_HASH_RE` and the
+    place rule.
 
 **Escape** (`rt/nav/esc.ts`). Esc closes the top entry inside the card only when the page leaves the key alone. rt
 listens on `window` in the capture phase and notes the count of its history calls and dialog changes. It decides in
@@ -3944,11 +3979,11 @@ an error page and the tab gets a new entry; Cmd, Shift and the middle button ope
 token from the token of the card on screen, and its address from that token. It sends no request. The checks of
 4.11 item 5 run when the target's socket opens.
 
-| Card on screen (its token) | Target | Token | Address: a link root R | Address: an owner root (decision 118) |
+| Card on screen (its token) | Target | Token | Address: a link root R | Address: an owner root (decisions 118, 128) |
 |---|---|---|---|---|
-| card A with its root token R | B, not A | `<A>~<R>` | `/<B>/<A>~<R>/` | `/open/<B>?via=<A>` |
-| card X opened through A: `<A>~<R>` | B, not X and not A | `<A>~<R>`: A is the only voucher (one hop, a star around A) | `/<B>/<A>~<R>/` | `/open/<B>?via=<A>` |
-| card X opened through A | A, the root card | `R`: the root's own token. The grammar refuses `<A>~<R>` on A (4.11 item 4). | `/<A>/<R>/` | `/open/<A>` |
+| card A with its root token R | B, not A | `<A>~<R>` | `/<B>/<A>~<R>/` | `/<B>?via=<A>` |
+| card X opened through A: `<A>~<R>` | B, not X and not A | `<A>~<R>`: A is the only voucher (one hop, a star around A) | `/<B>/<A>~<R>/` | `/<B>?via=<A>` |
+| card X opened through A | A, the root card | `R`: the root's own token. The grammar refuses `<A>~<R>` on A (4.11 item 4). | `/<A>/<R>/` | `/<A>` |
 | any card | the card on screen | none: rt takes it as a `#row` link, and the shell ignores `nav.go` to the card on screen | — | — |
 
 - The owner's address holds no token: the socket gets the token from memory, and the Worker maps the address to
@@ -3956,8 +3991,9 @@ token from the token of the card on screen, and its address from that token. It 
 
 - So a link in X to card C opens only when A also links to C. The text view builds the same URLs for agents (9.10
   step 11).
-- A link path keeps the top address's query (`?view=app`); an owner address carries only its own `via`. The
-  fragment is `#<row>` when the link has a row.
+- A link path keeps the top address's query (`?view=app`); a signed-in address carries only its own `via`. The
+  row is the place in the path (`/<B>/<A>~<R>/<row>`, `/<B>/<row>?via=<A>`) when the link has a row (decision 128).
+  A switched card's signed-in address has no slug: the shell learns no title of B before the switch.
 - The address comes only from an id that passed `isArtifactId`, the root token that the shell already holds
   (`splitFollowToken` for a follow token), and a row that passed `NAV_ROW_RE`. It never comes from page text
   (10.2 rule 16).
@@ -4070,11 +4106,11 @@ the browser itself is **[to verify]** by hand.
   fires `popstate` in the reloaded document, or loads the shell page again (9.12 "Back after a reload"). Chromium 156
   fires `popstate` when the path stays the same, and also across paths (probe case 21). Either way, A comes back
   from its entry.
-  - On an owner address the reload of `/open/<B>?via=<A>` asks the Worker for a new `<A>~<owner token>` (one token
-    request, probe case 21o). The root that the deck holds is then the new one, and Back to `/open/<A>` takes A's
+  - On a signed-in address the reload of `/<B>?via=<A>` asks `/open/<B>?via=<A>` for a new `<A>~<owner token>` (one
+    token request, probe case 21o). The root that the deck holds is then the new one, and Back to `/<A>` takes A's
     token from it.
   - An owner address of another root (a run that "Open as member" made, then a reload) has no token in memory: the
-    deck calls `location.reload()`, and the Worker maps the address (probe case 27).
+    deck calls `location.reload()`, and the reloaded shell page asks the sign-in entry for its token (probe case 27).
   - The shell writes no owner token into an entry: it runs a card only at a link path or an owner address
     (`parseLocation`, `parseOwnerAddress`), and a switch's path is a link path only for a link root
     (`windowHistory`). An older entry whose path holds an owner token keeps that path; the token in it has expired,
@@ -4150,14 +4186,14 @@ the browser itself is **[to verify]** by hand.
   17 have no `hasUAVisualTransition`, so a swipe back there can animate twice. Probe case 32 checks the direction,
   the fade-through, that `.away` ends hidden, and no layout shift.
 - **The same card again** (the recipes link back to the list, `kartka:<A>#beets`): a new run of A, with its own frame
-  and socket, at `/<A>/<R>/#beets` (item 2). The first run of A stops if it is the oldest live card. A run never
+  and socket, at `/<A>/<R>/beets` (item 2; the place in the path since decision 128). The first run of A stops if it is the oldest live card. A run never
   reuses another run's frame.
 
 **6. Anchors** (`apps/shell/src/rt/hit.ts`).
 
 - B's first entry has `h = "#<row>"`, so the row is in B's frame address from the start. The page reads it as
   `location.hash` while it parses, `:target` matches, and the browser scrolls to a static element. A row is a plain
-  key, so it passes `isLinkHash` (9.12 "A first open").
+  key, so it is a valid place (9.12 "A first open", 9.17).
 - The port message's `at` carries `hit: <row>` once: in the run's first frame. After the page's scripts ran (9.12,
   the start of a frame), rt:
   1. finds `document.getElementById(row)`. If it is not there, rt watches the document with a `MutationObserver`
@@ -4209,8 +4245,8 @@ first children of `#stage`; the timings in `shell/timing.ts`; decision 121, appr
   links." and has one button, "Open as member". It stays for 8 s. The button works only 500 ms after it shows
   (`NOTE_ARM_MS`, DECISIONS 116): until then it is disabled, and a tap on it does nothing. It makes a top
   navigation to `/open/<B>`
-  (and `#<row>`), through the person's Access session (4.4, 4.10). `/open` serves a member of B the shell, which
-  asks for B's own owner token with no redirect, and answers anyone else with 404. The shell does not navigate by itself: the refusal may have another
+  (and `?at=<row>`), through the person's Access session (4.4, 4.10). `/open` sends a member of B to B's signed-in
+  address (decision 128), whose shell asks for B's own owner token, and answers anyone else with 404. The shell does not navigate by itself: the refusal may have another
   reason (a card in the trash, an edge with no voucher), and a top navigation leaves the cards in place.
 - The status `failing`, or no `welcome` in `NAV_GO_MAX_MS`: "Cannot open the card. Try again." for 4 s.
 - The page gets `null` at once in every case. It cannot tell one refusal from another (item 8).
@@ -4273,9 +4309,9 @@ first children of `#stage`; the timings in `shell/timing.ts`; decision 121, appr
   the top's `window.length` (`parent.length` in A's frame) grows, and A's window gets `blur` when the focus moves to
   B's frame. The shell cannot hide its frame count from a child frame. The person sees a success too.
 - **Only kartka ids.** The page cannot make the shell load a URL of its choice: the shell builds the path from the
-  id (item 2). A top navigation happens only on the person's tap on "Open as member", to `/open/<id>`, and on the
-  owner's tap on "Sign in again" or a traversal to an owner address of another root, which reload the same address
-  (`location.reload()`).
+  id (item 2). A top navigation happens only on the person's tap on "Open as member", to `/open/<id>`, on the
+  owner's tap on "Sign in again" (to the sign-in entry `/open/<id>?at=<place>`), on a sign-in with no session (4.4),
+  and on a traversal to an owner address of another root, which reloads the same address (`location.reload()`).
 - **The server decides access** at the target's socket (4.11 item 5). The shell adds no access rule and keeps no
   verdict.
 - **The title** in the pill comes from the previous page (`document.title`, or any text that a page script posts).
@@ -4311,6 +4347,10 @@ The token never goes in an entry. So:
 - A new page with an older cached `shell.js` would fail on `/open/<id>` ("This link doesn't work"); the page and
   `shell.js` come from the same release, and a load revalidates them **[to verify the live `Cache-Control` of
   `/shell.js`]**.
+- Decision 128: an older shell tab on `/open/<id>` keeps its address until a reload; the reload gets the 302 and
+  the new shell. An older shell never sees a signed-in address: the Worker serves `/<slug>-<id>` only with the
+  current `index.html`, whose `shell.js` it loads. An older rt sends no `ui.title` (the copy toast names the place
+  by its last segment) and has no `kartka.share`.
 
 **11. Messages** (`packages/proto/src/bridge.ts`, section "Moving between cards").
 
@@ -4740,7 +4780,8 @@ viewer document would carry them.
   retry that fails says "No connection" again. While "Try again" is on screen, the R key does the same (PC А; the
   button has `aria-keyshortcuts="R"`): R as typed, or the R key of a layout with no Latin letters, never with Ctrl,
   Alt or Meta (Ctrl+R and Cmd+R reload), held, composing, taken by another handler, in a field or in a dialog (the
-  share sheet over the screen). "Sign in again" is `location.reload()`.
+  share sheet over the screen). "Sign in again" goes to the sign-in entry `/open/<id>` with the place in `at`
+  (decision 128).
 - The share trigger hides over an end screen: there is nothing to share there (9.16).
 - The chat viewer keeps its own status line and its words; `END_TEXT` and `LOADER_TEXT` are the link shell's only.
   Probe case 34 opens "No connection" on a phone and taps Try again (DEV 2).
@@ -4762,8 +4803,11 @@ follows the finger on touch («Свайп» А «Як в iOS») and a popover un
   it holds its own owner token (`holder` `owner`; a follow card of another root holds `<A>~<root>` and is `via`) and
   its `welcome` level is `owner`, which a failing or ended card does not have. A person's link shows none. `html[data-state]` `link`, `net` or `session` (the end screens, 9.15
   item 11) hides it. When the card on screen changes, an open panel of the old card closes.
-- No page event and no bridge method can open the panel: only a tap on this button. A tap while the panel is open
-  closes it (on a PC the button stays reachable next to its popover).
+- No page event can open the panel. A tap on this button opens it for the card itself, with no place; a tap while
+  the panel is open closes it (on a PC the button stays reachable next to its popover). One bridge method opens it
+  too (decision 130): `ui.share`, the page's `kartka.share()`, only in the person's tap in the frame, at most once
+  per `NAV_GATE.gapMs`, through the trigger's `open(place)`. Then the panel's link URLs carry the place after the
+  token (`ShareCard.at`, in path form, 9.17); a panel open at another place closes and opens again (9.17).
 - The shell's Esc (one step back in the card) stays away while the panel is open or closing (`isOpen()`).
 
 **2. The lazy module.** The panel is `share.<hash>.js` (entry `src/share/panel.ts`) and `share.<hash>.css`
@@ -4903,6 +4947,134 @@ the trigger and its loader are part of `shell.js` and `shell.css` and count agai
 **9. Not checked.** Only headless Chromium, with touch emulated, ran the panel (probe cases 36 and 37). iOS Safari
 and Android (the keyboard, the scroll lock, the safe areas, the dialog's exit, a real swipe on glass) hold by the
 code only **[to verify]** (15). A native speaker has not read the panel's words in the 15 other languages.
+
+### 9.17 Addresses and the place (decisions 128 to 130)
+
+The owner asked to share the place they are on in a card, and a second link to a card in the same tab did nothing.
+This is stage 1 of the next design, with Copy and its toast from its stage 2; the rest of that design is not built.
+
+**1. The forms** (`packages/proto/src/address.ts`, `place.ts`, `slug.ts`; `packages/site/src/address.ts`).
+
+| Form | Who | What |
+|---|---|---|
+| `/<slug>-<id>[/<place>][?via=<A>]`, `/<id>[/<place>]` | a signed-in person | the card, with no token (4.4) |
+| `/<id>/<token>/[<place>]` | a person's link, a follow (`/<B>/<A>~<root>/<place>`) | as before; the place after the token |
+| `/open/<id>[?via=<A>][&at=<place>]` | sign-in entry, behind Access | 302 to the signed-in address (4.4) |
+
+- **The key split.** The first segment splits at its last `-`: the key is a card id, the slug fits `[A-Za-z0-9-]`.
+  A segment that starts or ends with `-`, or a key of another shape, is no card (`cardKey`).
+- **The slug** (`slugOf`). The part of the title before the first subtitle mark (`:`, `|`, `—`, `–`, `·`) when it
+  has a letter, else the whole title; apostrophes dropped; Ukrainian letters by the table of 2010 («Згода» is
+  `zghoda`, «Київ» `kyiv`, «Їжак» `yizhak`), other Cyrillic letters by a small table, Latin marks dropped (NFKD);
+  lower case; each run of other characters one `-`; at most 48 characters, cut at a `-`. The server never checks it:
+  a renamed card keeps its old addresses, and the shell writes the new slug when the token answer gives it, only
+  while the address still names that card with no `via` (a traversal during the request may have moved it). It builds
+  that address from the parsed place (`cardPathOf`, the escape included), so an empty slug never turns a first
+  segment that looks like a token into a link's address.
+- **The place** (`place.ts`). Two forms: the fragment, which the page wrote and reads as `location.hash`, and the
+  path form, which the top address and the Worker hold. The same place rule refuses a place in either form: an
+  encoded slash (`%2F`, `%5C`); a malformed escape (a lone `%`, bad UTF-8); after one decode, `<`, `>`, `"`, `'`, a
+  backtick, space, `\`, `#`, a C0 control, DEL, a text directive `:~:`, a `.`, `..` or empty segment (one last `/`
+  is a part of the place, not an empty segment); more than 512 characters in the path form (`PLACE_MAX`). A refused
+  place opens the card at its start, and a refused fragment stays in the history entry only.
+  - **The path form** (`canonicalPlace`, for a path and for `at`). The only changes are those of RFC 3986 §6.2.2:
+    hex in upper case, and an escape of an unreserved character (`A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_`, `~`)
+    decoded. A character that a path segment may not hold becomes its escape (`?`, `[`, `]`, `^`, `{`, `|`, `}`, a
+    character outside ASCII). Every other escape stays as it is: `tag=R%26D` and `tag=R&D` are two places.
+  - **From the fragment** (`placeOfHash`), with no loss. A character that a path segment may not hold becomes its
+    escape (`!/items?id=3` is `!/items%3Fid=3`). An escape that the page wrote stays as it is, but when the path form
+    or the way back would read it otherwise (an escape of `%`, `?`, `[`, `]`, `^`, `{`, `|`, `}`, of an unreserved
+    character, or in lower case): then its `%` goes as `%25` (`!/items%3Fid=3` as the page wrote it is
+    `!/items%253Fid=3`; `%41` is `%2541`). The result is a path form that `canonicalPlace` keeps as it is.
+  - **Back to the fragment** (`hashOfPlace`): only the escapes of `%`, `?`, `[`, `]`, `^`, `{`, `|` and `}` are
+    decoded. So `hashOfPlace(placeOfHash(h))` is `h`, byte for byte, for every fragment that a browser gives and the
+    rule takes: the form never merges two different fragments. A place typed into the path by hand comes to the page
+    in its §6.2.2 form (`%41` as `A`). A typed path form that no fragment gives comes as its own text whenever the
+    decoded fragment would be refused (`100%25` would give a lone `%`, `%253Cb%253E` would give `%3Cb%3E`): the rule
+    takes that text, so the place stays and no markup reaches the page; the top path then gets its path form.
+- **The escape.** A place whose first segment is `index.md`, `data.json`, starts with `_`, or is a token or near
+  one, or a place of two segments whose second is `index.md` or `data.json` (the router takes `/<x>/<y>/index.md` by
+  name), is written behind the escape segment: `/<key>/_/<place>`. The parser removes one leading `_/` (`placeOf`,
+  `placePathOf`).
+- **Near a token** (`nearToken`): a segment that holds a `.` and a run of 16 or more base64url characters; or that
+  holds the start of a link token (8 base64url characters, then `.`) at its start or after a `~`; or that starts with
+  a card id and `~` (the start of a follow token). So a token that lost its end is near one too. A place such as
+  `v1.2` or `a.b` is not; `overview.md` or `settings.json` (8 characters before the dot) is, and goes behind `_`.
+- **The near-token rule.** After a bare card id, a token or a segment near one is the old link (`pagePath`), never a
+  place: a broken or cut token is a dead link, never text for the page. With a place after it
+  (`/<id>/<broken token>/<place>`) it is the same dead link, and the place goes. Only an address token (link, owner
+  or follow) takes a place after it: a content token or a view session in a longer path is no page.
+- **The model.** `parseAddress(formatAddress(a))` is `a` for every form, and `parseRef` takes a signed-in address,
+  with any slug and place, as the card's ref (`{kind: "open"}`). `isOpenUrl` takes `/open/<id>` and the signed-in
+  address with any slug and no place or `via`. MCP's `open_url` is `cardUrl(id, title)`.
+
+**2. The Worker** (`apps/core/src/index.ts` `cardPage`, `routes/owner/page.ts`).
+- `GET|HEAD` of a signed-in address: the shell, `no-store`, no gate, no DO request. Another method: 405.
+- `/open/<id>`: 302 with `at` (4.4). The token request adds `title` and `slug` without `via`.
+- Every old form keeps working. No migration.
+
+**3. The shell** (`apps/shell/src/paths.ts`, `shell/nav.ts`, `shell/deck.ts`, `shell.ts`, `shell/boot.ts`).
+- The entry: a link path (`parseLocation`) or a signed-in address (`parseCardLocation`). An old `/open/<id>` entry
+  that Back reaches with no load is still read (`cardAt`) and keeps its fragment.
+- `windowHistory` writes `h` as the place in its path form after the key (`placeUrl`), with no fragment; the first
+  open reads the place of the address as a fragment (`placeHashAt`): a top fragment that is a valid place wins, as
+  it was written, then moves into the path. A place of more than 255 characters as a fragment does not fit
+  `NAV_HASH_RE` and is dropped. "Sign in again" and the automatic sign-in send `at` in the path form.
+- The second link in the same tab: 9.12 "The second link in the same tab" (`deck.onHashChange`, `Navigator.adopt`).
+- The sign-in: 4.4 "In the shell". "Sign in again" goes to `/open/<id>?at=<place>`.
+- rt never changes the page's own fragment: after a push, a replace or a `#x` link the page reads back the bytes
+  that it wrote. Only the top path holds the place in its path form (`placeUrl`, `placeOfHash`); at a reload or a
+  shared address the frame gets the fragment back (`placeHashAt`, `hashOfPlace`), the same bytes.
+- **Version skew** (9.12 "Handshake and version skew"). A tab that still holds a `shell.js` from before decision 128
+  keeps the place in the top fragment (`/<id>/<token>/#<place>`), and the new rt sends it no `ui.title` (its port's
+  `nav` has no `title`). A reload of that address in the new shell moves the fragment into the path. A frame with an
+  rt from before decision 129 sends no `ui.title`, so Copy's toast names the last segment of the place. Probe cases
+  9, 10 and 24 check each pair in the place form of its own shell.
+
+**4. Copy** (decision 129; `apps/shell/src/shell/views/copy.ts`).
+- A round button beside Share (`<button class="copy">`, the Lucide copy icon, 44 px hit box, 36 px glass circle; to
+  the left of the share trigger when that shows). It shows for a signed-in person of the card on screen at any level,
+  not for a person's link (their link is their own) and not on the end screens.
+- A tap copies the signed-in address of the place the person is on, on the shell's origin: `/<slug>-<id>/<place>`
+  (`/<id>?via=<A>` through another card). The clipboard is written in the tap; when the document has no focus, a
+  hidden field and the copy command stand in (`writeText`).
+- The toast: at a place, «Скопійовано · відкриється на «<place name>»» (`copiedAt`) with one action, «З початку»
+  (`fromStart`), which copies the address with no place and says «Скопійовано з початку» (`copiedStart`); at the
+  card's start, «Скопійовано» (`copied`); a failed copy, `copyFailed`. The words are in the 15 languages of 9.15.
+- The place name: the page's title (`ui.title`, below) when it is not empty and not the card's title, else the last
+  segment of the page's own fragment (the one before a last `/`), each run of escapes decoded once (a run that is no
+  UTF-8 stays as it is), never of the path form; at most 60 characters. The toast shows it as text.
+- `ui.title {t}` (additive): rt sends the page's title (`navTitle`) once the page's scripts ran and at each change of
+  the head, only when the port's `nav` has `title: true`. The link shell sets it; the chat viewer does not.
+
+**5. `kartka.share` and `kartka.canShare`** (decision 130; `rt/runtime.ts`, `client/shell.ts`, `shell.ts`
+`pageShare`).
+- `kartka.share({place?})` sends `ui.share` with only the place, or nothing (a place that is not a string goes
+  nowhere and resolves `"unavailable"`). No text of the page goes into a message: the shell builds every word.
+- The shell answers like its own Share button: for the owner of the card on screen (`canShare`), it opens the same
+  share panel through the trigger's `open(place)` and moves the focus into it (`"opened"`); for another signed-in
+  person, Copy with its toast (`"copied"`); for a person's link, no Copy and no panel (`"unavailable"`).
+- Checks, in order: the asking frame's card is on screen and the tab visible; the place passes the place rule
+  (`placeOfHash`, and `NAV_HASH_RE` as a fragment), else `"unavailable"`; the switch gate (`SwitchGate`, its own
+  instance): the person's transient activation, which reaches the top from the frame, within `NAV_GATE.lateMs`, and
+  at most one per `NAV_GATE.gapMs`; else `"unavailable"`. The params are checked first (`client/checks.ts`: nothing,
+  or an object with only `place`, a string of at most 1,536 characters); else `-32602`.
+- `kartka.canShare()` (`ui.canShare`): true when the shell would open the panel or copy; false for a person's link
+  and in the chat viewer. An older shell answers `-32601`: `share` resolves `"unavailable"` and `canShare` false.
+- The guide's `nav` topic names both, with the rule to show the button only when `canShare()` is true.
+
+**6. Not checked.** Only headless Chromium ran the second link, the copy and `kartka.share` (probe cases 43 to 45).
+Whether a fragment lives through Access's sign-in pages is not known, so the shell sends `at` **[to verify]**. Safari
+and Firefox hold by the code only **[to verify]**. After a page's own native fragment entry (`location.hash =`)
+closes by its own `history.back()`, the top address can show the closed view's place for up to one gate gap (probe
+case 15: gone within 1.2 s).
+
+**7. Known limit: a link token cut short.** A link token cut to 8 characters or fewer before its `.`, such as
+`/<id>/AbCd-EfG`, has no `.` and no other mark of a token: it is the same text as a place of the signed-in address
+`/<id>/<place>`, by design (decision 128: after a bare id, a word is a place). Its holder gets the sign-in entry
+(Access), not the dead-link screen; after it, a person with no access gets "This link doesn't work.", and a member
+of the card opens it at the place `AbCd-EfG`. A token cut after its `.` (`AbCd-EfG.`, `AbCd-EfG.01`) is near one
+and gets the dead-link screen (item 1).
 
 ---
 
@@ -5149,7 +5321,8 @@ Cache-Control: public, max-age=2592000, immutable      (errors: public, max-age=
 16. **Only the shell moves the top document** (9.12, 9.13). The top history entries and their addresses belong to
     the shell. A page asks with `nav.*` calls. The shell checks each one, gates pushes, caps the state and the count
     of entries, and clamps steps to the run's own entries. A `nav.state` carries no address and no token. Inside a
-    card the page can change only the top fragment, within `NAV_HASH_RE`. A switch to another card (`nav.go`) changes
+    card the page can change only the top place (the path after the card's key, 9.17), within `NAV_HASH_RE` and the
+    place rule. A switch to another card (`nav.go`) changes
     the top path, but only to an address that the shell builds from a checked id and the root that it holds
     (`addressOf`), and only after the target's socket said `welcome`. An owner address never holds a token.
 17. **A page opens other cards only by id** (9.13). `nav.go` carries a card id and a row, never a URL, and its
@@ -5157,8 +5330,8 @@ Cache-Control: public, max-age=2592000, immutable      (errors: public, max-age=
     cannot tell whether the target opened. A switch needs an activation of the top document (no fallback,
     DECISIONS 113), one at a time, at most one per `NAV_GATE.gapMs`, and only from the card on screen. The shell adds no access rule: the target's DO decides
     (4.11). The only top navigations that the shell makes are to `/open/<id>`, after the person's own tap on "Open
-    as member", and `location.reload()` of the owner's own address: on "Sign in again", or on a traversal to an
-    owner address whose root the deck does not hold (decision 118).
+    as member" or on "Sign in again", or once by itself with no session (decision 128), and `location.reload()` of
+    the owner's own address on a traversal to an owner address whose root the deck does not hold (decision 118).
 18. **A person's link learns no reason** (decision 119). A refusal of a person's link or of a follow gives one answer
     for every cause (revoked, expired, a trashed card, a removed member, a cut): 404 `not_found` on HTTP, `bye revoked`
     and 4000 on the socket. A forged token gets that same answer on `/ws`, `data.json` and `index.md` (with a bad query,
@@ -5708,11 +5881,15 @@ Done (M1 to M4). Frozen and moved, unedited, to `docs/history/architecture-13-14
   native frame entries. rt marks a new fragment entry so that the page's `back()` closes it natively (not in chat);
   one case that rt cannot tell leaves an entry that one Back press passes with no visible change. After a frame swap
   such entries are dead presses. The guide tells agents to avoid these calls.
-- **Navigation, the top fragment.** A page sets the top address's fragment (`NAV_HASH_RE`). It cannot hold a token or
-  a text directive, and the shell page has no element that a fragment could scroll to in a harmful way. A person who
-  copies the address shares the view along with their own link, as before.
-- **Navigation, a link's fragment.** At a first open the frame gets the address's fragment only if it is a plain key
-  (`isLinkHash`). So a link writer cannot put markup or script text into a page's `location.hash`.
+- **Navigation, the top place.** A page sets the place of the top address (`NAV_HASH_RE`, then the place rule: the
+  path after the card's key, 9.17). It cannot hold a token, a text directive, markup or a dot segment; a place whose
+  first segment could read as a token or a file of the router goes behind the escape segment `_`. A person who copies
+  the address shares the view along with their own link, as before.
+- **Navigation, a link's place** (decision 128, which widens decision 102). At a first open the frame gets the address's
+  place as its fragment (9.17: the bytes that the page wrote, or the §6.2.2 form of a typed path). The place rule keeps
+  `<`, `>`, quotes, a backtick, spaces, `\` and controls out of it after decoding, but a place is still text that the
+  link writer chose: the guide tells a page to use `location.hash` only as a key (`getElementById`, a lookup), never as
+  HTML or code.
 - **Between cards, the back label.** The pill on B shows the title that A's page gave (9.13 item 8). A page script can
   set any text there, up to 200 code units, such as "‹ Your bank". The shell shows it as plain text, cut to 40
   characters, on a button that only steps back to A, which the person just saw. A screen reader hears the title up

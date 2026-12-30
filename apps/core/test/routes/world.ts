@@ -127,7 +127,7 @@ export async function kinds(w: World): Promise<Kind[]> {
     { name: "view session (member) on A", card: a, token: vm, bad: true, socket: true },
     { name: "content token of A", card: a, token: ct, bad: true },
     { name: "bad: forged MAC", card: a, token: forged, bad: true },
-    { name: "bad: no token shape", card: a, token: "not-a-token", bad: true },
+    { name: "bad: no token shape", card: a, token: "not-a-token.AAAAAAAAAAAAAAAA", bad: true },
     { name: "bad: B's link on A", card: a, token: L.bView.token, bad: true },
     { name: "bad: owner token past its exp", card: a, token: old, bad: true },
     { name: "bad: follow to its own card A~A.view on A", card: a, token: follow(a, L.view.token), bad: true },

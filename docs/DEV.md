@@ -119,8 +119,8 @@ pnpm ratchet             # no new import cycle, no new unused export
 - `pnpm measure` prints, for each pin of `scripts/build/sizes.ts`, the size, the pin, the free bytes, and the bytes
   used since the ledger (`scripts/build/ledger.json`) was recorded. It exits 1 when a size is at or over its pin.
   `--ledger` writes the ledger from this build.
-- The pins: `shell.js` 60,672 B and 22,080 B gzip, `shell.css` 17,280 B, rt 43,904 characters, the viewer 58,368 B,
-  `share.js` 44,096 B and 17,536 B gzip, `share.css` 26,560 B, each `l-*.json` 1,152 B and each `s-*.json` 2,752 B.
+- The pins: `shell.js` 69,120 B and 25,024 B gzip, `shell.css` 17,856 B, rt 44,480 characters, the viewer 61,760 B,
+  `share.js` 44,160 B and 17,600 B gzip, `share.css` 26,560 B, each `l-*.json` 1,472 B and each `s-*.json` 2,752 B.
   A pin rises only with a written reason in the same change, in `sizes.ts` and in the ledger.
 - `pnpm ratchet` reads `scripts/ratchet/cycles.allow` and `exports.allow`, which may only shrink (both are empty
   now). `--strict` also fails on a gone entry; `--update` rewrites the lists and refuses growth.
@@ -187,23 +187,27 @@ Rules:
   newest tag, and the one before it while the newest is less than 24 hours old (`servers/builds.ts`). Each tag is
   built once into `--builds`, with the offline install. Without a tag, those cases are skipped, and the probe says
   so; without `--fixtures`, so are cases 11 to 13.
+  A skew pair checks the top address in the place form of its own shell (`Pair.placePath`): a shell from a tree with
+  `packages/proto/src/place.ts` writes the place in the path with no fragment (decision 128); a release before it
+  keeps the place in the top fragment, and that old form keeps working for its open tabs.
 - **The recordings.** Each case's shell-rt messages are compared with `record/<case>.txt`, and a skew pair's with
   `record/<case>@<tag>….txt`, so a new release does not change the cases' own files. A difference fails the case.
   `KARTKA_PROBE_RECORD=write` writes the files of the cases that passed; review the diff before you commit it.
 - It prints one line per case and exits 1 if any case failed. A failure also prints what each tab recorded: the top
   history calls, the frames, the tab's history, and the page's `popstate` and `hashchange` log.
 
-The 45 cases, by file of `apps/shell/test/browser/cases/`:
+The 48 cases, by file of `apps/shell/test/browser/cases/`:
 
 | Cases | File | What they check |
 |---|---|---|
 | 1–8, 13–17 | `frame.ts` | navigation inside a card (ARCHITECTURE 9.12): the photo viewer, `pushState`, the clamp, the push gate, the restore, another file, a page dialog, a top reload, the car page's overlay, a slow shell page, native entries, Esc, the anchor under an overlay |
 | 9–12, 24 | `skew.ts` | a release's `shell.js` with the new rt and the other way round; the two real pages against a release's rt; the switch between cards across versions |
 | 18–23, 25, 26, 38; 18o, 21o, 23o | `deck.ts` | moving between cards (9.13): a tap in place, Forward, the row mark, a reload on B, refusing and silent cards, A-B-C, the gate, a tap that the page stops, the first tap of a new tab; the `o` cases run with the owner root |
-| 27, 33 | `owner.ts` | the owner's addresses (decision 118: an old owner path is a dead link, Session ended, another site); the share panel's link request headers (decision 120) |
+| 27, 33 | `owner.ts` | the owner's addresses (decision 118: an old owner path is a dead link, a signed-in address of another root reloads, a token request without access, another site); the share panel's link request headers (decision 120) |
 | 28–32, 34, 35 | `chrome.ts` | the chrome (9.13, 9.15): a dead link, the canvas in dark mode, the language, the toast, the card switch's motion, the cold open, the back pill |
 | 36, 37 | `share.ts` | the share trigger and the panel (9.16): the lazy load, the phone's sheet and the PC popover, create, the link screen, copy, QR, the rows, revoke, extend, a notice, Ukrainian at 320 px |
 | 39–42 | `page.ts` | outside links (B7) and Web Storage (B24): a top reload keeps both areas, another tab's `storage` event, a full store's eviction, which never takes the area of a page open in another tab or kept in a deck |
+| 43–45 | `address.ts` | addresses and the place (decisions 128 to 130, ARCHITECTURE 9.17): a fragment pasted in the same tab is the card's next entry, Back returns, a path at a place after the link's token, a reload at the place; Copy at the start and at a place, its toast, From the start, the copied address opens there; `kartka.share` with no tap, the owner's panel with the focus in it, a member's copy at a named place, a link holder's `unavailable` |
 
 Case 33 prints, on each run, what the browser sends with a same-origin `fetch()` from the shell page, which has
 `Referrer-Policy: no-referrer`. The Worker takes a POST only with the shell's `Origin`. Chromium sends:

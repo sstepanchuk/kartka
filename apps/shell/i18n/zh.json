@@ -24,6 +24,12 @@
     "orPress": "或按 {key} 键",
     "sessionLine": "请重新登录以打开此卡片。",
     "share": "分享",
-    "close": "关闭"
+    "close": "关闭",
+    "copy": "复制链接",
+    "copied": "已复制",
+    "copiedAt": "已复制 · 将打开「{place}」",
+    "copiedStart": "已复制 · 将从卡片开头打开",
+    "fromStart": "从头开始",
+    "copyFailed": "无法复制链接。"
   }
 }

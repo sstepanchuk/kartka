@@ -1,0 +1,49 @@
+# 45 kartka.share: the owner's panel and its focus, a member's copy, a link holder, no tap
+# bridge recording (refactor P0.6, apps/shell/test/browser/record/recorder.ts says how to read and rewrite it)
+
+## tab 1, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:1>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.canShare#1","method":"ui.canShare"}
+shell > rt {"jsonrpc":"2.0","id":"ui.canShare#1","result":true}
+rt > shell {"jsonrpc":"2.0","id":"ui.share#1","method":"ui.share"}
+shell > rt {"jsonrpc":"2.0","id":"ui.share#1","result":"unavailable"}
+rt > shell {"jsonrpc":"2.0","id":"ui.share#2","method":"ui.share"}
+shell > rt {"jsonrpc":"2.0","id":"ui.share#2","result":"opened"}
+
+## tab 2, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:2>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.canShare#1","method":"ui.canShare"}
+shell > rt {"jsonrpc":"2.0","id":"ui.canShare#1","result":true}
+rt > shell {"jsonrpc":"2.0","id":"ui.share#1","method":"ui.share","params":{"place":"a030"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.share#1","result":"copied"}
+
+## tab 3, top document 1
+hello from <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html: {"kartka":"hello","v":1}
+
+### port <content>/list00000001/1999999999.v1aaaaaaaaaaaaaaaaaaaa/v1-aaaaaaaa/index.html #1
+rt > shell {"jsonrpc":"2.0","id":"nav.replace#1","method":"nav.replace","params":{"kind":"view","e":"<rt:3>.1","h":""}}
+shell > rt {"jsonrpc":"2.0","id":"nav.replace#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.title#1","method":"ui.title","params":{"t":"Shopping list"}}
+shell > rt {"jsonrpc":"2.0","id":"ui.title#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"nav.ready#1","method":"nav.ready"}
+shell > rt {"jsonrpc":"2.0","id":"nav.ready#1","result":null}
+rt > shell {"jsonrpc":"2.0","id":"ui.canShare#1","method":"ui.canShare"}
+shell > rt {"jsonrpc":"2.0","id":"ui.canShare#1","result":false}
+rt > shell {"jsonrpc":"2.0","id":"ui.share#1","method":"ui.share"}
+shell > rt {"jsonrpc":"2.0","id":"ui.share#1","result":"unavailable"}

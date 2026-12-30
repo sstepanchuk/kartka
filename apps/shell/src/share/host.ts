@@ -16,7 +16,12 @@ import type { ArtifactId } from "@kartka/proto/ids";
 import type { Strings } from "../shell/locale.ts";
 
 /** The card on screen while the owner may share it (card-state.ts canShare): its id and owner address `/open/<id>`. */
-export type ShareCard = { readonly id: ArtifactId; readonly path: string };
+/**
+ * The card the panel shares: its id, its sign-in entry `path` (`/open/<id>`, where the Access cookie goes), and the
+ * place that `kartka.share` asked for (decision 130) in its path form (proto placePathOf), which every link's URL then
+ * ends with. Absent: no place.
+ */
+export type ShareCard = { readonly id: ArtifactId; readonly path: string; readonly at?: string };
 
 /** What shell.js gives share.js. */
 export type ShareHost = {

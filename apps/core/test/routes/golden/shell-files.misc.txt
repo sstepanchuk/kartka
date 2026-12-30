@@ -1,6 +1,6 @@
 # shell-files.misc
 
-The shell host's paths that no route takes, the OAuth discovery documents, /mcp without Access, and an unknown host.
+The shell host's paths that no route takes, the OAuth discovery documents, /mcp without Access, and an unknown host. Since decision 128 some of these paths are the shell: a card address (/<id>, /<id>/<place>) and a link with a place after its token (/<id>/<token>/<place>).
 
 
 ## /a/b
@@ -20,124 +20,151 @@ slots: -
 
 ## /rtsf00000001
 > GET /rtsf00000001
-< 404
+< 200
 < cache-control: no-store
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html> with:
+<   line 25: ""
 do: -
 slots: -
-assets: GET /rtsf00000001
+assets: GET /
 
 ## /rtsf00000001/
 > GET /rtsf00000001/
-< 404
+< 200
 < cache-control: no-store
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html> with:
+<   line 25: ""
 do: -
 slots: -
+assets: GET /
 
 ## /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/x.json
 > GET /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/x.json
-< 404
-< cache-control: no-store
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html>
 do: -
 slots: -
+assets: GET /
 
 ## /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/data.json/
 > GET /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/data.json/
-< 404
-< cache-control: no-store
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html>
 do: -
 slots: -
+assets: GET /
 
 ## /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/index.md/
 > GET /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/index.md/
-< 404
-< cache-control: no-store
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html>
 do: -
 slots: -
+assets: GET /
 
 ## /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/a/b
 > GET /rtsf00000001/AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA/a/b
-< 404
-< cache-control: no-store
+< 200
+< cache-control: public, max-age=0, must-revalidate
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
+< etag: "<index.html etag>"
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
+< vary: Accept, User-Agent, Sec-Fetch-Mode, Sec-Fetch-Dest
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html>
 do: -
 slots: -
+assets: GET /
 
 ## /rtsf00000001/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/
 > GET /rtsf00000001/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/
-< 404
+< 200
 < cache-control: no-store
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html> with:
+<   line 25: ""
 do: -
 slots: -
+assets: GET /
 
 ## /rtsf00000001/to%7Eken/
 > GET /rtsf00000001/to%7Eken/
-< 404
+< 200
 < cache-control: no-store
+< cf-cache-status: HIT
 < content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/plain; charset=utf-8
+< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
 < permissions-policy: camera=(), microphone=(), geolocation=()
 < referrer-policy: no-referrer
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: Not found
+< body: <index.html> with:
+<   line 25: ""
 do: -
 slots: -
+assets: GET /
 
 ## /api
 > GET /api

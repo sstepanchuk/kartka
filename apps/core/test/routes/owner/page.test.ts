@@ -1,5 +1,6 @@
-// routes/owner/page.ts (ARCHITECTURE 4.4, 8, 9.14; decisions 118, 120): `/open/<id>[?via=<A>]` behind the Access
-// gate: the shell page for a member, the shell's token request, the via rules, and the plain 404 for everyone else.
+// routes/owner/page.ts (ARCHITECTURE 4.4, 8, 9.14, 9.17; decisions 118, 120, 128): `/open/<id>[?via=<A>]` behind the
+// Access gate: the redirect of a member to the signed-in address, the shell's token request, the via rules, and the
+// plain 404 for everyone else. The signed-in address itself (core index.ts cardPage) is the shell, with no gate.
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { ArtifactId } from "@kartka/proto/ids";
@@ -28,7 +29,7 @@ describe("owner routes", () => {
     owner = new McpClient(ownerJwt, { transport: viaHandler(realDeps()) });
     const pub = await owner.ok("kartka_publish", { title: "Open me", files: [{ path: "index.html", text: PAGE }] });
     id = pub["id"] as ArtifactId;
-    expect(pub["open_url"]).toBe(`${ORIGIN.shell}/open/${id}`);
+    expect(pub["open_url"]).toBe(`${ORIGIN.shell}/open-me-${id}`);
   });
 
   /** The shell's own token request (decision 118): the same URL, the custom header, from the shell's origin. */
@@ -43,8 +44,7 @@ describe("owner routes", () => {
   };
   const isOwnerTokenLike = /o[A-Za-z0-9_-]{8}\.[0-9]+\.[A-Za-z0-9_-]{22}/;
 
-  it("/open serves a member the shell page itself: 200, the shell profile, no-store, no agents line, no token in its bytes", async () => {
-    const shell = await (await env.ASSETS.fetch(new Request(`${ORIGIN.shell}/`))).text();
+  it("/open sends a member to the signed-in address: 302, no-store, from parsed parts, one DO request, no token", async () => {
     for (const method of ["GET", "HEAD"]) {
       const deps = counted();
       const res = await handleAccessGate(
@@ -52,27 +52,66 @@ describe("owner routes", () => {
         ACCESS_ENV,
         deps,
       );
-      expect(res.status, method).toBe(200);
-      expect(res.headers.get("Location")).toBeNull();
+      expect(res.status, method).toBe(302);
+      expect(res.headers.get("Location")).toBe(`${ORIGIN.shell}/open-me-${id}`);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
-      expect(res.headers.get("ETag")).toBeNull();
-      expect(res.headers.get("Last-Modified")).toBeNull();
       expect(res.headers.get("Vary")).toBe("Kartka-Request");
+      expect(res.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
       expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
-      for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(res.headers.get(k), k).toBe(v);
       expect(deps.asked).toEqual([id]);
+      expect(await res.text()).toBe("");
+      for (const [k, v] of res.headers) expect(v, k).not.toMatch(isOwnerTokenLike);
+    }
+  });
+
+  it("/open?at=<place> carries the place into the path in its canonical path form; a bad or doubled `at` is dropped", async () => {
+    for (const [q, to] of [
+      ["?at=answers%2Fweek-2", `/open-me-${id}/answers/week-2`],
+      ["?at=answers/week-2/", `/open-me-${id}/answers/week-2/`],
+      // The path form keeps the escapes that the page wrote (decision 128): R%26D is not R&D.
+      ["?at=tag%3DR%2526D", `/open-me-${id}/tag=R%26D`],
+      ["?at=tag%3DR%26D", `/open-me-${id}/tag=R&D`],
+      ["?at=!/items%253Fid%3D3", `/open-me-${id}/!/items%3Fid=3`],
+      ["?at=%D1%84%D0%BE%D1%82%D0%BE", `/open-me-${id}/%D1%84%D0%BE%D1%82%D0%BE`],
+      ["?at=index.md", `/open-me-${id}/_/index.md`],
+      ["?at=a~b&utm=1", `/open-me-${id}/a~b`],
+      ["?at=%3Cb%3E", `/open-me-${id}`],
+      ["?at=..%2Fx", `/open-me-${id}`],
+      // An encoded slash is never a place segment (proto place.ts): dropped.
+      ["?at=a%252Fb", `/open-me-${id}`],
+      ["?at=a&at=b", `/open-me-${id}`],
+      ["?at=", `/open-me-${id}`],
+      [`?at=${"a".repeat(600)}`, `/open-me-${id}`],
+      ["?at=https://evil.example/", `/open-me-${id}`],
+    ] as const) {
+      const res = await handleAccessGate(get(`${ORIGIN.shell}/open/${id}${q}`, ownerJwt), ACCESS_ENV, realDeps());
+      expect(res.status, q).toBe(302);
+      expect(res.headers.get("Location"), q).toBe(`${ORIGIN.shell}${to}`);
+    }
+  });
+
+  it("the signed-in address is the shell itself, with no gate, no DO and no agents line; another method is 405", async () => {
+    const shell = await (await env.ASSETS.fetch(new Request(`${ORIGIN.shell}/`))).text();
+    for (const path of [
+      `/open-me-${id}`,
+      `/${id}`,
+      `/old-title-${id}/answers/week-2`,
+      `/${id}?via=zzzzzzzzzzzz`,
+      // The place `index.md` behind the escape segment, not the text view of a token `_`.
+      `/open-me-${id}/_/index.md`,
+    ]) {
+      const res = await exports.default.fetch(new Request(`${ORIGIN.shell}${path}`, { redirect: "manual" }));
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      for (const [k, v] of Object.entries(SHELL_HEADERS)) expect(res.headers.get(k), k).toBe(v);
       const body = await res.text();
-      if (method === "HEAD") {
-        expect(body).toBe("");
-        continue;
-      }
-      expect(res.headers.get("Content-Type")).toMatch(/^text\/html/);
       expect(body).toContain('<script type="module" src="/shell.js"></script>');
       expect(shell).toContain("For agents");
       expect(body).not.toContain("For agents");
-      expect(body).not.toMatch(isOwnerTokenLike);
-      for (const [k, v] of res.headers) expect(v, k).not.toMatch(isOwnerTokenLike);
     }
+    const post = await exports.default.fetch(new Request(`${ORIGIN.shell}/${id}`, { method: "POST" }));
+    expect(post.status).toBe(405);
+    await post.body?.cancel();
   });
 
   it("the shell's token request gets a 12 h owner token of this member: JSON, no-store, no CORS, one DO request", async () => {
@@ -87,7 +126,9 @@ describe("owner routes", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect(deps.asked).toEqual([id]);
     const body = (await res.json()) as Record<string, unknown>;
-    expect(Object.keys(body)).toEqual(["token"]);
+    // The title and its slug come with the token (decision 128): the shell fixes the slug and words the copy toast.
+    expect(Object.keys(body)).toEqual(["token", "title", "slug"]);
+    expect([body["title"], body["slug"]]).toEqual(["Open me", "open-me"]);
     const claims = await verifyOwnerToken(env.K_LINK, id, String(body["token"]));
     expect(claims?.kind).toBe("owner");
     const member = await realDeps().artifact(id).getMemberByEmail("open-owner@example.com");
@@ -162,10 +203,16 @@ describe("owner routes", () => {
       b = pub["id"] as ArtifactId;
     });
 
-    it("a member of A gets the page and the follow token <A>~<owner token of A>, with no DO request to B", async () => {
+    it("a member of A goes to /<B>?via=<A> with no slug and gets the follow token <A>~<owner token of A>, with no DO request to B", async () => {
       const page = counted();
-      const res = await handleAccessGate(get(`${ORIGIN.shell}/open/${b}?via=${id}`, ownerJwt), ACCESS_ENV, page);
-      expect(res.status).toBe(200);
+      const res = await handleAccessGate(
+        get(`${ORIGIN.shell}/open/${b}?via=${id}&at=step-2`, ownerJwt),
+        ACCESS_ENV,
+        page,
+      );
+      expect(res.status).toBe(302);
+      // B's title would cost a request to B, and the person may not be a member of B: no slug (decision 128).
+      expect(res.headers.get("Location")).toBe(`${ORIGIN.shell}/${b}/step-2?via=${id}`);
       expect(await res.text()).not.toMatch(isOwnerTokenLike);
       expect(page.asked).toEqual([id]);
       const deps = counted();
@@ -179,14 +226,22 @@ describe("owner routes", () => {
       expect(deps.asked).toEqual([id]);
       const token = String(((await tok.json()) as Record<string, unknown>)["token"]);
       expect(token.startsWith(`${id}~`)).toBe(true);
+      // No title of B through A.
+      expect(
+        Object.keys(
+          (await (
+            await handleAccessGate(ask(`${ORIGIN.shell}/open/${b}?via=${id}`, ownerJwt), ACCESS_ENV, realDeps())
+          ).json()) as object,
+        ),
+      ).toEqual(["token"]);
       expect((await verifyOwnerToken(env.K_LINK, id, token.slice(13)))?.kind).toBe("owner");
     });
 
-    it("a member of B who is not a member of A is sent to /open/<B> (Q5 a); a member of neither gets 404", async () => {
+    it("a member of B who is not a member of A is sent to B's own address (Q5 a); a member of neither gets 404", async () => {
       const deps = counted();
       const res = await handleAccessGate(get(`${ORIGIN.shell}/open/${b}?via=${id}`, editorJwt), ACCESS_ENV, deps);
       expect(res.status).toBe(302);
-      expect(res.headers.get("Location")).toBe(`${ORIGIN.shell}/open/${b}`);
+      expect(res.headers.get("Location")).toBe(`${ORIGIN.shell}/b-${b}`);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
       // Every answer of /open severs a cross-origin opener, the 302 and the 404 too.
       expect(res.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");

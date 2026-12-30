@@ -506,6 +506,51 @@ describe("the frame (9.16 item 4; swipe А, pc А)", () => {
     expect(seen).toEqual([`${A} /open/${A} en false true`, "back", "unmount", `${A} /open/${A} en false true`]);
   });
 
+  it("kartka.share (decision 130): the trigger opens the real frame at the place, the focus in the dialog; the button opens the card itself", async () => {
+    pointer(true);
+    const hosts: ShareHost[] = [];
+    const { tr } = trigger({
+      load: async () => ({
+        mount: (host: ShareHost) => {
+          hosts.push(host);
+          return mount(host, placeholder);
+        },
+      }),
+    });
+    tr.sync(card(A, OWNER, "owner"));
+    const before = document.activeElement;
+    expect(tr.open("answers/week-2")).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    document.querySelector("link")!.dispatchEvent(new Event("load"));
+    await vi.advanceTimersByTimeAsync(0);
+    const dlg = document.querySelector("dialog")!;
+    expect([dlg.open, tr.isOpen(), dlg.contains(document.activeElement), document.activeElement === before]).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(hosts[0]!.card()).toEqual({ id: A, path: `/open/${A}`, at: "answers/week-2" });
+    // The same place again keeps the open panel; a reserved place is in its path form, behind the escape segment.
+    expect(tr.open("answers/week-2")).toBe(true);
+    expect(tr.isOpen()).toBe(true);
+    expect(tr.open("index.md")).toBe(true);
+    expect(hosts[0]!.card()).toEqual({ id: A, path: `/open/${A}`, at: "_/index.md" });
+    // A panel open at another place closed first, then opened again at the new one.
+    await vi.advanceTimersByTimeAsync(CLOSE_MAX_MS + 600);
+    expect([tr.isOpen(), dlg.contains(document.activeElement)]).toEqual([true, true]);
+    // The shell's own button: a tap on the open panel closes it; the next one opens the card itself, with no place.
+    tr.button.click();
+    await vi.advanceTimersByTimeAsync(CLOSE_MAX_MS + 100);
+    expect(tr.isOpen()).toBe(false);
+    tr.button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect([tr.isOpen(), hosts[0]!.card()]).toEqual([true, { id: A, path: `/open/${A}` }]);
+    // A hidden trigger (not the owner's card) opens nothing.
+    tr.sync(card(A, LINK, "data"));
+    expect(tr.open("x")).toBe(false);
+  });
+
   it("opens nothing when no card may be shared any more", async () => {
     pointer(true);
     const s = sheetHost({ card: () => null });

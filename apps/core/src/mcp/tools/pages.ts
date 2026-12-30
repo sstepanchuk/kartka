@@ -6,7 +6,7 @@
 
 import type { ArtifactId } from "@kartka/proto/ids";
 import { ORIGIN } from "@kartka/site/hosts";
-import { openUrl } from "@kartka/site/address";
+import { cardUrl } from "@kartka/site/address";
 import * as z from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { TRASH_TTL_MS, type ArtifactMeta } from "../../contracts/artifact-rpc.ts";
@@ -59,7 +59,7 @@ function publishBody(r: PublishResult): Structured {
     id: r.id,
     title: r.title,
     version: r.version,
-    open_url: openUrl(r.id),
+    open_url: cardUrl(r.id, r.title),
     // How an AI chat reads the page (ARCHITECTURE 7): only when index.html is new or changed and it has something
     // to say.
     ...(r.agentView === undefined ? {} : { agent_view: r.agentView }),
@@ -440,8 +440,8 @@ const kartkaList = tool({
     if (args.query !== undefined) opts.query = args.query;
     if (args.trashed !== undefined) opts.trashed = args.trashed;
     const rows = await deps.space(me.email).list(opts);
-    // The owner address once, as a pattern; trashed_at only in the trash (7.1).
-    const head: Structured = { open_url: openUrl("<id>" as ArtifactId) };
+    // The member's address once, as a pattern with no slug; trashed_at only in the trash (7.1).
+    const head: Structured = { open_url: cardUrl("<id>" as ArtifactId) };
     // Space order: updated_at descending, then id.
     const order = {
       kind: CURSOR_KIND.artifacts,

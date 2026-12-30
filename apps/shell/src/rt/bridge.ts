@@ -33,7 +33,7 @@ type Call = { resolve: (v: unknown) => void; reject: (e: KartkaError) => void };
 /**
  * The `nav` of a port message when it has this rt's version, else null. The parent that handed over the port is the
  * shell, so rt checks only what it builds a URL or a key from: `i`, `h` and `e`. nav.ts checks `z` before use. `go`
- * (9.13) stays only as `true`; `hit` only as a row (NAV_ROW_RE) in an `at` with no `e` and no `pos`; `top` only as an
+ * (9.13) and `title` (decision 129) stay only as `true`; `hit` only as a row (NAV_ROW_RE) in an `at` with no `e` and no `pos`; `top` only as an
  * integer from 1 to NAV_TOP_MAX.
  */
 function navInfo(v: unknown): NavPortInfo | null {
@@ -51,6 +51,7 @@ function navInfo(v: unknown): NavPortInfo | null {
   const info: NavPortInfo = { v: NAV_VERSION, at: at as NavPortInfo["at"] };
   const o = v as Record<string, unknown>;
   if (o["go"] === true) info.go = true;
+  if (o["title"] === true) info.title = true;
   const top = o["top"];
   if (Number.isSafeInteger(top) && (top as number) > 0 && (top as number) <= NAV_TOP_MAX) info.top = top as number;
   return info;

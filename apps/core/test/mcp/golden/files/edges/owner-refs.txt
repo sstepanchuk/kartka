@@ -85,10 +85,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"not_found\",\"hi
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"open_url\":\"https://kartka.example.com/open/si7024ucuclx\"}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"open_url\":\"https://kartka.example.com/edges-si7024ucuclx\"}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 107 bytes (cap 24576)
-{"id":"si7024ucuclx","title":"Edges","version":3,"open_url":"https://kartka.example.com/open/si7024ucuclx"}
+--- the text, decoded: 108 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"open_url":"https://kartka.example.com/edges-si7024ucuclx"}
 
 === viewer_open by the owner-token URL, a stranger
 > POST /mcp
@@ -334,7 +334,7 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"fiel
 --- the text, decoded: 135 bytes (cap 10000)
 {"error":"invalid","field":"ref","reason":"ref must be an artifact id or one of its URLs (a person's link, an owner link or open_url)"}
 
-=== invalid: a path of four segments
+=== a link with a place after its token is the link
 > POST /mcp
 > Accept: application/json, text/event-stream
 > Content-Type: application/json
@@ -347,10 +347,12 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"fiel
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"field\":\"ref\",\"reason\":\"ref must be an artifact id or one of its URLs (a person's link, an owner link or open_url)\"}"}],"isError":true},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":3,\"level\":\"data\",\"files\":[{\"path\":\"app.js\",\"size\":13,\"sha\":\"46bd14b3\"},{\"path\":\"img/dot.png\",\"size\":68,\"sha\":\"63ef318d\"},{\"path\":\"index.html\",\"size\":140,\"sha\":\"66754262\"}]}\nOutline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: \"index.html\"; find: \"<text>\" gives snippets.\n### Edges"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 135 bytes (cap 10000)
-{"error":"invalid","field":"ref","reason":"ref must be an artifact id or one of its URLs (a person's link, an owner link or open_url)"}
+--- the text, decoded: 362 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":3,"level":"data","files":[{"path":"app.js","size":13,"sha":"46bd14b3"},{"path":"img/dot.png","size":68,"sha":"63ef318d"},{"path":"index.html","size":140,"sha":"66754262"}]}
+Outline of index.html as AI chats read it (escaped text, not the HTML). The HTML: path: "index.html"; find: "<text>" gives snippets.
+### Edges
 
 === invalid: a content token as the path token
 > POST /mcp

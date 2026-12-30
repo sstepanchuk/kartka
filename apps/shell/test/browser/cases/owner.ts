@@ -3,7 +3,18 @@ import { topScript } from "../fixtures.ts";
 import { linksInit } from "../harness/imports.ts";
 import { A, B, C, OLD_OWNER, OWNER, OWNER_EMAIL, REV1, STRANGER_EMAIL } from "../harness/probe.ts";
 import { check, noExceptions, opened } from "../harness/run.ts";
-import { cardSrc, hist, noLeak, openDeck, shown, sockets, stateOf, statusOf, topAddr } from "../harness/tab.ts";
+import {
+  cardSrc,
+  hist,
+  noLeak,
+  openDeck,
+  reloadTop,
+  shown,
+  sockets,
+  stateOf,
+  statusOf,
+  topAddr,
+} from "../harness/tab.ts";
 import type { LinksAsked, TokenAsked } from "../servers/edge.ts";
 import type { Pair } from "../servers/pair.ts";
 
@@ -11,9 +22,9 @@ import type { Pair } from "../servers/pair.ts";
 const mints = (pair: Pair): TokenAsked[] => pair.log.mints;
 
 /**
- * The owner's addresses (decision 118): an old owner path (an old bookmark) is a dead link, and its token never runs
- * (item B3); a failed token request is "Session ended" with Sign in again; a page of another site cannot get the
- * token; a traversal to an owner address of another root reloads, and the page maps it.
+ * The owner's addresses (decisions 118 and 128): an old owner path (an old bookmark) is a dead link, and its token
+ * never runs (item B3); a token request that gets 404 is "This link doesn't work." with no button; a page of another
+ * site cannot get the token; a traversal to a signed-in address of another root reloads, and the page maps it.
  */
 export async function caseOwnerAddress(pair: Pair, notes: string[]): Promise<string> {
   // An old owner path, as a bookmark from before decision 118 has it (item B3, decision 124 Q4 b: a deliberate update of
@@ -60,12 +71,13 @@ export async function caseOwnerAddress(pair: Pair, notes: string[]): Promise<str
     cards: { [C]: { rev: REV1, level: "data", docs: [], token: OWNER } },
   });
   pair.log.mints.splice(0);
-  // A traversal to an owner address of another root: only the Worker can map it, so the page reloads there.
+  // A traversal to a signed-in address of another root (decision 128: `/<id>`, no slug, as a switched card has it):
+  // the page holds no token for it, so it reloads there, and the shell page asks the sign-in entry for the token.
   await tab.eval(
-    `history.pushState({ kartka: 1, c: ${JSON.stringify(C)}, i: 0, h: "", r: "zzzzzzzz" }, "", "/open/${C}"), 1`,
+    `history.pushState({ kartka: 1, c: ${JSON.stringify(C)}, i: 0, h: "", r: "zzzzzzzz" }, "", "/${C}"), 1`,
   );
   await tab.eval(
-    `history.pushState({ kartka: 1, c: ${JSON.stringify(A)}, i: 0, h: "", r: "yyyyyyyy" }, "", "/open/${A}"), 1`,
+    `history.pushState({ kartka: 1, c: ${JSON.stringify(A)}, i: 0, h: "", r: "yyyyyyyy" }, "", "/${A}"), 1`,
   );
   const load1 = await tab.eval<string>("window.__probe.loadId");
   const h2 = await tab.history();
@@ -75,7 +87,8 @@ export async function caseOwnerAddress(pair: Pair, notes: string[]): Promise<str
     return typeof now === "string" && now !== load1;
   });
   await shown(tab, cardSrc(C));
-  check((await topAddr(tab)) === `/open/${C}`, `the address after the reload: ${await topAddr(tab)}`);
+  // The shell shows the card's slug once it has access (decision 128): C's seeded title is "Card C".
+  check((await topAddr(tab)) === `/card-c-${C}`, `the address after the reload: ${await topAddr(tab)}`);
   const h3 = await tab.history();
   check(
     h3.urls.length === h2.urls.length && h3.index === h2.index - 1,
@@ -96,36 +109,38 @@ export async function caseOwnerAddress(pair: Pair, notes: string[]): Promise<str
   await tab.close();
 
   // The token request fails: the page came for the owner, but Access lets its token request through as someone who is
-  // no member (the session changed in between), so the Worker answers 404: "Session ended" and Sign in again.
+  // no member (the session changed in between), so the Worker answers 404. Since decision 128 a copied signed-in
+  // address can reach anyone, so a 404 is "This link doesn't work." with no button (Sign in again would lead only to
+  // the Worker's plain 404); a reload with access opens the card.
   pair.edge.tokenAs = STRANGER_EMAIL;
   const t2 = await pair.tab();
   opened.push(t2);
-  await t2.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: topScript({
-      cards: { [A]: { rev: REV1, level: "owner", docs: [], token: OWNER } },
-      strict: true,
-      secrets: [OWNER],
-    }),
-  });
-  await t2.navigate(`${pair.shell}/open/${A}`);
-  const ended = await until("Session ended", async () => {
-    const t = await statusOf(t2);
-    return t !== null && t.startsWith("Session") ? t : null;
-  });
-  check(ended === "Session ended. Sign in to open this card again. Sign in again", `the status: ${ended}`);
-  check((await stateOf(t2)) === "session", `data-state at Session ended: ${await stateOf(t2)}`);
-  check((await t2.eval<number>("window.__probe.sockets.length")) === 0, "a socket without a token");
-  await sleep(1000);
-  check(mints(pair).length === 1, `it asked again by itself: ${JSON.stringify(pair.log.mints)}`);
-  pair.edge.tokenAs = OWNER_EMAIL;
-  const load2 = await t2.eval<string>("window.__probe.loadId");
-  await t2.eval(`document.querySelector("#status button").click(), 1`);
-  await until("the reload of Sign in again", async () => {
-    const now = await t2.eval<string | undefined>("window.__probe?.loadId").catch(() => undefined);
-    return typeof now === "string" && now !== load2;
-  });
+  let ended: string | null = null;
+  try {
+    await t2.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: topScript({
+        cards: { [A]: { rev: REV1, level: "owner", docs: [], token: OWNER } },
+        strict: true,
+        secrets: [OWNER],
+      }),
+    });
+    await t2.navigate(`${pair.shell}/open/${A}`);
+    ended = await until("This link doesn't work", async () => {
+      const t = await statusOf(t2);
+      return t !== null && t.startsWith("This link") ? t : null;
+    });
+    check(ended === "This link doesn't work.", `the status: ${ended}`);
+    check((await stateOf(t2)) === "link", `data-state at the 404: ${await stateOf(t2)}`);
+    check((await t2.eval<number>(`document.querySelectorAll("#status button").length`)) === 0, "a button at the 404");
+    check((await t2.eval<number>("window.__probe.sockets.length")) === 0, "a socket without a token");
+    await sleep(1000);
+    check(mints(pair).length === 1, `it asked again by itself: ${JSON.stringify(pair.log.mints)}`);
+  } finally {
+    pair.edge.tokenAs = OWNER_EMAIL;
+  }
+  await reloadTop(t2);
   await shown(t2, cardSrc(A));
-  check((await statusOf(t2)) === null, "the status stays after Sign in again");
+  check((await statusOf(t2)) === null, "the status stays after the reload");
   check((await stateOf(t2)) === "live", `data-state with the card: ${await stateOf(t2)}`);
   const m3 = pair.log.mints.splice(0);
   check(
@@ -150,7 +165,7 @@ export async function caseOwnerAddress(pair: Pair, notes: string[]): Promise<str
   notes.push(
     `another site: the request with the header ends in "${got}" (a preflight); one without it is "${plain}" (the shell page)`,
   );
-  return `an old owner path (${gone.length} forms) shows "${GONE}" with no socket, no token request and no history write; a traversal to /open/${C} of another root reloads there and asks once; a failed token request shows "${ended}", nothing by itself, and Sign in again opens the card; another site cannot get the token`;
+  return `an old owner path (${gone.length} forms) shows "${GONE}" with no socket, no token request and no history write; a traversal to /${C} of another root reloads there and asks /open/${C} once; a token request that gets 404 shows "${ended}" with no button and asks nothing by itself, and a reload with access opens the card; another site cannot get the token`;
 }
 
 /**

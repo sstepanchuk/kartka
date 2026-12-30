@@ -132,7 +132,7 @@ slots: -
 
 ## ws · bad: no token shape
 > GET /ws/<A>
-> sec-websocket-protocol: kartka.v1, not-a-token
+> sec-websocket-protocol: kartka.v1, not-a-token.AAAAAAAAAAAAAAAA
 > upgrade: websocket
 < 401
 < cache-control: no-store

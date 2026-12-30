@@ -7,7 +7,7 @@ import { NAV_GO_MAX_MS, NAV_REVEAL_MAX_MS, NAV_VERSION, type NavStateParams } fr
 import { NAV_GATE } from "@kartka/proto/pacing";
 import type { ArtifactId } from "@kartka/proto/ids";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addressOf, ownerAddress, parseLocation, parseOwnerAddress } from "../../src/paths.ts";
+import { addressOf, baseOf } from "../../src/paths.ts";
 import { linkAccess } from "../../src/client/access.ts";
 import { Shell } from "../../src/client/shell.ts";
 import { memoryStore } from "../../src/client/storage.ts";
@@ -64,7 +64,10 @@ afterEach(() => {
 
 /** The top window's history: entries with their paths, a traversal reported in a microtask as popstate is. */
 class Top implements HistoryLike {
-  readonly hash = "";
+  /** The place the current address names, as a fragment (windowHistory: paths.ts placeHashAt). */
+  get hash(): string {
+    return this.entries[this.at]!.h;
+  }
   entries: { state: unknown; path: string; h: string }[];
   at = 0;
   readonly pushes: { path: string; h: string; state: unknown }[] = [];
@@ -92,13 +95,12 @@ class Top implements HistoryLike {
   get url(): string {
     return this.entries[this.at]!.path + this.entries[this.at]!.h;
   }
-  /** As windowHistory: a link path, or an owner address in its canonical form, which carries its own query. */
+  /** As windowHistory: a link path, or a signed-in address in its canonical form, which carries its own query. */
   private check(path: string | undefined): string {
     if (path === undefined) return this.entries[this.at]!.path;
     const q = path.indexOf("?");
-    const own = parseOwnerAddress(q < 0 ? path : path.slice(0, q), q < 0 ? "" : path.slice(q));
-    if (parseLocation(path) === null && (own === null || ownerAddress(own.id, own.via) !== path))
-      throw new TypeError("path");
+    const base = baseOf(q < 0 ? path : path.slice(0, q), q < 0 ? "" : path.slice(q));
+    if (base === null || base.path + base.query !== path) throw new TypeError("path");
     return path;
   }
   pushState(state: unknown, h: string, path?: string): void {
@@ -125,6 +127,16 @@ class Top implements HistoryLike {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
   }
+  /**
+   * The person opens an address of this document with another fragment in the same tab (a second link): the browser
+   * adds an entry with no state and fires popstate (`pop`) and hashchange (the caller's deck.onHashChange).
+   */
+  paste(h: string, pop: boolean): void {
+    const path = this.entries[this.at]!.path;
+    this.entries.splice(this.at + 1, this.entries.length, { state: null, path, h });
+    this.at++;
+    if (pop) for (const cb of this.listeners) cb(null, false);
+  }
   /** A top reload: the old document's listeners go; the entries stay. */
   unload(): void {
     this.listeners.clear();
@@ -139,7 +151,7 @@ function rig(token = LINK, reload?: Top) {
   document.documentElement.removeAttribute("data-nav");
   const stage = document.getElementById("stage")!;
   reload?.unload();
-  // An owner root's first address is /open/<A> (decision 118); a link's holds the link.
+  // An owner root's first address is /<A> (decisions 118, 128); a link's holds the link.
   const top = reload ?? new Top(addressOf(A, token)!);
   let reloads = 0;
   const opened: { id: ArtifactId; url: string }[] = [];
@@ -364,21 +376,21 @@ describe("the address and the push", () => {
 
   it("from an owner root: the sockets get the tokens, the addresses none (decision 118); B to C, and back to A", async () => {
     const r = rig(OWNER);
-    expect(r.top.url).toBe(`/open/${A}`);
+    expect(r.top.url).toBe(`/${A}`);
     const a = await r.startA();
     const b = await r.go(a, B);
     expect(r.sock(B).protocols[1]).toBe(`${A}~${OWNER}`);
-    expect(r.top.url).toBe(`/open/${B}?via=${A}`);
+    expect(r.top.url).toBe(`/${B}?via=${A}`);
     vi.advanceTimersByTime(NAV_GATE.gapMs + 1);
     const c = await r.go(b, C);
     expect(r.sock(C).protocols[1]).toBe(`${A}~${OWNER}`);
-    expect(r.top.url).toBe(`/open/${C}?via=${A}`);
+    expect(r.top.url).toBe(`/${C}?via=${A}`);
     vi.advanceTimersByTime(NAV_GATE.gapMs + 1);
     const before = r.sockets.length;
     await r.go(c, A, "beets");
     expect(r.sockets).toHaveLength(before + 1);
     expect(r.sock(A).protocols[1]).toBe(OWNER);
-    expect(r.top.url).toBe(`/open/${A}#beets`);
+    expect(r.top.url).toBe(`/${A}#beets`);
     for (const e of r.top.entries) expect(e.path + JSON.stringify(e.state)).not.toMatch(/OWNERSECRET|~/);
   });
 
@@ -415,6 +427,62 @@ describe("the address and the push", () => {
     }
     expect(r.sockets).toHaveLength(1);
     expect(r.made).toHaveLength(1);
+  });
+});
+
+describe("the second link in the same tab (decision 128)", () => {
+  for (const pop of [false, true]) {
+    it(`an entry with no state at the card's address becomes the run's next entry at its place (${pop ? "popstate, then hashchange" : "hashchange only"}); Back returns`, async () => {
+      const r = rig();
+      const a = await r.startA();
+      await tick();
+      const before = states(a).length;
+      r.top.paste("#week-2", pop);
+      r.deck.onHashChange();
+      await tick();
+      // The entry is the next of A's run, at the place, with no state of the page.
+      const entry = r.top.entries[1]!.state as NavEntry;
+      expect(r.top.at).toBe(1);
+      expect(entry).toMatchObject({ kartka: 1, c: A, i: 1, h: "#week-2" });
+      expect(entry.r).toBe((r.top.entries[0]!.state as NavEntry).r);
+      expect(entry).not.toHaveProperty("s");
+      expect(entry.e).not.toBe("pagea.1");
+      // The frame gets it as a traversal: one nav.state at the place.
+      expect(states(a).slice(before)).toEqual([expect.objectContaining({ i: 1, h: "#week-2" })]);
+      // A second hashchange for the same entry changes nothing.
+      r.deck.onHashChange();
+      await tick();
+      expect(states(a).length).toBe(before + 1);
+      expect(r.top.length).toBe(2);
+      // Back: A's first entry, at its start.
+      r.top.go(-1);
+      await tick();
+      expect(states(a).at(-1)).toMatchObject({ i: 0, h: "", e: "pagea.1" });
+      // The next link in the same tab still works: a third entry.
+      r.top.paste("#week-3", pop);
+      r.deck.onHashChange();
+      await tick();
+      expect(r.top.entries.map((e) => (e.state as NavEntry | null)?.h)).toEqual(["", "#week-3"]);
+      expect(states(a).at(-1)).toMatchObject({ i: 1, h: "#week-3" });
+    });
+  }
+
+  it("a fragment that is no place opens the card's start; an entry at another card's address changes nothing", async () => {
+    const r = rig();
+    const a = await r.startA();
+    await tick();
+    r.top.paste("#a b", false);
+    r.deck.onHashChange();
+    await tick();
+    expect(r.top.entries[1]!.state).toMatchObject({ c: A, i: 1, h: "" });
+    expect(states(a).at(-1)).toMatchObject({ i: 1, h: "" });
+    const n = states(a).length;
+    r.top.entries.push({ state: null, path: `/${B}/${LINK}/`, h: "#x" });
+    r.top.at = r.top.entries.length - 1;
+    r.deck.onHashChange();
+    await tick();
+    expect(r.top.entries.at(-1)!.state).toBeNull();
+    expect(states(a).length).toBe(n);
   });
 });
 
@@ -491,7 +559,7 @@ describe("kept cards", () => {
     r.top.go(-1);
     await tick();
     // A's entry now holds a path token of no token shape: its card refuses it in start(), before it is on screen.
-    r.top.entries[0]!.path = `/${A}/notatoken/`;
+    r.top.entries[0]!.path = `/${A}/notatoken.${"A".repeat(16)}/`;
     const told = r.states.length;
     r.top.go(-1);
     await tick();
@@ -526,7 +594,7 @@ describe("kept cards", () => {
     const r1 = rig(OWNER);
     const a = await r1.startA();
     await r1.go(a, B);
-    expect(r1.top.url).toBe(`/open/${B}?via=${A}`);
+    expect(r1.top.url).toBe(`/${B}?via=${A}`);
     // The reload: the Worker mapped /open/<B>?via=<A> and the page's token request got a new owner token of A.
     const fresh = "oMember01.1900043200.OWNERSECRETOWNERSECREU";
     const r = rig(OWNER, r1.top);
@@ -536,7 +604,7 @@ describe("kept cards", () => {
     await tick();
     expect(r.deck.current?.id).toBe(A);
     expect(r.sock(A).protocols[1]).toBe(fresh);
-    expect(r.top.url).toBe(`/open/${A}`);
+    expect(r.top.url).toBe(`/${A}`);
     expect(r.reloads).toBe(0);
     for (const e of r.top.entries) expect(e.path + JSON.stringify(e.state)).not.toMatch(/OWNERSECRET|~/);
   });
@@ -1363,7 +1431,7 @@ describe("safety", () => {
       }
     }
     // The owner's tokens are only in the socket's subprotocol list: no top address holds one (decision 118).
-    expect(r.top.pushes.map((p) => p.path)).toEqual([`/open/${B}?via=${A}`, `/open/${C}?via=${A}`]);
+    expect(r.top.pushes.map((p) => p.path)).toEqual([`/${B}?via=${A}`, `/${C}?via=${A}`]);
     for (const e of r.top.entries) expect(e.path + e.h + JSON.stringify(e.state)).not.toMatch(/OWNERSECRET|~/);
   });
 

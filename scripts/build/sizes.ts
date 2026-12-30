@@ -94,6 +94,32 @@
 // with the capture of a kartka: click that a page handler stops (9.13 item 1); 43,634 after the trim stage (shared
 // helpers, literal constants, a second minify pass; decision 112); 45,056 with the back pill's corner check
 // and --kartka-top (decision 121, «Розумна»: nav.probe, nav.busy, nav.top; about 1.4 KB): pin 45,200.
+// Decisions 128 to 130 (the readable signed-in address with the place in the path, the second link in one tab, Copy
+// with its toast, kartka.share), on master 4179400, new function after the dead re-export of parseOwnerAddress went:
+// shell.js 60,559 -> 68,473 B (21,997 -> 24,684 gzip): the address model's card path, its place rule and escape
+// (proto address.ts +1,031 B, place.ts +568 B), the shell's base, place and sign-in helpers (paths.ts +1,355 B), the
+// sign-in with `at` and its loop guard (boot.ts +441 B), the entry flow and the share gate (shell.ts +1,242 B), Copy
+// (views/copy.ts 1,216 B), the adopt of a pasted fragment (nav.ts and deck.ts +549 B), the panel at a place
+// (trigger.ts +290 B), the six words and the toast's place (strings.ts and toast.ts +342 B), ui.title, ui.share and
+// ui.canShare (client shell.ts and checks.ts +438 B). shell.css 17,280 -> 17,792 B: the Copy circle, its icon and its
+// place beside the share trigger. rt 45,310 characters: the canonical fragment of a push and the page's title
+// (ui.title), kartka.share and kartka.canShare; the viewer 61,112 B carries that rt and the client's three methods.
+// share.js 44,113 B (17,548 gzip): the link URL at the place that kartka.share asked for. The largest locale file
+// (uk) 1,421 B: the six Copy words. Each pin rose to its size rounded up to the next 64 B.
+// The lossless place (decision 128 after its review): the fragment goes into the path form and comes back byte for
+// byte (proto place.ts placeOfHash and hashOfPlace), and rt no longer rewrites the page's own fragment. shell.js
+// 68,473 -> 68,921 B (24,684 -> 24,889 gzip) and the viewer 61,112 -> 61,598 B: place.ts carries both directions and
+// the run of UTF-8 escapes. rt 45,310 -> 44,438 characters: it bundles no place.ts. Each pin went to its size rounded
+// up to the next 64 B (rt's came down). A cut token is near one (proto address.ts nearToken: the start of a link or
+// follow token): shell.js 68,921 -> 68,956 B (24,889 -> 24,912 gzip), the viewer 61,598 -> 61,633 B; the pins rose
+// to 68,992 B, 24,960 B gzip and 61,696 B. A broken token with a place is its dead link (pagePath): +30 B, within
+// the pin. The slug goes only onto an address that still names the card (paths.ts withSlug, after a traversal during
+// the token request): shell.js 68,986 -> 69,019 B; the pin rose to 69,056 B. A path form that no fragment gives
+// keeps its place (place.ts hashOfPlace), and the copy toast names the segment before a last "/": shell.js 69,019 ->
+// 69,072 B (24,943 -> 24,956 gzip), the viewer 61,663 -> 61,698 B; the pins rose to 69,120 B and 61,760 B. withSlug
+// builds the address from the parsed place: 69,072 -> 69,037 B. The copy toast names the place from the page's own
+// fragment, each run of escapes decoded once: shell.js 69,037 -> 69,097 B (24,948 -> 24,987 gzip); the gzip pin rose
+// to 25,024 B.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -129,15 +155,15 @@ type Pin = {
 
 /** Every pin of the browser code, in one table (the history and the reasons are above). */
 export const SIZE_PINS = {
-  "shell.js": { limit: 60_608, metric: "bytes", of: "shellJs" },
-  "shell.js gzip": { limit: 22_016, metric: "gzip", of: "shellJs" },
-  "shell.css": { limit: 17_280, metric: "bytes", of: "shellCss" },
-  rt: { limit: 43_904, metric: "chars", of: "rt" },
-  viewer: { limit: 58_368, metric: "bytes", of: "viewer" },
-  "share.js": { limit: 44_096, metric: "bytes", of: "shareJs" },
-  "share.js gzip": { limit: 17_536, metric: "gzip", of: "shareJs" },
+  "shell.js": { limit: 69_120, metric: "bytes", of: "shellJs" },
+  "shell.js gzip": { limit: 25_024, metric: "gzip", of: "shellJs" },
+  "shell.css": { limit: 17_856, metric: "bytes", of: "shellCss" },
+  rt: { limit: 44_480, metric: "chars", of: "rt" },
+  viewer: { limit: 61_760, metric: "bytes", of: "viewer" },
+  "share.js": { limit: 44_160, metric: "bytes", of: "shareJs" },
+  "share.js gzip": { limit: 17_600, metric: "gzip", of: "shareJs" },
   "share.css": { limit: 26_560, metric: "bytes", of: "shareCss" },
-  "l-*.json": { limit: 1_152, metric: "bytes", of: "locales" },
+  "l-*.json": { limit: 1_472, metric: "bytes", of: "locales" },
   "s-*.json": { limit: 2_752, metric: "bytes", of: "shareLocales" },
 } as const satisfies Record<string, Pin>;
 

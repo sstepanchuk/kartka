@@ -167,18 +167,35 @@ export const cardSrc = (id: string): RegExp => new RegExp(`/${id}/`);
 /** A frame of card `id`, on screen or not. */
 export const frameOf = (id: string): string => `#stage iframe[src*="/${id}/"]`;
 
+/** A's signed-in address after the sign-in (decision 128): the slug of its seeded title "Weekend groceries". */
+export const A_HOME = `/weekend-groceries-${A}`;
+
 /**
- * The top address of card `id` opened through A with `root`: a person's link holds its token (`/<A>/<root>/`,
- * `/<B>/<A>~<root>/`); an owner root holds none (`/open/<A>`, `/open/<B>?via=<A>`, decision 118).
+ * The top address of card `id` opened through A with `root`, at `place` (decision 128: the place is a path, never a
+ * fragment). A person's link holds its token (`/<A>/<root>/<place>`, `/<B>/<A>~<root>/<place>`); an owner root holds
+ * none: A after a switch is `/<A>/<place>`, another card `/<id>/<place>?via=<A>` (the shell gives a switched card no
+ * slug). A's first entry is entryOf, and after the sign-in homeOf.
  */
-export const addrOf = (id: string, root: string): string =>
-  root === OWNER
-    ? id === A
-      ? `/open/${A}`
-      : `/open/${id}?via=${A}`
-    : id === A
-      ? `/${A}/${root}/`
-      : `/${id}/${via(root)}/`;
+export const addrOf = (id: string, root: string, place = ""): string => {
+  if (root !== OWNER) return id === A ? `/${A}/${root}/${place}` : `/${id}/${via(root)}/${place}`;
+  const at = place === "" ? "" : `/${place}`;
+  return id === A ? `/${A}${at}` : `/${id}${at}?via=${A}`;
+};
+/** The address that opens A in a new tab: the link, or for the owner the sign-in entry `/open/<A>` (decision 128). */
+const entryOf = (root: string): string => (root === OWNER ? `/open/${A}` : addrOf(A, root));
+/** Where entryOf lands: the link itself, or A's signed-in address (the Worker's 302, decision 128). */
+export const homeOf = (root: string): string => (root === OWNER ? A_HOME : addrOf(A, root));
+/**
+ * The place of the top address as a fragment (decision 128), "" at a card's start: the path after the link's token
+ * (a segment with "." or "~"), else after the first segment; the escape segment `_` is no part of it. `inPath` false
+ * (Pair.placePath of a release's shell, which keeps the place in the top fragment): the top fragment itself.
+ */
+export const topHash = (tab: Tab, inPath = true): Promise<string> =>
+  inPath
+    ? tab.eval<string>(
+        `(() => { const s = location.pathname.split("/").slice(1); if (s[0] === "open") return ""; let p = /[.~]/.test(s[1] ?? "") ? s.slice(2) : s.slice(1); if (p[0] === "_") p = p.slice(1); const h = p.join("/"); return h === "" ? "" : "#" + h; })()`,
+      )
+    : tab.eval<string>("location.hash");
 export const topAddr = (tab: Tab): Promise<string> => tab.eval<string>("location.pathname + location.search");
 
 /**
@@ -202,6 +219,8 @@ export async function openDeck(
     wait?: boolean;
     /** The phone's Accept-Language (case 30's way). */
     accept?: string;
+    /** Another address of the tab's first card to open (path and query): a copied address at a place, decision 128. */
+    at?: string;
   } = {},
 ): Promise<Tab> {
   const root = opts.root ?? ROOT;
@@ -245,7 +264,7 @@ export async function openDeck(
     );
   }
   pair.log.mints.splice(0);
-  await tab.navigate(`${pair.shell}${addrOf(A, root)}`);
+  await tab.navigate(`${pair.shell}${opts.at ?? entryOf(root)}`);
   if (opts.wait !== false) {
     await shown(tab, cardSrc(A));
     // The cold open's box takes taps once it came in (9.15 item 10): at nav.ready, at most NAV_REVEAL_MAX_MS after

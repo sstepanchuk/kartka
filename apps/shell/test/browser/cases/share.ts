@@ -4,7 +4,7 @@ import { Tab, sleep, until } from "../cdp.ts";
 import { RETRY_AFTER_S } from "../harness/imports.ts";
 import { A, B, OWNER, REV1, SEED } from "../harness/probe.ts";
 import { check, noExceptions, settle } from "../harness/run.ts";
-import { SHOTS, cardSrc, frameOf, openDeck, shown, still, topAddr, via } from "../harness/tab.ts";
+import { A_HOME, cardSrc, frameOf, openDeck, SHOTS, shown, still, topAddr, topHash, via } from "../harness/tab.ts";
 import type { Pair } from "../servers/pair.ts";
 
 // -------------------------------------------------------------------------------------------------------------
@@ -105,11 +105,7 @@ export async function caseShare(pair: Pair, notes: string[]): Promise<string> {
   // click aims at where its button rests.
   await still(tab);
   await tab.clickIn("#view", false, { still: true });
-  await until(
-    "A's view",
-    async () => (await topAddr(tab)) === `/open/${A}` && (await tab.eval<string>("location.hash")) === "#v1",
-    3000,
-  );
+  await until("A's view", async () => (await topAddr(tab)) === `${A_HOME}/v1`, 3000);
 
   // The first click loads share.js and share.css once; the popover rises from the button and fades in. The samples
   // run past the lazy load and the rise, so the last one is the rest.
@@ -142,14 +138,14 @@ export async function caseShare(pair: Pair, notes: string[]): Promise<string> {
   // Esc closes only the popover: the card's view stays, the focus is back on the trigger.
   await tab.escape();
   await until("the popover closed", async () => (await sheetOf(tab)) === null, 2000);
-  check((await tab.eval<string>("location.hash")) === "#v1", "Esc with the popover open also stepped back in the card");
+  check((await topHash(tab)) === "#v1", "Esc with the popover open also stepped back in the card");
   check(
     (await tab.eval<string>("document.activeElement?.className ?? ''")) === "share",
     "the focus did not return to the trigger",
   );
   // The same Esc with the popover closed is the card's step back.
   await tab.escape();
-  await until("the card's step back", async () => (await tab.eval<string>("location.hash")) === "", 3000);
+  await until("the card's step back", async () => (await topHash(tab)) === "", 3000);
 
   // A second click on the chain button closes it, and it stays closed.
   await tab.click(t1.x, t1.y);
@@ -717,7 +713,7 @@ export async function casePanel(pair: Pair, notes: string[]): Promise<string> {
   // The card lays out again at 1280 px first: the click aims at where its button rests.
   await still(pc);
   await pc.clickIn("#view", false, { still: true });
-  await until("A's view on the PC", async () => (await pc.eval<string>("location.hash")) === "#v1", 3000);
+  await until("A's view on the PC", async () => (await topHash(pc)) === "#v1", 3000);
   await openPanel(pc, "click");
   const pop = await sheetOf(pc);
   check(
@@ -757,7 +753,7 @@ export async function casePanel(pair: Pair, notes: string[]): Promise<string> {
   await shotOf(pc, "panel-1280-light-menu.png");
   await pc.escape();
   await until("the menu closed", () => pc.eval<boolean>(`!document.querySelector(".su-menu")`), 2000);
-  const menuGone = { panel: await sheetOf(pc), focus: await focusK(pc), hash: await pc.eval<string>("location.hash") };
+  const menuGone = { panel: await sheetOf(pc), focus: await focusK(pc), hash: await topHash(pc) };
   check(
     menuGone.panel?.in === true && menuGone.focus === "ext" && menuGone.hash === "#v1",
     `Esc in the menu: ${JSON.stringify(menuGone)}`,
@@ -765,7 +761,7 @@ export async function casePanel(pair: Pair, notes: string[]): Promise<string> {
   await pc.escape();
   await until("the popover closed from the link screen", async () => (await sheetOf(pc)) === null, 2000);
   const shut = {
-    hash: await pc.eval<string>("location.hash"),
+    hash: await topHash(pc),
     focus: await pc.eval<string>("document.activeElement?.className ?? ''"),
   };
   check(

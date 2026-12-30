@@ -18,16 +18,21 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO } from "../harness/imports.ts";
 
-/** A built tree: its shell static files (the Worker's assets) and its rt (what the content host inlines). */
-export type Build = { name: string; staticDir: string; rt: string };
+/**
+ * A built tree: its shell static files (the Worker's assets), its rt (what the content host inlines), and whether its
+ * shell writes the place in the top path (decision 128) or, as a release before it, in the top fragment.
+ */
+export type Build = { name: string; staticDir: string; rt: string; placePath: boolean };
 
 const RT_GEN = "apps/core/src/generated/rt.gen.ts";
+/** The place rule of decision 128: a tree that has it writes the place in the top path. */
+const PLACE = "packages/proto/src/place.ts";
 const STATIC = "apps/shell/static";
 const DAY_S = 86_400;
 
 export async function loadBuild(name: string, root: string): Promise<Build> {
   const mod = (await import(pathToFileURL(join(root, RT_GEN)).href)) as { default: string };
-  return { name, staticDir: join(root, STATIC), rt: mod.default };
+  return { name, staticDir: join(root, STATIC), rt: mod.default, placePath: existsSync(join(root, PLACE)) };
 }
 
 function run(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): void {

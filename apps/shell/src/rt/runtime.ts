@@ -69,7 +69,20 @@ export function startRuntime(parent: Window | null, timeoutMs = HANDSHAKE_TIMEOU
     return p;
   }) as Page.Kartka["use"]; // the switch above pairs each name with its capability type
 
-  const kartka: Page.Kartka = Object.freeze({ use, me: meOnce });
+  // kartka.share (decision 130): the shell decides everything (the tap, the rate, the person, the place rule). Only a
+  // place string goes out; an older shell answers methodNotFound, which is "unavailable".
+  const share = (options?: { place?: string }): Promise<Page.ShareStatus> => {
+    const place: unknown = options?.place;
+    if (place !== undefined && typeof place !== "string") return Promise.resolve("unavailable");
+    return bridge.ready.then((ok) =>
+      ok
+        ? bridge.call("ui.share", place === undefined ? undefined : { place }).catch(() => "unavailable" as const)
+        : "unavailable",
+    );
+  };
+  const canShare = (): Promise<boolean> =>
+    bridge.ready.then((ok) => (ok ? bridge.call("ui.canShare").catch(() => false) : false));
+  const kartka: Page.Kartka = Object.freeze({ use, me: meOnce, share, canShare });
   window.kartka = kartka;
   window.claude = Object.freeze({ use });
 

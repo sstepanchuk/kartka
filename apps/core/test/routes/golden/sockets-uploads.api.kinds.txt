@@ -383,7 +383,7 @@ slots: -
 
 ## upload note.txt · bad: no token shape
 > POST /api/<A>/files
-> authorization: Bearer not-a-token
+> authorization: Bearer not-a-token.AAAAAAAAAAAAAAAA
 > content-length: 5
 > x-file-name: note.txt
 < 401
@@ -399,7 +399,7 @@ slots: -
 
 ## upload photo.png · bad: no token shape
 > POST /api/<A>/files
-> authorization: Bearer not-a-token
+> authorization: Bearer not-a-token.AAAAAAAAAAAAAAAA
 > content-length: 68
 > x-file-name: photo.png
 < 401

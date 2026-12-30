@@ -11,10 +11,10 @@
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"session\":\"vmKEDh4GVT.2056598203.INbm3wglPY7yd39nAckJig\",\"exp\":2056598203000,\"open_url\":\"https://kartka.example.com/open/09pm6fi6jjb9\"}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"session\":\"vmKEDh4GVT.2056598203.INbm3wglPY7yd39nAckJig\",\"exp\":2056598203000,\"open_url\":\"https://kartka.example.com/groceries-09pm6fi6jjb9\"}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"id":"09pm6fi6jjb9","title":"Groceries","session":"vmKEDh4GVT.2056598203.INbm3wglPY7yd39nAckJig","exp":2056598203000,"open_url":"https://kartka.example.com/open/09pm6fi6jjb9"}
+{"id":"09pm6fi6jjb9","title":"Groceries","session":"vmKEDh4GVT.2056598203.INbm3wglPY7yd39nAckJig","exp":2056598203000,"open_url":"https://kartka.example.com/groceries-09pm6fi6jjb9"}
 
 === by Alice's link
 > POST /mcp

@@ -99,13 +99,14 @@ const INSTRUCTIONS_MAX = 400;
  * `links` and `nav` have the same cap in mcp/guide.test.ts.
  */
 const GUIDE_TOPIC_MAX: Readonly<Record<string, number>> = {
-  api: 13_263, // 13,192 B measured
+  api: 13_562, // 13,491 B: decision 130's kartka.share and kartka.canShare in kartka.d.ts (299 B)
   data: 3_239, // 3,168 B
   tools: 5_611, // 5,540 B
   upload: 1_516, // 1,445 B
   limits: 2_250, // 2,179 B
   links: 2_112, // 2,041 B
-  nav: 3_726, // 3,655 B: decision 121's back pill added the --kartka-top line (195 B)
+  nav: 4_148, // 4,077 B: decision 121's back pill added the --kartka-top line (195 B); decisions 128 and 130 the
+  // hash as a path and the Share button (422 B)
 };
 /** The 100-file publish with the agent_view fixture (no file list, 7.1): 1,940 B measured after the merge, plus 71 B. */
 const PUBLISH_FILES_MAX = 2_011;

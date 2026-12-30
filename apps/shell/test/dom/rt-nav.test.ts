@@ -197,6 +197,92 @@ describe("history calls", () => {
   });
 });
 
+describe("the page's own fragment (decision 128)", () => {
+  it("rt never changes the fragment that the page pushed or replaced: the page reads back its own bytes", async () => {
+    const s = connect();
+    await task();
+    const len = history.length;
+    const wrote = ["#week/2/", "#tag=R%26D", "#q=C%2B%2B", "#!/items?id=3", "#%d1%84", "#%41", "#a%3Fb"];
+    for (const [i, h] of wrote.entries()) {
+      if (i % 2 === 0) history.pushState({ v: i }, "", h);
+      else history.replaceState({ v: i }, "", h);
+      expect([location.hash, history.state, history.length], h).toEqual([h, { v: i }, len]);
+      expect(new URLSearchParams(location.hash.slice(1)).toString(), h).toBe(
+        new URLSearchParams(h.slice(1)).toString(),
+      );
+    }
+    history.pushState(null, "", "#фото");
+    expect(location.hash).toBe("#%D1%84%D0%BE%D1%82%D0%BE");
+    await tick();
+    const sent = [...s.all("nav.push"), ...s.all("nav.replace")].map((r) => r.params.h);
+    for (const h of wrote) expect(sent, h).toContain(h);
+    expect(s.all("nav.push").at(-1)!.params.h).toBe("#%D1%84%D0%BE%D1%82%D0%BE");
+  });
+
+  it("a '#x' link goes to the fragment as the page wrote it", async () => {
+    const s = connect();
+    await task();
+    expect(click(link("#week/2/"))).toBe(true);
+    await task();
+    expect(location.hash).toBe("#week/2/");
+    expect(click(link("#tag=R%26D"))).toBe(true);
+    await task();
+    expect(location.hash).toBe("#tag=R%26D");
+    expect(s.all("nav.push").map((r) => r.params.h)).toEqual(["#week/2/", "#tag=R%26D"]);
+  });
+});
+
+describe("the page's title for the copy toast (decision 129)", () => {
+  it("goes out once the page ran and at each change of the head, only when the shell asks for it", async () => {
+    document.title = "Week 2";
+    const s = connect({ nav: { v: NAV_VERSION, at: { i: 0, h: "" }, title: true } });
+    await task();
+    await task();
+    expect(s.all("ui.title").map((r) => r.params)).toEqual([{ t: "Week 2" }]);
+    document.title = "Week 3";
+    await task();
+    document.title = "Week 3";
+    await task();
+    expect(s.all("ui.title").map((r) => r.params)).toEqual([{ t: "Week 2" }, { t: "Week 3" }]);
+    stopAll();
+    document.title = "Gone";
+    await task();
+    expect(s.all("ui.title")).toHaveLength(2);
+  });
+
+  it("an older shell or the chat viewer (no title flag) gets no title", async () => {
+    document.title = "Week 2";
+    const s = connect();
+    await task();
+    document.title = "Week 3";
+    await task();
+    expect(s.all("ui.title")).toEqual([]);
+  });
+});
+
+describe("kartka.share and kartka.canShare (decision 130)", () => {
+  it("sends only the place, or nothing; a place that is not a string goes nowhere and is unavailable", async () => {
+    const s = connect();
+    await task();
+    expect(await s.rt.kartka.share()).toBe("opened");
+    expect(await s.rt.kartka.share({ place: "answers/week-2" })).toBe("opened");
+    expect(await s.rt.kartka.share({ place: 5 as never })).toBe("unavailable");
+    expect(await s.rt.kartka.share({ place: "x", title: "<b>" } as never)).toBe("opened");
+    expect(s.all("ui.share").map((r) => r.params)).toEqual([undefined, { place: "answers/week-2" }, { place: "x" }]);
+    expect(await s.rt.kartka.canShare()).toBe(true);
+  });
+
+  it("an older shell's error is unavailable and false; with no shell at all, too", async () => {
+    const s = connect({ manual: ["ui.share", "ui.canShare"] });
+    await task();
+    const shared = s.rt.kartka.share();
+    const can = s.rt.kartka.canShare();
+    await tick();
+    for (const r of [...s.all("ui.share"), ...s.all("ui.canShare")]) s.fail(r.id, -32601);
+    expect([await shared, await can]).toEqual(["unavailable", false]);
+  });
+});
+
 describe("links", () => {
   it("a '#x' link becomes a fragment replace of the frame and one nav.push", async () => {
     const s = connect();

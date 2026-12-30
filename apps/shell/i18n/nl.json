@@ -24,6 +24,12 @@
     "orPress": "of druk op {key}",
     "sessionLine": "Log in om deze kaart weer te openen.",
     "share": "Delen",
-    "close": "Sluiten"
+    "close": "Sluiten",
+    "copy": "Link kopiëren",
+    "copied": "Gekopieerd",
+    "copiedAt": "Gekopieerd · opent bij ‘{place}’",
+    "copiedStart": "Gekopieerd · opent aan het begin van de kaart",
+    "fromStart": "Vanaf het begin",
+    "copyFailed": "De link kon niet worden gekopieerd."
   }
 }

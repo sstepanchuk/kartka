@@ -2,7 +2,7 @@
 
 Date: 2026-12-20; decisions 32–52: 2026-12-21; decisions 53–86: 2026-12-22 (86 built and the note of 69 on 2026-12-23);
 decisions 87–117: 2026-12-23; decisions 118–124: 2026-12-24 (124's last answers on 2026-12-25); decision 125:
-2026-12-25; decisions 126 and 127: 2026-12-26. Source: the interview
+2026-12-25; decisions 126 and 127: 2026-12-26; decisions 128–130: 2026-12-29. Source: the interview
 with the owner (Q1–Q47, Q52–Q87, Q90–Q115), six reports in `docs/research/` (A-mcp, B-cloudflare, C-sync,
 D-security-analogs, E-mcp-apps, F-build-facts), the P6 probe logs (kept privately, not published), the probe of
 2026-12-22 (`docs/history/architecture-16.md` item 45), the links research note L3 with its Chromium probes (2026-12-23,
@@ -131,7 +131,7 @@ The index lists every entry with its status.
 | 99 | The photo viewer (`data-k-zoom`) | live |
 | 100 | Navigation in the chat viewer | live |
 | 101 | Native frame entries | live |
-| 102 | The fragment of a shared address | live |
+| 102 | The fragment of a shared address | superseded in part by 128 |
 | 103 | The message `nav.go` | live |
 | 104 | Which clicks open a card | live |
 | 105 | The shell builds the target's address | superseded in part by 118 |
@@ -147,7 +147,7 @@ The index lists every entry with its status.
 | 115 | The guide example updates in place | live |
 | 116 | The note's button waits 500 ms | live |
 | 117 | Cards in chat only on create and on request | live |
-| 118 | No owner token in an address | superseded in part by 124 |
+| 118 | No owner token in an address | superseded in part by 124 and 128 |
 | 119 | The server stays silent to link holders | superseded in part by 124 |
 | 120 | The share panel's links, through Access | live |
 | 121 | The chrome: look and language | superseded in part by 123 and 124 |
@@ -157,6 +157,9 @@ The index lists every entry with its status.
 | 125 | MG1: the edges table | live |
 | 126 | MG2: the counters table | live |
 | 127 | MG3: NOT NULL on the files columns | live |
+| 128 | Readable addresses with the place | live |
+| 129 | Copy with a toast | live |
+| 130 | `kartka.share` works as the Share button | live |
 
 ## People and clients
 1. *Status: live.*
@@ -796,7 +799,7 @@ choose each one. Stage 1 covers navigation inside one card. Links between cards 
     every such entry in the chat viewer, where the host page changes the tab's history too. Why:
     cards that exist today close hash tabs with `history.back()`, and a wrong mark could let the tab leave the card.
     `ARCHITECTURE.md`, 9.12.
-102. *Status: live.*
+102. *Status: superseded in part by 128.*
     The fragment of a shared address reaches the page at a first open only if it is a plain key (1 to 128 letters,
     digits, `_`, `-` or `.`, after percent-decoding). Why: whoever writes the link chooses the fragment, and a page
     that put `location.hash` into HTML would run that text as the person who opens the link; before navigation the
@@ -975,7 +978,7 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
 
 ## The owner token leaves the address bar (2026-12-24)
 
-118. *Status: superseded in part by 124.*
+118. *Status: superseded in part by 124 and 128.*
     No owner token stands in an address, in the page's bytes or in `history.state`. The owner's choice (Q8:
     "Прибрати (рекомендовано)", "remove it (recommended)"), with these answers:
     - Q1 a: card A is `/open/<A>`; card B opened through A is `/open/<B>?via=<A>`. At most one `via`; it must be an
@@ -1586,3 +1589,81 @@ not change. Backlinks, new tabs for `kartka:` links and more than one hop stay o
     Why: the table says what every writer always did, so a later reader need not guard against a NULL. The cost: one
     release without a rollback, and a rebuild of `files` in every card at its next open. `ARCHITECTURE.md` 5.2;
     `docs/DEV.md` 5, "A storage migration".
+
+## Addresses and the place (2026-12-29)
+
+The owner asked for this on 2026-12-29: share the exact place they are on in a card, and fix the links. A second
+link to a card in the same tab did nothing. This is stage 1 of the next design (its P12), with Copy and its toast
+from that design's stage 2 (its P14), built now in today's kartka. The owner chose decision 130's behaviour. The
+other details follow from that design's plan (its sections 4 and 5.2), and the owner did not choose each one.
+
+- The owner's words (2026-12-29): «просто кнопочка шар має працювати як і основна кнопка, тупло відкривати панель і
+  переводити в фокус усьо» ("the share button should simply work like the main button: open the panel and move the
+  focus into it").
+
+128. *Status: live.*
+    A signed-in person's address of a card is `/<slug>-<id>/<place>`. `/open/<id>` becomes the sign-in entry.
+    - The slug is the card's title in Latin letters (the Ukrainian table of 2010), only the part before a subtitle
+      mark, at most 48 characters. The server ignores it: a renamed card keeps its old addresses. `/<id>` is the
+      same card.
+    - The place is the path after the key, and the page sees it as `location.hash`. It has two forms, which the
+      Worker and the shell share (`packages/proto/src/place.ts`): the fragment, as the page wrote it, and the path
+      form. The path form changes a place only by RFC 3986 §6.2.2 (hex in upper case, escapes of unreserved
+      characters decoded) and escapes a character that a path segment may not hold; every other escape stays. The
+      fragment goes into the path form with no loss and comes back byte for byte, so the form never merges two
+      different fragments (`R%26D` is not `R&D`, and `?` is not `%3F`). The place rule refuses an encoded slash, a
+      malformed escape, `<`, `>`, quotes, a backtick, space, `\`, `#`, controls, a text directive, dot and empty
+      segments (one last `/` is a part of the place), and more than 512 characters. A refused place opens the card
+      at its start.
+    - A place that starts with a reserved segment (`index.md`, `data.json`, `_…`, a token or a segment near one, a
+      cut token among them) goes behind the escape segment `_`. After a bare card id, a token or a segment near one
+      is the old link, never a place: a cut or broken token is a dead link. A link keeps its grammar, and the place
+      may follow its token: `/<id>/<token>/<place>`.
+    - `/open/<id>[?via=<A>][&at=<place>]` answers a member with 302 to the signed-in address with the place, built
+      from parsed parts; with `via`, to `/<id>?via=<A>` with no slug. The token request stays on `/open/<id>` (the
+      Access cookie's path) and adds the title and the slug. The signed-in address is the shell with no gate. With
+      no session, the shell goes to `/open/<id>?at=<place>` once. A 404 on the token request (no access) shows
+      "This link doesn't work." with no button, not "Session ended.": a copied address can reach anyone. Through
+      card A, the shell first goes to the sign-in entry once, so a member of B only gets B's own address.
+    - The shell keeps the place in the top path, with no fragment; the frame gets it back as its fragment. rt never
+      changes the page's own fragment. A top entry with no state at the address of the card on screen (a
+      second link in the same tab) becomes the next entry of the card's run at its place. Back returns.
+    - MCP's `open_url` and the share panel give the new addresses. `/<id>/<token>/`, `/<B>/<A>~<root>/` and
+      `/open/<id>` keep working, and an old `#h` moves into the path. No migration, and no outsider link keys yet.
+    This changes decision 102: the place of an address reaches the page, not only a plain key. It is text that the
+    link writer chose. The place rule keeps markup, quotes, spaces and controls out of it, and the guide tells a page
+    to use `location.hash` only as a key. It changes decision 118: the owner's address in the address bar is
+    `/<slug>-<id>`, and `/open/<id>` redirects to it; in Q5 a the member goes to B's own signed-in address.
+    Why: a readable address that names a place, which a person can copy and send. The cost: shell.js grows by about
+    8.5 KB (3.0 KB gzip), a sign-in has one more redirect, and the place rule is one more grammar (one module that
+    the Worker and the shell share). `ARCHITECTURE.md` 4.4, 8, 9.12, 9.13 and 9.17.
+
+129. *Status: live.*
+    A Copy button beside Share copies the signed-in address of the place the person is on, at once. A toast says
+    «Скопійовано · відкриється на «<place name>»», with one action, «З початку», which copies the address with no
+    place. At the card's start the toast says «Скопійовано».
+    - Every signed-in person of the card sees it. A person who opened a link does not: their link is their own.
+    - The place name is the page's title when it is not the card's title, else the last segment of the place; at
+      most 60 characters. rt sends the page's title with a new, additive message, `ui.title`, only when the shell
+      asks for it (the chat viewer does not).
+    - The words are in the chrome's 15 languages. The rest of that design's stage 2 (the thin bar) is not built.
+    Why: one tap stays one tap, and one more tap undoes the place. Note: the toast shows text that the page chose
+    (its title, or its place). It is plain text, cut to 60 characters, inside the shell's own sentence; the page
+    cannot choose the sentence or the action. `ARCHITECTURE.md` 9.17 item 4.
+
+130. *Status: live.*
+    `kartka.share({ place? })` in a page works as the shell's Share button. The owner's choice (2026-12-29, the words
+    above).
+    - For the owner of the card, the shell opens the same share panel and moves the focus into it: `"opened"`. For
+      another signed-in person, the shell does what it gives them now, Copy with its toast: `"copied"`. For a person
+      who opened a link: `"unavailable"`, and `kartka.canShare()` is false.
+    - The page sends only a place, as `location.hash` gives it without `#`; the default is the place the person is
+      on. The shell checks it with the place rule. The page never gets the address, picks no recipient and changes
+      no access, and no text of the page goes into the message.
+    - It works only in the person's tap in the frame (transient activation, as a switch between cards needs), at most
+      once per second (the switch gate's numbers). Without a tap, too soon, or with a bad place: `"unavailable"`.
+    - The bridge methods `ui.share` and `ui.canShare` are new and additive. An older shell answers "method not
+      found", which rt turns into `"unavailable"` and false.
+    Why: a page's own Share button that does what the shell's does, with no new screen and no new power for the
+    page. Before, only a tap on the shell's button opened the panel (`ARCHITECTURE.md` 9.16 item 1); now the page's
+    call in a tap does too. `ARCHITECTURE.md` 6, 9.16 item 1 and 9.17 item 5.

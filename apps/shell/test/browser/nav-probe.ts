@@ -35,6 +35,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Browser } from "./cdp.ts";
+import { caseCopy, caseSecondLink, caseShareCall } from "./cases/address.ts";
 import { caseCanvas, caseColdOpen, caseGone, caseLocale, caseMotion, caseToast, caseBackPill } from "./cases/chrome.ts";
 import {
   caseChain,
@@ -262,7 +263,7 @@ async function main(): Promise<number> {
     await run("23o between cards with the owner root: A, B, C, Back, Back, and B's link to A", (n) =>
       caseChain(nn, n, OWNER),
     );
-    await run("27 owner addresses: the old path, another root, Session ended, another site", (n) =>
+    await run("27 owner addresses: the old path, another root, no access, another site", (n) =>
       caseOwnerAddress(nn, n),
     );
     // The server stays silent to link holders (decision 119): one end screen.
@@ -313,6 +314,16 @@ async function main(): Promise<number> {
     );
     await run("42 Web Storage: a full store never evicts the area of a card kept in a deck", (n) =>
       caseStorageKept(nn, n),
+    );
+    // Addresses and the place (decisions 128 to 130, ARCHITECTURE 9.17).
+    await run("43 a second address in the same tab: a pasted fragment, Back, a path at a place, a reload", (n) =>
+      caseSecondLink(nn, n),
+    );
+    await run("44 Copy: the address of the place, the toast, From the start, the copy opens there", (n) =>
+      caseCopy(nn, n),
+    );
+    await run("45 kartka.share: the owner's panel and its focus, a member's copy, a link holder, no tap", (n) =>
+      caseShareCall(nn, n),
     );
     for (const [name, w] of workers)
       if (w.outbound.length > 0) console.log(`the ${name} Worker's refused fetches: ${JSON.stringify(w.outbound)}`);

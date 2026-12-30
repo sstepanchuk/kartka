@@ -11,10 +11,10 @@
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/09pm6fi6jjb9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Groceries\\nTick what you bought.\\nImage: dot (img/dot.png)\\n\\n## Fixed content: items (2 rows)\\n| id | title |\\n|---|---|\\n| milk | Milk |\\n| bread | Bread |\"},\"links\":[{\"person\":\"Alice\",\"link_id\":\"Vdwqon6U\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/\"}]}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":1,\"open_url\":\"https://kartka.example.com/groceries-09pm6fi6jjb9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Groceries\\nTick what you bought.\\nImage: dot (img/dot.png)\\n\\n## Fixed content: items (2 rows)\\n| id | title |\\n|---|---|\\n| milk | Milk |\\n| bread | Bread |\"},\"links\":[{\"person\":\"Alice\",\"link_id\":\"Vdwqon6U\",\"url\":\"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/\"}]}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"id":"09pm6fi6jjb9","title":"Groceries","version":1,"open_url":"https://kartka.example.com/open/09pm6fi6jjb9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Groceries\nTick what you bought.\nImage: dot (img/dot.png)\n\n## Fixed content: items (2 rows)\n| id | title |\n|---|---|\n| milk | Milk |\n| bread | Bread |"},"links":[{"person":"Alice","link_id":"Vdwqon6U","url":"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/"}]}
+{"id":"09pm6fi6jjb9","title":"Groceries","version":1,"open_url":"https://kartka.example.com/groceries-09pm6fi6jjb9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Groceries\nTick what you bought.\nImage: dot (img/dot.png)\n\n## Fixed content: items (2 rows)\n| id | title |\n|---|---|\n| milk | Milk |\n| bread | Bread |"},"links":[{"person":"Alice","link_id":"Vdwqon6U","url":"https://kartka.example.com/09pm6fi6jjb9/Vdwqon6U.QxG1dy865b9ET_IPtEmD4w/"}]}
 
 === a one-file page
 > POST /mcp
@@ -29,10 +29,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"ti
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"title\":\"Notes\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/v89nize2uapq\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Notes\\nPlain text.\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"title\":\"Notes\",\"version\":1,\"open_url\":\"https://kartka.example.com/notes-v89nize2uapq\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Notes\\nPlain text.\"}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"id":"v89nize2uapq","title":"Notes","version":1,"open_url":"https://kartka.example.com/open/v89nize2uapq","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Notes\nPlain text."}}
+{"id":"v89nize2uapq","title":"Notes","version":1,"open_url":"https://kartka.example.com/notes-v89nize2uapq","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Notes\nPlain text."}}
 
 === a page to trash
 > POST /mcp
@@ -47,7 +47,7 @@ data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"ti
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"709bo11qp3o9\",\"title\":\"Old draft\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/709bo11qp3o9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\nDraft.\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"709bo11qp3o9\",\"title\":\"Old draft\",\"version\":1,\"open_url\":\"https://kartka.example.com/old-draft-709bo11qp3o9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\nDraft.\"}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"id":"709bo11qp3o9","title":"Old draft","version":1,"open_url":"https://kartka.example.com/open/709bo11qp3o9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\nDraft."}}
+{"id":"709bo11qp3o9","title":"Old draft","version":1,"open_url":"https://kartka.example.com/old-draft-709bo11qp3o9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\nDraft."}}

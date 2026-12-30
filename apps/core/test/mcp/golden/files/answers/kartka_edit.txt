@@ -11,10 +11,10 @@
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"open_url\":\"https://kartka.example.com/open/09pm6fi6jjb9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"title\":\"Groceries\",\"version\":2,\"open_url\":\"https://kartka.example.com/groceries-09pm6fi6jjb9\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}]}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"open_url":"https://kartka.example.com/open/09pm6fi6jjb9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
+{"id":"09pm6fi6jjb9","title":"Groceries","version":2,"open_url":"https://kartka.example.com/groceries-09pm6fi6jjb9","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}]}}
 
 === replace: true, a new title
 > POST /mcp
@@ -29,7 +29,7 @@ data: {"result":{"content":[{"type":"text","text":"{\"id\":\"09pm6fi6jjb9\",\"ti
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"version\":2,\"open_url\":\"https://kartka.example.com/open/v89nize2uapq\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Notes\\nPlain text, again.\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"v89nize2uapq\",\"title\":\"Notes, v2\",\"version\":2,\"open_url\":\"https://kartka.example.com/notes-v2-v89nize2uapq\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Notes\\nPlain text, again.\"}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded
-{"id":"v89nize2uapq","title":"Notes, v2","version":2,"open_url":"https://kartka.example.com/open/v89nize2uapq","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Notes\nPlain text, again."}}
+{"id":"v89nize2uapq","title":"Notes, v2","version":2,"open_url":"https://kartka.example.com/notes-v2-v89nize2uapq","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Notes\nPlain text, again."}}

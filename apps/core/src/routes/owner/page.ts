@@ -1,12 +1,11 @@
 // The owner route `/open/<id>[?via=<A>]` on the shell host, behind Access like /mcp
-// (ARCHITECTURE 4.4, 8, 9.14; decisions 118, 120). The owner's address holds no token. The Worker maps it to the
-// member each time it loads:
-// - A navigation gets the shell page itself: 200, `no-store`, no agents line, and no token in its bytes, so a saved
-//   page, a web archive or a shared copy carries none. GET never changes state: /open mints a short owner token and
-//   stores nothing.
-// - The shell then asks the same URL for its token with `Kartka-Request: owner-token` (proto share.ts
-//   KARTKA_REQUEST_HEADER), from its own origin only. The answer is JSON, `no-store`, with no CORS header. The token
-//   lives in the page's memory only.
+// (ARCHITECTURE 4.4, 8, 9.14, 9.17; decisions 118, 120, 128). It is the sign-in entry of a card, and it holds no
+// token. The Worker maps it to the member each time it loads:
+// - A navigation gets a 302 to the signed-in address `/<slug>-<id>[/<at>][?via=<A>]`, built from parsed parts on the
+//   configured host, with `no-store`. GET never changes state: /open mints a short owner token and stores nothing.
+// - The shell on the signed-in address asks this URL for its token with `Kartka-Request: owner-token` (proto
+//   share.ts KARTKA_REQUEST_HEADER), from its own origin only: the Access cookie reaches only `/open/*`. The answer
+//   is JSON, `no-store`, with no CORS header. The token lives in the page's memory only.
 // - The share panel asks the same URL with `Kartka-Request: links` (GET: the list; POST: a create, a revoke or an
 //   extend), and with `Kartka-Request: opens` (GET: how often each link opened the card, item B26). Only Access authenticates it (the member's session cookie, or the member's Access OAuth token, which
 //   reaches what the MCP link tools reach, and the extend: no new power, as `link_create` makes a link with any end;
@@ -14,7 +13,9 @@
 //   link (decision 120). The DO's link methods refuse an owner token too.
 
 import type { ArtifactId } from "@kartka/proto/ids";
-import { ownerShell } from "../people/page-rewrite.ts";
+import { cardPathOf } from "@kartka/proto/address";
+import { canonicalPlace } from "@kartka/proto/place";
+import { slugOf } from "@kartka/proto/slug";
 import { type MemberCaller } from "../../contracts/artifact-rpc.ts";
 import {
   LINKS_REQUEST_VALUE,
@@ -22,7 +23,7 @@ import {
   OPENS_REQUEST_VALUE,
   OWNER_TOKEN_VALUE,
 } from "@kartka/proto/share";
-import { openUrl, parseOwnerAddress } from "@kartka/site/address";
+import { parseOwnerAddress } from "@kartka/site/address";
 import type { OwnerDeps } from "../../deps.ts";
 import { OWNER, OWNER_JSON } from "../../edge/headers.ts";
 import { nowSec } from "../../lib/time.ts";
@@ -91,34 +92,54 @@ export async function serveOpen(request: Request, me: MemberCaller, deps: OwnerD
 }
 
 /**
- * A navigation: the shell page for a member of the root. One exception (decision 118, Q5 a): with `via`, a member of
- * `id` who is not a member of A is sent to their own `/open/<id>` (a second DO request, only on this path). The
- * browser keeps the fragment over the redirect.
+ * The place a sign-in entry carries in `at` (decision 128): one `at`, in its canonical path form (proto place.ts);
+ * else "" (dropped). The shell sends it because a fragment may not live through a sign-in.
+ */
+function atOf(search: string): string {
+  const ats = new URLSearchParams(search).getAll("at");
+  const at = ats.length === 1 ? ats[0] : undefined;
+  return at === undefined ? "" : (canonicalPlace(at) ?? "");
+}
+
+/**
+ * A navigation: a 302 to the signed-in address (decision 128), one DO request. Without `via`, `getMeta` as the
+ * member gives both the access and the title for the slug. With `via`, a member of A goes to `/<id>?via=<A>` with no
+ * slug: B's title would cost a request to B, and the shell shows the slug only after access. One exception (decision
+ * 118, Q5 a): with `via`, a member of `id` who is not a member of A goes to their own address (a second DO request,
+ * only on this path). Not a member: the plain 404. The browser keeps the fragment over the redirect.
  */
 async function pageAnswer(request: Request, addr: OwnerAddress, me: MemberCaller, deps: OwnerDeps): Promise<Response> {
-  const member = await deps.artifact(addr.via ?? addr.id).getMemberByEmail(me.email);
-  if (!member) {
-    if (addr.via !== undefined && (await deps.artifact(addr.id).getMemberByEmail(me.email)))
-      return redirect(openUrl(addr.id));
-    return notFound();
-  }
-  const res = ownerShell(await deps.shellPage(request));
-  res.headers.set("Vary", VARY);
-  return res;
+  const at = atOf(new URL(request.url).search);
+  if (addr.via !== undefined && (await deps.artifact(addr.via).getMemberByEmail(me.email)))
+    return redirect(`${ORIGIN.shell}${cardPathOf(addr.id, "", at, addr.via)}`);
+  const got = await deps.artifact(addr.id).getMeta(me);
+  if (!got.ok) return notFound();
+  return redirect(`${ORIGIN.shell}${cardPathOf(addr.id, slugOf(got.meta.title), at)}`);
 }
 
 /**
  * The shell's token request: a 12-hour owner token of the root's member, or `<A>~<owner token of A>` with `via`
  * (4.11 item 4). Only the shell host's own pages may ask (fromShellPage): anything else, a page of u.<domain>
- * included (same site, another origin), gets 404. No CORS header, so no other origin can read it.
+ * included (same site, another origin), gets 404. No CORS header, so no other origin can read it. Without `via` one
+ * `getMeta` as the member gives the member and the card's title, so the answer adds `title` and its `slug` (decision
+ * 128; additive, an older shell reads only `token`): the shell fixes the slug in its address and words the copy
+ * toast. With `via` the member check is on A, so the answer has no title of B.
  */
 async function tokenAnswer(request: Request, addr: OwnerAddress, me: MemberCaller, deps: OwnerDeps): Promise<Response> {
-  const root = addr.via ?? addr.id;
-  const member = await deps.artifact(root).getMemberByEmail(me.email);
-  if (!member) return notFound();
-  const { token } = await mintOwnerToken(deps.keys.link, root, member.mid, nowSec(deps.now()));
-  const body = JSON.stringify({ token: addr.via === undefined ? token : `${addr.via}${FOLLOW_SEP}${token}` });
-  return new Response(request.method === "HEAD" ? null : body, { status: 200, headers: OWNER_JSON });
+  const sec = nowSec(deps.now());
+  let answer: { token: string; title?: string; slug?: string };
+  if (addr.via === undefined) {
+    const got = await deps.artifact(addr.id).getMeta(me);
+    if (!got.ok || got.access.subject.kind !== "member") return notFound();
+    const { token } = await mintOwnerToken(deps.keys.link, addr.id, got.access.subject.mid, sec);
+    answer = { token, title: got.meta.title, slug: slugOf(got.meta.title) };
+  } else {
+    const member = await deps.artifact(addr.via).getMemberByEmail(me.email);
+    if (!member) return notFound();
+    const { token } = await mintOwnerToken(deps.keys.link, addr.via, member.mid, sec);
+    answer = { token: `${addr.via}${FOLLOW_SEP}${token}` };
+  }
+  return new Response(request.method === "HEAD" ? null : JSON.stringify(answer), { status: 200, headers: OWNER_JSON });
 }
 
 type OwnerAddress = { readonly id: ArtifactId; readonly via?: ArtifactId };

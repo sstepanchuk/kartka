@@ -1,6 +1,6 @@
 # open.page
 
-GET|HEAD /open/<id>[?via=<A>]: Access, the member check, via, methods.
+GET|HEAD /open/<id>[?via=<A>][&at=<place>]: Access, the member check, via, the redirect to the signed-in address (decision 128), methods.
 
 
 ## no Access assertion (401)
@@ -57,66 +57,52 @@ slots: -
 do: -
 slots: -
 
-## the author: the shell without the agents line
+## the author: 302 to the signed-in address with the slug
 > GET /open/<O>
 > cf-access-jwt-assertion: <jwt:author@example.com>
 > sec-fetch-dest: document
 > sec-fetch-mode: navigate
-< 200
+< 302
 < cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
-< referrer-policy: no-referrer
-< vary: Kartka-Request
-< x-content-type-options: nosniff
-< x-robots-tag: none
-< body: <index.html> with:
-<   line 25: ""
-do: <O>.getMemberByEmail("author@example.com")
-slots: -
-assets: GET /
-
-## the author, HEAD
-> HEAD /open/<O>
-> cf-access-jwt-assertion: <jwt:author@example.com>
-< 200
-< cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
-< cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
+< location: https://kartka.example.com/owner-page-<O>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
 < body: (none)
-do: <O>.getMemberByEmail("author@example.com")
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
 slots: -
-assets: HEAD /
 
-## the editor
-> GET /open/<O>
-> cf-access-jwt-assertion: <jwt:editor@example.com>
-< 200
+## the author, HEAD
+> HEAD /open/<O>
+> cf-access-jwt-assertion: <jwt:author@example.com>
+< 302
 < cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
+< location: https://kartka.example.com/owner-page-<O>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: <index.html> with:
-<   line 25: ""
-do: <O>.getMemberByEmail("editor@example.com")
+< body: (none)
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
 slots: -
-assets: GET /
+
+## the editor
+> GET /open/<O>
+> cf-access-jwt-assertion: <jwt:editor@example.com>
+< 302
+< cache-control: no-store
+< cross-origin-opener-policy: same-origin
+< location: https://kartka.example.com/owner-page-<O>
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <O>.getMeta({"kind":"member","email":"editor@example.com"})
+slots: -
 
 ## a removed member (404)
 > GET /open/<O>
@@ -129,7 +115,7 @@ assets: GET /
 < x-content-type-options: nosniff
 < x-robots-tag: none
 < body: Not found
-do: <O>.getMemberByEmail("removed@example.com")
+do: <O>.getMeta({"kind":"member","email":"removed@example.com"})
 slots: -
 
 ## a stranger (404, one DO request)
@@ -143,83 +129,98 @@ slots: -
 < x-content-type-options: nosniff
 < x-robots-tag: none
 < body: Not found
-do: <O>.getMemberByEmail("stranger@example.com")
+do: <O>.getMeta({"kind":"member","email":"stranger@example.com"})
 slots: -
 
 ## a member of a trashed card
 > GET /open/<Q>
 > cf-access-jwt-assertion: <jwt:editor@example.com>
-< 200
+< 302
 < cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
+< location: https://kartka.example.com/trashed-page-<Q>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: <index.html> with:
-<   line 25: ""
-do: <Q>.getMemberByEmail("editor@example.com")
+< body: (none)
+do: <Q>.getMeta({"kind":"member","email":"editor@example.com"})
 slots: -
-assets: GET /
+
+## at: the place goes into the path
+> GET /open/<O>?at=answers%2Fweek-2
+> cf-access-jwt-assertion: <jwt:author@example.com>
+< 302
+< cache-control: no-store
+< cross-origin-opener-policy: same-origin
+< location: https://kartka.example.com/owner-page-<O>/answers/week-2
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
+slots: -
+
+## at: a bad place is dropped
+> GET /open/<O>?at=%3Cscript%3E
+> cf-access-jwt-assertion: <jwt:author@example.com>
+< 302
+< cache-control: no-store
+< cross-origin-opener-policy: same-origin
+< location: https://kartka.example.com/owner-page-<O>
+< referrer-policy: no-referrer
+< vary: Kartka-Request
+< x-content-type-options: nosniff
+< x-robots-tag: none
+< body: (none)
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
+slots: -
 
 ## other query parameters are ignored
 > GET /open/<O>?utm_source=x&fbclid=y
 > cf-access-jwt-assertion: <jwt:author@example.com>
-< 200
+< 302
 < cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
+< location: https://kartka.example.com/owner-page-<O>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: <index.html> with:
-<   line 25: ""
-do: <O>.getMemberByEmail("author@example.com")
+< body: (none)
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
 slots: -
-assets: GET /
 
 ## via: the author is a member of the root P
 > GET /open/<O>?via=<P>
 > cf-access-jwt-assertion: <jwt:author@example.com>
-< 200
+< 302
 < cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
+< location: https://kartka.example.com/<O>?via=<P>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: <index.html> with:
-<   line 25: ""
+< body: (none)
 do: <P>.getMemberByEmail("author@example.com")
 slots: -
-assets: GET /
 
-## via: the editor of O is no member of P: 302 to /open/O
+## via: the editor of O is no member of P: 302 to O's own address
 > GET /open/<O>?via=<P>
 > cf-access-jwt-assertion: <jwt:editor@example.com>
 < 302
 < cache-control: no-store
 < cross-origin-opener-policy: same-origin
-< location: https://kartka.example.com/open/<O>
+< location: https://kartka.example.com/owner-page-<O>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
 < body: (none)
 do: <P>.getMemberByEmail("editor@example.com")
-  <O>.getMemberByEmail("editor@example.com")
+  <O>.getMeta({"kind":"member","email":"editor@example.com"})
 slots: -
 
 ## via: a stranger (404, two DO requests)
@@ -234,7 +235,7 @@ slots: -
 < x-robots-tag: none
 < body: Not found
 do: <P>.getMemberByEmail("stranger@example.com")
-  <O>.getMemberByEmail("stranger@example.com")
+  <O>.getMeta({"kind":"member","email":"stranger@example.com"})
 slots: -
 
 ## via equal to the id (404, no DO)
@@ -395,28 +396,23 @@ slots: -
 ## every HMAC throws (the page needs none)
 > GET /open/<O>
 > cf-access-jwt-assertion: <jwt:author@example.com>
-< 200
+< 302
 < cache-control: no-store
-< cf-cache-status: HIT
-< content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://kartka.example.com; frame-src https://u.kartka.example.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
-< content-type: text/html; charset=utf-8
 < cross-origin-opener-policy: same-origin
-< permissions-policy: camera=(), microphone=(), geolocation=()
+< location: https://kartka.example.com/owner-page-<O>
 < referrer-policy: no-referrer
 < vary: Kartka-Request
 < x-content-type-options: nosniff
 < x-robots-tag: none
-< body: <index.html> with:
-<   line 25: ""
-do: <O>.getMemberByEmail("author@example.com")
+< body: (none)
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
 slots: -
-assets: GET /
 
 ## the member lookup throws
 > GET /open/<O>
 > cf-access-jwt-assertion: <jwt:author@example.com>
 < throws: test: DO unavailable (the runtime's own error answer)
-do: <O>.getMemberByEmail("author@example.com")
+do: <O>.getMeta({"kind":"member","email":"author@example.com"})
 slots: -
 
 ## POST with Kartka-Request: owner-token (404)

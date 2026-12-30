@@ -11,7 +11,7 @@ import { artifactPrefixes } from "../../../src/contracts/r2-keys.ts";
 import { PUBLISH_FILE_MAX_BYTES } from "../../../src/publish/inputs.ts";
 import { FIND_NONE, OUTLINE_HINT, OUTLINE_MISSING, outlineText } from "../../../src/mcp/read.ts";
 import { verifyLinkToken } from "../../../src/tokens/mac.ts";
-import { openUrl, parseRef } from "@kartka/site/address";
+import { cardUrl, openUrl, parseRef } from "@kartka/site/address";
 import { McpClient, viaHandler } from "../../support/mcp.ts";
 import { PAGE, PNG, PNG_B64, revOf } from "../../support/seed.ts";
 import { whenSpaceSynced } from "../../support/sync.ts";
@@ -326,7 +326,7 @@ describe("kartka_publish / kartka_edit / kartka_read", () => {
         { path: "img/dot.png", keep: true },
       ],
     });
-    expect(replaced).toMatchObject({ id, version: 2, title: "After", open_url: openUrl(id) });
+    expect(replaced).toMatchObject({ id, version: 2, title: "After", open_url: cardUrl(id, "After") });
     expect(replaced).not.toHaveProperty("links");
     await Promise.all(deps.deferred);
     // app.js was not named, so it is gone; the kept PNG is the same bytes without being sent again.
@@ -806,7 +806,7 @@ describe("list and trash", () => {
     expect((await c.err("data_get", { ref: id, path: "a/b" }))["error"]).toBe("trashed");
     await whenSpaceSynced(id);
     const trashed = await c.ok("kartka_list", { trashed: true });
-    expect(trashed["open_url"]).toBe(`${ORIGIN.shell}/open/<id>`);
+    expect(trashed["open_url"]).toBe(`${ORIGIN.shell}/<id>`);
     const row = (trashed["artifacts"] as Record<string, unknown>[]).find((a) => a["id"] === id);
     // No role: author is the default.
     expect(Object.keys(row ?? {})).toEqual(["id", "title", "updated_at", "trashed_at"]);

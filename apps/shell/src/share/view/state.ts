@@ -87,6 +87,8 @@ const clock = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).pad
 
 export const panelState: MountContent = (root, ctx) => {
   const { ui, pc } = ctx;
+  /** A link's URL at the place the page asked to share (kartka.share, decision 130); as it is without one. */
+  const placed = (url: string): string => (url === "" ? url : `${url}${ctx.card.at ?? ""}`);
   const { doc } = ui;
   const when = (): { now: number; tag: string } => ({ now: Date.now(), tag: ui.tag });
   let alive = true;
@@ -319,7 +321,7 @@ export const panelState: MountContent = (root, ctx) => {
       pc,
       name: l.person,
       level: l.level,
-      url: l.url ?? "",
+      url: placed(l.url ?? ""),
       created: dateTime(Date.parse(l.created_at), w),
       opens: opens === null ? null : ui.n("shareOpens", opens[l.link_id] ?? 0),
       term: termOf(l, w),
@@ -425,8 +427,9 @@ export const panelState: MountContent = (root, ctx) => {
    * Copied itself (the field's `copied` intent), so a "copied" said already in this call is not said again.
    */
   const copyBy = async (how: (url: string, field: HTMLInputElement | null) => Promise<string>): Promise<void> => {
-    const url = current()?.url;
-    if (url === undefined) return;
+    const got = current()?.url;
+    if (got === undefined) return;
+    const url = placed(got);
     const was = flashes;
     const r = await how(url, root.querySelector<HTMLInputElement>('[data-k="url"]'));
     if (alive && r === "copied" && flashes === was) flash();

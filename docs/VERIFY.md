@@ -122,6 +122,23 @@ Cards work on Android in Claude Duet and in the normal chat. Still open: claude.
 - **V26. Provision against the real API.** After the first real update of the Access application, it still has one
   `owners` policy with the same id. Record whether the live policy is reusable, and that provision's update of a
   reusable policy works.
+- **V41. The signed-in address and the place** (decision 128). Open `/open/<id>` of a test card on a phone and on a
+  computer: the address bar shows `/<slug>-<id>`. Open a view in the card: the address shows the place as a path.
+  Reload: the same view. Paste the address with another place in the same tab: the card goes there, and Back comes
+  back. In a private window with no session, open `/<slug>-<id>/<place>`: after the Access sign-in the card opens at
+  the place (the shell sends `at`, because a fragment may not live through the sign-in pages). Record whether the
+  fragment of `/open/<id>#<place>` lives through the sign-in. Before the deploy, keep a tab of a person's link open
+  on the old release; after it, open a view in that tab: the address shows the place as a fragment (`#<place>`, the
+  old shell's form), Back and Forward work, and a reload moves the place into the path (probe case 9 checks the view,
+  Back and Forward of the old tab, in Chromium only). Known limit, not a fault: a person's link cut to 8 characters
+  or fewer before its `.` (`/<id>/AbCd-EfG`) reads as a signed-in place and goes to the Access sign-in, not to the
+  dead-link screen (ARCHITECTURE 9.17 item 7); a link cut after its `.` shows the dead-link screen.
+- **V42. Copy and its toast** (decision 129). On an iPhone (Safari, and the Home Screen app) and an Android phone,
+  tap Copy at a place: the clipboard holds the address with the place, and the toast names the place; «З початку»
+  copies the address with no place. As an editor (not the author), Copy works the same.
+- **V43. `kartka.share` on phones** (decision 130). On a test page with a Share button that calls `kartka.share()`
+  in its click handler: on an iPhone and an Android phone the owner's tap opens the share panel and the focus is in
+  it (a screen reader reads the panel); an editor's tap copies with the toast; a call from a timer does nothing.
 
 ## Frames and links
 

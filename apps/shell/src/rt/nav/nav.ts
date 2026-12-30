@@ -133,6 +133,17 @@ export function installNav(frame: string | null): NavControl {
       len = history.length;
     }
   };
+  /** The page's title as the shell's copy toast names the place (decision 129): sent when it changes. */
+  let titled: string | null = null;
+  let titleOn = false;
+  const sendTitle = (): void => {
+    if (!titleOn || bridge === null) return;
+    const t = navTitle(document) ?? "";
+    if (t === titled) return;
+    titled = t;
+    send("ui.title", { t });
+  };
+  const titles = new MutationObserver(sendTitle);
   /** A fragment navigation of rt's own: no mark, and its events are not the page's. */
   const frag = (url: string): void => asOwn(() => location.replace(url));
   const nextKey = (): string => `${prefix}.${++n}`;
@@ -527,7 +538,21 @@ export function installNav(frame: string | null): NavControl {
       } else cur = at.e;
       // Wait for the page's scripts (and their DOMContentLoaded handlers), so its popstate handler is in place.
       const c0 = calls;
-      const go = (): void => void setTimeout(() => begin(at, c0));
+      // The page's title for the copy toast (decision 129): once the page's scripts ran, and at each change of the head.
+      if (nav.title === true) {
+        titleOn = true;
+        titles.observe(document.head ?? document.documentElement, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        });
+      }
+      // The title goes first: nav.ready can only come in begin or after it, so the order of the two is always the same.
+      const go = (): void =>
+        void setTimeout(() => {
+          sendTitle();
+          begin(at, c0);
+        });
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true, signal });
       else go();
     },
@@ -544,6 +569,7 @@ export function installNav(frame: string | null): NavControl {
       stopZoom();
       stopPos();
       zoom.stop();
+      titles.disconnect();
     },
   };
 }

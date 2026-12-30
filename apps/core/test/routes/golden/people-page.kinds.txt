@@ -1491,7 +1491,7 @@ slots: -
 assets: HEAD /
 
 ## browser GET · bad: no token shape
-> GET /<A>/not-a-token/
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/
 > sec-fetch-dest: document
 > sec-fetch-mode: navigate
 > user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
@@ -1513,7 +1513,7 @@ slots: -
 assets: GET /
 
 ## browser HEAD · bad: no token shape
-> HEAD /<A>/not-a-token/
+> HEAD /<A>/not-a-token.AAAAAAAAAAAAAAAA/
 > sec-fetch-dest: document
 > sec-fetch-mode: navigate
 > user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
@@ -1535,7 +1535,7 @@ slots: -
 assets: HEAD /
 
 ## bot GET (title) · bad: no token shape
-> GET /<A>/not-a-token/
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/
 > user-agent: TelegramBot (like TwitterBot)
 < 200
 < cache-control: public, max-age=0, must-revalidate
@@ -1555,7 +1555,7 @@ slots: -
 assets: GET /
 
 ## bot HEAD (title) · bad: no token shape
-> HEAD /<A>/not-a-token/
+> HEAD /<A>/not-a-token.AAAAAAAAAAAAAAAA/
 > user-agent: TelegramBot (like TwitterBot)
 < 200
 < cache-control: public, max-age=0, must-revalidate
@@ -1575,7 +1575,7 @@ slots: -
 assets: HEAD /
 
 ## agent GET (markdown) · bad: no token shape
-> GET /<A>/not-a-token/
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/
 > accept: text/markdown
 > user-agent: curl/8.7.1
 < 200
@@ -1596,7 +1596,7 @@ slots: -
 assets: GET /
 
 ## agent HEAD (plain) · bad: no token shape
-> HEAD /<A>/not-a-token/
+> HEAD /<A>/not-a-token.AAAAAAAAAAAAAAAA/
 > user-agent: curl/8.7.1
 < 200
 < cache-control: public, max-age=0, must-revalidate

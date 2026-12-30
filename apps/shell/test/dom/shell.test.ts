@@ -68,6 +68,7 @@ describe("shell.ts", () => {
       "back",
       "loader",
       "share",
+      "copy",
       "card",
     ]);
     // The cold open: the card's box waits unseen behind the loader.
@@ -229,7 +230,7 @@ describe("shell.ts in the phone's language (decision 121)", () => {
   });
 });
 
-describe("shell.ts on an owner address (decision 118)", () => {
+describe("shell.ts on a signed-in address (decisions 118, 128)", () => {
   const OWNER = "oMember01.1900000000.OWNERSECRETOWNERSECRET";
   const A = "aaaaaaaaaaaa";
   let fetched: { url: string; init: RequestInit }[] = [];
@@ -241,8 +242,8 @@ describe("shell.ts on an owner address (decision 118)", () => {
       return make(fetched.length);
     });
   };
-  const json = (token: unknown): Response =>
-    new Response(JSON.stringify({ token }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const json = (token: unknown, more: Record<string, unknown> = {}): Response =>
+    new Response(JSON.stringify({ token, ...more }), { status: 200, headers: { "Content-Type": "application/json" } });
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
   };
@@ -259,9 +260,9 @@ describe("shell.ts on an owner address (decision 118)", () => {
     vi.restoreAllMocks();
   });
 
-  it("asks the same address for the token, with the custom header and no redirect; the socket gets it, the address none", async () => {
-    answer(() => json(OWNER));
-    await loadShellAt(`/open/${ID}#row`);
+  it("asks the sign-in entry for the token, with the custom header and no redirect; the socket gets it, the address none", async () => {
+    answer(() => json(OWNER, { title: "Vidpustky", slug: "vidpustky" }));
+    await loadShellAt(`/${ID}#row`);
     await settle();
     expect(fetched).toHaveLength(1);
     expect(fetched[0]!.url).toBe(`/open/${ID}`);
@@ -272,44 +273,109 @@ describe("shell.ts on an owner address (decision 118)", () => {
       credentials: "same-origin",
     });
     expect(FakeWebSocket.last?.protocols).toEqual(["kartka.v1", OWNER]);
-    expect(location.pathname + location.search + location.hash).toBe(`/open/${ID}#row`);
+    // The slug comes with access, and the place goes into the path (decision 128).
+    expect(location.pathname + location.search + location.hash).toBe(`/vidpustky-${ID}/row`);
     expect(JSON.stringify(history.state)).not.toContain("OWNERSECRET");
     expect(document.documentElement.outerHTML).not.toContain("OWNERSECRET");
   });
 
-  it("through card A: the canonical /open/<id>?via=<A> in the address, and the follow token <A>~<owner> to the socket", async () => {
-    answer(() => json(`${A}~${OWNER}`));
-    await loadShellAt(`/open/${ID}?fbclid=x&via=${A}`);
+  it("through card A: the canonical ?via=<A> in the address, and the follow token <A>~<owner> to the socket", async () => {
+    answer(() => json(`${A}~${OWNER}`, { title: "Not shown", slug: "not-shown" }));
+    await loadShellAt(`/${ID}?fbclid=x&via=${A}`);
     await settle();
-    expect(location.pathname + location.search).toBe(`/open/${ID}?via=${A}`);
+    // No slug through A: the person may not be a member of this card (decision 128).
+    expect(location.pathname + location.search).toBe(`/${ID}?via=${A}`);
     expect(fetched[0]!.url).toBe(`/open/${ID}?via=${A}`);
     expect(FakeWebSocket.last?.protocols).toEqual(["kartka.v1", `${A}~${OWNER}`]);
   });
 
-  it("Access's sign-in, a 401 or a 404: Session ended, and Sign in again reloads; nothing reloads by itself", async () => {
+  it("a traversal during the token request: the slug of this card never goes onto another card's address", async () => {
     const reload = vi.fn();
-    for (const res of [new Response(null, { status: 401 }), new Response("Not found", { status: 404 }), json(42)]) {
+    vi.spyOn(location, "reload").mockImplementation(reload);
+    const other = "bbbbbbbbbbbb";
+    for (const [to, kept] of [
+      [`/${other}/week-2`, `/${other}/week-2`],
+      [`/${other}?via=${ID}`, `/${other}?via=${ID}`],
+      [`/${ID}?via=${A}`, `/${ID}?via=${A}`],
+    ] as const) {
+      let give: (r: Response) => void = () => {};
+      answer(() => new Promise<Response>((r) => (give = r)));
+      await loadShellAt(`/${ID}`);
+      await settle();
+      // The person went back or forward to another address while the request ran.
+      history.replaceState(null, "", to);
+      give(json(OWNER, { title: "Vidpustky", slug: "vidpustky" }));
+      await settle();
+      expect(location.pathname + location.search, to).toBe(kept);
+    }
+    // The address names the same card: it gets the slug.
+    let give: (r: Response) => void = () => {};
+    answer(() => new Promise<Response>((r) => (give = r)));
+    await loadShellAt(`/${ID}`);
+    await settle();
+    history.replaceState(null, "", `/old-${ID}/week-2`);
+    give(json(OWNER, { title: "Vidpustky", slug: "vidpustky" }));
+    await settle();
+    expect(location.pathname).toBe(`/vidpustky-${ID}/week-2`);
+  });
+
+  it("no session: the page goes to the sign-in entry with the place once; then Session ended, whose button goes there", async () => {
+    sessionStorage.clear();
+    const replace = vi.spyOn(location, "replace").mockImplementation(() => {});
+    const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+    for (const res of [new Response(null, { status: 401 }), new Response(null, { status: 403 })]) {
       answer(() => res);
-      vi.spyOn(location, "reload").mockImplementation(reload);
-      await loadShellAt(`/open/${ID}`);
+      await loadShellAt(`/vidpustky-${ID}/answers/week-2?via=${A}`);
+      await settle();
+      expect(FakeWebSocket.last).toBeNull();
+    }
+    // The first goes by itself; the second, within a minute, stops on the end screen (no loop).
+    expect(replace.mock.calls).toEqual([[`/open/${ID}?via=${A}&at=answers%2Fweek-2`]]);
+    expect(statusEl().textContent).toBe("Session ended. Sign in to open this card again. Sign in again");
+    expect(document.documentElement.getAttribute("data-state")).toBe("session");
+    statusEl().querySelector("button")!.click();
+    expect(assign.mock.calls).toEqual([[`/open/${ID}?via=${A}&at=answers%2Fweek-2`]]);
+  });
+
+  it("another failure: Session ended (Sign in again goes to the sign-in entry); 404: the card is gone", async () => {
+    const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+    for (const res of [new Response("x", { status: 500 }), json(42), new Response("{", { status: 200 })]) {
+      answer(() => res);
+      await loadShellAt(`/${ID}`);
       await settle();
       expect(statusEl().textContent).toBe("Session ended. Sign in to open this card again. Sign in again");
-      expect(document.documentElement.getAttribute("data-state")).toBe("session");
-      const button = statusEl().querySelector("button")!;
-      expect(button.textContent).toBe("Sign in again");
       expect(FakeWebSocket.last).toBeNull();
-      expect(reload).not.toHaveBeenCalled();
-      button.click();
-      expect(reload).toHaveBeenCalledTimes(1);
-      reload.mockClear();
+      statusEl().querySelector("button")!.click();
+      expect(assign).toHaveBeenLastCalledWith(`/open/${ID}`);
     }
+    answer(() => new Response("Not found", { status: 404 }));
+    await loadShellAt(`/${ID}`);
+    await settle();
+    expect(statusEl().textContent).toBe("This link doesn't work.");
+    expect(document.documentElement.getAttribute("data-state")).toBe("link");
+  });
+
+  it("404 through card A: the sign-in entry once (a member of this card only goes to its own address), then the card is gone", async () => {
+    sessionStorage.clear();
+    const replace = vi.spyOn(location, "replace").mockImplementation(() => {});
+    answer(() => new Response("Not found", { status: 404 }));
+    await loadShellAt(`/${ID}/week-2?via=${A}`);
+    await settle();
+    expect(replace.mock.calls).toEqual([[`/open/${ID}?via=${A}&at=week-2`]]);
+    expect(FakeWebSocket.last).toBeNull();
+    // Back within the guard's minute (the Worker sent them back): the card is gone, with no loop.
+    await loadShellAt(`/${ID}/week-2?via=${A}`);
+    await settle();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(statusEl().textContent).toBe("This link doesn't work.");
+    expect(document.documentElement.getAttribute("data-state")).toBe("link");
   });
 
   it("a token of another shape: This link doesn't work, with no button", async () => {
     for (const [path, token] of [
-      [`/open/${ID}`, `${A}~${OWNER}`],
-      [`/open/${ID}?via=${A}`, OWNER],
-      [`/open/${ID}`, "Ab3_x-Z9.AAAAAAAAAAAAAAAAAAAAAA"],
+      [`/${ID}`, `${A}~${OWNER}`],
+      [`/${ID}?via=${A}`, OWNER],
+      [`/${ID}`, "Ab3_x-Z9.AAAAAAAAAAAAAAAAAAAAAA"],
     ] as const) {
       answer(() => json(token));
       await loadShellAt(path);
@@ -323,7 +389,7 @@ describe("shell.ts on an owner address (decision 118)", () => {
 
   it("a network error: No connection, then it asks again when the browser comes online", async () => {
     answer((n) => (n === 1 ? Promise.reject(new TypeError("offline")) : json(OWNER)));
-    await loadShellAt(`/open/${ID}`);
+    await loadShellAt(`/${ID}`);
     await settle();
     expect(statusEl().textContent).toBe("No connection. Check your internet connection. Try again or press R");
     expect(document.documentElement.getAttribute("data-state")).toBe("net");
@@ -337,7 +403,7 @@ describe("shell.ts on an owner address (decision 118)", () => {
     const reload = vi.fn();
     vi.spyOn(location, "reload").mockImplementation(reload);
     answer((n) => (n === 1 ? Promise.reject(new TypeError("offline")) : json(OWNER)));
-    await loadShellAt(`/open/${ID}`);
+    await loadShellAt(`/${ID}`);
     await settle();
     const stage = document.getElementById("stage")!;
     expect(stage.getAttribute("data-cold")).toBe("in");
@@ -420,7 +486,11 @@ describe("shell.ts bridge listener", () => {
     expect(posted).toHaveBeenCalledTimes(1);
     // The shell declares navigation (9.12) with the entry the frame starts at: a first open, no fragment. It takes
     // nav.go too (9.13).
-    expect(posted.mock.calls[0]?.[0]).toEqual({ kartka: "port", v: 1, nav: { v: 1, at: { i: 0, h: "" }, go: true } });
+    expect(posted.mock.calls[0]?.[0]).toEqual({
+      kartka: "port",
+      v: 1,
+      nav: { v: 1, at: { i: 0, h: "" }, go: true, title: true },
+    });
     ws?.onmessage?.({ data: JSON.stringify({ t: "bye", reason: "deleted" }) });
   });
 });
@@ -437,10 +507,10 @@ describe("shell.ts navigation (9.12)", () => {
 
   it("a first open makes the current top entry the card's first one, with the address's fragment", async () => {
     await loadShellAt(`/${ID}/${TOKEN}/#photo-1`);
-    // A first open makes a new run (9.13 item 4).
+    // A first open makes a new run (9.13 item 4). The place goes into the path (decision 128).
     expect(history.state).toEqual({ kartka: 1, c: ID, i: 0, h: "#photo-1", r: expect.stringMatching(NAV_RUN_RE) });
-    expect(location.pathname).toBe(`/${ID}/${TOKEN}/`);
-    expect(location.hash).toBe("#photo-1");
+    expect(location.pathname).toBe(`/${ID}/${TOKEN}/photo-1`);
+    expect(location.hash).toBe("");
     const ws = FakeWebSocket.last;
     ws?.onopen?.();
     ws?.onmessage?.({
@@ -464,7 +534,7 @@ describe("shell.ts navigation (9.12)", () => {
     const len = history.length;
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await Promise.resolve();
-    expect([history.length, location.hash]).toEqual([len, "#photo-1"]);
+    expect([history.length, location.pathname + location.hash]).toEqual([len, `/${ID}/${TOKEN}/photo-1`]);
     ws?.onmessage?.({ data: JSON.stringify({ t: "bye", reason: "deleted" }) });
   });
 

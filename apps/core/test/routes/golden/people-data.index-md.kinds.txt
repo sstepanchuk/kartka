@@ -682,7 +682,7 @@ do: -
 slots: -
 
 ## index.md GET · bad: no token shape
-> GET /<A>/not-a-token/index.md
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/index.md
 > accept: text/markdown
 > user-agent: curl/8.7.1
 < 404
@@ -698,7 +698,7 @@ do: -
 slots: -
 
 ## index.md HEAD · bad: no token shape
-> HEAD /<A>/not-a-token/index.md
+> HEAD /<A>/not-a-token.AAAAAAAAAAAAAAAA/index.md
 > accept: text/markdown
 > user-agent: curl/8.7.1
 < 404
@@ -714,7 +714,7 @@ do: -
 slots: -
 
 ## index.md GET ?part=x (bad query) · bad: no token shape
-> GET /<A>/not-a-token/index.md?part=x
+> GET /<A>/not-a-token.AAAAAAAAAAAAAAAA/index.md?part=x
 > accept: text/markdown
 > user-agent: curl/8.7.1
 < 400

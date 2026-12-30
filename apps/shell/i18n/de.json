@@ -24,6 +24,12 @@
     "orPress": "oder {key} drücken",
     "sessionLine": "Melde dich an, um diese Karte wieder zu öffnen.",
     "share": "Teilen",
-    "close": "Schließen"
+    "close": "Schließen",
+    "copy": "Link kopieren",
+    "copied": "Kopiert",
+    "copiedAt": "Kopiert · öffnet sich bei „{place}“",
+    "copiedStart": "Kopiert · öffnet sich am Anfang der Karte",
+    "fromStart": "Von Anfang an",
+    "copyFailed": "Der Link konnte nicht kopiert werden."
   }
 }

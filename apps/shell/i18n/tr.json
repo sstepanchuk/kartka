@@ -24,6 +24,12 @@
     "orPress": "veya {key} tuşuna basın",
     "sessionLine": "Bu kartı yeniden açmak için giriş yapın.",
     "share": "Paylaş",
-    "close": "Kapat"
+    "close": "Kapat",
+    "copy": "Bağlantıyı kopyala",
+    "copied": "Kopyalandı",
+    "copiedAt": "Kopyalandı · “{place}” konumunda açılır",
+    "copiedStart": "Kopyalandı · kartın başında açılır",
+    "fromStart": "Baştan",
+    "copyFailed": "Bağlantı kopyalanamadı."
   }
 }

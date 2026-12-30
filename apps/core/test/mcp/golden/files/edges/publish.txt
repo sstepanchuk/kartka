@@ -11,10 +11,10 @@
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Edges\"},\"links\":[{\"person\":\"Ann\",\"link_id\":\"AHjDxgT9\",\"url\":\"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/\"},{\"person\":\"Dee\",\"link_id\":\"EhrIS3sN\",\"url\":\"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/\",\"expires_at\":\"2036-01-03T03:04:06Z\"},{\"person\":\"Boom\",\"error\":\"internal\",\"reason\":\"the page is published; make this link with link_create\"}]}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"si7024ucuclx\",\"title\":\"Edges\",\"version\":1,\"open_url\":\"https://kartka.example.com/edges-si7024ucuclx\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Edges\"},\"links\":[{\"person\":\"Ann\",\"link_id\":\"AHjDxgT9\",\"url\":\"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/\"},{\"person\":\"Dee\",\"link_id\":\"EhrIS3sN\",\"url\":\"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/\",\"expires_at\":\"2036-01-03T03:04:06Z\"},{\"person\":\"Boom\",\"error\":\"internal\",\"reason\":\"the page is published; make this link with link_create\"}]}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 670 bytes (cap 24576)
-{"id":"si7024ucuclx","title":"Edges","version":1,"open_url":"https://kartka.example.com/open/si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Edges"},"links":[{"person":"Ann","link_id":"AHjDxgT9","url":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/"},{"person":"Dee","link_id":"EhrIS3sN","url":"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/","expires_at":"2036-01-03T03:04:06Z"},{"person":"Boom","error":"internal","reason":"the page is published; make this link with link_create"}]}
+--- the text, decoded: 671 bytes (cap 24576)
+{"id":"si7024ucuclx","title":"Edges","version":1,"open_url":"https://kartka.example.com/edges-si7024ucuclx","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Edges"},"links":[{"person":"Ann","link_id":"AHjDxgT9","url":"https://kartka.example.com/si7024ucuclx/AHjDxgT9.1QEUIlXKtU2sWwCfvc2QWg/"},{"person":"Dee","link_id":"EhrIS3sN","url":"https://kartka.example.com/si7024ucuclx/EhrIS3sN.oVjM_IgTTNwaHqqPU0fr2w/","expires_at":"2036-01-03T03:04:06Z"},{"person":"Boom","error":"internal","reason":"the page is published; make this link with link_create"}]}
 
 === B, an index.html of about 60 KB
 > POST /mcp
@@ -32,10 +32,10 @@ ends: " amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectet
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Long\\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/long-it64ktw4n8gr\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Long\\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing\"}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded: 561 bytes (cap 24576)
-{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Long\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing"}}
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/long-it64ktw4n8gr","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Long\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing"}}
 
 === M, 100 files (the most)
 > POST /mcp
@@ -53,10 +53,10 @@ ends: "tes/chapter-097-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt\",\"
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/25l25txf7s43\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Many\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"title\":\"Many\",\"version\":1,\"open_url\":\"https://kartka.example.com/many-25l25txf7s43\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Many\"}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded: 281 bytes (cap 24576)
-{"id":"25l25txf7s43","title":"Many","version":1,"open_url":"https://kartka.example.com/open/25l25txf7s43","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Many"}}
+{"id":"25l25txf7s43","title":"Many","version":1,"open_url":"https://kartka.example.com/many-25l25txf7s43","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Many"}}
 
 === U, for the uploads
 > POST /mcp
@@ -71,10 +71,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"id\":\"25l25txf7s43\",\"ti
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"7wqbixgfv2pj\",\"title\":\"Uploads\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/7wqbixgfv2pj\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Uploads\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"7wqbixgfv2pj\",\"title\":\"Uploads\",\"version\":1,\"open_url\":\"https://kartka.example.com/uploads-7wqbixgfv2pj\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Uploads\"}}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 287 bytes (cap 24576)
-{"id":"7wqbixgfv2pj","title":"Uploads","version":1,"open_url":"https://kartka.example.com/open/7wqbixgfv2pj","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Uploads"}}
+--- the text, decoded: 290 bytes (cap 24576)
+{"id":"7wqbixgfv2pj","title":"Uploads","version":1,"open_url":"https://kartka.example.com/uploads-7wqbixgfv2pj","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Uploads"}}
 
 === invalid: base_version (it only creates)
 > POST /mcp
@@ -179,10 +179,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"fiel
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"92w8tso6xi6o\",\"title\":\"No links\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/92w8tso6xi6o\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### x\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"92w8tso6xi6o\",\"title\":\"No links\",\"version\":1,\"open_url\":\"https://kartka.example.com/no-links-92w8tso6xi6o\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### x\"}}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 282 bytes (cap 24576)
-{"id":"92w8tso6xi6o","title":"No links","version":1,"open_url":"https://kartka.example.com/open/92w8tso6xi6o","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### x"}}
+--- the text, decoded: 286 bytes (cap 24576)
+{"id":"92w8tso6xi6o","title":"No links","version":1,"open_url":"https://kartka.example.com/no-links-92w8tso6xi6o","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### x"}}
 
 === invalid: no title
 > POST /mcp
@@ -605,10 +605,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"path
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"gxpyozqx4zrc\",\"title\":\"Twice\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/gxpyozqx4zrc\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Twice\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"gxpyozqx4zrc\",\"title\":\"Twice\",\"version\":1,\"open_url\":\"https://kartka.example.com/twice-gxpyozqx4zrc\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Twice\"}}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 283 bytes (cap 24576)
-{"id":"gxpyozqx4zrc","title":"Twice","version":1,"open_url":"https://kartka.example.com/open/gxpyozqx4zrc","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Twice"}}
+--- the text, decoded: 284 bytes (cap 24576)
+{"id":"gxpyozqx4zrc","title":"Twice","version":1,"open_url":"https://kartka.example.com/twice-gxpyozqx4zrc","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Twice"}}
 
 === exists: the same id drawn again (its R2 files are deleted after the refused create)
 > POST /mcp
@@ -641,10 +641,10 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"exists\",\"hint\
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"bg70azcwdhbi\",\"title\":\"Storage\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/bg70azcwdhbi\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Storage\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"bg70azcwdhbi\",\"title\":\"Storage\",\"version\":1,\"open_url\":\"https://kartka.example.com/storage-bg70azcwdhbi\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Storage\"}}"}]},"jsonrpc":"2.0","id":1}
 
---- the text, decoded: 287 bytes (cap 24576)
-{"id":"bg70azcwdhbi","title":"Storage","version":1,"open_url":"https://kartka.example.com/open/bg70azcwdhbi","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Storage"}}
+--- the text, decoded: 290 bytes (cap 24576)
+{"id":"bg70azcwdhbi","title":"Storage","version":1,"open_url":"https://kartka.example.com/storage-bg70azcwdhbi","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Storage"}}
 
 === V, four text files of 2 MB (8 MB of text)
 > POST /mcp
@@ -662,7 +662,7 @@ ends: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"fworevkxojv6\",\"title\":\"Text\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/fworevkxojv6\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Text\"}}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"fworevkxojv6\",\"title\":\"Text\",\"version\":1,\"open_url\":\"https://kartka.example.com/text-fworevkxojv6\",\"agent_view\":{\"warnings\":[{\"code\":\"no_description\",\"fix\":\"Add <meta name=\\\"description\\\" content=\\\"...\\\"> with one line about the page.\"}],\"preview\":\"## Page text\\n### Text\"}}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded: 281 bytes (cap 24576)
-{"id":"fworevkxojv6","title":"Text","version":1,"open_url":"https://kartka.example.com/open/fworevkxojv6","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Text"}}
+{"id":"fworevkxojv6","title":"Text","version":1,"open_url":"https://kartka.example.com/text-fworevkxojv6","agent_view":{"warnings":[{"code":"no_description","fix":"Add <meta name=\"description\" content=\"...\"> with one line about the page."}],"preview":"## Page text\n### Text"}}

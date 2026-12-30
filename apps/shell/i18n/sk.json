@@ -24,6 +24,12 @@
     "orPress": "alebo stlačte {key}",
     "sessionLine": "Ak chcete kartu znova otvoriť, prihláste sa.",
     "share": "Zdieľať",
-    "close": "Zavrieť"
+    "close": "Zavrieť",
+    "copy": "Kopírovať odkaz",
+    "copied": "Skopírované",
+    "copiedAt": "Skopírované · otvorí sa na „{place}“",
+    "copiedStart": "Skopírované · otvorí sa na začiatku karty",
+    "fromStart": "Od začiatku",
+    "copyFailed": "Odkaz sa nepodarilo skopírovať."
   }
 }

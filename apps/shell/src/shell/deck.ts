@@ -20,7 +20,7 @@ import { isNavEntry, newRun, SwitchGate, type HistoryLike, type NavEntry, type N
 import { NOTE_ACTION_MS, NOTE_MS, OPENING_MS } from "./timing.ts";
 
 /** A live card: `state` is its Shell's last one, `holder` whose card it is (client/card-state.ts). */
-type DeckCard = {
+export type DeckCard = {
   readonly id: ArtifactId;
   readonly token: string;
   readonly run: string;
@@ -32,12 +32,14 @@ type DeckCard = {
 };
 
 /**
- * A note of the deck by key (the view translates it, strings.ts DECK_TEXT), and its one button. `opening` is the 2 px
- * line at the top of the stage; the others are toasts (ARCHITECTURE 9.13 item 7).
+ * A note of the deck by key (the view translates it, strings.ts NOTE_TEXT and COPY_TEXT), the place's name that
+ * `copiedAt` words, and its one button: a top navigation to `path`, or Copy's "From the start" (`run`). `opening` is
+ * the 2 px line at the top of the stage; the others are toasts (ARCHITECTURE 9.13 item 7, decision 129).
  */
 export type DeckNote = {
-  key: "opening" | "notOpen" | "notShared" | "cannotOpen";
-  action?: { key: "openAsMember"; path: string };
+  key: "opening" | "notOpen" | "notShared" | "cannotOpen" | "copied" | "copiedAt" | "copiedStart" | "copyFailed";
+  place?: string;
+  action?: { key: "openAsMember"; path: string } | { key: "fromStart"; run(): void };
 };
 
 /** The connection's part of the toast: "Offline" until the state changes, "Back online" once, or nothing. */
@@ -219,6 +221,14 @@ export class Deck {
     if (c === undefined || c.state.kind !== "failing") return;
     this.#warm(c);
     c.shell.retry();
+  }
+
+  /**
+   * A toast of the shell's own (Copy, decision 129) in the deck's one channel: it takes the place of the note on
+   * screen and goes after `ms`.
+   */
+  notify(n: DeckNote, ms: number): void {
+    this.#showNote(n, ms);
   }
 
   /** The loader waits for `c`'s first frame (null: it waits for none). */
@@ -426,6 +436,29 @@ export class Deck {
   }
 
   /**
+   * The top window's `hashchange` (decision 128, PLAN 4.7): a fragment that the person pasted in the same tab, which
+   * the browser made a new entry with no state for. The same as its `popstate` (#onPop); whichever comes first adopts
+   * the entry, and the other finds it adopted.
+   */
+  onHashChange(): void {
+    if (this.#deps.history.state === null) this.#adopt();
+  }
+
+  /**
+   * A top entry with no state at the address of the card on screen (decision 128, the second-link fix): never a
+   * silent no-op, but the next entry of that card's run (Navigator.adopt). A card that is opening stops first; an
+   * entry at another address changes nothing.
+   */
+  #adopt(): void {
+    const o = this.#opening;
+    if (o !== undefined) this.#stop(o);
+    const s = this.#screen;
+    const at = cardAt(this.#deps.location, this.#root);
+    if (s === undefined || at === null || at.id !== s.id) return;
+    s.nav.adopt();
+  }
+
+  /**
    * A traversal of the top history. It stops a card that is opening. Then the live run that owns the entry takes the
    * screen; with none, a card is rebuilt from the address and the entry (as after a top reload); an entry of no card at
    * this address changes nothing more. An owner address takes its token from the held root (decision 118); one of
@@ -439,6 +472,7 @@ export class Deck {
     if (o !== undefined) this.#stop(o);
     const at = cardAt(this.#deps.location, this.#root);
     const owner = this.#live.find((c) => c.nav.owns(state));
+    if (owner === undefined && state === null) return this.#adopt();
     if (owner === undefined && (at === null || !isNavEntry(state, at.id))) return;
     for (const c of this.#live) if (c !== owner) c.nav.leave();
     if (owner !== undefined) {

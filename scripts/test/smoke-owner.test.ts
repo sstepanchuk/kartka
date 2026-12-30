@@ -33,7 +33,8 @@ function golden(file: string, name: string): Answer {
   return out;
 }
 
-const PAGE = golden("open.page.txt", "the author: the shell without the agents line");
+const SIGN_IN = golden("open.page.txt", "the author: 302 to the signed-in address with the slug");
+const CARD_PAGE = golden("shell-files.misc.txt", "/rtsf00000001");
 const TOKEN = golden("open.token.txt", "same-origin: the author's token");
 const PLAIN_404 = golden("open.token.txt", "Sec-Fetch-Site: cross-site (404)");
 const LINKS = golden("open.links.txt", "list (author)");
@@ -63,6 +64,8 @@ type Drift = {
   extendBy?: number;
   ttl?: number;
   tokenBody?: string;
+  location?: string;
+  slug?: string;
 };
 
 function fakeOwnerRoutes(drift: Drift = {}) {
@@ -91,6 +94,8 @@ function fakeOwnerRoutes(drift: Drift = {}) {
     return new Response(text, { status, headers });
   };
   const plain = (a = PLAIN_404): Response => reply(a);
+  const SHELL_HTML =
+    '<!doctype html><html><head><script type="module" src="/shell.js"></script></head><body></body></html>';
 
   const fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     const u = new URL(url);
@@ -102,6 +107,9 @@ function fakeOwnerRoutes(drift: Drift = {}) {
       const l = [...links.values()].find((x) => x.token === data[2]);
       return new Response(l && working(l) ? "{}" : '{"error":"not_found"}', { status: l && working(l) ? 200 : 404 });
     }
+    // The card address (decision 128): the shell page, with no gate.
+    if (u.origin === PROD.shell && u.pathname === `/${drift.slug ?? "smoke"}-${ID}` && method === "GET")
+      return reply(CARD_PAGE, SHELL_HTML);
     const open = /^\/open\/([a-z0-9]{12})$/.exec(u.pathname);
     if (u.origin !== PROD.shell || open === null) return new Response(null, { status: 599 });
     if (h.get("cf-access-token") !== "aaaa.bbbb.cccc") return new Response("Unauthorized", { status: 401 });
@@ -145,12 +153,12 @@ function fakeOwnerRoutes(drift: Drift = {}) {
     if (ask !== null) {
       if (ask !== "owner-token" || !fromShell(false)) return plain();
       const token = `o${MID}.${now() + (drift.ttl ?? 43_200)}.${MAC(++minted)}`;
-      return reply(TOKEN, drift.tokenBody ?? JSON.stringify({ token: via === null ? token : `${via}~${token}` }));
+      const answer = via === null ? { token, title: "Smoke", slug: "smoke" } : { token: `${via}~${token}` };
+      return reply(TOKEN, drift.tokenBody ?? JSON.stringify(answer));
     }
-    return reply(
-      PAGE,
-      '<!doctype html><html><head><script type="module" src="/shell.js"></script></head><body></body></html>',
-    );
+    const signIn = reply(SIGN_IN, null);
+    signIn.headers.set("location", drift.location ?? `${PROD.shell}/smoke-${id}`);
+    return signIn;
   };
   return { fetch, seen, links };
 }
@@ -181,7 +189,7 @@ describe("smoke's owner checks against the recorded answers of the owner routes"
   it("pass, sending what the shell's page would", async () => {
     const { lines, fake, report } = await run(ALL);
     expect(lines.map((l) => l.replace(/ +\d+ ms {2}/, " <ms>  "))).toEqual([
-      "PASS <ms>  owner: /open/<id> is the shell page, no-store, Vary Kartka-Request: 200, the shell headers and COOP, no-store, Vary Kartka-Request, no agents line",
+      "PASS <ms>  owner: /open/<id> sends the member to the card address, which is the shell page, no-store: 302 to the card address, no-store, Vary Kartka-Request; there, 200, the shell headers, no agents line",
       expect.stringMatching(
         /^PASS <ms> {2}owner: the token request answers a 12-hour owner token, and one through via: o<mid>\.<exp>\.<mac>, 1[12]\.\d h left; with via, <source>~<owner token>$/,
       ),
@@ -222,11 +230,30 @@ describe("smoke's owner checks against the recorded answers of the owner routes"
     expect(lines[0]).toMatch(/^FAIL .*extend moved the end by 172800 s, want 86400$/);
   });
 
+  it("fail when /open sends the member elsewhere than the card address (decision 128)", async () => {
+    for (const location of [
+      "https://elsewhere.example/smoke-smokecard001",
+      `${PROD.shell}/smoke-smokecard001?x=1`,
+      `${PROD.shell}/open/smokecard001`,
+      `${PROD.shell}/smoke-othercard001`,
+      "/smoke-smokecard001",
+    ]) {
+      const { lines } = await run([owner.page], { location });
+      expect(lines[0], location).toMatch(
+        /^FAIL .*: the redirect (is not to the card address on the shell host|has no absolute location)$/,
+      );
+    }
+  });
+
   it("fail on a token answer without a token, or with more than it, naming keys only", async () => {
     const empty = await run([owner.token], { tokenBody: "{}" });
-    expect(empty.lines[0]).toMatch(/^FAIL .*: token answer keys \[\], want \[token\]$/);
-    const more = await run([owner.token], { tokenBody: JSON.stringify({ token: `o${MID}.1.${MAC(9)}`, mid: MID }) });
-    expect(more.lines[0]).toMatch(/^FAIL .*: token answer keys \[token, mid\], want \[token\]$/);
+    expect(empty.lines[0]).toMatch(/^FAIL .*: token answer keys \[\], want \[token, title, slug\]$/);
+    const more = await run([owner.token], {
+      tokenBody: JSON.stringify({ token: `o${MID}.1.${MAC(9)}`, title: "T", slug: "t", mid: MID }),
+    });
+    expect(more.lines[0]).toMatch(
+      /^FAIL .*: token answer keys \[token, title, slug, mid\], want \[token, title, slug\]$/,
+    );
     expect(more.text).not.toContain(MID);
   });
 

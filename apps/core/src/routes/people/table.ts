@@ -5,7 +5,7 @@
 // answer for every Outcome (answers.ts) and its header profile (edge/headers.ts). The shell host (index.ts) finds a
 // request's row by `match` alone, for its dispatch and its backstop.
 
-import { type PageFile, shellRoute } from "@kartka/proto/address";
+import { type PageFile, pagePath, shellRoute } from "@kartka/proto/address";
 import type { ArtifactId } from "@kartka/proto/ids";
 import { isCollectionPath, isDocPath } from "@kartka/proto/paths";
 import type { DataJsonOptions, FollowClaims } from "../../contracts/artifact-rpc.ts";
@@ -280,7 +280,8 @@ export type RowName = keyof typeof ROUTES;
  */
 export function rowsAt(segs: readonly string[]): readonly RowName[] {
   const path = shellRoute(segs);
-  const file = segs[2] ?? "";
+  // A place after the token (decision 128) is the share URL's file "".
+  const file = pagePath(segs)?.file ?? segs[2] ?? "";
   return (Object.keys(ROUTES) as RowName[]).filter(
     (n) => ROUTES[n].match.path === path && (ROUTES[n].match.file ?? file) === file,
   );

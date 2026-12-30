@@ -16,7 +16,6 @@ import {
   sockets,
   swapTimes,
   tapIn,
-  topAddr,
   via,
 } from "../harness/tab.ts";
 import type { Pair } from "../servers/pair.ts";
@@ -174,7 +173,10 @@ export async function caseDeckSkew(pairs: Pair[], nn: Pair, notes: string[]): Pr
       h1.index === h0.index + 1 && h1.urls.length === h0.urls.length + 1,
       `the tap on kartka:B: ${h0.index}/${h0.urls.length} -> ${h1.index}/${h1.urls.length}`,
     );
-    check((await topAddr(tab)) === addrOf(B, ROOT), `B's address: ${await topAddr(tab)}`);
+    // B at the row of the link: the place in the path (decision 128), or a release's shell's top fragment.
+    const atB = pair.placePath ? addrOf(B, ROOT, "borscht") : `${addrOf(B, ROOT)}#borscht`;
+    const top = await tab.eval<string>("location.pathname + location.search + location.hash");
+    check(top === atB, `B's address: ${top}, wanted ${atB}`);
     await inCard(tab, `${pair.label}, in B`);
     await tab.traverse(-1);
     await shown(tab, cardSrc(A));

@@ -77,6 +77,19 @@ const SHARE_TEXT = {
   close: "Close",
 } as const;
 
+/**
+ * Copy (decision 129): the button's label (views/copy.ts) and its toast (views/toast.ts). `{place}` is the place's
+ * name. Link shell only.
+ */
+const COPY_TEXT = {
+  copy: "Copy link",
+  copied: "Copied",
+  copiedAt: "Copied · opens at «{place}»",
+  copiedStart: "Copied · opens at the start of the card",
+  fromStart: "From the start",
+  copyFailed: "Could not copy the link.",
+} as const;
+
 // The whole table is built by a pure call: esbuild keeps an object spread that nothing uses, and so would put the
 // shell's words into the viewer. A pure call that nothing uses goes.
 const shellTable = () =>
@@ -89,6 +102,7 @@ const shellTable = () =>
     ...LOADER_TEXT,
     ...END_TEXT,
     ...SHARE_TEXT,
+    ...COPY_TEXT,
   }) as const;
 
 /** The link shell's table: what shell.js shows. Its key order is the order of each served locale file. */

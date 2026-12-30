@@ -11,10 +11,10 @@
 < x-accel-buffering: no
 
 event: message
-data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\"}"}]},"jsonrpc":"2.0","id":1}
+data: {"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/long-it64ktw4n8gr\"}"}]},"jsonrpc":"2.0","id":1}
 
 --- the text, decoded: 106 bytes (cap 24576)
-{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr"}
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/long-it64ktw4n8gr"}
 
 === not_found (2025-11-25)
 > POST /mcp
@@ -63,9 +63,9 @@ data: {"result":{"content":[{"type":"text","text":"{\"error\":\"invalid\",\"fiel
 < HTTP 200
 < content-type: application/json
 
-{"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/open/it64ktw4n8gr\"}"}],"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}
+{"result":{"content":[{"type":"text","text":"{\"id\":\"it64ktw4n8gr\",\"title\":\"Long\",\"version\":1,\"open_url\":\"https://kartka.example.com/long-it64ktw4n8gr\"}"}],"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"kartka","version":"1.0.0"}}},"jsonrpc":"2.0","id":1}
 --- the text, decoded: 106 bytes (cap 24576)
-{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/open/it64ktw4n8gr"}
+{"id":"it64ktw4n8gr","title":"Long","version":1,"open_url":"https://kartka.example.com/long-it64ktw4n8gr"}
 
 === not_found (2026-07-28)
 > POST /mcp

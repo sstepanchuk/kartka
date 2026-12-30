@@ -15,6 +15,7 @@ import {
   settledText,
   shown,
   swapTimes,
+  topHash,
   topState,
   zoomOpen,
 } from "../harness/tab.ts";
@@ -101,7 +102,9 @@ export async function casePushPop(pair: Pair, notes: string[]): Promise<string> 
   await tab.clickIn("#tab");
   await until("the page's push", async () => (await tab.frame<string>("location.hash")) === "#tab2");
   check((await tab.frame<{ tab: number }>("history.state")).tab === 2, "the page's history.state");
-  await until("the top fragment", async () => (await tab.eval<string>("location.hash")) === "#tab2");
+  // The place in the top path with no fragment (decision 128), or in the top fragment for a release's shell (case 9).
+  await until("the top fragment", async () => (await topHash(tab, pair.placePath)) === "#tab2");
+  if (pair.placePath) check((await tab.eval<string>("location.hash")) === "", "the top address has a fragment");
   const h1 = await tab.history();
   check(
     h1.urls.length === h0.urls.length + 1 && h1.index === h0.index + 1,
@@ -198,7 +201,7 @@ export async function caseClamp(pair: Pair, notes: string[]): Promise<string> {
   await tab2.frame("history.back(), 1");
   await until(
     "the base view",
-    async () => (await tab2.frame<string>("location.hash")) === "" && (await tab2.eval<string>("location.hash")) === "",
+    async () => (await tab2.frame<string>("location.hash")) === "" && (await topHash(tab2)) === "",
   );
   await sleep(800);
   check((await tab2.history()).index === g0.index, "history.back() at the first entry moved the tab");
@@ -233,7 +236,7 @@ export async function caseGate(pair: Pair, notes: string[]): Promise<string> {
   await tab.frame(
     `(async () => { for (let k = 1; k <= 5; k++) { history.pushState({ b: k }, "", "#b" + k); await new Promise((r) => setTimeout(r, 120)); } return 1; })()`,
   );
-  await until("the last replace written", async () => (await tab.eval<string>("location.hash")) === "#b5", 3000);
+  await until("the last replace written", async () => (await topHash(tab)) === "#b5", 3000);
   const pushes = (await count(tab, "pushState")) - p0;
   const h1 = await tab.history();
   notes.push(
@@ -262,7 +265,7 @@ export async function caseGate(pair: Pair, notes: string[]): Promise<string> {
     history.pushState({ r: 2 }, "", "#r2");
     return Math.round(performance.now() - t0);
   })()`);
-  await until("the second open written", async () => (await tab.eval<string>("location.hash")) === "#r2", 3000);
+  await until("the second open written", async () => (await topHash(tab)) === "#r2", 3000);
   const hr = await tab.history();
   notes.push(
     `open, close, open ${gap} ms apart without activation: ${(await count(tab, "pushState")) - r0} top pushState, index ${h0.index} -> ${hr.index}`,
@@ -280,11 +283,7 @@ export async function caseGate(pair: Pair, notes: string[]): Promise<string> {
     await tab.clickIn("#push1");
     await sleep(120);
   }
-  await until(
-    "the fifth push written as a replace",
-    async () => (await tab.eval<string>("location.hash")) === "#c5",
-    3000,
-  );
+  await until("the fifth push written as a replace", async () => (await topHash(tab)) === "#c5", 3000);
   const taps = (await count(tab, "pushState")) - p1;
   const h2 = await tab.history();
   notes.push(`5 taps 120 ms apart, one push each: ${taps} top pushState, index ${h0.index} -> ${h2.index}`);
@@ -366,7 +365,7 @@ export async function caseOtherFile(pair: Pair, notes: string[]): Promise<string
     h1.index === h0.index + 1 && h1.urls.length === h0.urls.length + 1,
     "the file link did not make exactly one entry",
   );
-  check((await tab.eval<string>("location.hash")) === "#o2", "the top fragment is not #o2");
+  check((await topHash(tab)) === "#o2", "the top fragment is not #o2");
   const frames = (await tab.eval<[string, number, string | null][]>("window.__probe.frames")).filter((x) => x[1] >= t0);
   check(!frames.some((x) => x[0] === "src"), "the old frame's src was set");
   check(
@@ -585,8 +584,16 @@ export async function caseNativeHash(pair: Pair, notes: string[]): Promise<strin
   const h0 = await tab.history();
   const load0 = await tab.eval<string>("window.__probe.loadId");
   const fhash = (): Promise<string> => tab.frame<string>("location.hash");
+  // The top comes back to the card's start: the view's place, which the shell wrote while the view was open, can stay
+  // for up to one gate gap (NAV_GATE.gapMs) after the page's back() (measured: gone within 1.2 s).
   const onCard = async (what: string): Promise<void> => {
-    check((await tab.eval<string>("location.pathname")) === `/${LAB}/${TOKEN}/`, `${what}: the top left the card`);
+    await until(
+      `${what}: the top at the card's start`,
+      async () => (await tab.eval<string>("location.pathname")) === `/${LAB}/${TOKEN}/`,
+      2500,
+    ).catch(async () => {
+      throw new Error(`${what}: the top left the card (${await tab.eval<string>("location.pathname")})`);
+    });
     check((await tab.eval<string>("window.__probe.loadId")) === load0, `${what}: the shell page loaded again`);
     check((await tab.history()).index >= h0.index, `${what}: the tab went back past the card`);
   };
@@ -625,11 +632,7 @@ export async function caseNativeHash(pair: Pair, notes: string[]): Promise<strin
     await tab.clickIn("#hash-open");
     await until(`open ${k}`, async () => (await fhash()) === "#h2");
     check((await tab.history()).index === before + 1, `open ${k} made no frame entry`);
-    await until(
-      `the top fragment follows the page (${k})`,
-      async () => (await tab.eval<string>("location.hash")) === "#h2",
-      3000,
-    );
+    await until(`the top fragment follows the page (${k})`, async () => (await topHash(tab)) === "#h2", 3000);
     await tab.clickIn("#hash-close");
     await until(`closed by the page's back() (${k})`, async () => (await fhash()) === "");
     await sleep(400);

@@ -144,9 +144,10 @@ export type NavStart = Omit<NavStateParams, "e" | "d"> & { e?: string; hit?: str
  * `kartka:` link only then; without it rt cancels the tap, because the native address never works (9.13 item 1). An
  * older rt ignores the key. `top` (9.13 item 5): the card shows the back pill, which takes this many CSS px at the
  * top of the frame (an integer, 1 to NAV_TOP_MAX). rt sets it on the page's root as `--kartka-top` before it sends
- * `nav.ready`, and `0px` without it. An older rt ignores the key.
+ * `nav.ready`, and `0px` without it. An older rt ignores the key. `title` (decision 129): the shell takes `ui.title`, so
+ * rt sends the page's title when it changes; an older rt ignores the key, and an older shell never sets it.
  */
-export type NavPortInfo = { v: typeof NAV_VERSION; at: NavStart; go?: true; top?: number };
+export type NavPortInfo = { v: typeof NAV_VERSION; at: NavStart; go?: true; top?: number; title?: true };
 
 /** Methods page -> shell, part of BridgeMethods. Fire and forget except `nav.push`. */
 export interface NavMethods {

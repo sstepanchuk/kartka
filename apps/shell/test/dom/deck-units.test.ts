@@ -55,9 +55,9 @@ describe("cardPath", () => {
     expect(["link", "follow"]).toContain(tokenShape(loc!.token));
   };
 
-  it("from a link root: /<B>/<A>~<R>/; from an owner root: /open/<B>?via=<A>, with no token (decision 118)", () => {
+  it("from a link root: /<B>/<A>~<R>/; from an owner root: /<B>?via=<A>, with no token (decisions 118, 128)", () => {
     expect(cardPath({ id: A, token: LINK }, B)).toBe(`/${B}/${A}~${LINK}/`);
-    expect(cardPath({ id: A, token: OWNER }, B)).toBe(`/open/${B}?via=${A}`);
+    expect(cardPath({ id: A, token: OWNER }, B)).toBe(`/${B}?via=${A}`);
     valid(cardPath({ id: A, token: LINK }, B));
     // The token goes to the socket only.
     expect(cardToken({ id: A, token: OWNER }, B)).toBe(`${A}~${OWNER}`);
@@ -68,8 +68,8 @@ describe("cardPath", () => {
     const follow = { id: B, token: `${A}~${LINK}` };
     expect(cardPath(follow, C)).toBe(`/${C}/${A}~${LINK}/`);
     expect(cardPath(follow, A)).toBe(`/${A}/${LINK}/`);
-    expect(cardPath({ id: B, token: `${A}~${OWNER}` }, C)).toBe(`/open/${C}?via=${A}`);
-    expect(cardPath({ id: B, token: `${A}~${OWNER}` }, A)).toBe(`/open/${A}`);
+    expect(cardPath({ id: B, token: `${A}~${OWNER}` }, C)).toBe(`/${C}?via=${A}`);
+    expect(cardPath({ id: B, token: `${A}~${OWNER}` }, A)).toBe(`/${A}`);
     expect(cardToken({ id: B, token: `${A}~${OWNER}` }, A)).toBe(OWNER);
     valid(cardPath(follow, C));
     valid(cardPath(follow, A));
@@ -538,8 +538,8 @@ describe("cardAt: the card of an address, from the held root (decision 118)", ()
   it("addressOf: a link keeps its path; an owner token never stands in an address", () => {
     expect(addressOf(A, LINK)).toBe(`/${A}/${LINK}/`);
     expect(addressOf(B, `${A}~${LINK}`)).toBe(`/${B}/${A}~${LINK}/`);
-    expect(addressOf(A, OWNER)).toBe(`/open/${A}`);
-    expect(addressOf(B, `${A}~${OWNER}`)).toBe(`/open/${B}?via=${A}`);
+    expect(addressOf(A, OWNER)).toBe(`/${A}`);
+    expect(addressOf(B, `${A}~${OWNER}`)).toBe(`/${B}?via=${A}`);
     expect(addressOf(A, "garbage")).toBeNull();
   });
 });
@@ -547,19 +547,21 @@ describe("cardAt: the card of an address, from the held root (decision 118)", ()
 describe("windowHistory with a path (the follow address)", () => {
   afterEach(() => history.replaceState(null, "", "/"));
 
-  it("a path from cardPath becomes the address, with the window's own search and the fragment", () => {
+  it("a path from cardPath becomes the address, with the window's own search and the place of the fragment", () => {
     history.replaceState(null, "", `/${A}/${LINK}/?x=1#old`);
     const top = windowHistory(window);
     const path = cardPath({ id: A, token: LINK }, B)!;
     top.pushState({ kartka: NAV_VERSION, c: B, i: 0, h: "#borscht" }, "#borscht", path);
-    expect([location.pathname, location.search, location.hash]).toEqual([path, "?x=1", "#borscht"]);
+    // The place is in the path, so a copied address opens it (decision 128).
+    expect([location.pathname, location.search, location.hash]).toEqual([`${path}borscht`, "?x=1", ""]);
     expect(history.state).toMatchObject({ c: B });
-    // Without a path the address keeps its path (16.2).
+    expect(top.hash).toBe("#borscht");
+    // Without a path the address keeps its base (16.2).
     top.pushState({ kartka: NAV_VERSION, c: B, i: 1, h: "#p" }, "#p");
-    expect([location.pathname, location.hash]).toEqual([path, "#p"]);
-    // A fragment that is not a nav hash is left out.
+    expect([location.pathname, location.hash]).toEqual([`${path}p`, ""]);
+    // A fragment that is not a place is left out.
     top.pushState({ kartka: NAV_VERSION, c: B, i: 2, h: "" }, "#a b", path);
-    expect(location.hash).toBe("");
+    expect([location.pathname, location.hash]).toEqual([path, ""]);
   });
 
   // The guard is the path form (a leading and a last slash) and parseLocation (the model's id and token grammar); the
@@ -576,6 +578,7 @@ describe("windowHistory with a path (the follow address)", () => {
       "https://evil.example/",
       `/${B}/${A}~${LINK}/?q=1`,
       `/${B}/${A}~${LINK}/#x`,
+      `/${B}/${A}~${LINK}/place`,
       // An owner token never goes into an address (decision 118, item B3).
       `/${A}/${OWNER}/`,
       `/${B}/${A}~${OWNER}/`,
@@ -590,36 +593,45 @@ describe("windowHistory with a path (the follow address)", () => {
     expect([location.pathname, history.state]).toEqual([`/${A}/${LINK}/`, { keep: 1 }]);
   });
 
-  it("without a path, an entry keeps the address's path and query: a push and a replace change only the fragment", () => {
-    for (const here of [`/${A}/${LINK}/?x=1`, `/open/${A}`, `/open/${B}?via=${A}`]) {
+  it("without a path, an entry keeps the address's base: a push and a replace change only the place", () => {
+    for (const [here, at, none] of [
+      [`/${A}/${LINK}/?x=1`, `/${A}/${LINK}/q?x=1`, `/${A}/${LINK}/?x=1`],
+      [`/${A}/${LINK}/old/place?x=1`, `/${A}/${LINK}/q?x=1`, `/${A}/${LINK}/?x=1`],
+      [`/${A}`, `/${A}/q`, `/${A}`],
+      [`/vidpustky-${A}/old`, `/vidpustky-${A}/q`, `/vidpustky-${A}`],
+      [`/${B}?via=${A}`, `/${B}/q?via=${A}`, `/${B}?via=${A}`],
+      // An old entry's sign-in entry keeps its path, with the fragment.
+      [`/open/${A}`, `/open/${A}#q`, `/open/${A}`],
+    ] as const) {
       history.replaceState(null, "", here);
       const top = windowHistory(window);
       top.pushState({ kartka: NAV_VERSION, c: A, i: 1, h: "#q" }, "#q");
-      expect(location.pathname + location.search + location.hash, here).toBe(`${here}#q`);
+      expect(location.pathname + location.search + location.hash, here).toBe(at);
       top.replaceState({ kartka: NAV_VERSION, c: A, i: 1, h: "" }, "");
-      expect(location.pathname + location.search + location.hash, here).toBe(here);
+      expect(location.pathname + location.search + location.hash, here).toBe(none);
     }
   });
 
-  it("an owner address carries its own query, not the window's, and only in its canonical form (decision 118)", () => {
-    history.replaceState(null, "", `/open/${A}?via=${C}#old`);
+  it("a signed-in address carries its own query, not the window's, and only in its canonical form (decision 128)", () => {
+    history.replaceState(null, "", `/${A}?via=${C}&x=1#old`);
     const top = windowHistory(window);
-    top.pushState({ kartka: NAV_VERSION, c: B, i: 0, h: "#r" }, "#r", `/open/${B}?via=${A}`);
-    expect([location.pathname, location.search, location.hash]).toEqual([`/open/${B}`, `?via=${A}`, "#r"]);
-    top.pushState({ kartka: NAV_VERSION, c: A, i: 0, h: "" }, "", `/open/${A}`);
-    expect([location.pathname, location.search]).toEqual([`/open/${A}`, ""]);
+    top.pushState({ kartka: NAV_VERSION, c: B, i: 0, h: "#r" }, "#r", `/${B}?via=${A}`);
+    expect([location.pathname, location.search, location.hash]).toEqual([`/${B}/r`, `?via=${A}`, ""]);
+    top.pushState({ kartka: NAV_VERSION, c: A, i: 0, h: "" }, "", `/${A}`);
+    expect([location.pathname, location.search]).toEqual([`/${A}`, ""]);
     top.replaceState({ kartka: NAV_VERSION, c: A, i: 0, h: "#z" }, "#z");
-    expect([location.pathname, location.search, location.hash]).toEqual([`/open/${A}`, "", "#z"]);
+    expect([location.pathname, location.search, location.hash]).toEqual([`/${A}/z`, "", ""]);
     const len = history.length;
     for (const bad of [
-      `/open/${B}?via=${A}&x=1`,
-      `/open/${B}?x=1&via=${A}`,
-      `/open/${B}?via=`,
-      `/open/${B}?via=${B}`,
-      `/open/${B}/`,
-      `/open/${B}/x`,
-      `/open/${B}#x`,
-      `/open/${B.toUpperCase()}`,
+      `/${B}?via=${A}&x=1`,
+      `/${B}?x=1&via=${A}`,
+      `/${B}?via=`,
+      `/${B}?via=${B}`,
+      `/${B}/`,
+      `/${B}/x`,
+      `/${B}#x`,
+      `/${B.toUpperCase()}`,
+      `/open/${B}`,
     ]) {
       expect(() => top.pushState({}, "", bad), bad).toThrow(TypeError);
     }

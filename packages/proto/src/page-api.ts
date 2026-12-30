@@ -38,7 +38,23 @@ export interface Kartka {
 
   /** Who is viewing, and at what level. */
   me(): Promise<Me>;
+
+  /**
+   * Share this card as kartka's own Share button does: for its owner kartka opens its share panel and moves the focus
+   * into it, for another signed-in person it copies the card's address and says so. Call it only in a person's tap (a
+   * click handler); later or too often it does nothing. `place`: a place in this card, as `location.hash` gives it
+   * without "#" (default: where the person is now); the address that kartka shares opens there. The page never gets
+   * the address. Resolves "opened", "copied", or "unavailable" (no share for this person, such as one who opened a link, no tap,
+   * too soon, or a bad place).
+   */
+  share(options?: { place?: string }): Promise<ShareStatus>;
+
+  /** Whether `share()` would open the panel or copy for this person now. False for a person who opened a link. */
+  canShare(): Promise<boolean>;
 }
+
+/** What `kartka.share()` did. */
+export type ShareStatus = "opened" | "copied" | "unavailable";
 
 /** `window.claude`: compatibility with pages written for Claude artifacts. */
 export interface ClaudeCompat {

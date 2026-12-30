@@ -145,7 +145,30 @@ export interface BridgeMethods extends NavMethods, NavGoMethods {
    * `height: max-content` (not the viewport), rounds up, and sends only changes, at most once per animation frame.
    */
   "ui.resize": { params: { height: number }; result: null };
+
+  /**
+   * The page's `document.title`, white space collapsed and trimmed, at most TITLE_MAX characters ("" for none), for
+   * the shell's copy toast, which names the place by it (decision 129). Only when the port's `nav.title` is set: rt
+   * sends it once the page's scripts ran and again at each change. Fire and forget.
+   */
+  "ui.title": { params: { t: string }; result: null };
+
+  /**
+   * `kartka.share` (decision 130): share this card at `place` (a place as `location.hash` gives it without `#`; absent:
+   * where the person is), as the shell's own Share button does. The shell decides everything: it answers
+   * `unavailable` without a person's tap (its own user activation), within its rate gap, off screen, for a person who
+   * opened a link, or for a place that fails the place rule; else it opens its share panel and moves the focus into it
+   * (`opened`), or copies the address with its toast for a person who has no panel (`copied`). Nothing of the page
+   * goes into a message, and the page never learns the address.
+   */
+  "ui.share": { params: { place?: string } | undefined; result: ShareStatus };
+
+  /** `kartka.canShare` (decision 130): whether `ui.share` would open the panel or copy for this person now. */
+  "ui.canShare": { params: undefined; result: boolean };
 }
+
+/** What `ui.share` did (decision 130). */
+export type ShareStatus = "opened" | "copied" | "unavailable";
 
 export type BridgeMethod = keyof BridgeMethods;
 export type BridgeParams<M extends BridgeMethod> = BridgeMethods[M]["params"];

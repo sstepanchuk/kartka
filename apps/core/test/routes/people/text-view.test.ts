@@ -226,6 +226,23 @@ describe("the share URL: the shell", () => {
     expect(limit).not.toHaveBeenCalled();
   });
 
+  it("a cut or broken token with a place gets the browser the same dead-link shell as with no place (decision 128)", async () => {
+    const p = await page();
+    const limit = vi.fn<Limit>(async () => ({ success: true }));
+    const { env: e } = fakeEnv(never, limit);
+    for (const bad of [`${p.link}.AAAA`, `${p.link}.${"A".repeat(21)}`, `${p.id}~${p.link}.AA`]) {
+      const dead = await get(e, `/${p.id}/${bad}/`, { headers: NAVIGATE });
+      expect(dead.status, bad).toBe(200);
+      for (const place of ["x", "answers/week-2", "_/index.md"]) {
+        const got = await get(e, `/${p.id}/${bad}/${place}`, { headers: NAVIGATE });
+        expect([got.status, got.headers.get("Location")], `${bad}/${place}`).toEqual([200, null]);
+        expectShellProfile(got);
+        expect(got.body, `${bad}/${place}`).toBe(dead.body);
+      }
+    }
+    expect(limit).not.toHaveBeenCalled();
+  });
+
   it("If-None-Match goes to ASSETS as it is: its own tag gives 304, an old hinted tag 200; If-Modified-Since and Range never do", async () => {
     const p = await page();
     const { env: e } = fakeEnv(never);
@@ -262,7 +279,7 @@ describe("the share URL: the shell", () => {
     const p = await page();
     const { env: e } = fakeEnv(never);
     const shell = await staticShell();
-    for (const token of ["not-a-token", `${nowSec()}.${"A".repeat(22)}`]) {
+    for (const token of ["not-a-token.AAAAAAAAAAAAAAAA", `${nowSec()}.${"A".repeat(22)}`]) {
       const got = await get(e, `/${p.id}/${token}/`, { headers: NAVIGATE });
       expect(got.status).toBe(200);
       expectShellProfile(got);

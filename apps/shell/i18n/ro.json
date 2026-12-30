@@ -24,6 +24,12 @@
     "orPress": "sau apăsați {key}",
     "sessionLine": "Conectați-vă pentru a redeschide acest card.",
     "share": "Distribuiți",
-    "close": "Închideți"
+    "close": "Închideți",
+    "copy": "Copiați linkul",
+    "copied": "Copiat",
+    "copiedAt": "Copiat · se deschide la „{place}”",
+    "copiedStart": "Copiat · se deschide la începutul cardului",
+    "fromStart": "De la început",
+    "copyFailed": "Linkul nu a putut fi copiat."
   }
 }

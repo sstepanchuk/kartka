@@ -8,6 +8,7 @@
 // place of `token` and the optional `chat`; `nav`, `go` and `top` required (a card without navigation gets the inert
 // ones of its host); one `clock` in place of `now`, `clock`, `random` and the global timers.
 
+import type { ShareStatus } from "@kartka/proto/bridge";
 import type { ArtifactId } from "@kartka/proto/ids";
 import type { NavGoParams } from "@kartka/proto/nav";
 import type { FrameHandle, MountOptions } from "./frames.ts";
@@ -88,4 +89,11 @@ export type ShellDeps = CardHooks & {
   readonly nav: Navigator;
   /** The CSS px at the top of the frame that the back pill takes, 0 for none; read at each hello (9.13 item 5). */
   top(): number;
+  /**
+   * `kartka.share` from the page (decision 130): the raw place it asked for (null: where the person is), and what the
+   * shell did. Absent (the chat viewer): "unavailable".
+   */
+  share?(place: string | null): Promise<ShareStatus>;
+  /** `kartka.canShare`: whether `share` would open the panel or copy now. Absent: false. */
+  canShare?(): boolean;
 };

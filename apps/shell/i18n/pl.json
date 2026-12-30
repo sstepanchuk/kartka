@@ -24,6 +24,12 @@
     "orPress": "lub naciśnij {key}",
     "sessionLine": "Zaloguj się, aby ponownie otworzyć tę kartę.",
     "share": "Udostępnij",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "copy": "Kopiuj link",
+    "copied": "Skopiowano",
+    "copiedAt": "Skopiowano · otworzy się na „{place}”",
+    "copiedStart": "Skopiowano · otworzy się na początku karty",
+    "fromStart": "Od początku",
+    "copyFailed": "Nie udało się skopiować linku."
   }
 }

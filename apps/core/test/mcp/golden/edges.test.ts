@@ -608,7 +608,8 @@ async function session(): Promise<void> {
   await rf("invalid: http, not https", "kartka_read", { ref: dee.url.replace("https:", "http:") });
   await rf("invalid: another host", "kartka_read", { ref: dee.url.replace("kartka.example.com", "example.org") });
   await rf("invalid: a port", "kartka_read", { ref: dee.url.replace("kartka.example.com", "kartka.example.com:8443") });
-  await rf("invalid: a path of four segments", "kartka_read", { ref: `${dee.url}x/y` });
+  // Decision 128: a place may follow a link's token (`/<id>/<token>/<place>`), and the ref is that link.
+  await rf("a link with a place after its token is the link", "kartka_read", { ref: `${dee.url}x/y` });
   await rf("invalid: a content token as the path token", "kartka_read", { ref: shellUrl(A, `${nowSec() + 60}.AAAAAAAAAAAAAAAAAAAAAA`) });
 
   // ---------------------------------------------------------------------------------------------------
